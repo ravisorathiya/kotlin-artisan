@@ -2,32 +2,22 @@ package io.github.ravisorathiya.artisan
 
 import io.github.ravisorathiya.artisan.commands.Change
 import io.github.ravisorathiya.artisan.commands.HOOKS
-import io.github.ravisorathiya.artisan.commands.ScreenKind
 import io.github.ravisorathiya.artisan.commands.StatusCache
 import io.github.ravisorathiya.artisan.commands.TRANSLATE_MARKER
 import io.github.ravisorathiya.artisan.commands.AI_TEMPLATE_FILES
-import io.github.ravisorathiya.artisan.commands.EventFn
 import io.github.ravisorathiya.artisan.commands.addDependency
 import io.github.ravisorathiya.artisan.commands.addEventRow
 import io.github.ravisorathiya.artisan.commands.addJitpack
 import io.github.ravisorathiya.artisan.commands.eventBoxDefinition
-import io.github.ravisorathiya.artisan.commands.addUsesPermissions
 import io.github.ravisorathiya.artisan.commands.eventSheetBytes
 import io.github.ravisorathiya.artisan.commands.findFirebaseEvent
-import io.github.ravisorathiya.artisan.commands.parsePermGroups
-import io.github.ravisorathiya.artisan.commands.permissionEvents
-import io.github.ravisorathiya.artisan.commands.permissionFlowSource
 import io.github.ravisorathiya.artisan.commands.scaffoldAi
 import io.github.ravisorathiya.artisan.commands.sheetScreens
 import io.github.ravisorathiya.artisan.commands.upgradeAi
-import io.github.ravisorathiya.artisan.commands.addString
-import io.github.ravisorathiya.artisan.commands.androidEscape
 import io.github.ravisorathiya.artisan.commands.applyScript
-import io.github.ravisorathiya.artisan.commands.bindingClass
 import io.github.ravisorathiya.artisan.commands.bumpBuildFile
 import io.github.ravisorathiya.artisan.commands.bumpVersionName
 import io.github.ravisorathiya.artisan.commands.checkEventName
-import io.github.ravisorathiya.artisan.commands.createScreen
 import io.github.ravisorathiya.artisan.commands.eventDoc
 import io.github.ravisorathiya.artisan.commands.eventNamesInDiff
 import io.github.ravisorathiya.artisan.commands.eventProblems
@@ -43,9 +33,6 @@ import io.github.ravisorathiya.artisan.commands.projectPermissions
 import io.github.ravisorathiya.artisan.commands.registerApp
 import io.github.ravisorathiya.artisan.commands.registerCode
 import io.github.ravisorathiya.artisan.commands.registerEvents
-import io.github.ravisorathiya.artisan.commands.screenClass
-import io.github.ravisorathiya.artisan.commands.screenEventPrefix
-import io.github.ravisorathiya.artisan.commands.screenLayout
 import io.github.ravisorathiya.artisan.commands.snapshotNames
 import io.github.ravisorathiya.artisan.commands.stagedIssues
 import io.github.ravisorathiya.artisan.commands.uninstallHooks
@@ -122,20 +109,8 @@ class WorkflowTest {
     }
 
     @Test
-    fun `make string adds to every locale with the translate marker`() {
+    fun `project locales come from the values-xx folders`() {
         val p = project()
-        val res = File(tmp, "app/src/main/res")
-        val r = addString(res, "call_ended", "Call ended: it's done & <gone>")
-        assertEquals(2, r.added.size)
-        val base = File(res, "values/strings.xml").readText()
-        assertTrue("    <string name=\"call_ended\">Call ended: it\\'s done &amp; &lt;gone></string>\n</resources>" in base, base)
-        val hi = File(res, "values-hi/strings.xml").readText()
-        assertTrue("\r\n  <string name=\"call_ended\">" in hi && hi.endsWith("</resources>\r\n"), "keeps CRLF and the 2-space indent")
-        assertEquals(listOf("call_ended"), untranslatedKeys(File(res, "values-de/strings.xml")))
-        assertTrue(TRANSLATE_MARKER in File(res, "values-de/strings.xml").readText())
-        assertFailsWith<CliError> { addString(res, "call_ended", "again") }
-        assertFailsWith<CliError> { addString(res, "CallEnded", "x") }
-        assertEquals("\\@home", androidEscape("@home"))
         assertEquals(listOf("de", "hi"), projectLocales(p).map { it.first })
     }
 
@@ -160,9 +135,6 @@ class WorkflowTest {
         assertTrue("Try: splash_on_create" in assertFailsWith<CliError> { checkEventName("SplashActivity_onCreate") }.message!!)
         assertTrue("Try: contact_det_act_click_call" in assertFailsWith<CliError> { checkEventName("contact_details_activity_click_call") }.message!!)
         checkEventName("ContactDetailsAct_Clk_Call", snake = false)
-        assertEquals("splash", screenEventPrefix("SplashActivity"))
-        assertEquals("setting", screenEventPrefix("SettingsFragment"))
-        assertEquals("speed_dial", screenEventPrefix("SpeedDialActivity"))
     }
 
     @Test
@@ -185,28 +157,6 @@ class WorkflowTest {
         val problems = eventProblems(p2, doc).map { it.kind to it.name }.toSet()
         assertEquals(setOf("not in event.md" to "MainAct_Clk_Settings", "not in the code" to "MainAct_Gone"), problems)
         assertTrue(p.root.isDirectory)
-    }
-
-    @Test
-    fun `make screen writes class, layout and manifest entry`() {
-        val p = project()
-        val app = p.appModule!!
-        assertEquals("SettingsActivity", screenClass("settings", ScreenKind.ACTIVITY))
-        assertEquals("activity_settings", screenLayout("SettingsActivity", ScreenKind.ACTIVITY))
-        assertEquals("ActivitySettingsBinding", bindingClass("activity_settings"))
-        val r = createScreen(p, app, ScreenKind.ACTIVITY, "SettingsActivity", "com.demo.presentation.settings")
-        val code = r.source.readText()
-        assertTrue("package com.demo.presentation.settings" in code && "ActivitySettingsBinding.inflate(layoutInflater)" in code, code)
-        assertTrue("import com.demo.databinding.ActivitySettingsBinding" in code)
-        assertTrue(r.layout.readText().contains("tools:context=\"com.demo.presentation.settings.SettingsActivity\""))
-        val manifest = File(app.dir, "src/main/AndroidManifest.xml").readText()
-        assertTrue("android:name=\".presentation.settings.SettingsActivity\"" in manifest && manifest.trimEnd().endsWith("</manifest>"), manifest)
-        assertFailsWith<CliError> { createScreen(p, app, ScreenKind.ACTIVITY, "SettingsActivity", "com.demo.presentation.settings") }
-        // the project's own template wins
-        write("artisan/stubs/fragment.kt.stub", "package {{PACKAGE}}\n// team template for {{CLASS}} / {{BINDING}}\n")
-        val f = createScreen(p, app, ScreenKind.FRAGMENT, "ProfileFragment", "com.demo.presentation.profile")
-        assertEquals("package com.demo.presentation.profile\n// team template for ProfileFragment / FragmentProfileBinding\n", f.source.readText())
-        assertNull(f.manifest)
     }
 
     @Test
@@ -310,8 +260,11 @@ class WorkflowTest {
 
         // fixed: event documented, string added everywhere
         write("ai/src/main/java/ai/event/event.md", "## MainActivity\n\n| `MainAct_Open` | x |\n| `MainAct_Clk_Call` | y |\n")
-        File(tmp, "app/src/main/res/values/strings.xml").writeText("<resources>\n    <string name=\"app_name\">Demo</string>\n</resources>\n")
-        addString(File(tmp, "app/src/main/res"), "call", "Call")
+        // (values/ already has `call`; each locale gets it in English, marked for translation, as make:lang does)
+        for (lang in listOf("de", "hi")) {
+            val f = File(tmp, "app/src/main/res/values-$lang/strings.xml")
+            f.writeText(f.readText().replace("</resources>", "    <string name=\"call\">Call</string> $TRANSLATE_MARKER\n</resources>"))
+        }
         git("add", "-A")
         val after = stagedIssues(p)
         assertTrue(after.none { it.error }, after.map { it.text }.toString())
@@ -381,7 +334,7 @@ class WorkflowTest {
         scaffoldAi(p, "v_1_7_alpha", mapOf("MainActivity" to listOf("main_on_create")))
         val ws = File(tmp, Project.AI_WORKSPACE)
         AI_TEMPLATE_FILES.forEach { assertTrue(File(ws, it).isFile, it) }
-        assertTrue("make:permission" in File(ws, "skill/permission.md").readText())
+        assertTrue("## 8. Checklist" in File(ws, "skill/permission.md").readText())
         assertTrue(File(ws, "event/event_sheet.xlsx").isFile)
         assertTrue("event_sheet.xlsx" in File(ws, "README.md").readText() && "### skill" in File(ws, "README.md").readText())
 
@@ -397,43 +350,14 @@ class WorkflowTest {
     }
 
     @Test
-    fun `make permission parses groups, names its events and fills the manifest once`() {
-        val groups = parsePermGroups(listOf("phone=READ_PHONE_STATE,CALL_PHONE", "noti", "cam=android.permission.CAMERA"))
-        assertEquals(listOf("phone", "noti", "cam"), groups.map { it.key })
-        assertEquals(listOf("android.permission.READ_PHONE_STATE", "android.permission.CALL_PHONE"), groups[0].permissions)
-        assertEquals(33, groups[1].minSdk)
-        assertEquals(0, groups[0].minSdk)
-        assertFailsWith<CliError> { parsePermGroups(listOf("unknownkey")) }
-        assertFailsWith<CliError> { parsePermGroups(listOf("noti", "noti")) }
-
-        val events = permissionEvents("home", groups).map { it.first }
-        assertEquals(5 * 3 + 3, events.size)
-        assertTrue("home_phone_deny_2nd" in events && "home_setting_dismiss" in events)
-        events.forEach { checkEventName(it) }
-
-        val manifest = "<manifest>\n    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <application />\n</manifest>\n"
-        val (m, added) = addUsesPermissions(manifest, groups.flatMap { it.permissions })
-        assertEquals(listOf("android.permission.READ_PHONE_STATE", "android.permission.CALL_PHONE", "android.permission.POST_NOTIFICATIONS"), added)
-        assertTrue("    <uses-permission android:name=\"android.permission.CAMERA\" />\n    <uses-permission android:name=\"android.permission.READ_PHONE_STATE\" />" in m, m)
-        assertEquals(m, addUsesPermissions(m, groups.flatMap { it.permissions }).first)
-        assertTrue(addUsesPermissions("<manifest>\n  <application />\n</manifest>", listOf("android.permission.CAMERA")).first.startsWith("<manifest>\n  <uses-permission"))
-    }
-
-    @Test
-    fun `permission flow calls the app's own firebaseEvent`() {
+    fun `finds the app's own firebaseEvent`() {
         val p = project()
         write("app/src/main/java/com/demo/AnalyticUtil.kt", "package com.demo\n\nfun firebaseEvent(name: String, bundle: Bundle = Bundle()) {}\n")
         val fn = assertNotNull(findFirebaseEvent(assertNotNull(Project.find(tmp))))
         assertEquals("com.demo.firebaseEvent", fn.import)
         assertTrue(!fn.extension)
-        val src = permissionFlowSource("com.demo.permission", fn)
-        assertTrue(src.startsWith("package com.demo.permission\n") && "import com.demo.firebaseEvent\n" in src && "            firebaseEvent(name)" in src)
-        assertTrue("{{" !in src)
-        val ext = permissionFlowSource("com.demo.analytics", EventFn("com.demo.analytics.firebaseEvent", true))
-        assertTrue("import com.demo.analytics.firebaseEvent" !in ext && "context.firebaseEvent(name)" in ext)
         assertTrue(p.root.isDirectory)
     }
-
 
     @Test
     fun `make analytics wires the Event Box library and JitPack`() {

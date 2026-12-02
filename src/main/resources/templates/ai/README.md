@@ -15,10 +15,10 @@ Written by agents for agents: it doesn't need polish, but it must be accurate, s
 |---|---|---|
 | [`workflow/<version>/`](#workflow) | Bug lists, feature requests, crash fixes, QA/manager feedback — one folder per release | `make:version`, `make:phase`, `make:bug`, `list:verify`, `status` |
 | [`plan/`](#plan) | One file per plan; re-apply bundles for porting a shipped feature | `make:plan`, `list:plans`, `make:bundle` |
-| [`event/`](#event) | `event.md`: every active `firebaseEvent`, one table per screen · `event_sheet.xlsx`: the same as a sheet (generated) | `make:event`, `make:permission`, `check:events`, `event:sheet` |
+| [`event/`](#event) | `event.md`: every active `firebaseEvent`, one table per screen · `event_sheet.xlsx`: the same as a sheet (generated) | `check:events`, `event:sheet` |
 | `core/firebase/` (a Gradle module) | All of Firebase: `firebaseEvent`, remote keys in `AdsConstant`, Crashlytics, push, Timber. Not part of `:ai` | `make:firebase`, `event:box`, `app:logcat RemoteConfigAudit` |
 | `core/ads/` (a Gradle module) | Every ad: banner, native, interstitial, app open, splash, More Apps fallback. Not part of `:ai` | `make:ads` |
-| [`skill/`](#skill) | Reusable how-tos: logging, permission flow, analytics events, crash hardening | `make:permission`, `make:firebase` |
+| [`skill/`](#skill) | Reusable how-tos: logging, permission flow, analytics events, crash hardening | `make:firebase`, `make:ads` |
 | [`scripts/`](#scripts) | Helper scripts agents run (resource variants, bulk edits, checks) | |
 | [`assets/`](#assets) | Screenshots, mockups, screen recordings | `app:shot`, `app:record`, `make:bug --shot` |
 | `README.md` | These rules | `check:links` |
@@ -98,13 +98,13 @@ create folders ahead of time. The developer may rename, move, add or remove fold
   - It must match the code exactly. See [Analytics event sync](#analytics-event-sync--critical).
 - **`event_sheet.xlsx`**: the same events as a spreadsheet for product, QA and managers.
   - Two columns: Event Name and Description (the When text). Each screen is a bold row above its events.
-  - **Generated from event.md, never edit it.** `make:event`, `make:permission`, `check:events`, `event:sheet` and the pre-commit hook rebuild it, and the hook stages it with event.md.
+  - **Generated from event.md, never edit it.** `check:events`, `event:sheet` and the pre-commit hook rebuild it, and the hook stages it with event.md.
 
 ### skill
 
 **What goes here:** reusable how-tos, one file per kind of task. A skill gives the rules, the code shape, the event names, the checklist and the gotchas. [skill/README.md](skill/README.md) lists them.
 
-- `permission.md`: runtime permissions (ask → 1st deny → 2nd deny → back → Settings) with events. `artisan make:permission` generates it.
+- `permission.md`: runtime permissions (ask → 1st deny → 2nd deny → back → Settings) with events, by hand.
 - `analytics_events.md`: `firebaseEvent` wiring, naming, and keeping event.md and the sheet in sync.
 - `crash_hardening.md`: fixing a stack trace without changing behaviour (guard, narrow catch, log, fallback).
 - `firebase_module.md`: the `:core:firebase` module. Covers adding a remote key in one `AdsConstant` line, the audit
@@ -205,7 +205,7 @@ Full table and samples are in `event.md` ("How to name an event").
   `loading` / `loaded` / `failed` / `show` / `click`.
 - Too long: shorten the words (`act`, `frag`, `dlg`, `perm`, `noti`, `btn`), never the action. If the file already
   uses another style, follow it. **Never rename a shipped event for style** — Firebase treats it as a new event.
-- `artisan make:event <Screen> <event_name> "<when>"` checks this and writes the row.
+- `artisan check:events` checks this and compares the code with this file.
 
 ### Row format
 

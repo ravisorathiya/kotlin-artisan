@@ -53,6 +53,14 @@ and `browser_download_url` (a `file:///` URL works).
 | `project/Project.kt` | Project detection, Gradle parsing, `artisan.json` |
 | `commands/*.kt` | One file per area: Notes, Code, App (phone), Open, Misc |
 
+## What belongs in artisan
+
+artisan is a code generator: one command sets up a whole piece of an app and wires it in (`make:firebase`,
+`make:ads`, `make:lang`). A new command belongs here when it sets up or wires a whole piece, or removes a setup
+people repeat in every app. Commands that add one item (a string, an event row, a screen) don't: 0.21.0 removed
+those. A generated module gets a short, intuitive API, and its docs page is a step-by-step wiring guide. The full
+rules: [ai/src/main/java/ai/plan/direction.md](ai/src/main/java/ai/plan/direction.md).
+
 ## Adding a command
 
 ```kotlin

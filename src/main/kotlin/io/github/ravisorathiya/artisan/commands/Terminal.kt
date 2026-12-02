@@ -170,7 +170,7 @@ internal fun stagedIssues(p: Project): List<StagedIssue> {
         val stagedDoc = git("show", ":$docRel").takeIf { it.ok }?.out ?: doc.readText()
         val names = parseEventDoc(stagedDoc).values.flatten().map { it.first }.toSet()
         val stillUsed = firebaseEvents(p).orEmpty().values.flatten().toSet()
-        for (n in added.filter { it !in names }) issues += StagedIssue(true, "firebaseEvent(\"$n\") is new but not in $docRel. Fix: artisan make:event <screen> $n")
+        for (n in added.filter { it !in names }) issues += StagedIssue(true, "firebaseEvent(\"$n\") is new but not in $docRel. Fix: add its row to $docRel")
         for (n in removed.filter { it in names && it !in stillUsed }) issues += StagedIssue(true, "firebaseEvent(\"$n\") was removed but is still in $docRel. Delete its row.")
         if (docRel !in staged && issues.any { it.error }) issues += StagedIssue(true, "Stage event.md too: git add $docRel")
         for (n in added.filter { it.length > EVENT_MAX }) issues += StagedIssue(true, "\"$n\" is ${n.length} characters; event names must be under 30.")
@@ -189,7 +189,7 @@ internal fun stagedIssues(p: Project): List<StagedIssue> {
         val locales = (res.listFiles() ?: emptyArray()).filter { it.isDirectory && LANG_DIR.matches(it.name) && File(it, "strings.xml").isFile }.sortedBy { it.name }
         for (key in keys) {
             val missing = locales.filter { key !in stringKeys(File(it, "strings.xml")) }.map { it.name.removePrefix("values-") }
-            if (missing.isNotEmpty()) issues += StagedIssue(true, "String '$key' is missing in ${missing.joinToString(" ")}. Fix: add it there (artisan make:string adds new keys everywhere).")
+            if (missing.isNotEmpty()) issues += StagedIssue(true, "String '$key' is missing in ${missing.joinToString(" ")}. Fix: add it there (artisan make:lang copies missing keys in English).")
         }
     }
 

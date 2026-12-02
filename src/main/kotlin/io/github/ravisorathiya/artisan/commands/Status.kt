@@ -50,12 +50,6 @@ internal fun projectDeepLinks(p: Project): List<Pair<String, String>> {
 /** The analytics doc of the notes workspace (`event/event.md`), if any. */
 internal fun eventFile(p: Project): File? = p.notes?.let { File(it.dir, "event/event.md") }
 
-/** `## Screen` sections of event.md with their event count. */
-internal fun projectEventScreens(p: Project): List<Pair<String, String>> {
-    val f = eventFile(p)?.takeIf { it.isFile } ?: return emptyList()
-    return parseEventDoc(f.readText()).map { (screen, events) -> screen to "${events.size} event(s)" }
-}
-
 /** Plan bundles (`plan/<name>/`) and plan files. */
 internal fun projectPlans(p: Project): List<Pair<String, String>> =
     (p.notes?.plans?.listFiles() ?: emptyArray()).mapNotNull { f ->

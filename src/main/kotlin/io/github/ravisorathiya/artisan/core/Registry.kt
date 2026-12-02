@@ -61,7 +61,7 @@ class Ctx(args: List<String>, val cwd: File = File(System.getProperty("user.dir"
         val FLAGS = setOf("-y", "--yes", "-v", "-md", "--plain", "--table")
 
         /** Options that take the next word as their value. */
-        val VALUE_OPTIONS = setOf("--module", "--package", "--since", "--screen", "--from", "--path")
+        val VALUE_OPTIONS = setOf("--module", "--package", "--since", "--screen", "--from", "--path", "--ui")
     }
 }
 
@@ -137,6 +137,7 @@ object Registry {
             cmd.run(ctx)
             return
         }
+        REMOVED[key]?.let { throw CliError("$key was removed in 0.21.0: artisan generates whole setups now, not single items.\n$it") }
         val near = Fuzzy.rank(key, all()).take(5)
         // One clear guess (a typo like app:drak) in a terminal: offer to run it.
         if (near.size == 1 && Ui.canAsk) {
@@ -152,6 +153,15 @@ object Registry {
         else "Run `artisan` to search every command as you type, or `artisan list`."
         throw CliError("Unknown command: $name\n$hint")
     }
+
+    /** Commands removed in 0.21.0 (one-item edits), and what to do instead. */
+    private val REMOVED = mapOf(
+        "make:string" to "Add it to values/strings.xml, then artisan make:lang copies it into every values-xx/ (check:strings lists what's left).",
+        "make:event" to "Call firebaseEvent(\"<name>\") and add its row to event.md; artisan check:events checks the name and compares both.",
+        "make:screen" to "Use Android Studio's New > Activity / Fragment.",
+        "stub:publish" to "make:screen is gone, so are its templates.",
+        "make:permission" to "The flow is in the :ai workspace's skill/permission.md; artisan purge permission removes an old PermissionFlow.kt.",
+    )
 
     fun printList() {
         Ui.say()

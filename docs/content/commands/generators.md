@@ -1,19 +1,39 @@
 # Generators (`make:`)
 
-The repetitive parts of an Android project, written for you in the project's own style.
+artisan generates whole setups: a module with its wiring, every language at once, the version bump. Each one is
+work you'd otherwise copy from your last app and adjust by hand. It writes in the project's own style (Kotlin or
+Groovy DSL, version catalog or not) and tells you what to wire next.
+
+Single items (one string, one event, one screen) you add in the code yourself; `check:strings` and `check:events`
+keep them honest.
 
 ```sh
 artisan make         # picker of every generator
 ```
 
-## make:string
+## make:firebase and make:ads
 
 ```sh
-artisan make:string call_ended "Call ended"
-artisan make:string welcome_title "Welcome" --module :feature:onboarding
+artisan make:firebase          # :core:firebase: Analytics, Crashlytics, Remote Config, Messaging, Timber, event box
+artisan make:ads               # :core:ads: banner, native, interstitial, app open, splash, More Apps
 ```
 
-The string goes into `values/strings.xml` and every `values-xx/strings.xml` at once, marked for translation in the other languages. Then `check:strings` shows what's left to translate.
+| Flag | Effect |
+|---|---|
+| `--path :core:x` | Another module path |
+| `--no-verify` | Skip the build check after writing |
+| `--build` | (`make:firebase`) also assemble the module |
+| `--ui views\|compose\|both` | (`make:ads`) skip the UI question |
+
+**Full guides**, from a plain app to everything wired, with real output and code:
+[Firebase](#/generators/firebase) · [Ads](#/generators/ads). The module pages are the reference:
+[Firebase module](#/modules/firebase), [Ads module](#/modules/ads).
+
+On a project that already has the Firebase module, `make:firebase` updates it instead. See [Keep a project up to date](#/recipes/update).
+
+The same goes for `make:ads`: on a project that already has the ads module, it updates the files artisan owns, adds the missing `AdsConstant` keys and the placement events to event.md, and puts the shimmer library back if it's gone. It never touches `AdPlacements.kt`. A file you changed is kept, with the new version next to it as `.new`.
+
+`make:firebase` also adds one line to the app's build file, `apply(from = rootProject.file("core/firebase/debug_config.gradle"))`. Through it the AdMob app id comes from `DebugConfig` (the manifest reads `${admobAppId}`), and the release guards run: `checkReleaseSwitches` (warns) and `checkLogging` (fails a release on `android.util.Log`, `printStackTrace()` or `println()` in app code). `DebugConfig.ENABLE_EVENT_BOX` and `ENABLE_LIVE_AD` switch between a QA build (event box, test ads) and the release.
 
 ## make:lang
 
@@ -31,55 +51,7 @@ It also writes `res/xml/locales_config.xml` with every language and sets `androi
 `"languages": ["ar", "de", "pt-BR"]` in `artisan.json` replaces the default list.
 :::
 
-## make:screen
-
-```sh
-artisan make:screen activity Settings                 # SettingsActivity + activity_settings.xml + manifest entry
-artisan make:screen fragment Profile                  # ProfileFragment + fragment_profile.xml
-artisan make:screen dialog Rate                       # RateDialog (DialogFragment) + dialog_rate.xml
-artisan make:screen sheet Share --package com.demo.ui.share   # bottom sheet, in a package you choose
-```
-
-It uses ViewBinding when the module has it turned on. By default, the package is the one next to your existing screens of that kind.
-
-::: tip Your own base classes
-`artisan stub:publish` copies the templates to `artisan/stubs/`. Edit them (`BaseActivity`, your imports) and `make:screen` uses your copies from then on.
-:::
-
-## make:event
-
-```sh
-artisan make:event SplashActivity splash_on_create "Splash shown" --from "onCreate()"
-```
-
-It adds a row to `event.md` under the screen's table, updates the event sheet, and prints the `firebaseEvent("...")` line to paste. Names are checked: snake_case, under 30 characters. See [Analytics events](#/modules/events).
-
-## make:permission
-
-```sh
-artisan make:permission HomeActivity contact noti
-artisan make:permission CallActivity phone=READ_PHONE_STATE,CALL_PHONE
-```
-
-The full ask / deny / Settings flow, with its events and manifest entries. See [Permission flow](#/modules/permissions).
-
-## make:firebase and make:ads
-
-```sh
-artisan make:firebase          # :core:firebase: Analytics, Crashlytics, Remote Config, Messaging, Timber, event box
-artisan make:ads               # :core:ads: banner, native, interstitial, app open, splash, More Apps
-```
-
-| Flag | Effect |
-|---|---|
-| `--path :core:x` | Another module path |
-| `--no-verify` | Skip the build check after writing |
-| `--build` | (`make:firebase`) also assemble the module |
-| `--ui views\|compose\|both` | (`make:ads`) skip the UI question |
-
-On a project that already has the Firebase module, `make:firebase` updates it instead. See [Keep a project up to date](#/recipes/update).
-
-`make:firebase` also adds one line to the app's build file, `apply(from = rootProject.file("core/firebase/debug_config.gradle"))`. Through it the AdMob app id comes from `DebugConfig` (the manifest reads `${admobAppId}`), and the release guards run: `checkReleaseSwitches` (warns) and `checkLogging` (fails a release on `android.util.Log`, `printStackTrace()` or `println()` in app code). `DebugConfig.ENABLE_EVENT_BOX` and `ENABLE_LIVE_AD` switch between a QA build (event box, test ads) and the release.
+The full guide, from adding the languages to translating and checking: [Languages](#/generators/languages).
 
 ## bump
 

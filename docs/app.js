@@ -14,13 +14,14 @@ const SIDEBAR = [
     { text: 'Configuration', path: '/guide/configuration', file: 'guide/configuration.md' },
     { text: 'In your terminal', path: '/guide/terminal', file: 'guide/terminal.md' },
   ] },
+  { text: 'Generators', section: 'generators', items: [
+    { text: 'Firebase: the full guide', path: '/generators/firebase', file: 'generators/firebase.md' },
+    { text: 'Ads: the full guide', path: '/generators/ads', file: 'generators/ads.md' },
+    { text: 'Languages: the full guide', path: '/generators/languages', file: 'generators/languages.md' },
+  ] },
   { text: 'Recipes', section: 'recipes', items: [
     { text: 'Set up a new project', path: '/recipes/new-project', file: 'recipes/new-project.md' },
-    { text: 'Add Firebase to an app', path: '/recipes/firebase', file: 'recipes/firebase.md' },
-    { text: 'Add ads with a fallback', path: '/recipes/ads', file: 'recipes/ads.md' },
     { text: 'Track a new screen', path: '/recipes/events', file: 'recipes/events.md' },
-    { text: 'Ask for permissions', path: '/recipes/permissions', file: 'recipes/permissions.md' },
-    { text: 'Translate the app', path: '/recipes/translations', file: 'recipes/translations.md' },
     { text: 'QA on a phone', path: '/recipes/qa', file: 'recipes/qa.md' },
     { text: 'Ship a release', path: '/recipes/release', file: 'recipes/release.md' },
     { text: 'Keep a project up to date', path: '/recipes/update', file: 'recipes/update.md' },
@@ -36,7 +37,6 @@ const SIDEBAR = [
     { text: 'Firebase module', path: '/modules/firebase', file: 'modules/firebase.md' },
     { text: 'Ads module', path: '/modules/ads', file: 'modules/ads.md' },
     { text: 'Analytics events', path: '/modules/events', file: 'modules/events.md' },
-    { text: 'Permission flow', path: '/modules/permissions', file: 'modules/permissions.md' },
   ] },
   { text: 'Workspaces', section: 'workspace', items: [
     { text: 'AI agent workspace', path: '/workspace/ai', file: 'workspace/ai.md' },
@@ -52,6 +52,7 @@ const PAGES = SIDEBAR.flatMap(g => g.items.map(i => ({ ...i, group: g.text, sect
 
 const TOP_NAV = [
   { text: 'Guide', path: '/guide/introduction', section: 'guide' },
+  { text: 'Generators', path: '/generators/firebase', section: 'generators' },
   { text: 'Recipes', path: '/recipes/new-project', section: 'recipes' },
   { text: 'Commands', path: '/commands/', section: 'commands' },
   { text: 'Modules', path: '/modules/firebase', section: 'modules' },
@@ -229,9 +230,9 @@ createApp({
     ],
     features: [
       { icon: '📱', title: 'Phone switches for QA', text: 'Dark mode, font scale, rotation, per-app language, screenshots, recordings, logcat, deep links, permissions, a clean status bar.', link: '/commands/phone' },
-      { icon: '🏭', title: 'Generators', text: 'Strings in every locale at once, screens with layouts, events, permission flows, version bumps, re-apply bundles.', link: '/commands/generators' },
-      { icon: '🔥', title: 'A Firebase module in one command', text: 'Analytics, Crashlytics, Remote Config from one-line keys, Messaging, Timber and the event box, all on the latest versions.', link: '/modules/firebase' },
-      { icon: '💰', title: 'Ads with a fallback', text: 'Banner, native, interstitial, app open and splash. When the Google ad fails, your own More Apps ad shows instead.', link: '/modules/ads' },
+      { icon: '🏭', title: 'Generators for whole setups', text: 'Firebase, ads, every language at once: one command sets it up and wires it in, and each page shows the calls to add, step by step.', link: '/commands/generators' },
+      { icon: '🔥', title: 'A Firebase module in one command', text: 'Analytics, Crashlytics, Remote Config from one-line keys, Messaging, Timber and the event box, all on the latest versions.', link: '/generators/firebase' },
+      { icon: '💰', title: 'Ads with a fallback', text: 'Banner, native, interstitial, app open and splash. When the Google ad fails, your own More Apps ad shows instead.', link: '/generators/ads' },
       { icon: '🩺', title: 'Project health', text: 'Missing translations per module and language, events out of sync, TODOs, lines of code, and a doctor for your tools.', link: '/commands/checks' },
       { icon: '🤖', title: 'Made for AI agents too', text: 'An :ai workspace with skills, plans and event docs, and output that switches to compact rows in a pipe.', link: '/workspace/ai' },
     ],

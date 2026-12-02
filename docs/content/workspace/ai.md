@@ -34,7 +34,7 @@ When the task touches Firebase, ads, permissions or events, the matching `skill/
 
 ### Record the work
 
-Bugs go to the current `phase_N.md` (`make:bug`), plans to `plan/` (`make:plan`), and events to `event.md` (`make:event`). The next session, human or agent, starts from there.
+Bugs go to the current `phase_N.md` (`make:bug`), plans to `plan/` (`make:plan`), and events to `event.md` (`check:events` keeps it honest). The next session, human or agent, starts from there.
 :::
 
 ## Keeping it current

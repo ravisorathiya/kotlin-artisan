@@ -77,11 +77,11 @@ A new module that should use it: `implementation(project(":core:firebase"))`.
 
 | You… | Then |
 |---|---|
-| Add an event | `artisan make:event <Screen> <name> "<when>" --from "<method/view>"`: it checks the name, writes the row and prints the `firebaseEvent(...)` line |
+| Add an event | Call `firebaseEvent("<name>")` and add its row under the screen's `##` heading; `artisan check:events` checks the name and that both agree |
 | Remove / comment out a call | Delete its row (commented-out calls are not listed) |
 | Rename / split / move | Update or move the row. Splitting `x_toggle` into `x_toggle_on` / `x_toggle_off` means replacing the old row |
 | Change the trigger or the Bundle | Update **When**: every Bundle key and its values; say when personal data is **not** logged |
-| Add permissions to a screen | `artisan make:permission`: the five events per key and the three Settings events in one go |
+| Add permissions to a screen | The five events per key and the three Settings events (skill/permission.md, section 7) |
 
 **The sheet is generated.** `event/event_sheet.xlsx` is kept simple: two columns, **Event Name** and
 **Description**. Each screen is a bold row above its events. The Description is the **When** text of event.md, so
@@ -91,7 +91,7 @@ write When for the person reading the sheet:
 - No method names or permission constants. Those go in **Fired from**, which the sheet leaves out.
 - Name the Bundle keys and their values, and say when personal data is **not** logged.
 
-It is rebuilt from event.md by `make:event`, `make:permission`, `check:events`, `event:sheet` and the pre-commit hook
+It is rebuilt from event.md by `check:events`, `event:sheet` and the pre-commit hook
 (`artisan hooks install`). The hook also stages it with event.md. **Never edit the sheet by hand**: edit event.md.
 A hand-made sheet with another name is left alone.
 

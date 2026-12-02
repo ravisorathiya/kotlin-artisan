@@ -10,7 +10,7 @@ import {{PACKAGE}}.log.logging
 // ║ 📰 Messaging.subscribe("news") → topic pushes from the console              ║
 // ╟─────────────────────────────────────────────────────────────────────────────╢
 // ║ 📱 Push while the app is open → your own FirebaseMessagingService           ║
-// ║ 🔐 Android 13+ → POST_NOTIFICATIONS (artisan make:permission <Screen> noti) ║
+// ║ 🔐 Android 13+ → ask POST_NOTIFICATIONS first                               ║
 // ║ 📚 More → README.md in this module                                          ║
 // ╚═════════════════════════════════════════════════════════════════════════════╝
 object Messaging {

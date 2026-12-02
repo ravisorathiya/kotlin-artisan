@@ -44,7 +44,7 @@ class AiRefreshTest {
 
         val r = refreshAiTemplates(ws)
         assertTrue(f("skill/permission.md") in r.updated, r.updated.toString())
-        assertTrue("make:permission" in f("skill/permission.md").readText() && managedState(f("skill/permission.md").readText()).second)
+        assertTrue("## 8. Checklist" in f("skill/permission.md").readText() && managedState(f("skill/permission.md").readText()).second)
         assertTrue(f("skill/crash_hardening.md").readText().endsWith("## Our own rule\n"), "an edited file is never overwritten")
         assertTrue(f("skill/crash_hardening.md.new").isFile && f("skill/analytics_events.md.new").isFile)
         assertEquals("# Skill: our analytics notes\n", f("skill/analytics_events.md").readText())

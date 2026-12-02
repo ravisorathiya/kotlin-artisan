@@ -254,7 +254,7 @@ internal const val COMPOSE_BOM_FALLBACK = "2024.12.01"
 
 /** The ads module's code files, under <app package>.ads. The Compose wrappers only when the module has Compose. */
 internal fun adsSources(compose: Boolean) = listOf(
-    "Ads.kt",
+    "Ads.kt", "Placement.kt",
     "moreapps/MoreApps.kt", "moreapps/MoreAppsViews.kt",
     "banner/BannerAds.kt",
     "nativead/NativeAds.kt",
@@ -284,8 +284,18 @@ internal val ADS_KEYS = listOf(
     "googleInterMaxInterAdsShow" to """var googleInterMaxInterAdsShow by remoteInt(defaultValue = 1, invalidFallback = 3)""",
     "googleInterGapBetweenTwoInter" to """var googleInterGapBetweenTwoInter by remoteInt(defaultValue = 2, invalidFallback = 2)""",
     "googleInterCountDownTimer" to """var googleInterCountDownTimer by remoteLong(defaultValue = 3000L, invalidFallback = 10_000L)""",
-    "showMoreAppNBanner" to """var showMoreAppNBanner by remoteString("yes")""",
-    "onlyShowMoreAppNBanner" to """var onlyShowMoreAppNBanner by remoteString("no")""",
+    "interWaitLoader" to """var interWaitLoader by remoteBoolean(false)""",
+    "interWaitMillis" to """var interWaitMillis by remoteLong(defaultValue = 1000L, invalidFallback = 1000L)""",
+    // More Apps: one pair per kind of placement. The banner and native-banner pairs replace the shared
+    // showMoreAppNBanner pair (0.21 and older): its console value keeps working through legacyKeys.
+    "showMoreAppLanguage" to """var showMoreAppLanguage by remoteString("yes")""",
+    "onlyShowMoreAppLanguage" to """var onlyShowMoreAppLanguage by remoteString("no")""",
+    "showMoreAppNative" to """var showMoreAppNative by remoteString("yes")""",
+    "onlyShowMoreAppNative" to """var onlyShowMoreAppNative by remoteString("no")""",
+    "showMoreAppNativeBanner" to """var showMoreAppNativeBanner by remoteString("yes", legacyKeys = listOf("showMoreAppNBanner"))""",
+    "onlyShowMoreAppNativeBanner" to """var onlyShowMoreAppNativeBanner by remoteString("no", legacyKeys = listOf("onlyShowMoreAppNBanner"))""",
+    "showMoreAppBanner" to """var showMoreAppBanner by remoteString("yes", legacyKeys = listOf("showMoreAppNBanner"))""",
+    "onlyShowMoreAppBanner" to """var onlyShowMoreAppBanner by remoteString("no", legacyKeys = listOf("onlyShowMoreAppNBanner"))""",
     "moreAppUrl" to """var moreAppUrl by remoteString("http://68.183.94.44/moreapps/api/", keepCurrentWhenEmpty = false)""",
     "moreAccountName" to """var moreAccountName by remoteString("xyz", keepCurrentWhenEmpty = false, legacyKeys = listOf("moreAppAccountName"))""",
 )
@@ -483,6 +493,9 @@ internal fun planAnalyticsModule(
             "// Google Mobile Ads (next-gen SDK) and the app-open lifecycle",
             dep("api", ADS_SDK, "ads-mobile-sdk", resolve(ADS_SDK, MAVEN_ADS_SDK, ADS_SDK_FALLBACK)),
             dep("implementation", "androidx.lifecycle:lifecycle-process", "androidx-lifecycle-process", resolve("androidx.lifecycle:lifecycle-process", MAVEN_LIFECYCLE_PROCESS, LIFECYCLE_FALLBACK)),
+            "",
+            "// the shimmer each slot shows while its ad loads",
+            dep("implementation", SHIMMER, "facebook-shimmer", resolve(SHIMMER, MAVEN_SHIMMER, SHIMMER_FALLBACK)),
         ) + if (compose) listOf(
             "",
             "// Compose wrappers: the app's Compose BOM (not moved), so the module matches the app",
@@ -527,16 +540,22 @@ internal fun planAnalyticsModule(
         ?: throw CliError("Template $name missing from the artisan install.")).replace("{{PACKAGE}}", pkg).replace("{{NAMESPACE}}", namespace)
         .replace("{{MODULE}}", module).replace("{{BOM}}", catalogVersion(toml ?: "", "com.google.firebase:firebase-bom") ?: bom)
         .replace("{{FIREBASE}}", firebase?.pkg ?: "$namespace.firebase").replace("{{FIREBASE_MODULE}}", firebase?.name ?: ":core:firebase")
+        .replace("{{R}}", ns)
     val src ="$dir/src/main/java/${pkg.replace('.', '/')}"
     val created = linkedMapOf(
         "$dir/${if (kts) "build.gradle.kts" else "build.gradle"}" to build,
-        "$dir/README.md" to stubText("README.md").let { if (kind == ModuleKind.FIREBASE) managedSource("README.md", it) else it },
+        "$dir/README.md" to managedSource("README.md", stubText("README.md")),
         "$dir/src/main/AndroidManifest.xml" to "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n\n    <uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />\n\n</manifest>\n",
         "$dir/.gitignore" to "/build\n",
     )
     // Firebase code carries the managed marker, so a later make:firebase can update what nobody changed
     for (f in if (kind == ModuleKind.FIREBASE) ANALYTICS_SOURCES else adsSources(compose)) created["$src/$f"] = stubText(f.substringAfterLast('/'))
-        .let { if (kind == ModuleKind.FIREBASE && f !in FIREBASE_SETTINGS) managedSource(f, it) else it }
+        .let { if (kind == ModuleKind.ADS || f !in FIREBASE_SETTINGS) managedSource(f, it) else it }
+    if (kind == ModuleKind.ADS) {
+        // the layouts, shimmers, colors and strings; the app's placements file (once, then it's the app's)
+        for (r in ADS_RES) created["$dir/src/main/res/$r"] = managedXml(adsResource(r))
+        created["$src/$AD_PLACEMENTS"] = adPlacementsSource(pkg, firebase!!.pkg, addAdsKeys(firebase.adsConstant.readText()) ?: firebase.adsConstant.readText())
+    }
     if (kind == ModuleKind.FIREBASE) {
         for (f in FIREBASE_MODULE_FILES) created["$dir/$f"] = managedSource(f, stubText(f))
         // the app's real AdMob app id (its manifest) becomes DebugConfig's live id, so live builds keep it

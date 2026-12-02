@@ -54,11 +54,7 @@ More in [Phone](#/commands/phone).
 
 | Command | What it does |
 |---|---|
-| `make:string [key] [text] [--module :x]` | Add a string to values/ and every values-xx/ (marked for translation) |
 | `make:lang [codes...] [--module :x]` | Add languages: each values-xx/strings.xml gets every string, in English to translate, + the Android 13 locale config |
-| `make:screen [kind] [Name] [--package x.y]` | New Activity / Fragment / Dialog / bottom sheet with its layout (and manifest entry) |
-| `make:event [Screen] [event_name] [when] [--from x]` | Add an analytics event to event.md (snake_case, under 30 chars) and print its firebaseEvent line |
-| `make:permission [Screen] [key=PERM[,PERM]]... [--package x.y]` | Permission flow for a screen: PermissionFlow.kt (once), its events in event.md + sheet, manifest entries |
 | `make:firebase [--path :core:firebase] [--build] [--no-verify]` | A :core:firebase module for all of Firebase, Timber and the Event Box, wired into every Android module (alias `make:analytics`) |
 | `make:ads [--path :core:ads] [--ui views\|compose\|both] [--no-verify]` | A :core:ads module: banner, native, interstitial, app open, splash, More Apps fallback |
 | `make:bundle [feature] --since <tag\|commit>` | Snapshot what changed into a plan/&lt;feature&gt;/ re-apply bundle with its apply_bundle.ps1 |
@@ -67,7 +63,6 @@ More in [Phone](#/commands/phone).
 | `make:version [x.y] [stage]` | Create workflow/v_x_y(_stage) with overview.md + phase_1.md |
 | `make:phase [summary]` | Create the next phase_&lt;n&gt;.md + its overview row |
 | `make:bug [--shot]` | Add a bug line to the latest phase; `--shot` attaches a phone screenshot |
-| `stub:publish` | Copy make:screen's templates to artisan/stubs/ so you can use your own base classes |
 
 More in [Generators](#/commands/generators).
 

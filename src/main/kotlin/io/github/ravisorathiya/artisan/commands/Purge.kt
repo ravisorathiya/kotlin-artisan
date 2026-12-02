@@ -22,7 +22,7 @@ internal val PURGE_KINDS = listOf(
     "ai" to "The :ai agent workspace module (make:ai)",
     "ads" to "The :core:ads module (make:ads)",
     "firebase" to "The :core:firebase module (make:firebase) and the Analytics wiring in your Application",
-    "permission" to "PermissionFlow.kt (make:permission)",
+    "permission" to "PermissionFlow.kt (made by make:permission before 0.21.0)",
     "notes" to "The notes/ workspace (init notes): your own notes",
     "hooks" to "artisan's git hooks (yours come back)",
     "config" to "artisan.json, artisan/stubs/ and the .gradle/artisan cache",
@@ -177,7 +177,7 @@ private val FIREBASE_LIBS = listOf(
     "com.google.firebase:firebase-messaging", "com.google.firebase:firebase-config", "com.jakewharton.timber:timber",
     "org.jetbrains.kotlinx:kotlinx-coroutines-android", "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", EVENT_BOX_GROUP,
 )
-private val ADS_LIBS = listOf(ADS_SDK, "androidx.lifecycle:lifecycle-process", "androidx.compose:compose-bom", "androidx.compose.ui:ui")
+private val ADS_LIBS = listOf(ADS_SDK, "androidx.lifecycle:lifecycle-process", SHIMMER, "androidx.compose:compose-bom", "androidx.compose.ui:ui")
 
 private fun permissionFlowFiles(p: Project) = p.modules.flatMap { sourceFiles(it, listOf(Regex("""^PermissionFlow\.kt$"""))) }
     .distinct().filter { "class PermissionGroup" in it.readText() }
@@ -315,7 +315,10 @@ internal fun planPurge(run: PurgeRun, kind: String): PurgePlan {
         "ads" -> {
             val (m, pkg) = adsModule(p) ?: throw CliError("No module made by make:ads here.")
             block(codeLines(p, usesPackage(pkg), run.deleting + m.dir))
-            planModule(run, plan, m, ADS_LIBS, ADS_EVENTS.flatMap { s -> s.third.map { it.first } }.toSet())
+            // the module's own events and its placements' (AdPlacements.kt)
+            val placements = sourceFiles(m, listOf(Regex("""^AdPlacements\.kt$"""))).firstOrNull()?.readText()?.let { parsePlacements(it) }.orEmpty()
+            val events = ADS_EVENTS.flatMap { s -> s.third.map { it.first } } + placements.flatMap { (n, f) -> placementEvents(n, f).map { it.first } }
+            planModule(run, plan, m, ADS_LIBS, events.toSet())
             planAdsManifest(run, plan)
             plan.kept += "AdsConstant keeps its ad keys (it belongs to the Firebase module)"
         }

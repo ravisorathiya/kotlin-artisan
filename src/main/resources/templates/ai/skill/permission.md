@@ -5,27 +5,8 @@ Use it whenever a screen asks for one or more permissions and you need to know w
 denied permanently, or just backed out. It also stops showing the system prompt once Android will no longer show it,
 and sends the user to Settings instead.
 
-**Quick way:** `artisan make:permission <Screen> <key>=<PERM>[,<PERM>] ...` does all of it:
-
-- It writes `PermissionFlow.kt` once per app. That file holds `PermissionFlow`, `PermissionGroup` and `PermissionPrefs`, and it implements every section below.
-- It adds the screen's events to `event/event.md` and the sheet.
-- It adds any missing `<uses-permission>` lines.
-- It prints the property to paste:
-
-```kotlin
-private val permissions = PermissionFlow(this, "home", listOf(
-    PermissionGroup("phone", Manifest.permission.READ_PHONE_STATE, Manifest.permission.CALL_PHONE),
-    PermissionGroup("contact", Manifest.permission.READ_CONTACTS),
-    PermissionGroup("noti", Manifest.permission.POST_NOTIFICATIONS, minSdk = 33),
-))
-// button: permissions.ask()      onResume: permissions.ask()      own dialog: onSettings = { ... }
-```
-
-With the `:core:firebase` module, `PermissionFlow.kt` imports `firebaseEvent` from `<app>.firebase.events`, and
-make:permission writes that import.
-
-The rest of this file is the rulebook: what `PermissionFlow` does, and what to follow when a screen already has
-hand-written launchers. Keep a screen's existing style; don't mix both on one screen.
+The rest of this file is the rulebook: the state model, the launchers, the Settings gate, the events and the
+checklist. Keep a screen's existing style.
 
 Placeholders:
 
@@ -33,7 +14,7 @@ Placeholders:
 |---|---|---|
 | `<screen>` | The screen's event prefix (the one its other events in event.md use) | `home`, `permi` |
 | `<perm>` / key | Short permission key, used in pref names and event names | `phone`, `contact`, `noti` |
-| `<Screen>` | PascalCase screen name, for the queue enum (hand-written form) | `Home` |
+| `<Screen>` | PascalCase screen name, for the queue enum | `Home` |
 
 ---
 
@@ -76,7 +57,7 @@ Every row then calls `ask(<next>)`. What Android does behind this table:
 
 Exactly one classified event fires per result.
 
-## 3. Launcher (hand-written form)
+## 3. Launcher
 
 Register it as a property, never inside a click handler. It must be registered before `onStart`.
 
@@ -117,8 +98,7 @@ The launcher for X calls `ask()` starting with the permission **after** X. The f
 re-prompting X straight away. X is still asked again later if it was only `_back` or `_deny_1st`. Callers outside a
 launcher (a button, `onResume`) start at the first one.
 
-- `PermissionFlow` does this with `ask(after = key)`.
-- The hand-written form uses one enum entry per starting permission: `A_B_NOTI`, `B_NOTI_A`, `NOTI_A_B`.
+- Use one enum entry per starting permission: `A_B_NOTI`, `B_NOTI_A`, `NOTI_A_B`.
 
 ## 6. Settings dialog
 
@@ -146,14 +126,14 @@ for any text the user sees, not hard-coded English.
 | `<screen>_setting_close` | "Not now" | Closed without going to Settings |
 | `<screen>_setting_dismiss` | "Open settings" | Sent to the app's Settings page |
 
-- snake_case and under 30 characters (`artisan make:permission` checks this). Keep `<perm>` identical across all five events, so a funnel `ask → grant / deny_1st / deny_2nd / back` can be built.
+- snake_case and under 30 characters (`artisan check:events` checks this). Keep `<perm>` identical across all five events, so a funnel `ask → grant / deny_1st / deny_2nd / back` can be built.
 - Don't also fire a generic `<screen>_<perm>_deny` next to the classified event: that counts every denial twice.
 - Watch for typos such as `home_noti__back`. Once a name ships it can't be fixed, because renaming it splits its Firebase history.
 - Every event goes in `event/event.md` in the same change (see analytics_events.md).
 
 ## 8. Checklist: adding a permission
 
-1. `artisan make:permission <Screen> <key>=<PERM>`. Or, by hand:
+1. In the screen:
    - `<perm>Deny`/`<perm>Done` in the shared prefs;
    - a grant check;
    - a launcher property (section 3);

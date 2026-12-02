@@ -13,7 +13,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import {{PACKAGE}}.Ads
-import {{FIREBASE}}.events.firebaseEvent
 import {{FIREBASE}}.log.logging
 import {{FIREBASE}}.remote.AdsConstant
 import java.net.HttpURLConnection
@@ -73,7 +72,7 @@ object MoreApps {
     fun load(url: String = AdsConstant.moreAppUrl, account: String = AdsConstant.moreAccountName) {
         if (loading) return
         loading = true
-        firebaseEvent("more_apps_load")
+        Ads.event("more_apps_load")
         Ads.scope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { fetch(url.trim(), account.trim()) } }
             loading = false
@@ -81,10 +80,10 @@ object MoreApps {
                 apps = list
                 lastFailed = false
                 loadedFor = "${url.trim()}|${account.trim()}"
-                firebaseEvent("more_apps_success", android.os.Bundle().apply { putInt("count", list.size) })
+                Ads.event("more_apps_success", android.os.Bundle().apply { putInt("count", list.size) })
             }.onFailure { e ->
                 lastFailed = true
-                firebaseEvent("more_apps_fail")
+                Ads.event("more_apps_fail")
                 logging("MoreApps.load", e)
             }
         }
@@ -124,7 +123,7 @@ object MoreApps {
 
     /** Opens the app's store page. The app-open ad is skipped when the user comes back. */
     fun open(context: Context, app: MoreApp, placement: String) {
-        firebaseEvent("${placement}_more_click")
+        Ads.event("${placement}_more_click")
         Ads.suppressAppOpen()
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

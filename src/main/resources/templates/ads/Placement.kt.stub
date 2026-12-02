@@ -1,0 +1,68 @@
+package {{PACKAGE}}
+
+import {{PACKAGE}}.nativead.NativeSize
+import {{FIREBASE}}.remote.AdsConstant
+
+/**
+ * One ad slot of the app: its name (the events' prefix), its unit, its switch and its More Apps keys. Declare each one
+ * once, in AdPlacements.kt, then show it with one call:
+ *
+ *     val main = Placement.banner("main", unit = { AdsConstant.mainBannerAd }, show = { AdsConstant.showMainBannerAd })
+ *     Ads.banner(this, AdPlacements.main, binding.flBanner)
+ *
+ * The values are read when the ad shows, so a Remote Config change applies on the next show.
+ */
+class Placement private constructor(
+    /** Short and snake_case (`main`, `lang`, `exit`): every event starts with it. */
+    val name: String,
+    val format: Format,
+    /** The native size; banners ignore it. */
+    val size: NativeSize,
+    val unit: () -> String,
+    /** The placement's switch: "yes" / "no" (or "true" / "false"). */
+    val show: () -> String,
+    val moreApps: MoreAppsKeys,
+) {
+    enum class Format { BANNER, NATIVE }
+
+    companion object {
+        /** An adaptive banner. More Apps keys: the banner pair, unless you pass another. */
+        fun banner(
+            name: String,
+            unit: () -> String,
+            show: () -> String = { "yes" },
+            moreApps: MoreAppsKeys = MoreAppsKeys.banner,
+        ) = Placement(name, Format.BANNER, NativeSize.SMALL, unit, show, moreApps)
+
+        /** A native ad of [size]. More Apps keys: the native-banner pair, unless you pass another (the exit dialog, the language screen). */
+        fun native(
+            name: String,
+            size: NativeSize,
+            unit: () -> String,
+            show: () -> String = { "yes" },
+            moreApps: MoreAppsKeys = MoreAppsKeys.nativeBanner,
+        ) = Placement(name, Format.NATIVE, size, unit, show, moreApps)
+    }
+}
+
+/**
+ * A pair of More Apps keys: [fallback] = "yes" shows More Apps when the Google ad fails; [only] = "yes" always shows
+ * More Apps. The four pairs AdsConstant has, or your own for one screen:
+ *
+ *     MoreAppsKeys({ AdsConstant.showMoreAppHome }, { AdsConstant.onlyShowMoreAppHome })
+ */
+class MoreAppsKeys(val fallback: () -> String, val only: () -> String) {
+    companion object {
+        /** Every banner. */
+        val banner = MoreAppsKeys({ AdsConstant.showMoreAppBanner }, { AdsConstant.onlyShowMoreAppBanner })
+
+        /** Every native. */
+        val nativeBanner = MoreAppsKeys({ AdsConstant.showMoreAppNativeBanner }, { AdsConstant.onlyShowMoreAppNativeBanner })
+
+        /** The exit dialog. */
+        val native = MoreAppsKeys({ AdsConstant.showMoreAppNative }, { AdsConstant.onlyShowMoreAppNative })
+
+        /** The language screen. */
+        val language = MoreAppsKeys({ AdsConstant.showMoreAppLanguage }, { AdsConstant.onlyShowMoreAppLanguage })
+    }
+}

@@ -34,7 +34,7 @@ core/firebase/debug_config.gradle  applied by the app: ${admobAppId} from DebugC
 
 | Task | File | Don't |
 |---|---|---|
-| New event | the screen's code: `firebaseEvent("<screen>_<thing>_<action>")` + `artisan make:event` | log events with `FirebaseAnalytics` directly |
+| New event | the screen's code: `firebaseEvent("<screen>_<thing>_<action>")` + its row in event.md (`artisan check:events`) | log events with `FirebaseAnalytics` directly |
 | New ad unit / ad switch / remote value | `remote/AdsConstant.kt` (one line) | read `FirebaseRemoteConfig` directly in a screen |
 | What the event box shows | the `📦 Event box` region of `DebugConfig.kt` | edit `isBypassed()` |
 | A log line | `logDebug("...")` / `logWarn` / `logError` ([logging.md](logging.md)) | `android.util.Log`, `println` (the release build fails) |
@@ -68,7 +68,8 @@ existed then; a module added later needs this line).
 Placement rules:
 - **Every ad placement has its switch** (`show<Placement>`) next to its unit. Banner / native placements also follow
   the More Apps pair: `showMoreApp...` = More Apps when the Google ad fails, `onlyShowMoreApp...` = always More Apps.
-  The banner-wide pair is `showMoreAppNBanner` / `onlyShowMoreAppNBanner`.
+  The default pairs: `showMoreAppBanner` (banners), `showMoreAppNativeBanner` (natives), `showMoreAppNative`
+  (the exit dialog, passed by it), `showMoreAppLanguage` (the language screen), each with its `onlyShowMoreApp...`.
 - Numbers: `remoteInt(default, invalidFallback)` / `remoteLong(...)`; true/false: `remoteBoolean`; text and "yes"/"no"
   switches: `remoteString`.
 - **Renaming a key** that's live in the console: new property name + `legacyKeys = listOf("oldName")`, so old installs
@@ -104,7 +105,7 @@ Report LOCAL MISSING and unexpected OVERRIDE rows in the task notes.
   the app and the root, in the project's plugin style (catalog alias or id). Wrap its calls in a small object
   (`perf/Perf.kt`) like `Crash` / `Messaging`: safe, never throws into the app.
 - **A new event the module fires itself**: snake_case, under 30, and add it to event.md under `## <Class>` with the
-  file path (`artisan make:event <Class> <name>`).
+  file path (`artisan check:events` compares).
 
 ## 5. Versions
 

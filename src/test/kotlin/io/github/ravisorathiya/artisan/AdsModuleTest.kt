@@ -5,7 +5,14 @@ import io.github.ravisorathiya.artisan.commands.ADS_KEYS
 import io.github.ravisorathiya.artisan.commands.ModuleKind
 import io.github.ravisorathiya.artisan.commands.aarMetadataProblem
 import io.github.ravisorathiya.artisan.commands.addAdsKeys
+import io.github.ravisorathiya.artisan.commands.ADS_RES
+import io.github.ravisorathiya.artisan.commands.adPlacementsSource
 import io.github.ravisorathiya.artisan.commands.adsSources
+import io.github.ravisorathiya.artisan.commands.badPlacementNames
+import io.github.ravisorathiya.artisan.commands.documentPlacementEvents
+import io.github.ravisorathiya.artisan.commands.parsePlacements
+import io.github.ravisorathiya.artisan.commands.placementEvents
+import io.github.ravisorathiya.artisan.commands.refreshAdsModule
 import io.github.ravisorathiya.artisan.commands.applyAnalyticsModule
 import io.github.ravisorathiya.artisan.commands.bumpCatalogVersion
 import io.github.ravisorathiya.artisan.commands.checkEventName
@@ -16,6 +23,7 @@ import io.github.ravisorathiya.artisan.commands.parseEventDoc
 import io.github.ravisorathiya.artisan.commands.planAnalyticsModule
 import io.github.ravisorathiya.artisan.commands.setLibVersion
 import io.github.ravisorathiya.artisan.core.CliError
+import io.github.ravisorathiya.artisan.project.Module
 import io.github.ravisorathiya.artisan.project.Project
 import java.io.File
 import java.nio.file.Files
@@ -110,7 +118,7 @@ class AdsModuleTest {
         val base = "core/ads/src/main/java/com/demo/fx/ads"
         for (f in adsSources(compose = true)) {
             val pkg = "com.demo.fx.ads" + f.substringBeforeLast('/', "").let { if (it.isEmpty()) "" else ".$it" }
-            assertTrue(read("$base/$f").startsWith("package $pkg\n"), f)
+            assertTrue(read("$base/$f").startsWith("// artisan:managed ") && "\npackage $pkg\n" in read("$base/$f"), f)
             assertTrue("{{" !in read("$base/$f"), f)
         }
         assertTrue("import com.demo.fx.firebase.remote.AdsConstant" in read("$base/banner/BannerAds.kt"))
@@ -155,7 +163,7 @@ class AdsModuleTest {
     @Test
     fun `the module's own events are valid, match the code, and go in event md`() {
         val stubs = File("src/main/resources/templates/ads").listFiles()!!.filter { it.name.endsWith(".kt.stub") }.joinToString("\n") { it.readText() }
-        val fired = Regex("""firebaseEvent\("([a-z][a-z0-9_]*)"""").findAll(stubs).map { it.groupValues[1] }.toSet()
+        val fired = Regex("""(?:firebaseEvent|\bevent)\("([a-z][a-z0-9_]*)"""").findAll(stubs).map { it.groupValues[1] }.toSet()
         val documented = ADS_EVENTS.flatMap { it.third }.map { it.first }.toSet()
         assertEquals(fired, documented, "every fixed event the module fires is documented, and only those")
         documented.forEach { checkEventName(it) }
@@ -171,6 +179,74 @@ class AdsModuleTest {
         assertEquals(listOf("inter_load", "inter_show", "inter_fail", "inter_click", "inter_skip"), doc.getValue("Interstitial").map { it.first })
         assertTrue(listOf("Ads", "AppOpenAds", "SplashAd", "MoreApps").all { it in doc })
         assertTrue(p.root.isDirectory)
+    }
+
+    @Test
+    fun `v2 the module has its layouts, the shimmer, and AdPlacements from the keys AdsConstant has`() {
+        val p = project(compose = false)
+        applyAnalyticsModule(p, planAnalyticsModule(p, ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS))
+        for (r in ADS_RES) assertTrue(read("core/ads/src/main/res/$r").startsWith("<!-- artisan:managed "), r)
+        assertTrue("implementation(libs.facebook.shimmer)" in read("core/ads/build.gradle.kts"))
+        assertTrue("facebook-shimmer = { module = \"com.facebook.shimmer:shimmer\"" in read("gradle/libs.versions.toml"))
+        val base = "core/ads/src/main/java/com/demo/fx/ads"
+        assertTrue("import com.demo.fx.core.ads.R" in read("$base/nativead/NativeAds.kt"), "R comes from the module's namespace")
+        val placements = read("$base/AdPlacements.kt")
+        assertTrue(placements.startsWith("package com.demo.fx.ads\n"), "the app's file: no managed marker")
+        assertEquals(listOf("main" to "BANNER", "lang" to "NATIVE", "lang_big" to "NATIVE", "exit" to "NATIVE"), parsePlacements(placements))
+        assertTrue("moreApps = MoreAppsKeys.native" in placements && "NativeSize.MEDIUM" in placements, "the exit dialog: medium, the Native pair")
+
+        // an AdsConstant without the language keys: no language sample
+        val trimmed = adPlacementsSource("x.ads", "x.firebase", "object AdsConstant {\n    var mainBannerAd by remoteAdUnit(\"a\")\n    var showMainBannerAd by remoteString(\"yes\")\n}")
+        assertEquals(listOf("main"), parsePlacements(trimmed).map { it.first })
+    }
+
+    @Test
+    fun `placement events are named from the placement, and long names are caught`() {
+        assertEquals(
+            listOf("home_banner_load", "home_banner_show", "home_banner_fail", "home_banner_click", "home_more_show", "home_more_click"),
+            placementEvents("home", "BANNER").map { it.first },
+        )
+        assertEquals("exit_nat_show", placementEvents("exit", "NATIVE")[1].first)
+        placementEvents("sixteen_chars_ok", "BANNER").forEach { checkEventName(it.first) }
+        val bad = badPlacementNames("val a = Placement.banner(\"seventeen_chars_x\", unit = { u })\nval b = Placement.native(\"Home\", NativeSize.BIG, unit = { u })")
+        assertEquals(2, bad.size, bad.toString())
+    }
+
+    @Test
+    fun `re-running make ads refreshes what artisan owns and keeps the app's files`() {
+        project(compose = false)
+        write("ai/src/main/java/ai/README.md", "x")
+        write("ai/src/main/java/ai/event/event.md", "# Events\n")
+        val q = assertNotNull(Project.find(tmp))
+        applyAnalyticsModule(q, planAnalyticsModule(q, ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS))
+        val base = "core/ads/src/main/java/com/demo/fx/ads"
+        // the app adds a placement, edits Interstitial.kt, restyles a layout, and a file goes missing
+        val placements = read("$base/AdPlacements.kt").replace("object AdPlacements {\n", "object AdPlacements {\n    val home = Placement.banner(\"home\", unit = { AdsConstant.mainBannerAd })\n")
+        write("$base/AdPlacements.kt", placements)
+        write("$base/inter/Interstitial.kt", read("$base/inter/Interstitial.kt").replace("Preloaded by", "Our change. Preloaded by"))
+        write("core/ads/src/main/res/layout/ads_native_small.xml", read("core/ads/src/main/res/layout/ads_native_small.xml").replace("44dp", "48dp"))
+        File(tmp, "$base/Placement.kt").delete()
+        // a 0.21 module: no shimmer yet
+        write("core/ads/build.gradle.kts", read("core/ads/build.gradle.kts").replace("\n    // the shimmer each slot shows while its ad loads\n    implementation(libs.facebook.shimmer)\n", ""))
+        assertTrue("shimmer" !in read("core/ads/build.gradle.kts"))
+        val bannerBefore = read("$base/banner/BannerAds.kt")
+
+        val q2 = assertNotNull(Project.find(tmp))
+        val r = refreshAdsModule(q2, Module(":core:ads", File(tmp, "core/ads")), "com.demo.fx.ads", assertNotNull(findFirebaseModule(q2)), latest)
+        assertEquals(placements, read("$base/AdPlacements.kt"), "AdPlacements.kt is never touched")
+        assertTrue(File(tmp, "$base/Placement.kt").isFile, "a missing file comes back")
+        assertTrue("Our change" in read("$base/inter/Interstitial.kt") && File(tmp, "$base/inter/Interstitial.kt.new").isFile, "an edited file is kept, the new one next to it")
+        assertTrue("48dp" in read("core/ads/src/main/res/layout/ads_native_small.xml"), "a restyled layout is kept")
+        assertTrue(!File(tmp, "core/ads/src/main/res/layout/ads_native_small.xml.new").exists(), "never a .new in res")
+        assertEquals(bannerBefore, read("$base/banner/BannerAds.kt"), "an unchanged file stays")
+        assertTrue(r.rows.any { "already current" in it.cells[1] })
+        val build = read("core/ads/build.gradle.kts")
+        assertTrue("    implementation(libs.androidx.lifecycle.process)\n\n    // the shimmer each slot shows while its ad loads\n    implementation(libs.facebook.shimmer)\n" in build, build)
+
+        // every placement's events go into event.md, once (5 placements x 6 events)
+        assertEquals(30, documentPlacementEvents(q2, r.placements))
+        assertNull(documentPlacementEvents(q2, r.placements))
+        assertTrue("home_banner_show" in read("ai/src/main/java/ai/event/event.md"))
     }
 
     @Test

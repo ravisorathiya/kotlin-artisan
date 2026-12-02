@@ -32,11 +32,6 @@ fun registerEvents() {
     registerEventSheet()
     registerEventBox()
     registerAds()
-    registerPermission()
-    Registry.add(
-        "make:event", "make:event [Screen] [event_name] [when] [--from x]", "Add an analytics event to event.md (snake_case, under 30 chars) and print its firebaseEvent line",
-        choicesFrom = ::projectEventScreens,
-    ) { makeEvent(it) }
     Registry.add("check:events", "check:events", "firebaseEvent calls in the code vs event.md, both ways, plus names that break the rules") { checkEvents(it) }
 }
 
@@ -78,20 +73,6 @@ internal fun shortenEvent(name: String): String? {
         t
     }
     return s.takeIf { it != name }
-}
-
-/** The prefix for a screen's events: `SplashActivity` -> `splash`, `SettingsFragment` -> `setting`, `SpeedDialActivity` -> `speed_dial`. */
-internal fun screenEventPrefix(screen: String): String {
-    val base = screen.replace(Regex("(Activity|Fragment|Dialog|BottomSheet|Sheet|Screen)$"), "").ifEmpty { screen }
-    val snake = snakeEvent(base)
-    return snake.split('_').joinToString("_") { w -> ABBREVIATIONS.firstOrNull { it.first == w }?.second ?: w }
-}
-
-/** The prefix [screen]'s events already use in event.md, else one made from the class name. */
-internal fun screenEventPrefixIn(parsed: Map<String, List<Pair<String, String>>>, screen: String, snake: Boolean): String {
-    val existing = parsed[screen].orEmpty().map { it.first }
-    return existing.map { it.substringBefore('_') }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
-        ?.takeIf { existing.isNotEmpty() } ?: if (snake) screenEventPrefix(screen) else screen.replace("Activity", "Act")
 }
 
 /** The file's own style: snake_case unless most of its names are something else (older PascalCase apps). */
@@ -180,41 +161,6 @@ internal fun screenSource(p: Project, screen: String): String? =
         .flatMap { m -> sourceFiles(m, listOf(Regex("""^${Regex.escape(screen)}\.(kt|java)$"""))).asSequence() }
         .firstOrNull()?.let { p.rel(it) }
 
-private fun makeEvent(ctx: Ctx) {
-    val p = ctx.project
-    val f = eventFile(p) ?: throw CliError("No notes workspace with event/event.md here. artisan make:ai creates one.")
-    if (!f.isFile) {
-        f.parentFile.mkdirs()
-        f.writeText(eventDoc(p, emptyMap()))
-        Ui.say("Created ${p.rel(f)}", Tone.OK)
-    }
-    val doc = f.readText()
-    val parsed = parseEventDoc(doc)
-    val snake = houseIsSnake(doc)
-    val screens = parsed.keys.filter { it != "ScreenName" }
-    val screen = ctx.arg(0) ?: if (screens.isNotEmpty() && Ui.canAsk) {
-        val items = screens.map { it to "${parsed.getValue(it).size} event(s)" } + ("new" to "A screen that isn't in event.md yet")
-        items[Ui.pick("Screen", items)].first.let { if (it == "new") Ui.ask("Screen (class name, e.g. SettingsActivity)") else it }
-    } else Ui.ask("Screen (class name, e.g. SettingsActivity)")
-    if (screen.isBlank()) throw CliError("A screen is required.")
-
-    val existing = parsed[screen].orEmpty().map { it.first }
-    val prefix = screenEventPrefixIn(parsed, screen, snake)
-    val name = ctx.arg(1) ?: Ui.ask("Event name (${if (snake) "snake_case" else "house style"}, under 30, <screen>_<thing>_<action>)", "${prefix}_")
-    if (name.isBlank() || name == "${prefix}_") throw CliError("An event name is required (e.g. ${prefix}_${if (snake) "save_btn_click" else "Clk_Save"}).")
-    checkEventName(name, snake)
-    if (!snake) Ui.say("  event.md uses ${if (existing.isEmpty()) "PascalCase" else "its own"} names, so this one follows that house style.", Tone.DIM)
-    parsed.entries.firstOrNull { (_, rows) -> rows.any { it.first == name } }?.let { throw CliError("'$name' is already in event.md under ${it.key}.") }
-    val whenText = ctx.args.drop(2).joinToString(" ").ifEmpty { Ui.ask("When does it fire? (user terms + every Bundle key; Enter = fill in later)") }
-    val firedFrom = ctx.option("--from") ?: if (ctx.args.size >= 3) "" else Ui.ask("Fired from (method / view / callback, e.g. onCreate(), btn_save click; Enter = skip)")
-
-    f.writeText(addEventRow(doc, screen, name, firedFrom, whenText, screenSource(p, screen)))
-    Ui.say("Added `$name` under ## $screen in ${p.rel(f)}", Tone.OK)
-    syncEventSheet(p)?.let { Ui.say("  ${p.rel(it)} updated", Tone.DIM) }
-    if (name.length >= EVENT_MAX - 3) Ui.say("  ${name.length}/29 characters: close to the limit.", Tone.WARN)
-    Ui.say("In the code:  firebaseEvent(\"$name\")", Tone.STRONG)
-}
-
 private fun checkEvents(ctx: Ctx) {
     val p = ctx.project
     val f = eventFile(p)?.takeIf { it.isFile } ?: throw CliError("No event/event.md here (artisan make:ai creates one).")
@@ -225,7 +171,7 @@ private fun checkEvents(ctx: Ctx) {
         empty = "event.md and the code agree",
     )
     syncEventSheet(p)?.let { Ui.say("  ${p.rel(it)} updated from event.md", Tone.DIM) }
-    if (problems.isNotEmpty()) Ui.say("  Fix: artisan make:event <Screen> <name> adds a row; delete rows for removed events. Renaming a shipped event splits its history in Firebase.", Tone.DIM)
+    if (problems.isNotEmpty()) Ui.say("  Fix: add a row under the screen's ## heading in event.md; delete rows for removed events. Renaming a shipped event splits its history in Firebase.", Tone.DIM)
 }
 
 internal class EventProblem(val kind: String, val name: String, val where: String)
@@ -260,6 +206,22 @@ internal fun firebaseEventDefinition(p: Project): String? =
         .flatMap { m -> sourceFiles(m, listOf(Regex(""".*\.kt$"""))).asSequence() }
         .firstOrNull { f -> Regex("""fun\s+(Context|Fragment|Activity)\.firebaseEvent\s*\(""").containsMatchIn(f.readText()) }
         ?.let { p.rel(it) }
+
+internal class EventFn(val import: String?, val extension: Boolean)
+
+/** The app's own firebaseEvent: `fun Context.firebaseEvent(` (make:firebase) or a top-level `fun firebaseEvent(`. */
+internal fun findFirebaseEvent(p: Project): EventFn? {
+    for (m in p.codeModules.filter { it.name != ":ai" }) for (f in sourceFiles(m, listOf(Regex(""".*\.kt$""")))) {
+        val text = f.readText()
+        val def = Regex("""(?m)^(\s*)fun\s+(?:(Context|Activity|Fragment)\.)?firebaseEvent\s*\(""").find(text) ?: continue
+        val pkg = Regex("""(?m)^package\s+([\w.]+)""").find(text)?.groupValues?.get(1)
+        // inside an object (AnalyticUtil { fun firebaseEvent }): import the member
+        val owner = if (def.groupValues[1].isNotEmpty()) Regex("""(?m)^object\s+(\w+)""").findAll(text.substring(0, def.range.first)).lastOrNull()?.groupValues?.get(1) else null
+        val path = listOfNotNull(pkg, owner).joinToString(".")
+        return EventFn(if (path.isEmpty()) null else "$path.firebaseEvent", def.groupValues[2].isNotEmpty())
+    }
+    return null
+}
 
 /** The Event Box library (https://github.com/JpOriginDev/event-box), the floating list of events for testers. */
 internal const val EVENT_BOX_GROUP = "com.github.JpOriginDev:event-box"
@@ -340,6 +302,8 @@ internal fun makeAds(ctx: Ctx) {
         makeAnalytics(ctx)
     }
     val p2 = Project.find(p.root) ?: p
+    // already made by artisan: bring it up to this version instead (AdPlacements.kt and AdsConstant stay the app's)
+    adsModule(p2)?.let { (m, pkg) -> updateAdsModule(ctx, p2, m, pkg); return }
     // the UI: asked when a person is at the keyboard, else what the app uses
     val appBuild = p2.appModule?.buildFile?.readText().orEmpty()
     val appCompose = "org.jetbrains.kotlin.plugin.compose" in appBuild || "plugin.compose" in appBuild || "kotlin.compose" in appBuild ||
@@ -362,19 +326,22 @@ internal fun makeAds(ctx: Ctx) {
         r.newCopies.forEach { Ui.say("  ${p2.rel(it)}: the skill list has a new row for ads.md; merge it into your skill/README.md", Tone.WARN) }
     }
     documentModuleEvents(p2, plan)?.let { Ui.say("  event.md: the ads module's own events ($it added, the sheet too)", Tone.DIM) }
+    plan.created.keys.firstOrNull { it.endsWith("/$AD_PLACEMENTS") }?.let { File(p2.root, it) }?.let { f ->
+        documentPlacementEvents(p2, f)?.let { Ui.say("  event.md: the events of the placements in AdPlacements.kt ($it added)", Tone.DIM) }
+    }
 
     Ui.table(
         "make:ads: ${plan.module}", listOf("File", "What"),
         plan.created.keys.map { Row(listOf(it, "created"), colors = listOf(null, Tone.OK)) } +
             plan.changed.keys.map { Row(listOf(it, "changed"), colors = listOf(null, Tone.WARN)) },
     )
-    Ui.say("Code in ${plan.pkg}: banner/ nativead/ inter/ appopen/ moreapps/${if (plan.created.keys.any { it.endsWith("/AdsCompose.kt") }) " compose/" else ""}", Tone.OK)
+    Ui.say("Code in ${plan.pkg}: Ads.kt (every call), AdPlacements.kt (your placements), banner/ nativead/ inter/ appopen/ moreapps/${if (plan.created.keys.any { it.endsWith("/AdsCompose.kt") }) " compose/" else ""}; layouts in res/layout (ads_*)", Tone.OK)
     if (plan.wired.isNotEmpty()) Ui.say("  implementation(project(\"${plan.module}\")) added to ${plan.wired.joinToString(", ")}", Tone.OK)
     plan.skipped.forEach { (m, why) -> Ui.say("  $m: skipped, $why", Tone.DIM) }
     plan.notes.forEach { Ui.say("  $it", Tone.WARN) }
     Ui.say("Still to do (once):", Tone.WARN)
-    Ui.say("  1. In Application.onCreate(), after Analytics.init(this):  Ads.init(this, excluded = listOf(SplashActivity::class.java))   (import ${plan.pkg}.Ads)")
-    Ui.say("  2. Splash: SplashAd.show(this) { goNext() }.  Each placement: BannerAds.show(...) / NativeAds.show(...) / Interstitial.show(...) { }")
+    Ui.say("  1. In Application.onCreate(), after Analytics.init(this):  Ads.init(this, noAppOpenOn = listOf(SplashActivity::class.java))   (import ${plan.pkg}.Ads)")
+    Ui.say("  2. Splash: Ads.splash(this) { goNext() }.  Each slot: a line in AdPlacements.kt, then Ads.banner(this, AdPlacements.main, binding.flBanner) / Ads.native(...) / Ads.inter(this, \"from\") { }")
     Ui.say("  3. Before a release: your ids in DebugConfig.ADMOB_APP_ID_LIVE and each live = \"\" in AdsConstant, then DebugConfig.ENABLE_EVENT_BOX = false and ENABLE_LIVE_AD = true.")
     Ui.say("  How to use it all: ${plan.module.trimStart(':').replace(':', '/')}/README.md", Tone.DIM)
 
@@ -428,7 +395,7 @@ internal fun makeAnalytics(ctx: Ctx) {
     }
     Ui.say("  What the box shows: the Event box region of DebugConfig (lifecycle hidden by default; add suffixes, prefixes, names, or always-show names).", Tone.DIM)
     Ui.say("  How to use it all (events, Crash, RemoteConfig, Messaging, logging): ${plan.module.trimStart(':').replace(':', '/')}/README.md", Tone.DIM)
-    Ui.say("  Then each event: artisan make:event <Screen> <name>  ->  firebaseEvent(\"<name>\")", Tone.DIM)
+    Ui.say("  Then each event: firebaseEvent(\"<name>\") in the code + its row in event.md; artisan check:events compares them.", Tone.DIM)
 
     if (!ctx.has("--no-verify") && p.gradlew.isFile) {
         Ui.head("Verify")

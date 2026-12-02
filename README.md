@@ -20,9 +20,12 @@
 
 # kotlin-artisan
 
-**An `artisan`-style command line for Android projects.** Type a word and the phone switches to dark mode, takes a
-screenshot, installs the build, shows missing translations, or opens Crashlytics. Written in Kotlin and runs
-anywhere a JDK runs (Windows, macOS, Linux).
+**A code generator for Android projects, in your terminal.** One command sets up a whole piece of an app and wires
+it in: Firebase with the event box, Remote Config and the debug switches (`make:firebase`), every ad format with a
+fallback (`make:ads`), every language at once (`make:lang`). The setup you'd copy from your last app and adjust by
+hand is generated instead, and each module's docs page walks you through wiring it, step by step. Around it: phone
+switches for QA, project checks and an agent workspace. Written in Kotlin and runs anywhere a JDK runs (Windows,
+macOS, Linux).
 
 <p align="center">
   <img src=".github/assets/app.svg" alt="artisan app: a numbered picker of every phone command" width="49%" align="top">
@@ -35,10 +38,11 @@ anywhere a JDK runs (Windows, macOS, Linux).
 
 | Feature | What you get |
 |---|---|
+| 🏭 **Generators for whole setups** | `make:firebase` (Firebase BOM, `firebaseEvent`, Crashlytics, Remote Config from one-line keys, logging, the [Event Box](https://github.com/JpOriginDev/event-box), the `ENABLE_EVENT_BOX` / `ENABLE_LIVE_AD` switches), `make:ads` (banner, native, interstitial, app open, splash, More Apps fallback), `make:lang` (11 languages with the Android 13 locale config), `bump`, `make:bundle` (git diff → re-apply bundle). Each one is wired into every module. Changed your mind? `purge` takes it out again. |
 | ⚡ **Zero setup** | Run it anywhere inside a Gradle project. It finds the root, the modules (Kotlin or Groovy DSL), the app module, `applicationId`, version, and Firebase project by itself. |
+| 📖 **Docs that wire it with you** | Each generated module has a page that reads like a wiring guide: what it sets up, the calls to add and where, how it works, what to remember. [Firebase](https://ravisorathiya.github.io/kotlin-artisan/#/modules/firebase) · [Ads](https://ravisorathiya.github.io/kotlin-artisan/#/modules/ads) |
 | 🧰 **Easy tool setup** | Missing Java or adb? The Windows installer and `artisan setup` reuse Android Studio's JDK and SDK, or install them with `winget` / `brew`. Guide: [Setup](#setup-java-and-adb). |
 | ⌨️ **Suggestions as you type** | At your normal prompt, `artisan da` shows `app:dark` in gray as you type; → accepts (PowerShell 5.1 and 7, zsh, fish). Or run `artisan` and type to search every command (`dark`, `translation`, even `drak`). `artisan app:<Tab>` completes with descriptions. |
-| 🏭 **Generators for the repetitive parts** | `make:string` (every locale at once), `make:lang` (12 languages in one go, with the Android 13 locale config), `make:event` + `check:events` (event.md and its Excel sheet in sync, naming rules checked), `make:permission` (the full ask/deny/Settings flow with events), `make:screen`, `bump`, `make:bundle` (git diff → re-apply bundle), `make:firebase` (firebaseEvent + the [Event Box](https://github.com/JpOriginDev/event-box) library). Changed your mind? `purge` takes it out again. |
 | ⌨️ **In your terminal, not only a CLI** | Ctrl+g hotkeys (`i` install, `s` screenshot, `l` logcat...), project status in your prompt, git hooks that stop commits with event.md or translations out of sync, clickable output paths. |
 | 🔢 **Pickers instead of memorising** | `artisan make`, `artisan app` and `artisan open` show just that group's commands. Leave out a value (`artisan app:font`) and it shows the choices. |
 | 🎨 **Readable output** | Coloured boxed tables that fit your terminal. |
@@ -114,12 +118,10 @@ artisan                        # type to search every command; Tab fills in, Ent
 artisan app:<Tab>              # Tab completion with descriptions (artisan completion --install)
 artisan doctor                 # Java, SDK, adb, phone, git: what's OK, what's missing
 artisan setup                  # put adb on PATH + set JAVA_HOME (SDK copy, else winget/brew)
+artisan make:firebase          # :core:firebase: events, Crashlytics, Remote Config, logging, event box, wired in
+artisan make:ads               # :core:ads: every ad format, More Apps fallback, one call per placement
+artisan make:lang              # ar bn de es fr hi ja pt ru ur zh: every string, in English to translate
 artisan app:install            # build + install + launch the debug app   (or Ctrl+g i)
-artisan make:string call_ended "Call ended"   # values/ + every values-xx/ at once
-artisan make:lang                # ar bn de es fr hi ja pt ru ur zh: every string, in English to translate
-artisan make:event SplashActivity splash_on_create "Splash shown"   # event.md row + sheet + firebaseEvent line
-artisan make:permission HomeActivity contact noti   # permission flow + its events + manifest entries
-artisan make:screen activity Settings          # class + layout + manifest entry
 artisan app:reset-perms        # test the first-run permission flow again
 artisan bump minor             # 1.7 -> 1.8, versionCode +1, next workflow folder
 artisan hooks install          # stop commits with event.md / translations out of sync
@@ -140,7 +142,7 @@ artisan list                   # everything
 |---|---|
 | — | `find [words]` `list` `version` `doctor` `setup` `completion [shell]` `hotkeys` `hooks` `bump` `init [notes]` `status` `stats` `purge [what]` |
 | `self:` | `update` |
-| `make:` | `string` `lang [codes]` `event` `permission` `screen` `bundle` `firebase` `ads` `plan` `version` `phase` `bug [--shot]` `ai` |
+| `make:` | `firebase` `ads` `lang [codes]` `bundle` `plan` `version` `phase` `bug [--shot]` `ai` |
 | `event:` | `sheet` `box [version]` |
 | `del:` | `asset` |
 | `check:` | `strings [lang] [-v]` `events` `staged` `links` `assets` |
@@ -148,7 +150,6 @@ artisan list                   # everything
 | `app:` | `install` `logcat [tag]` `clean` `shot [name]` `record [name] [sec]` `lang [code]` `dark [on\|off]` `light` `font [scale]` `rotate [land\|port\|auto]` `text` `open` `grant` `revoke` `reset-perms` `clear` `demo` `mirror` |
 | `open:` | `firebase [overview\|crash\|config\|analytics]` `play` `admob` `app` `studio` `report` `folder` |
 | `build:` | `release [apk\|aab]` |
-| `stub:` | `publish` |
 
 <p align="center">
   <img src=".github/assets/doctor.svg" alt="artisan doctor: Java, SDK, adb, phone, git and notes checks" width="49%" align="top">
@@ -274,34 +275,17 @@ new version goes next to it as `.new`.
   - **Formats:** banner, native, interstitial (max shows, gap and cooldown from `AdsConstant`), app open, and splash.
   - **More Apps:** each placement falls back to your own More Apps feed when the Google ad fails, or always shows it
     when forced.
-  - **One call per placement:** `BannerAds.show(...)`, `NativeAds.show(...)`, or `BannerAd(...)` in Compose.
-    Placement events are named after the placement.
+  - **One line per placement** in `AdPlacements.kt`, one call per screen: `Ads.banner(...)`, `Ads.native(...)`
+    (`SMALL`, `MEDIUM`, `BIG` or `FULL`), or `BannerAd(...)` in Compose. XML layouts with a shimmer while it loads;
+    restyle with the `ads_*` colors. Placement events are named after the placement.
+  - **Premium:** `Ads.enabled = { !Premium.active }` turns every ad off. Running `make:ads` again updates the module.
   - **Setup:** it asks views, Compose or both (detected; `--ui` skips the question) and uses the latest ads SDK.
     It also checks the app still builds: a library that needs a newer compileSdk than the app has steps down to the
     newest version that fits.
-- `make:event` adds a row, checking the name: snake_case, under 30 characters.
-- `check:events` compares the code and event.md both ways.
+- An event is two lines in the same change: `firebaseEvent("<name>")` in the code and its row in event.md.
+- `check:events` compares the code and event.md both ways and checks the names: snake_case, under 30 characters.
 - `artisan hooks install` stops a commit when they disagree. The hook also rebuilds `event_sheet.xlsx` and stages it,
   so the sheet always matches event.md (`event:sheet` rebuilds it by hand).
-
-**Permissions out of the box.** `artisan make:permission HomeActivity phone=READ_PHONE_STATE,CALL_PHONE contact noti`
-writes `PermissionFlow.kt` once per app. The flow:
-
-- remembers a first denial and a permanent one per permission;
-- moves on to the next permission instead of asking the same one again;
-- sends the user to Settings once Android won't show the prompt any more;
-- fires `<screen>_<key>_ask/grant/deny_1st/deny_2nd/back` and `<screen>_setting_show/close/dismiss`.
-
-The command also adds those events to event.md and the sheet, adds the missing `<uses-permission>` lines, and prints
-the one property to paste:
-
-```kotlin
-private val permissions = PermissionFlow(this, "home", listOf(
-    PermissionGroup("contact", Manifest.permission.READ_CONTACTS),
-    PermissionGroup("noti", Manifest.permission.POST_NOTIFICATIONS, minSdk = 33),
-))
-// button: permissions.ask()    onResume: permissions.ask()
-```
 
 A re-apply bundle snapshots what changed into `plan/<feature>/`, so a shipped feature can be ported into a new copy
 of the project without re-designing it. The notes commands find the workspace without any config.

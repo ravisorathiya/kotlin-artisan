@@ -66,6 +66,6 @@ artisan stats             # code per module, biggest files
 
 ## Next
 
-- Add Firebase: [Add Firebase to an app](#/recipes/firebase)
-- Monetise: [Add ads with a fallback](#/recipes/ads)
+- Add Firebase: [Add Firebase to an app](#/generators/firebase)
+- Monetise: [Add ads with a fallback](#/generators/ads)
 - Test on the phone: [QA on a phone](#/recipes/qa)

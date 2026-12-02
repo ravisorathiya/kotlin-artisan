@@ -2,99 +2,53 @@ package {{PACKAGE}}.moreapps
 
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.text.TextUtils
-import android.util.TypedValue
-import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
-import {{FIREBASE}}.events.firebaseEvent
+import {{R}}.R
+import {{PACKAGE}}.Ads
+import {{PACKAGE}}.nativead.NativeSize
 
 /**
- * The More Apps ad views, built in code (no layouts to copy): [banner] for banner slots (about 60dp high) and [card]
- * for native slots (icon row + optional large image + button). Restyle here once and every placement follows.
+ * The More Apps ad views, from this module's layouts: [banner] (`ads_more_banner`) for banner slots and [card]
+ * (`ads_more_<size>`) for native slots. Restyle: the colors and strings `ads_*` in the app's res/values win, or copy a
+ * layout with the same name into the app (keep the ids).
  */
 object MoreAppsViews {
-    /** Button and badge color. */
+    @Deprecated("Override the color ads_accent in the app's res/values")
     var accent: Int = Color.parseColor("#1A73E8")
 
-    /** Text of the call-to-action button. */
+    @Deprecated("Override the string ads_install in the app's res/values")
     var installText: String = "Install"
 
-    fun banner(context: Context, app: MoreApp, placement: String): View {
-        firebaseEvent("${placement}_more_show")
-        val row = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(context.dp(8), context.dp(6), context.dp(8), context.dp(6))
-            minimumHeight = context.dp(56)
-            setBackgroundColor(Color.WHITE)
+    fun banner(context: Context, parent: ViewGroup, app: MoreApp, placement: String): View =
+        fill(LayoutInflater.from(context).inflate(R.layout.ads_more_banner, parent, false), app, placement)
+
+    /** The More Apps card at a native [size]: SMALL has no image, FULL fills its container. */
+    fun card(context: Context, parent: ViewGroup, app: MoreApp, placement: String, size: NativeSize): View {
+        val layout = when (size) {
+            NativeSize.SMALL -> R.layout.ads_more_small
+            NativeSize.MEDIUM -> R.layout.ads_more_medium
+            NativeSize.BIG -> R.layout.ads_more_big
+            NativeSize.FULL -> R.layout.ads_more_full
         }
-        row.addView(icon(context, app, 44))
-        row.addView(texts(context, app), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(8) })
-        row.addView(button(context, app, placement))
-        row.setOnClickListener { MoreApps.open(context, app, placement) }
-        return row
+        return fill(LayoutInflater.from(context).inflate(layout, parent, false), app, placement)
     }
 
-    fun card(context: Context, app: MoreApp, placement: String, big: Boolean): View {
-        firebaseEvent("${placement}_more_show")
-        val card = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(context.dp(10), context.dp(10), context.dp(10), context.dp(10))
-            background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = context.dp(10).toFloat() }
+    private fun fill(view: View, app: MoreApp, placement: String): View {
+        Ads.event("${placement}_more_show")
+        view.findViewById<TextView?>(R.id.ads_more_name)?.text = app.name
+        view.findViewById<TextView?>(R.id.ads_more_text)?.let { if (app.description.isBlank()) it.visibility = View.GONE else it.text = app.description }
+        view.findViewById<ImageView?>(R.id.ads_more_icon)?.let { MoreApps.loadImage(it, app.icon) }
+        view.findViewById<ImageView?>(R.id.ads_more_image)?.let { image ->
+            val url = app.banner.ifBlank { app.screenshot }
+            if (url.isBlank()) image.visibility = View.GONE else MoreApps.loadImage(image, url)
         }
-        val head = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(icon(context, app, 48))
-        head.addView(texts(context, app), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(10) })
-        card.addView(head)
-        if (big && app.banner.isNotBlank()) {
-            val image = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; adjustViewBounds = true }
-            MoreApps.loadImage(image, app.banner)
-            card.addView(image, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, context.dp(170)).apply { topMargin = context.dp(8) })
-        }
-        card.addView(button(context, app, placement), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, context.dp(44)).apply { topMargin = context.dp(8) })
-        card.setOnClickListener { MoreApps.open(context, app, placement) }
-        return card
+        val open = View.OnClickListener { MoreApps.open(view.context, app, placement) }
+        view.findViewById<View?>(R.id.ads_more_install)?.setOnClickListener(open)
+        view.setOnClickListener(open)
+        return view
     }
-
-    private fun icon(context: Context, app: MoreApp, sizeDp: Int) = ImageView(context).apply {
-        layoutParams = LinearLayout.LayoutParams(context.dp(sizeDp), context.dp(sizeDp))
-        scaleType = ImageView.ScaleType.CENTER_CROP
-        MoreApps.loadImage(this, app.icon)
-    }
-
-    private fun texts(context: Context, app: MoreApp) = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        addView(TextView(context).apply {
-            text = app.name
-            setTypeface(typeface, Typeface.BOLD)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setTextColor(Color.BLACK)
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        })
-        addView(TextView(context).apply {
-            text = app.description
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-            setTextColor(Color.DKGRAY)
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
-        })
-    }
-
-    private fun button(context: Context, app: MoreApp, placement: String) = Button(context).apply {
-        text = installText
-        isAllCaps = false
-        setTextColor(Color.WHITE)
-        background = GradientDrawable().apply { setColor(accent); cornerRadius = context.dp(6).toFloat() }
-        setOnClickListener { MoreApps.open(context, app, placement) }
-    }
-
-    internal fun Context.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 }

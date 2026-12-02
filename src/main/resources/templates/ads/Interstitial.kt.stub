@@ -1,6 +1,7 @@
 package {{PACKAGE}}.inter
 
 import android.app.Activity
+import android.app.Dialog
 import android.os.Bundle
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
@@ -12,8 +13,8 @@ import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEv
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import {{R}}.R
 import {{PACKAGE}}.Ads
-import {{FIREBASE}}.events.firebaseEvent
 import {{FIREBASE}}.log.logging
 import {{FIREBASE}}.remote.AdsConstant
 
@@ -22,11 +23,13 @@ import {{FIREBASE}}.remote.AdsConstant
  *   googleInterMaxInterAdsShow     at most this many per session
  *   googleInterGapBetweenTwoInter  this many show() calls are skipped between two ads
  *   googleInterCountDownTimer      no ad for this long (ms) after one closes, unless force = true
+ *   interWaitLoader                true = a short "Loading ad" screen (interWaitMillis) before the ad; false by default
  *
- *     Interstitial.show(this, "home_to_detail") { startActivity(detailIntent) }   // onDone: always called, once
+ *     Ads.inter(this, "home_to_detail") { startActivity(detailIntent) }   // onDone: always called, once
+ *     Ads.interThenFinish(this, "detail_back")                            // back: finish() once the ad closes
  *
  * Preloaded by Ads.init and again after each ad. Events: inter_load, inter_show, inter_fail, inter_click, and
- * inter_skip (bundle "reason": max / gap / cooldown / not_ready / showing / finishing), with "from" = where.
+ * inter_skip (bundle "reason": premium / max / gap / cooldown / not_ready / showing / finishing), with "from" = where.
  */
 object Interstitial {
     private var ad: InterstitialAd? = null
@@ -42,9 +45,9 @@ object Interstitial {
 
     /** Loads one ad if none is ready (and the session limit isn't reached). */
     fun load() {
-        if (loading || ad != null || shown >= AdsConstant.googleInterMaxInterAdsShow) return
+        if (loading || ad != null || shown >= AdsConstant.googleInterMaxInterAdsShow || !Ads.isEnabled) return
         loading = true
-        firebaseEvent("inter_load")
+        Ads.event("inter_load")
         try {
             InterstitialAd.load(AdRequest.Builder(AdsConstant.interstitialAds).build(), object : AdLoadCallback<InterstitialAd> {
                 override fun onAdLoaded(ad: InterstitialAd) {
@@ -57,7 +60,7 @@ object Interstitial {
                 override fun onAdFailedToLoad(adError: LoadAdError) {
                     Ads.scope.launch {
                         loading = false
-                        firebaseEvent("inter_fail", Bundle().apply { putString("stage", "load"); putString("error", adError.message.take(100)) })
+                        Ads.event("inter_fail", Bundle().apply { putString("stage", "load"); putString("error", adError.message.take(100)) })
                     }
                 }
             })
@@ -67,11 +70,14 @@ object Interstitial {
         }
     }
 
+    @Deprecated("Ads.inter(activity, from) { onDone() }", ReplaceWith("Ads.inter(activity, from, force, onDone)", "{{PACKAGE}}.Ads"))
+    fun show(activity: Activity, from: String, force: Boolean = false, onDone: () -> Unit) = showAd(activity, from, force, onDone)
+
     /**
      * Shows the interstitial if the pacing rules allow it, then runs [onDone] (after the ad closes, or right away when
      * no ad shows). [from] names the place in events. [force] ignores the gap and the cooldown (never the session max).
      */
-    fun show(activity: Activity, from: String, force: Boolean = false, onDone: () -> Unit) {
+    internal fun showAd(activity: Activity, from: String, force: Boolean = false, onDone: () -> Unit) {
         var finished = false
         val done = {
             if (!finished) {
@@ -80,6 +86,7 @@ object Interstitial {
             }
         }
         val reason = when {
+            !Ads.isEnabled -> "premium"
             shown >= AdsConstant.googleInterMaxInterAdsShow -> "max"
             Ads.isFullScreenShowing -> "showing"
             activity.isFinishing || activity.isDestroyed -> "finishing"
@@ -89,7 +96,7 @@ object Interstitial {
             else -> null
         }
         if (reason != null) {
-            firebaseEvent("inter_skip", Bundle().apply { putString("reason", reason); putString("from", from.take(40)) })
+            Ads.event("inter_skip", Bundle().apply { putString("reason", reason); putString("from", from.take(40)) })
             if (reason == "not_ready") load()
             done()
             return
@@ -100,7 +107,7 @@ object Interstitial {
             override fun onAdShowedFullScreenContent() {
                 Ads.isFullScreenShowing = true
                 shown++
-                firebaseEvent("inter_show", Bundle().apply { putString("from", from.take(40)) })
+                Ads.event("inter_show", Bundle().apply { putString("from", from.take(40)) })
             }
 
             override fun onAdDismissedFullScreenContent() {
@@ -117,25 +124,52 @@ object Interstitial {
                 Ads.isFullScreenShowing = false
                 ad = null
                 Ads.scope.launch {
-                    firebaseEvent("inter_fail", Bundle().apply { putString("stage", "show"); putString("error", fullScreenContentError.message.take(100)) })
+                    Ads.event("inter_fail", Bundle().apply { putString("stage", "show"); putString("error", fullScreenContentError.message.take(100)) })
                     done()
                     load()
                 }
             }
 
             override fun onAdClicked() {
-                firebaseEvent("inter_click", Bundle().apply { putString("from", from.take(40)) })
+                Ads.event("inter_click", Bundle().apply { putString("from", from.take(40)) })
                 Ads.suppressAppOpen()
             }
 
             override fun onAdPaid(value: AdValue) = Ads.paid(value)
         }
-        try {
-            current.show(activity)
+        val present = {
+            try {
+                current.show(activity)
+            } catch (e: Exception) {
+                Ads.isFullScreenShowing = false
+                logging("Interstitial.show", e)
+                done()
+            }
+        }
+        if (AdsConstant.interWaitLoader) waitThenShow(activity, AdsConstant.interWaitMillis, present, done) else present()
+    }
+
+    /**
+     * The wait loader (AdsConstant.interWaitLoader = true): the `ads_wait_loader` layout over the screen for [millis],
+     * then the ad. No other full-screen ad starts meanwhile; when the screen closes during the wait, [cancel] runs.
+     */
+    private fun waitThenShow(activity: Activity, millis: Long, present: () -> Unit, cancel: () -> Unit) {
+        Ads.isFullScreenShowing = true
+        val dialog = try {
+            Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar).also {
+                it.setContentView(R.layout.ads_wait_loader)
+                it.setCancelable(false)
+                it.show()
+            }
         } catch (e: Exception) {
+            logging("Interstitial.waitLoader", e)
+            null
+        }
+        Ads.scope.launch {
+            delay(millis.coerceIn(0L, 5_000L))
+            runCatching { dialog?.dismiss() }
             Ads.isFullScreenShowing = false
-            logging("Interstitial.show", e)
-            done()
+            if (activity.isFinishing || activity.isDestroyed) cancel() else present()
         }
     }
 

@@ -150,8 +150,8 @@ private fun makeAi(ctx: Ctx) {
     Ui.say("  ${p.settingsFile.name}: added the :ai include", Tone.OK)
     if (events != null) Ui.say("  event.md: ${events.values.sumOf { it.size }} firebaseEvent name(s) from ${events.size} file(s), descriptions to fill in", Tone.DIM)
     else Ui.say("  event.md: no firebaseEvent calls found, an empty table is ready for the first one", Tone.DIM)
-    Ui.say("  skill/: permission flow (artisan make:permission), analytics events, crash hardening. scripts/: helper scripts", Tone.DIM)
-    Ui.say("  event_sheet.xlsx: generated from event.md (make:event, check:events, event:sheet and the git hook rebuild it)", Tone.DIM)
+    Ui.say("  skill/: Firebase, ads, logging, permission flow, analytics events, crash hardening. scripts/: helper scripts", Tone.DIM)
+    Ui.say("  event_sheet.xlsx: generated from event.md (check:events, event:sheet and the git hook rebuild it)", Tone.DIM)
     Ui.say("  plan/: artisan make:plan <name> for a plan file, artisan make:bundle <feature> --since <tag> for a re-apply bundle", Tone.DIM)
     val notes = Project.find(p.root)?.notes
     if (notes != null && p.rel(notes.dir) != Project.AI_WORKSPACE) {
@@ -309,8 +309,8 @@ internal fun eventDoc(p: Project, events: Map<String, List<String>>): String {
         || Too long: shorten the words, never the action | `activity` `act`, `fragment` `frag`, `dialog` `dlg`, `permission` `perm`, `notification` `noti`, `button` `btn` |
         || Never rename a shipped event just for style | A new name is a new event in Firebase: the old history doesn't carry over |
         |
-        |Add one: `artisan make:event <Screen> <event_name> "<when it fires>"` checks these rules, writes the row and prints the
-        |`firebaseEvent(...)` line. Compare the code and this file: `artisan check:events` (the git hook does it on every commit).
+        |Add one: call `firebaseEvent("<name>")` in the code and add its row under the screen's heading here, in the same change.
+        |Compare the code and this file: `artisan check:events` checks these rules (the git hook does it on every commit).
         |
         |## Row format
         |
@@ -367,7 +367,7 @@ internal fun eventDoc(p: Project, events: Map<String, List<String>>): String {
         || `setting_nat_failed`        | `onAdFailedToLoad()`             | Native ad failed; `bundleOf("code" to <error code>)`                   |
         |""".trimMargin(),
     )
-    // the app's real events, one section per class (make:event adds rows; make:ai pre-fills the names)
+    // the app's real events, one section per class (make:ai pre-fills the names)
     for ((screen, names) in events) {
         val w = maxOf(26, (names.maxOfOrNull { it.length } ?: 0) + 2)
         sb.append("\n## $screen\n\n")

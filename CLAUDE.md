@@ -18,6 +18,9 @@ the user tests it on their own projects. Commit, push and tag only when the user
 
 ## Where the work stands
 
+**Direction:** artisan generates whole setups (a module and its wiring, every language at once), not single items.
+Read `ai/src/main/java/ai/plan/direction.md` before adding a command or a module docs page.
+
 `ai/src/main/java/ai/` is this repo's agent workspace, the same `:ai` module `artisan make:ai` gives an Android
 project (`artisan status`, `artisan list:plans` read it). Its README has the rules.
 

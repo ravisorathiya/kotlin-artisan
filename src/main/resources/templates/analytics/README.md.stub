@@ -111,7 +111,7 @@ firebaseEvent("home_contact_click", bundleOf("source" to "list"))
 - Names: snake_case, under 30 characters, `<screen>_<thing>_<action>`. Debug builds warn in logcat when a name breaks
   the rule.
 - Every event is listed in `ai/.../event/event.md`:
-  - `artisan make:event <Screen> <name>` adds a row;
+  - add a row under the screen's heading when you add a call;
   - `artisan check:events` compares the code with event.md;
   - the event sheet is generated from event.md.
 - It works from any thread. The event box part runs on the main thread by itself, through a coroutine.
@@ -204,11 +204,12 @@ MATCH         | homeNativeAd     | "ca-app-..."  | "ca-app-..."  | "ca-app-..."
 |---|---|
 | Splash | `splashAppOpenAd`, `showSplashAppOpenAd`, `onlineSplashAppOpen` |
 | App open (on resume) | `googleAppOpen` |
-| Interstitial | `interstitialAds`, `googleInterMaxInterAdsShow`, `googleInterGapBetweenTwoInter`, `googleInterCountDownTimer` |
+| Interstitial | `interstitialAds`, `googleInterMaxInterAdsShow`, `googleInterGapBetweenTwoInter`, `googleInterCountDownTimer`, `interWaitLoader`, `interWaitMillis` |
 | Language screen | `langBigNativeBanner`, `languageSmallNativeAd`, `showBigNativeLanguage`, `showLanguageNativeAd`, `showMoreAppLanguage`, `onlyShowMoreAppLanguage` |
 | Exit dialog | `nativeExitDialogAds`, `showAdsExitDialog`, `showMoreAppNative`, `onlyShowMoreAppNative` |
 | Banner (sample) | `mainBannerAd`, `showMainBannerAd`: copy per screen |
-| More Apps for banners | `showMoreAppNBanner`, `onlyShowMoreAppNBanner` |
+| More Apps for banners | `showMoreAppBanner`, `onlyShowMoreAppBanner` |
+| More Apps for natives | `showMoreAppNativeBanner`, `onlyShowMoreAppNativeBanner` |
 | More Apps feed, update, store | `moreAppUrl`, `moreAccountName` (legacy `moreAppAccountName`), `updateNow`, `playStoreLink` |
 | Flags | `firstTime` |
 
@@ -219,9 +220,9 @@ MATCH         | homeNativeAd     | "ca-app-..."  | "ca-app-..."  | "ca-app-..."
 
 ```kotlin
 when {
-    AdsConstant.onlyShowMoreAppNBanner == "yes" -> showMoreAppsBanner()
+    AdsConstant.onlyShowMoreAppBanner == "yes" -> showMoreAppsBanner()
     AdsConstant.showMainBannerAd == "yes" -> loadBanner(AdsConstant.mainBannerAd, onFailed = {
-        if (AdsConstant.showMoreAppNBanner == "yes") showMoreAppsBanner()
+        if (AdsConstant.showMoreAppBanner == "yes") showMoreAppsBanner()
     })
 }
 ```
@@ -265,7 +266,7 @@ class PushService : FirebaseMessagingService() {
 </service>
 ```
 
-Android 13+ needs `POST_NOTIFICATIONS`: `artisan make:permission <Screen> noti` adds the permission flow.
+Android 13+ needs `POST_NOTIFICATIONS`: ask for it first (the `:ai` workspace's `skill/permission.md` has the flow).
 
 ## Logging
 

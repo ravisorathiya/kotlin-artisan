@@ -288,7 +288,7 @@ class AnalyticsModuleTest {
             "splashAppOpenAd", "showSplashAppOpenAd", "onlineSplashAppOpen", "googleAppOpen", "interstitialAds",
             "langBigNativeBanner", "languageSmallNativeAd", "showBigNativeLanguage", "showLanguageNativeAd", "showMoreAppLanguage", "onlyShowMoreAppLanguage",
             "nativeExitDialogAds", "showAdsExitDialog", "showMoreAppNative", "onlyShowMoreAppNative",
-            "mainBannerAd", "showMainBannerAd", "showMoreAppNBanner", "onlyShowMoreAppNBanner",
+            "mainBannerAd", "showMainBannerAd", "showMoreAppBanner", "onlyShowMoreAppBanner", "showMoreAppNativeBanner", "onlyShowMoreAppNativeBanner",
             "moreAppUrl", "moreAccountName", "updateNow", "playStoreLink",
             "googleInterMaxInterAdsShow", "googleInterGapBetweenTwoInter", "googleInterCountDownTimer", "firstTime",
         )) assertTrue(Regex("""var $key by remote\w+\(""").containsMatchIn(consts), key)

@@ -9,54 +9,98 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.LifecycleOwner
 import {{PACKAGE}}.Ads
+import {{PACKAGE}}.Placement
 import {{PACKAGE}}.banner.BannerAds
 import {{PACKAGE}}.nativead.NativeAds
+import {{PACKAGE}}.nativead.NativeSize
 import {{FIREBASE}}.remote.AdsConstant
 
 /*
- * Compose front end of the same placements (the views and the rules are in banner/ and nativead/):
+ * Compose front end of the same placements (AdPlacements.kt):
  *
- *     BannerAd("main", AdsConstant.mainBannerAd, AdsConstant.showMainBannerAd)
- *     NativeAd("lang", AdsConstant.languageSmallNativeAd, AdsConstant.showLanguageNativeAd,
- *         moreAppFallback = AdsConstant.showMoreAppLanguage, onlyMoreApp = AdsConstant.onlyShowMoreAppLanguage)
+ *     BannerAd(AdPlacements.main)
+ *     NativeAd(AdPlacements.lang, Modifier.fillMaxWidth())
  *
- * The slot collapses when nothing shows. Loaded once per composition (remember).
+ * The slot collapses when nothing shows. Loaded once per composition (remember); the ad is destroyed with the activity.
  */
 
+@Composable
+fun BannerAd(placement: Placement, modifier: Modifier = Modifier, onResult: ((Ads.Source) -> Unit)? = null) {
+    val activity = LocalContext.current.findActivity() ?: return
+    val owner = activity as? LifecycleOwner ?: return
+    val container = remember(placement.name) {
+        FrameLayout(activity).also { Ads.banner(owner, placement, it, onResult) }
+    }
+    AndroidView(factory = { container }, modifier = modifier)
+}
+
+@Composable
+fun NativeAd(placement: Placement, modifier: Modifier = Modifier, onResult: ((Ads.Source) -> Unit)? = null) {
+    val activity = LocalContext.current.findActivity() ?: return
+    val owner = activity as? LifecycleOwner ?: return
+    val container = remember(placement.name) {
+        FrameLayout(activity).also { Ads.native(owner, placement, it, onResult) }
+    }
+    AndroidView(factory = { container }, modifier = modifier)
+}
+
+@Deprecated("Declare the placement in AdPlacements.kt, then BannerAd(AdPlacements.<name>)")
 @Composable
 fun BannerAd(
     placement: String,
     adUnit: String,
     show: String = "yes",
     modifier: Modifier = Modifier,
-    moreAppFallback: String = AdsConstant.showMoreAppNBanner,
-    onlyMoreApp: String = AdsConstant.onlyShowMoreAppNBanner,
+    moreAppFallback: String = AdsConstant.showMoreAppBanner,
+    onlyMoreApp: String = AdsConstant.onlyShowMoreAppBanner,
     onResult: ((Ads.Source) -> Unit)? = null,
 ) {
     val activity = LocalContext.current.findActivity() ?: return
     val container = remember(placement) {
-        FrameLayout(activity).also { BannerAds.show(activity, placement, it, adUnit, show, moreAppFallback, onlyMoreApp, onResult = onResult) }
+        FrameLayout(activity).also {
+            BannerAds.load(activity, activity as? LifecycleOwner, placement, it, adUnit, show, moreAppFallback, onlyMoreApp, null, true, onResult)
+        }
     }
     AndroidView(factory = { container }, modifier = modifier)
 }
 
+@Deprecated("Declare the placement in AdPlacements.kt, then NativeAd(AdPlacements.<name>)")
 @Composable
 fun NativeAd(
     placement: String,
     adUnit: String,
     show: String = "yes",
-    big: Boolean = false,
+    size: NativeSize = NativeSize.SMALL,
     modifier: Modifier = Modifier,
-    moreAppFallback: String = AdsConstant.showMoreAppNBanner,
-    onlyMoreApp: String = AdsConstant.onlyShowMoreAppNBanner,
+    moreAppFallback: String = AdsConstant.showMoreAppNativeBanner,
+    onlyMoreApp: String = AdsConstant.onlyShowMoreAppNativeBanner,
     onResult: ((Ads.Source) -> Unit)? = null,
 ) {
     val activity = LocalContext.current.findActivity() ?: return
     val container = remember(placement) {
-        FrameLayout(activity).also { NativeAds.show(activity, placement, it, adUnit, show, big, moreAppFallback, onlyMoreApp, onResult = onResult) }
+        FrameLayout(activity).also {
+            NativeAds.load(activity, activity as? LifecycleOwner, placement, it, adUnit, show, size, moreAppFallback, onlyMoreApp, null, true, onResult)
+        }
     }
     AndroidView(factory = { container }, modifier = modifier)
+}
+
+@Deprecated("Declare the placement in AdPlacements.kt, then NativeAd(AdPlacements.<name>)")
+@Composable
+fun NativeAd(
+    placement: String,
+    adUnit: String,
+    show: String = "yes",
+    big: Boolean,
+    modifier: Modifier = Modifier,
+    moreAppFallback: String = AdsConstant.showMoreAppNativeBanner,
+    onlyMoreApp: String = AdsConstant.onlyShowMoreAppNativeBanner,
+    onResult: ((Ads.Source) -> Unit)? = null,
+) {
+    @Suppress("DEPRECATION")
+    NativeAd(placement, adUnit, show, if (big) NativeSize.BIG else NativeSize.SMALL, modifier, moreAppFallback, onlyMoreApp, onResult)
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

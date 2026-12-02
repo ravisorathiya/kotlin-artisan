@@ -15,7 +15,6 @@ import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import {{PACKAGE}}.Ads
-import {{FIREBASE}}.events.firebaseEvent
 import {{FIREBASE}}.log.logging
 import {{FIREBASE}}.remote.AdsConstant
 
@@ -49,9 +48,9 @@ object AppOpenAds {
     private val isFresh: Boolean get() = ad != null && System.currentTimeMillis() - loadedAt < MAX_AGE_MILLIS
 
     fun load() {
-        if (loading || isFresh) return
+        if (loading || isFresh || !Ads.isEnabled) return
         loading = true
-        firebaseEvent("appopen_load")
+        Ads.event("appopen_load")
         try {
             AppOpenAd.load(AdRequest.Builder(AdsConstant.googleAppOpen).build(), object : AdLoadCallback<AppOpenAd> {
                 override fun onAdLoaded(ad: AppOpenAd) {
@@ -65,7 +64,7 @@ object AppOpenAds {
                 override fun onAdFailedToLoad(adError: LoadAdError) {
                     Ads.scope.launch {
                         loading = false
-                        firebaseEvent("appopen_fail", Bundle().apply { putString("stage", "load"); putString("error", adError.message.take(100)) })
+                        Ads.event("appopen_fail", Bundle().apply { putString("stage", "load"); putString("error", adError.message.take(100)) })
                     }
                 }
             })
@@ -77,14 +76,14 @@ object AppOpenAds {
 
     private fun showIfAvailable() {
         val activity = Ads.currentActivity ?: return
-        if (Ads.isFullScreenShowing || Ads.isAppOpenSuppressed) return
+        if (!Ads.isEnabled || Ads.isFullScreenShowing || Ads.isAppOpenSuppressed) return
         if (Ads.appOpenExcluded.any { it.isInstance(activity) }) return
         val current = ad?.takeIf { isFresh } ?: return load()
         if (activity.isFinishing || activity.isDestroyed) return
         current.adEventCallback = object : AppOpenAdEventCallback {
             override fun onAdShowedFullScreenContent() {
                 Ads.isFullScreenShowing = true
-                firebaseEvent("appopen_show")
+                Ads.event("appopen_show")
             }
 
             override fun onAdDismissedFullScreenContent() {
@@ -97,13 +96,13 @@ object AppOpenAds {
                 Ads.isFullScreenShowing = false
                 ad = null
                 Ads.scope.launch {
-                    firebaseEvent("appopen_fail", Bundle().apply { putString("stage", "show"); putString("error", fullScreenContentError.message.take(100)) })
+                    Ads.event("appopen_fail", Bundle().apply { putString("stage", "show"); putString("error", fullScreenContentError.message.take(100)) })
                     load()
                 }
             }
 
             override fun onAdClicked() {
-                firebaseEvent("appopen_click")
+                Ads.event("appopen_click")
                 Ads.suppressAppOpen()
             }
 

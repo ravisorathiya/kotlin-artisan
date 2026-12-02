@@ -17,5 +17,5 @@ module may import or run them at build time.
 - **No secrets, no network calls** unless the task says so.
 - **Add a row to the table above.** In the task that used the script, write down the exact command you ran.
 - Python by default. A `.ps1` is fine for Windows-only jobs, as long as there's a `.sh` (or Python) twin when the developer works on macOS/Linux.
-- Already covered by artisan? Use the command instead (`artisan list`): `make:string`, `check:strings`,
-  `make:event`, `event:sheet`, `app:shot`, `make:bundle`, ...
+- Already covered by artisan? Use the command instead (`artisan list`): `make:lang`, `check:strings`,
+  `check:events`, `event:sheet`, `app:shot`, `make:bundle`, ...

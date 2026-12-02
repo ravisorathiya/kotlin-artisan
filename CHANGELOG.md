@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.21.0: artisan is a generator
+
+- artisan now focuses on generating whole setups: `make:firebase`, `make:ads`, `make:lang`, `bump`, `make:bundle`.
+  The README and the docs lead with them, and each module page is a wiring guide: what it sets up, the calls to add
+  and where, how it works.
+- **Removed**, because they add one item at a time:
+  - `make:string`: add the string to `values/strings.xml`, then `artisan make:lang` copies it into every language;
+  - `make:event`: call `firebaseEvent("<name>")` and add its row to event.md; `check:events` checks both;
+  - `make:screen` and `stub:publish`: use Android Studio's New > Activity / Fragment;
+  - `make:permission`: the flow is in the `:ai` workspace's `skill/permission.md`. `purge permission` still removes an
+    old `PermissionFlow.kt`.
+- Typing a removed command says what to use instead.
+- The "Ship a release" recipe goes through every `DebugConfig` value, region by region: its QA value, its Play Store
+  value, and what the release guard checks. It ends with a checklist.
+- **Generator guides** in the docs site: Firebase, Ads and Languages, each a full walk-through on one sample app,
+  from a plain project to everything wired: the real output, every file changed, the code to add in each screen,
+  how it works and what to remember.
+- **More Apps keys per kind of placement.** `make:ads` uses four pairs (`showMoreApp...` = More Apps when the Google
+  ad fails, `onlyShowMoreApp...` = always More Apps):
+  - `showMoreAppBanner` / `onlyShowMoreAppBanner`: every banner;
+  - `showMoreAppNativeBanner` / `onlyShowMoreAppNativeBanner`: every native;
+  - `showMoreAppNative` / `onlyShowMoreAppNative`: the exit dialog passes it;
+  - `showMoreAppLanguage` / `onlyShowMoreAppLanguage`: the language screen passes it.
+- The shared `showMoreAppNBanner` pair is gone. In an app with an older `AdsConstant`, `make:ads` adds the new pairs
+  when it creates the module, and they read the old key from the console until you set theirs (`legacyKeys`).
+- **Native sizes.** `NativeSize.SMALL / MEDIUM / BIG / FULL`: the size picks the view. SMALL has no media, MEDIUM
+  a short one, BIG a tall one, FULL fills its container (a full-screen native). The More Apps card follows.
+- **Ads v2: one line per placement.** The app's `AdPlacements.kt` holds each placement
+  (`Placement.banner(...)` / `Placement.native(name, size, ...)`), and a screen makes one call:
+  `Ads.banner(this, AdPlacements.main, fl)`, `Ads.native(...)`, `Ads.inter(this, "from") { next() }`,
+  `Ads.interThenFinish(...)`, `Ads.splash(this) { goNext() }`, `Ads.noAppOpen()`. Compose: `BannerAd(placement)` /
+  `NativeAd(placement)`. A Fragment passes `viewLifecycleOwner`; a closed screen drops its ad.
+- **Layouts in XML with a shimmer** while an ad loads (`ads_native_<size>.xml`, `ads_more_<size>.xml`). Restyle with
+  the `ads_*` colors and strings in the app, or a layout of the same name. The shimmer library is added to the module.
+- **Premium:** `Ads.enabled = { !Premium.active }` turns every ad off, app open and splash included.
+- **Wait loader** before an interstitial, off by default: `interWaitLoader` / `interWaitMillis` in `AdsConstant`.
+- `Ads.events` sends every ad event to your own handler too.
+- **`make:ads` again updates the module:** the files artisan owns (a file you changed gets a `.new` next to it), the
+  missing `AdsConstant` keys and the placement events in event.md. `AdPlacements.kt` is never touched.
+- The old calls (`BannerAds.show`, `NativeAds.show`, `Interstitial.show`, `SplashAd.show`, `excluded =`,
+  `NativeAds.Style`) still compile, deprecated, with the replacement in the warning.
+- `purge ads` also removes the shimmer library and the placement events.
+- Fixed: `--ui views` (with a space) was ignored.
+
 ## 0.20.0: make:firebase files in the boxed region style, two switches instead of QA_BUILD
 
 - Every file `make:firebase` writes opens with a box: what it is, how to use it, the release rule, and where to look

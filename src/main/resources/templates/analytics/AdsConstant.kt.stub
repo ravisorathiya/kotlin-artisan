@@ -77,6 +77,8 @@ object AdsConstant {
     var googleInterMaxInterAdsShow by remoteInt(defaultValue = 1, invalidFallback = 3)
     var googleInterGapBetweenTwoInter by remoteInt(defaultValue = 2, invalidFallback = 2)
     var googleInterCountDownTimer by remoteLong(defaultValue = 3000L, invalidFallback = 10_000L)
+    var interWaitLoader by remoteBoolean(false)    // ⏳ true = a short "Loading ad" screen before each interstitial
+    var interWaitMillis by remoteLong(defaultValue = 1000L, invalidFallback = 1000L)    // ⏳ how long it shows (ms)
     // endregion
 
     // region 🆙 Update Dialog & Splash
@@ -93,12 +95,15 @@ object AdsConstant {
     // │ 📱 More Apps               │
     // └────────────────────────────┘
     // 🏠 in-house ads: where they show · "onlyShow..." = replace AdMob · feed source
-    var showMoreAppLanguage by remoteString("yes")
+    // 📌 one pair per kind of placement · showMoreApp = fallback when the Google ad fails · onlyShowMoreApp = always
+    var showMoreAppLanguage by remoteString("yes")    // 🌐 the language screen's natives
     var onlyShowMoreAppLanguage by remoteString("no")
-    var showMoreAppNative by remoteString("yes")
+    var showMoreAppNative by remoteString("yes")    // 🚪 the exit dialog (any size)
     var onlyShowMoreAppNative by remoteString("no")
-    var showMoreAppNBanner by remoteString("yes")    // 📌 every banner / native banner above
-    var onlyShowMoreAppNBanner by remoteString("no")
+    var showMoreAppNativeBanner by remoteString("yes")    // 🧾 every other native
+    var onlyShowMoreAppNativeBanner by remoteString("no")
+    var showMoreAppBanner by remoteString("yes")    // 📏 every banner
+    var onlyShowMoreAppBanner by remoteString("no")
 
     // ── 🔗 store link ──
     var playStoreLink by remoteString("https://play.google.com/store/apps/details?id=")

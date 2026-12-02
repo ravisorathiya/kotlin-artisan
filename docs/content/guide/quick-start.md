@@ -40,11 +40,9 @@ artisan open:firebase crash    # Crashlytics for this project
 ## Generators
 
 ```sh
-artisan make:string call_ended "Call ended"                          # values/ + every values-xx/ at once
-artisan make:screen activity Settings                                # class + layout + manifest entry
-artisan make:event SplashActivity splash_on_create "Splash shown"    # event.md row + sheet + firebaseEvent line
-artisan make:permission HomeActivity contact noti                    # permission flow + events + manifest entries
 artisan make:firebase                                                # the :core:firebase module
+artisan make:ads                                                     # the :core:ads module on top of it
+artisan make:lang                                                    # 11 languages, every string, locale config
 artisan bump minor                                                   # 1.7 -> 1.8, versionCode +1
 ```
 

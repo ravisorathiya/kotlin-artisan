@@ -7,7 +7,7 @@ The app's single place for Firebase:
 - logging: logDebug / logError / logging / logFlow, with a volume switch and release guards.
 
 Every Android module depends on it, so this all works from anywhere.
-Create it with `artisan make:firebase` (a walkthrough: [Add Firebase to an app](#/recipes/firebase)). The code is under package `com.example.app.firebase`, one folder (subpackage) per feature:
+Create it with `artisan make:firebase` (a walkthrough: [Add Firebase to an app](#/generators/firebase)). The code is under package `com.example.app.firebase`, one folder (subpackage) per feature:
 
 ```text
 com.example.app.firebase
@@ -70,6 +70,61 @@ depends on this one gets the same versions:
   - `com.google.gms.google-services` and `google-services.json` are required;
   - `com.google.firebase.crashlytics` is needed for crash reports with readable stack traces.
 
+## What it changed in your project
+
+| File | Change |
+|---|---|
+| `settings.gradle(.kts)` | `include(":core:firebase")`, and JitPack for the Event Box |
+| `gradle/libs.versions.toml` (if you use one) | the Firebase BOM, Timber, Event Box, the Google Services / Crashlytics plugins |
+| the app and each Android library's build file | `implementation(project(":core:firebase"))` |
+| the app's build file | `apply(from = rootProject.file("core/firebase/debug_config.gradle"))`, the plugins when `google-services.json` is there |
+| `AndroidManifest.xml` | the AdMob app id reads `${admobAppId}` |
+| your `Application` (or a new `App.kt`) | `Analytics...init(this)` in `onCreate()` |
+
+## Wire it, step by step
+
+The module is already in every module and started from your Application. These are the steps left to you, in the
+order you'd do them. The sections after this one explain each part.
+
+::: steps
+### Sync and run a debug build
+
+Gradle sync, then run the app. The event box bubble shows on every screen, and logcat prints the mode in one line:
+`QA build · ads TEST · logging FULL · event box ON`.
+
+### Log your first event
+
+Call it where the user acts, then add its row to event.md under the screen's table:
+
+```kotlin
+binding.btnSearch.setOnClickListener { firebaseEvent("home_search_click") }
+```
+
+`artisan check:events` compares the code with event.md. Tap the button: the event shows in the box.
+
+### Add a Remote Config key
+
+One line in `remote/AdsConstant.kt`, in the region it belongs to. Read it like a normal property:
+
+```kotlin
+var showRateDialog by remoteBoolean(true)      // AdsConstant
+if (AdsConstant.showRateDialog) showRate()     // anywhere
+```
+
+Add the same key in the Firebase console when you want to change it remotely. The `RemoteConfigAudit` logcat table
+shows what each key is using.
+
+### Log through the module
+
+Replace `Log.d` / `printStackTrace()` with `logDebug("...")` / `logging("Tag", e)`. `./gradlew checkLogging` lists
+what's left; a release build fails until it's clean.
+
+### Get ready for the Play Store
+
+In `DebugConfig.kt`: your id in `ADMOB_APP_ID_LIVE`, then `ENABLE_EVENT_BOX = false` and `ENABLE_LIVE_AD = true`.
+The build's `Release guard:` line says when it's ready.
+:::
+
 ## Set up
 
 `artisan make:firebase` wires this into your Application (or creates `App.kt` and names it in the manifest):
@@ -113,7 +168,7 @@ firebaseEvent("home_contact_click", bundleOf("source" to "list"))
 - Names: snake_case, under 30 characters, `<screen>_<thing>_<action>`. Debug builds warn in logcat when a name breaks
   the rule.
 - Every event is listed in `ai/.../event/event.md`:
-  - `artisan make:event <Screen> <name>` adds a row;
+  - add a row under the screen's heading when you add a call;
   - `artisan check:events` compares the code with event.md;
   - the event sheet is generated from event.md.
 - It works from any thread. The event box part runs on the main thread by itself, through a coroutine.
@@ -206,11 +261,12 @@ MATCH         | homeNativeAd     | "ca-app-..."  | "ca-app-..."  | "ca-app-..."
 |---|---|
 | Splash | `splashAppOpenAd`, `showSplashAppOpenAd`, `onlineSplashAppOpen` |
 | App open (on resume) | `googleAppOpen` |
-| Interstitial | `interstitialAds`, `googleInterMaxInterAdsShow`, `googleInterGapBetweenTwoInter`, `googleInterCountDownTimer` |
+| Interstitial | `interstitialAds`, `googleInterMaxInterAdsShow`, `googleInterGapBetweenTwoInter`, `googleInterCountDownTimer`, `interWaitLoader`, `interWaitMillis` |
 | Language screen | `langBigNativeBanner`, `languageSmallNativeAd`, `showBigNativeLanguage`, `showLanguageNativeAd`, `showMoreAppLanguage`, `onlyShowMoreAppLanguage` |
 | Exit dialog | `nativeExitDialogAds`, `showAdsExitDialog`, `showMoreAppNative`, `onlyShowMoreAppNative` |
 | Banner (sample) | `mainBannerAd`, `showMainBannerAd`: copy per screen |
-| More Apps for banners | `showMoreAppNBanner`, `onlyShowMoreAppNBanner` |
+| More Apps for banners | `showMoreAppBanner`, `onlyShowMoreAppBanner` |
+| More Apps for natives | `showMoreAppNativeBanner`, `onlyShowMoreAppNativeBanner` |
 | More Apps feed, update, store | `moreAppUrl`, `moreAccountName` (legacy `moreAppAccountName`), `updateNow`, `playStoreLink` |
 | Flags | `firstTime` |
 
@@ -221,9 +277,9 @@ MATCH         | homeNativeAd     | "ca-app-..."  | "ca-app-..."  | "ca-app-..."
 
 ```kotlin
 when {
-    AdsConstant.onlyShowMoreAppNBanner == "yes" -> showMoreAppsBanner()
+    AdsConstant.onlyShowMoreAppBanner == "yes" -> showMoreAppsBanner()
     AdsConstant.showMainBannerAd == "yes" -> loadBanner(AdsConstant.mainBannerAd, onFailed = {
-        if (AdsConstant.showMoreAppNBanner == "yes") showMoreAppsBanner()
+        if (AdsConstant.showMoreAppBanner == "yes") showMoreAppsBanner()
     })
 }
 ```
@@ -267,7 +323,7 @@ class PushService : FirebaseMessagingService() {
 </service>
 ```
 
-Android 13+ needs `POST_NOTIFICATIONS`: `artisan make:permission <Screen> noti` adds the permission flow.
+Android 13+ needs `POST_NOTIFICATIONS`: ask for it first (the `:ai` workspace's `skill/permission.md` has the flow).
 
 ## Logging
 
@@ -325,6 +381,14 @@ each switch a one-line `const val`:
 
 Before a release: your ids in `ADMOB_APP_ID_LIVE` and each `live = ""` in `AdsConstant` (or the console), then
 `ENABLE_EVENT_BOX = false` and `ENABLE_LIVE_AD = true`, then build. The `Release guard:` line says when it's ready.
+
+## Takeaways
+
+- An event is `firebaseEvent("<screen>_<thing>_<action>")` plus its row in event.md.
+- A remote value is one line in `AdsConstant`. Nothing else reads Remote Config.
+- `DebugConfig` holds every switch; two of them (`ENABLE_EVENT_BOX`, `ENABLE_LIVE_AD`) flip for a release.
+- Logs go through `logDebug` / `logging`, never `android.util.Log`.
+- Running `artisan make:firebase` again updates the module and never touches `DebugConfig` or `AdsConstant`.
 
 ## Rules
 

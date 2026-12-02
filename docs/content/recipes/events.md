@@ -1,31 +1,27 @@
 # Track a new screen
 
-You add a Settings screen and product wants to know who opens it and what they tap. This recipe creates the screen, logs its events, and keeps the event docs and the sheet in sync.
+You add a Settings screen and product wants to know who opens it and what they tap. This recipe logs its events and keeps the event docs and the sheet in sync.
 
 ::: steps
-### Create the screen
+### Write the rows first
 
-```sh
-artisan make:screen activity Settings
+In `ai/src/main/java/ai/event/event.md`, add the screen's table (copy one from another screen):
+
+```markdown
+## SettingsActivity
+
+`app/src/main/java/com/demo/settings/SettingsActivity.kt`
+
+| Event name             | Fired from     | When             |
+|------------------------|----------------|------------------|
+| `settings_on_create`   | `onCreate()`   | Settings opened  |
+| `settings_theme_click` | rv_theme click | Theme row tapped |
 ```
 
-This writes `SettingsActivity.kt`, `activity_settings.xml` (ViewBinding when the module uses it) and the manifest entry. The kinds are `activity`, `fragment`, `dialog` and `sheet`.
-
-### Add the events
-
-```sh
-artisan make:event SettingsActivity settings_on_create "Settings opened" --from "onCreate()"
-artisan make:event SettingsActivity settings_theme_click "Theme row tapped" --from "rv_theme click"
-```
-
-Each one adds a row to `event/event.md`, under the screen's table, and updates `event_sheet.xlsx`. It also prints the line to paste:
-
-```kotlin
-firebaseEvent("settings_theme_click")
-```
+The **When** column becomes the sheet's Description, so write it for product and QA.
 
 ::: tip Name rules, checked for you
-snake_case, under 30 characters, `<screen>_<thing>_<action>`. A name like `SettingsActivity_ThemeClick` is refused, and artisan prints a fixed name to use instead.
+snake_case, under 30 characters, `<screen>_<thing>_<action>`. `check:events` flags a name like `SettingsActivity_ThemeClick` and prints a fixed name to use instead.
 :::
 
 ### Fire them in the code

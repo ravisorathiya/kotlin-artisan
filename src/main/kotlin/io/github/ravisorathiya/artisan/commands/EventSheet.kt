@@ -13,7 +13,7 @@ import java.util.zip.ZipOutputStream
 
 /*
  * event/event_sheet.xlsx: the event.md tables as a spreadsheet for product / QA / managers.
- * artisan owns the file: it's rebuilt from event.md by make:event, make:permission, check:events, event:sheet and the
+ * artisan owns the file: it's rebuilt from event.md by check:events, event:sheet and the
  * pre-commit hook, so it never drifts. A small OOXML writer, no dependency; the same event.md always gives the same
  * bytes, so git only sees a change when an event changed.
  */
@@ -145,5 +145,5 @@ private fun eventSheetCmd(ctx: Ctx) {
     val f = eventSheetFile(doc)
     Ui.say("${if (changed) "Wrote" else "Up to date:"} ${p.rel(f)}  (${screens.sumOf { it.rows.size }} event(s), ${screens.size} screen(s))", if (changed) Tone.OK else Tone.DIM)
     Ui.sayFile("Sheet".padEnd(8), f)
-    Ui.say("  Generated from event.md: edit event.md, never the sheet (make:event, check:events and the git hook rebuild it).", Tone.DIM)
+    Ui.say("  Generated from event.md: edit event.md, never the sheet (check:events, event:sheet and the git hook rebuild it).", Tone.DIM)
 }

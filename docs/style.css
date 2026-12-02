@@ -26,7 +26,10 @@ html { scroll-padding-top: 5rem; }
 .copy-btn:hover { border-color: #10b981; color: #0d9379; }
 .dark .copy-btn:hover { color: #6ee7c0; }
 .code-block pre { margin: 0 !important; padding: 1rem 1.15rem !important; background: transparent !important; overflow-x: auto; }
-.code-block code.hljs { background: transparent !important; padding: 0 !important; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.7; color: inherit; }
+/* the base text color is set here, not inherited: prose gives <pre> a pale gray meant for a dark background */
+.code-block pre, .code-block code.hljs { color: #24292f; }
+.dark .code-block pre, .dark .code-block code.hljs { color: #e6edf3; }
+.code-block code.hljs { background: transparent !important; padding: 0 !important; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.7; }
 .code-block .language-plaintext { color: rgb(51 65 85); }
 .dark .code-block .language-plaintext { color: rgb(203 213 225); }
 

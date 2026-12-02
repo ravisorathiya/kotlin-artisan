@@ -17,7 +17,7 @@ import {{PACKAGE}}.log.logging
 // ║ 🎯 firebaseEvent("splash_ad_shown") → Firebase + logcat + event box ║
 // ║ 🧵 Callable from any thread (ad SDK callbacks too)                  ║
 // ║ 🐍 Names: snake_case, under 30 chars, <screen>_<thing>_<action>     ║
-// ║ 📝 Listed in ai/.../event/event.md (make:event · check:events)      ║
+// ║ 📝 Listed in ai/.../event/event.md (artisan check:events)           ║
 // ╟─────────────────────────────────────────────────────────────────────╢
 // ║ 📊 Logcat tag → DebugConfig.TAG_EVENT                               ║
 // ║ 🙈 Left out of the box → DebugConfig (Event box region)             ║

@@ -65,7 +65,7 @@ artisan purge all
 | `ai` | The `ai/` folder and its include |
 | `ads` | The `:core:ads` folder, its include, the `implementation(project(...))` lines, catalog entries nothing else uses, its events in event.md |
 | `firebase` | The same for `:core:firebase`, plus the `Analytics...init(this)` artisan added to your Application (or the `App.kt` it created, with its `android:name`) |
-| `permission` | `PermissionFlow.kt` |
+| `permission` | `PermissionFlow.kt` (from make:permission, before 0.21.0) |
 | `notes` | The notes workspace (your own notes) |
 | `hooks` | artisan's git hooks (your own hooks come back) |
 | `config` | `artisan.json`, `artisan/stubs/`, the `.gradle/artisan` cache |

@@ -82,7 +82,7 @@ It doesn't just say that a line ran: write "loaded 12 contacts from cache", not 
 1. Before you write code, find the module: `core/firebase/` (or the folder of `DebugConfig.kt`). Note its package.
 2. Each new class: `logDebug` at the decisions, `logging("Class.method", e)` in each catch, `logWarn` on fallbacks.
 3. A flow over several callbacks gets a `logFlow`. End it on every path: success, failure and cancel.
-4. A user-visible action gets a `firebaseEvent` too (and its row in `event.md`: `artisan make:event`).
+4. A user-visible action gets a `firebaseEvent` too (and its row in `event.md`; `artisan check:events` compares).
 5. Run `./gradlew checkLogging`. Nothing you added should be listed.
 6. Run the app and read your lines (`artisan app:logcat GlobTag`). If a line wouldn't help someone debugging, rewrite it.
 

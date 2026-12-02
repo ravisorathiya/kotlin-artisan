@@ -18,7 +18,7 @@ ai/src/main/java/ai/event/
 | under 30 characters (Firebase allows 40, the house rule is 29) | `perm_contact_deny_2nd` |
 | `<screen>_<thing>_<action>` | `home_search_click` |
 
-A name that breaks a rule is refused, and artisan suggests a fixed one:
+`check:events` flags a name that breaks a rule and suggests a fixed one:
 
 ```text
 Event names are snake_case: lowercase letters, digits and _ (got 'SettingsActivity_ThemeClick'). Try: ...
@@ -29,22 +29,22 @@ Long words get short forms: activity → act, fragment → frag, dialog → dlg,
 
 ## Add an event
 
-```sh
-artisan make:event HomeActivity home_search_click "Search tapped" --from "et_search click"
-```
-
-| Argument | Goes into |
-|---|---|
-| `HomeActivity` | the screen's table in event.md (created when it's new) |
-| `home_search_click` | the event name, checked against the rules |
-| `"Search tapped"` | when it fires (the sheet's Description) |
-| `--from` | the method, view or callback that fires it |
-
-It prints the line for the code:
+Two lines in the same change: the call in the code, and its row in event.md under the screen's table (create the
+table when the screen is new).
 
 ```kotlin
 firebaseEvent("home_search_click")
 ```
+
+```markdown
+| `home_search_click` | et_search click | Search tapped |
+```
+
+| Column | What goes in |
+|---|---|
+| Event name | the name, checked against the rules by `check:events` |
+| Fired from | the method, view or callback that fires it |
+| When | when it fires, in plain words (the sheet's Description) |
 
 ## Check
 
