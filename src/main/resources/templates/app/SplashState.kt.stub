@@ -1,0 +1,13 @@
+package {{APP}}.feature.splash
+
+data class SplashState(
+    /** Where the splash goes once its ad is done. */
+    val destination: SplashDestination = SplashDestination.MAIN,
+    /** First launch: start loading the language screen's native now, so it is ready there. */
+    val preloadLanguageAd: Boolean = false,
+)
+
+enum class SplashDestination {
+    LANGUAGE,
+    MAIN,
+}

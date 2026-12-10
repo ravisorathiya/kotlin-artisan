@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?><!-- The exit sheet (ExitAdDialog). Its text and colours come from Ads.setTexts / setColors; the styles here can be overridden by name in the app. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The media's height in the exit sheet only (ad, More Apps image and shimmer): the BIG layouts stay as they are
+         everywhere else. The app can override it by name. -->
+    <dimen name="ads_exit_media_height">110dp</dimen>
+
+    <style name="Ads.ExitSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Ads.ExitSheet.Sheet</item>
+        <!-- Edge to edge: the sheet draws behind the navigation bar, and the sheet's own bottom padding grows by the
+             bar's height (paddingBottomSystemWindowInsets), so "Tap to exit" stays above it. -->
+        <item name="enableEdgeToEdge">true</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
+    </style>
+
+    <style name="Ads.ExitSheet.Sheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="shapeAppearance">@style/Ads.ExitSheet.Shape</item>
+        <item name="android:paddingBottom">4dp</item>
+    </style>
+
+    <style name="Ads.ExitSheet.Shape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">16dp</item>
+        <item name="cornerSizeTopRight">16dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+</resources>

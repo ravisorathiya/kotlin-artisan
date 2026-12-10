@@ -1,0 +1,3 @@
+root src/main/AndroidManifest.xml
+src AppPrefs.kt
+src PrefStore.kt

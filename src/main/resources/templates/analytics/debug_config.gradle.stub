@@ -2,40 +2,40 @@
 // ║ 🛠️ DEBUG CONFIG IN THE BUILD (artisan make:firebase)                               ║
 // ║ 📌 The app's build file applies it, as its last line:                              ║
 // ║    apply(from = "<this module>/debug_config.gradle")                               ║
-// ║ 🔀 The settings → DebugConfig.kt · make:firebase keeps this file current           ║
+// ║ 🔀 The settings → AppSwitches.kt · make:firebase keeps this file current           ║
 // ╟────────────────────────────────────────────────────────────────────────────────────╢
 // ║ 🆔 AdMob app id → manifestPlaceholders.admobAppId (ENABLE_LIVE_AD, ADMOB_APP_ID_*) ║
 // ║    manifest: android:value="${admobAppId}"                                         ║
 // ║ 🛡️ checkReleaseSwitches → warns before a release build, never fails                ║
-// ║ ⛔ checkLogging → android.util.Log / printStackTrace / println around {{MODULE}}   ║
+// ║ ⛔ checkLogging → android.util.Log / printStackTrace / println around :core:integration:firebase   ║
 // ║    release builds fail (FAIL_RELEASE_ON_RAW_LOGS = false: warn) · debug warns      ║
 // ║ ▶️ Any time → ./gradlew checkLogging                                                ║
 // ╟────────────────────────────────────────────────────────────────────────────────────╢
 // ║ 📚 More → README.md in this module                                                 ║
 // ╚════════════════════════════════════════════════════════════════════════════════════╝
 
-def artisanModule = rootProject.findProject("{{MODULE}}")
-def artisanModuleDir = artisanModule != null ? artisanModule.projectDir : rootProject.file("{{MODULE}}".substring(1).replace(':', '/'))
-def artisanDebugConfig = new File(artisanModuleDir, "src/main/java/" + "{{PACKAGE}}".replace('.', '/') + "/DebugConfig.kt")
+def artisanModule = rootProject.findProject(":core:integration:firebase")
+def artisanModuleDir = artisanModule != null ? artisanModule.projectDir : rootProject.file(":core:integration:firebase".substring(1).replace(':', '/'))
+def artisanDebugConfig = new File(artisanModuleDir, "src/main/java/" + "{{APP}}.firebase".replace('.', '/') + "/AppSwitches.kt")
 def artisanConfig = ArtisanDebugConfig.read(artisanDebugConfig)
 if (artisanConfig.isEmpty()) {
-    logger.warn("debug_config.gradle: no DebugConfig at ${artisanDebugConfig}: Google's test AdMob app id is used.")
+    logger.warn("debug_config.gradle: no AppSwitches at ${artisanDebugConfig}: Google's test AdMob app id is used.")
 }
 android.defaultConfig.manifestPlaceholders.put("admobAppId", ArtisanDebugConfig.admobAppId(artisanConfig))
 
 def artisanSwitches = tasks.register("checkReleaseSwitches", ArtisanReleaseSwitches) {
     group = "verification"
-    description = "Warns (never fails) when DebugConfig isn't ready for a Play Store release."
+    description = "Warns (never fails) when AppSwitches isn't ready for a Play Store release."
     debugConfig = artisanDebugConfig
 }
 
 def artisanExclude = [
-    rootProject.projectDir.toPath().relativize(artisanModuleDir.toPath()).toString().replace('\\', '/'),
-    "ai",
+        rootProject.projectDir.toPath().relativize(artisanModuleDir.toPath()).toString().replace('\\', '/'),
+        "ai",
 ]
 def artisanLogging = tasks.register("checkLogging", ArtisanLoggingGuard) {
     group = "verification"
-    description = "Fails (DebugConfig.FAIL_RELEASE_ON_RAW_LOGS) on app code that logs around {{MODULE}}."
+    description = "Fails (AppSwitches.FAIL_RELEASE_ON_RAW_LOGS) on app code that logs around :core:integration:firebase."
     root = rootProject.projectDir
     exclude = artisanExclude
     debugConfig = artisanDebugConfig
@@ -43,7 +43,7 @@ def artisanLogging = tasks.register("checkLogging", ArtisanLoggingGuard) {
 }
 def artisanLoggingWarn = tasks.register("checkLoggingWarn", ArtisanLoggingGuard) {
     group = "verification"
-    description = "Warns on app code that logs around {{MODULE}}."
+    description = "Warns on app code that logs around :core:integration:firebase."
     root = rootProject.projectDir
     exclude = artisanExclude
     debugConfig = artisanDebugConfig
@@ -57,7 +57,7 @@ tasks.configureEach { t ->
     else if (t.name == "check") t.dependsOn(artisanLogging)
 }
 
-/** Reads DebugConfig.kt as text: each one-line `const val NAME = value`, with other names and `!NAME` resolved. */
+/** Reads AppSwitches.kt as text: each one-line `const val NAME = value`, with other names and `!NAME` resolved. */
 class ArtisanDebugConfig {
     static final String TEST_APP_ID = "ca-app-pub-3940256099942544~3347511713"
 
@@ -89,15 +89,16 @@ class ArtisanDebugConfig {
     }
 }
 
-/** checkReleaseSwitches: what in DebugConfig isn't ready for the Play Store. A warning, never a failure. */
+/** checkReleaseSwitches: what in AppSwitches isn't ready for the Play Store. A warning, never a failure. */
 class ArtisanReleaseSwitches extends DefaultTask {
-    @Internal File debugConfig
+    @Internal
+    File debugConfig
 
     @TaskAction
     void check() {
         def c = ArtisanDebugConfig.read(debugConfig)
         if (c.isEmpty()) {
-            logger.warn("Release guard: no DebugConfig at ${debugConfig}: switches not checked.")
+            logger.warn("Release guard: no AppSwitches at ${debugConfig}: switches not checked.")
             return
         }
         def wrong = []
@@ -106,32 +107,36 @@ class ArtisanReleaseSwitches extends DefaultTask {
         else if (!c["ADMOB_APP_ID_LIVE"]) wrong << "ADMOB_APP_ID_LIVE is empty: the test app id is used"
         if (c["REMOTE_CONFIG_AUDIT_IN_RELEASE"] == "true") wrong << "REMOTE_CONFIG_AUDIT_IN_RELEASE = true: every Remote Config key and value in logcat"
         if (wrong.isEmpty()) {
-            logger.lifecycle("Release guard: DebugConfig is release-ready (live ads, live app id, no event box).")
+            logger.lifecycle("Release guard: AppSwitches is release-ready (live ads, live app id, no event box).")
             return
         }
         logger.warn([
-            "",
-            "==================================================================================",
-            "WARNING - RELEASE GUARD: DebugConfig is not ready for the Play Store (the build goes on):",
+                "",
+                "==================================================================================",
+                "WARNING - RELEASE GUARD: AppSwitches is not ready for the Play Store (the build goes on):",
         ].plus(wrong.collect { "  - $it" }).plus([
-            "Fix: ${debugConfig}",
-            "==================================================================================",
+                "Fix: ${debugConfig}",
+                "==================================================================================",
         ]).join("\n"))
     }
 }
 
 /** checkLogging / checkLoggingWarn: logging that goes around the Firebase module's logging. */
 class ArtisanLoggingGuard extends DefaultTask {
-    @Internal File root
-    @Internal List<String> exclude = []
-    @Internal File debugConfig
-    @Internal boolean release
+    @Internal
+    File root
+    @Internal
+    List<String> exclude = []
+    @Internal
+    File debugConfig
+    @Internal
+    boolean release
 
     static final List RULES = [
-        [~/^\s*import\s+android\.util\.Log\s*$/, "android.util.Log: use logDebug / logWarn / logError"],
-        [~/\.printStackTrace\(\)/, "printStackTrace(): use logging(\"Tag\", e)"],
-        [~/(?<![\w.])println\(/, "println(): use logDebug"],
-        [~/(logging|log\w*|\.e)\(.*stackTraceToString\(\)/, "stackTraceToString() in a log call: pass the throwable, logging(\"Tag\", e)"],
+            [~/^\s*import\s+android\.util\.Log\s*$/, "android.util.Log: use logDebug / logWarn / logError"],
+            [~/\.printStackTrace\(\)/, "printStackTrace(): use logging(\"Tag\", e)"],
+            [~/(?<![\w.])println\(/, "println(): use logDebug"],
+            [~/(logging|log\w*|\.e)\(.*stackTraceToString\(\)/, "stackTraceToString() in a log call: pass the throwable, logging(\"Tag\", e)"],
     ]
 
     @TaskAction
@@ -140,9 +145,9 @@ class ArtisanLoggingGuard extends DefaultTask {
         def base = root.toPath()
         def skip = ["build", ".gradle", ".git", ".idea", "node_modules"]
         root.traverse(
-            type: groovy.io.FileType.FILES,
-            nameFilter: ~/.*\.kt/,
-            preDir: { if (it.name in skip) return groovy.io.FileVisitResult.SKIP_SUBTREE }
+                type: groovy.io.FileType.FILES,
+                nameFilter: ~/.*\.kt/,
+                preDir: { if (it.name in skip) return groovy.io.FileVisitResult.SKIP_SUBTREE }
         ) { f ->
             def rel = base.relativize(f.toPath()).toString().replace('\\', '/')
             if (!rel.contains("/src/main/")) return
@@ -160,7 +165,7 @@ class ArtisanLoggingGuard extends DefaultTask {
         }
         def message = "Logging guard: ${hits.size()} line(s) log around the Firebase module's logging\n" + hits.join("\n")
         def fail = release && ArtisanDebugConfig.read(debugConfig)["FAIL_RELEASE_ON_RAW_LOGS"] != "false"
-        if (fail) throw new GradleException(message + "\n(Warn only: DebugConfig.FAIL_RELEASE_ON_RAW_LOGS = false)")
+        if (fail) throw new GradleException(message + "\n(Warn only: AppSwitches.FAIL_RELEASE_ON_RAW_LOGS = false)")
         logger.warn("WARNING - " + message)
     }
 }

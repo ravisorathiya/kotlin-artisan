@@ -1,6 +1,8 @@
 package io.github.ravisorathiya.artisan
 
 import io.github.ravisorathiya.artisan.commands.ModuleKind
+import io.github.ravisorathiya.artisan.commands.ensureCommonModule
+import io.github.ravisorathiya.artisan.commands.ensureCoreModule
 import io.github.ravisorathiya.artisan.commands.applyAnalyticsModule
 import io.github.ravisorathiya.artisan.commands.applyPurge
 import io.github.ravisorathiya.artisan.commands.isEmptyApplication
@@ -71,13 +73,15 @@ class PurgeTest {
     private fun generated(): Project {
         baseFiles.forEach { (path, text) -> write(path, text) }
         git("init", "-q"); git("add", "-A"); git("commit", "-qm", "base"); git("tag", "base")
+        ensureCommonModule(assertNotNull(Project.find(tmp)), latest)
+        ensureCoreModule(assertNotNull(Project.find(tmp)), ModuleKind.THEME, latest)
         var p = assertNotNull(Project.find(tmp))
         val fb = planAnalyticsModule(p, latest = latest)
         val wiring = planAppWiring(p, fb.pkg, fb.changed)
         fb.created.putAll(wiring.created); fb.changed.putAll(wiring.changed)
         applyAnalyticsModule(p, fb)
         p = assertNotNull(Project.find(tmp))
-        applyAnalyticsModule(p, planAnalyticsModule(p, ModuleKind.ADS.defaultPath, latest = latest, kind = ModuleKind.ADS, ui = "views"))
+        applyAnalyticsModule(p, planAnalyticsModule(p, ModuleKind.ADS.defaultPath, latest = latest, kind = ModuleKind.ADS))
         git("add", "-A"); git("commit", "-qm", "generated")
         return assertNotNull(Project.find(tmp))
     }
@@ -126,9 +130,9 @@ class PurgeTest {
     @Test
     fun `uncommitted changes are reported`() {
         val p = generated()
-        write("core/ads/README.md", "edited")
+        write("core/integration/ads/README.md", "edited")
         val run = planPurgeRun(p, listOf("ads"))
-        assertEquals(listOf("core/ads/README.md"), unsafePaths(tmp, run.plans.flatMap { it.delete } + run.texts.keys))
+        assertEquals(listOf("core/integration/ads/README.md"), unsafePaths(tmp, run.plans.flatMap { it.delete } + run.texts.keys))
     }
 
     @Test

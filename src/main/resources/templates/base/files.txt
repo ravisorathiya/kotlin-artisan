@@ -1,0 +1,6 @@
+root src/main/AndroidManifest.xml
+src AppLocale.kt
+src BaseActivity.kt
+src BaseViewModel.kt
+src ScreenConfig.kt
+src SystemUi.kt

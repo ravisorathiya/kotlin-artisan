@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="anim_guide_next">下一步</string>
+    <string name="anim_guide_done">知道了</string>
+    <string name="anim_guide_skip">跳过</string>
+    <string name="anim_guide_step_of">第 %1$d 步，共 %2$d 步</string>
+    <string name="anim_loader_loading">加载中…</string>
+    <string name="anim_loader_preparing">正在为你准备…</string>
+    <string name="anim_loader_setting_up">正在设置…</string>
+    <string name="anim_loader_almost_ready">马上就好…</string>
+    <string name="anim_loader_ready">一切就绪！</string>
+</resources>

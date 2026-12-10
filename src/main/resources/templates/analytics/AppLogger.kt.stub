@@ -1,11 +1,11 @@
 @file:JvmName("AppLogger")
 
-package {{PACKAGE}}.log
+package {{APP}}.firebase.log
 
 import android.os.Looper
 import android.util.Log
+import {{APP}}.firebase.AppSwitches
 import timber.log.Timber
-import {{PACKAGE}}.DebugConfig
 
 // ╔════════════════════════════════════════════════════════════════════════╗
 // ║ 📝 APP LOGGER · just the message, the caller is added for you          ║
@@ -48,11 +48,11 @@ fun logWtf(message: String?, throwable: Throwable?) = write(Log.ASSERT, message,
 // │ 🔧 Internals               │
 // └────────────────────────────┘
 /** This file's JVM class: frames from it are skipped to find the real caller. */
-private const val SELF = "{{PACKAGE}}.log.AppLogger"
+private const val SELF = "{{APP}}.firebase.log.AppLogger"
 
 private fun write(priority: Int, message: String?, throwable: Throwable?) {
     if (Timber.treeCount == 0) return // release: no tree planted, so skip the stack walk
-    if (!isLoggable(priority)) return // below DebugConfig.LOGGING_VOLUME: skip the stack walk too
+    if (!isLoggable(priority)) return // below AppSwitches.LOGGING_VOLUME: skip the stack walk too
 
     val caller = callerFrame()
     val tag = caller?.className?.substringAfterLast('.')?.substringBefore('$') ?: "App"
@@ -70,10 +70,12 @@ internal fun callerFrame(vararg skip: String): StackTraceElement? =
 /** "message  ·  method(File.kt:12) [thread]": file:line is clickable in Android Studio; the thread only off main. */
 internal fun withContext(message: String, caller: StackTraceElement?): String = buildString {
     append(message)
-    if (caller != null && DebugConfig.LOG_CALLER_LOCATION) {
+    if (caller != null && AppSwitches.LOG_CALLER_LOCATION) {
         append("  ·  ").append(caller.methodName.substringBefore('$'))
-            .append('(').append(caller.fileName ?: "?").append(':').append(caller.lineNumber).append(')')
+            .append('(').append(caller.fileName ?: "?").append(':').append(caller.lineNumber)
+            .append(')')
     }
-    if (Looper.myLooper() != Looper.getMainLooper()) append(" [").append(Thread.currentThread().name).append(']')
+    if (Looper.myLooper() != Looper.getMainLooper()) append(" [").append(Thread.currentThread().name)
+        .append(']')
 }
 // endregion

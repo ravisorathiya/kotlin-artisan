@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app colour scheme: the only colour names layouts, drawables and code use.
+         Values: light in values/themes.xml, dark in values-night/themes.xml (palette in app_colors.xml). -->
+    <attr name="appPrimary" format="color" />
+    <attr name="appOnPrimary" format="color" />
+    <attr name="appPrimaryContainer" format="color" />
+    <attr name="appOnPrimaryContainer" format="color" />
+    <attr name="appAccent" format="color" />
+    <attr name="appOnAccent" format="color" />
+
+    <attr name="appBackground" format="color" />
+    <attr name="appCard" format="color" />
+    <attr name="appAdCard" format="color" /> <!-- ad card: a step off appBackground so ads stand out -->
+    <attr name="appCardHigh" format="color" />
+    <attr name="appCardHighest" format="color" />
+
+    <attr name="appTextPrimary" format="color" />
+    <attr name="appTextSecondary" format="color" />
+    <attr name="appIconTint" format="color" />
+    <attr name="appOutline" format="color" />
+    <attr name="appDivider" format="color" />
+
+    <!-- over pictures (photos, previews, tiles): same in light and dark -->
+    <attr name="appOnImage" format="color" />
+    <attr name="appScrim" format="color" />
+</resources>

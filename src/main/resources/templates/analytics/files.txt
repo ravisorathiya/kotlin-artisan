@@ -1,0 +1,16 @@
+root consumer-rules.pro
+root debug_config.gradle
+root README.md
+root src/main/AndroidManifest.xml
+src Analytics.kt
+src AppSwitches.kt
+src crash/Crash.kt
+src events/FirebaseEvents.kt
+src log/AppLog.kt
+src log/AppLogger.kt
+src log/LogFlow.kt
+src log/Logging.kt
+src messaging/Messaging.kt
+src remote/AdsConstant.kt
+src remote/RemoteConfig.kt
+src remote/RemoteValue.kt

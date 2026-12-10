@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+    The exit sheet (ExitAdDialog): the exit native (NativeSize.BIG, with its media view) in a borderless card, then a
+    "Tap to exit" pill in its own softer colour (ads_exit_button / ads_exit_button_text), inset from the sheet's edges.
+    The sheet's colour and corners come from Ads.ExitSheet (res/values/ads_exit.xml).
+
+    ads_exit_native is filled by Ads.native(…, AdPlacements.exit, …), so it gets the same shimmer, More Apps fallback
+    and switches as every other placement. To change it, copy it into the app with the same name (keep the ids).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="8dp">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/ads_exit_card"
+        android:padding="6dp"
+        android:tag="ads_exit_card"
+        tools:backgroundTint="#FFE4E4E7">
+
+        <FrameLayout
+            android:id="@+id/ads_exit_native"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <!-- preview only: hidden in the app and replaced as soon as the slot loads (shimmer, ad or More Apps) -->
+            <include
+                layout="@layout/native_big"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </FrameLayout>
+
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/ads_exit_button"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_marginHorizontal="8dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/ads_exit_button"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:tag="ads_exit_button"
+        tools:backgroundTint="#FFD4D4D8"
+        tools:textColor="#FF18181B"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        tools:text="Tap to exit" />
+
+</LinearLayout>

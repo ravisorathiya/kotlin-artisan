@@ -1,7 +1,7 @@
 # Applied to the app's release build (consumerProguardFiles in this module's build file). Release builds plant no
 # Timber tree, so these calls print nothing there: strip them, and the work of building their messages, entirely.
 # logging(...) is kept: in release it sends breadcrumbs and caught errors to Crashlytics.
--assumenosideeffects class {{PACKAGE}}.log.AppLogger {
+-assumenosideeffects class {{APP}}.firebase.log.AppLogger {
     public static void logVerbose(...);
     public static void logDebug(...);
     public static void logInfo(...);

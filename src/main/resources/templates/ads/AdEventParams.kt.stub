@@ -1,0 +1,30 @@
+package {{APP}}.ads
+
+import android.content.Context
+import android.os.Bundle
+import {{APP}}.common.net.isOnline
+import {{APP}}.firebase.log.logging
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🧰 AD HELPERS · small pieces every ad format shares          ║
+// ║ 📊 failParams → "stage" + "error" for *_fail events          ║
+// ║ 📍 fromParams → "from" for inter_* events                    ║
+// ║ 📶 isOnline   → splash offline path · exit sheet skip        ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+// region 📊 Event bundles
+/** `stage` (load / show) and `error` (first 100 chars) for a `*_fail` event, added to a copy of [base]. */
+internal fun failParams(stage: String, error: String, base: Bundle = Bundle()): Bundle =
+    Bundle(base).apply {
+        putString("stage", stage)
+        putString("error", error.take(100))
+    }
+
+/** `from` (first 40 chars): the place in the app that asked for the ad. */
+internal fun fromParams(from: String): Bundle = Bundle().apply { putString("from", from.take(40)) }
+// endregion
+
+// region 📶 Network
+/** [{{APP}}.common.net.isOnline], logging a failed check; still true then (never blocks an ad by mistake). */
+internal fun Context.isOnline(): Boolean = isOnline { logging("Ads.isOnline", it) }
+// endregion

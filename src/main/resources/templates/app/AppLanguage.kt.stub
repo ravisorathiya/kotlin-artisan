@@ -1,0 +1,45 @@
+package {{APP}}.feature.language
+
+import androidx.annotation.DrawableRes
+import {{APP}}.R
+import {{APP}}.base.AppLocale
+
+/**
+ * The app's languages (code, flag, native name). Saving and applying the pick is [AppLocale]'s (:core:platform:base): every
+ * screen created after [apply] opens in it, RTL (ar, ur) included, with nothing recreated.
+ *
+ * Add a language: a row here, its flag, then `artisan make:lang <code>` (values-<code>/strings.xml + locale config).
+ */
+data class AppLanguage(val code: String, @param:DrawableRes val flag: Int, val nativeName: String) {
+    companion object {
+        const val DEFAULT = AppLocale.DEFAULT
+
+        val all = listOf(
+            AppLanguage("en", R.drawable.ic_flag_english, "English"),
+            AppLanguage("hi", R.drawable.ic_flag_india, "हिन्दी"),
+            AppLanguage("ru", R.drawable.ic_flag_russian, "Русский"),
+            AppLanguage("ur", R.drawable.ic_flag_pakistan, "اردو"),
+            AppLanguage("ar", R.drawable.ic_flag_arabic, "العربية"),
+            AppLanguage("bn", R.drawable.ic_flag_bangla, "বাংলা"),
+            AppLanguage("zh", R.drawable.ic_flag_china, "中文"),
+            AppLanguage("ja", R.drawable.ic_flag_japan, "日本語"),
+            AppLanguage("es", R.drawable.ic_flag_spanis, "Español"),
+            AppLanguage("fr", R.drawable.ic_flag_france, "Français"),
+            AppLanguage("de", R.drawable.ic_flag_german, "Deutsch"),
+            AppLanguage("pt", R.drawable.ic_flag_portugues, "Português"),
+        )
+
+        fun isSupported(code: String): Boolean = all.any { it.code == code }
+
+        /** The language in use: the saved pick when this app has it, else [DEFAULT]. */
+        fun current(): String = AppLocale.current().takeIf(::isSupported) ?: DEFAULT
+
+        fun of(code: String): AppLanguage = all.firstOrNull { it.code == code } ?: all.first()
+
+        /** Saves [code] (see [AppLocale.apply]); true when it changed. */
+        fun apply(code: String): Boolean = AppLocale.apply(code)
+
+        /** App.onCreate: takes over a language picked in the system settings, when the app has it. */
+        fun adoptSystemPick() = AppLocale.adoptSystemPick(::isSupported)
+    }
+}

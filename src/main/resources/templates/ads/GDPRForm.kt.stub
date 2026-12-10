@@ -1,0 +1,101 @@
+package {{APP}}.ads.gdpr
+
+import android.app.Activity
+import android.os.Bundle
+import com.google.android.ump.ConsentForm
+import com.google.android.ump.ConsentInformation
+import com.google.android.ump.FormError
+import com.google.android.ump.UserMessagingPlatform
+import {{APP}}.ads.Ads
+import {{APP}}.firebase.log.logging
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📝 GDPR FORM · the consent form and the privacy options form ║
+// ║ 📥 load → only when the user still has to answer             ║
+// ║ 👁️ show → once per loaded form (the next load fetches anew)  ║
+// ║ ⚙️ privacyOptions → change the answer from settings          ║
+// ║ 🚫 no app-open ad while a form is up (isFullScreenShowing)   ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📊 Events → gdpr_form_ready · gdpr_not_required · gdpr_show  ║
+// ║    (form = consent / privacy_options) · gdpr_dismiss         ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal object GDPRForm {
+    private var form: ConsentForm? = null
+
+    val isReady: Boolean get() = form != null
+
+    fun clear() {
+        form = null
+    }
+
+    // region 📥 Load
+    /** Loads the consent form when [consent] says it is needed, then [onEnd] (form or not). */
+    fun loadIfNeeded(activity: Activity, consent: ConsentInformation, onEnd: () -> Unit) {
+        val needed = try {
+            consent.isConsentFormAvailable && consent.consentStatus == ConsentInformation.ConsentStatus.REQUIRED
+        } catch (e: Exception) {
+            logging("GDPR.status", e)
+            false
+        }
+        if (!needed) {
+            Ads.event("gdpr_not_required")
+            return onEnd()
+        }
+        try {
+            UserMessagingPlatform.loadConsentForm(activity, { loaded ->
+                form = loaded
+                Ads.event("gdpr_form_ready")
+                onEnd()
+            }, { error ->
+                formError(stage = "load", error = error)
+                onEnd()
+            })
+        } catch (e: Exception) {
+            logging("GDPR.loadForm", e)
+            onEnd()
+        }
+    }
+    // endregion
+
+    // region 👁️ Consent form
+    /** Shows the loaded form, then [onClosed]; with no form or a closed screen, [onClosed] at once. */
+    fun show(activity: Activity, onClosed: () -> Unit) {
+        val f = form
+        if (f == null || activity.isFinishing || activity.isDestroyed) return onClosed()
+        form = null // a form shows once; the next load fetches a new one
+        try {
+            Ads.isFullScreenShowing = true
+            Ads.event("gdpr_show", Bundle().apply { putString("form", "consent") })
+            f.show(activity) { error ->
+                Ads.isFullScreenShowing = false
+                if (error != null) formError(stage = "show", error = error) else Ads.event("gdpr_dismiss")
+                onClosed()
+            }
+        } catch (e: Exception) {
+            Ads.isFullScreenShowing = false
+            logging("GDPR.show", e)
+            onClosed()
+        }
+    }
+    // endregion
+
+    // region ⚙️ Privacy options
+    /** The "Privacy options" form, then [onClosed] with its error (null = fine, or the screen was gone). */
+    fun showPrivacyOptions(activity: Activity, onClosed: (FormError?) -> Unit) {
+        if (activity.isFinishing || activity.isDestroyed) return onClosed(null)
+        try {
+            Ads.isFullScreenShowing = true
+            Ads.event("gdpr_show", Bundle().apply { putString("form", "privacy_options") })
+            UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
+                Ads.isFullScreenShowing = false
+                if (error != null) formError(stage = "privacy_options", error = error)
+                onClosed(error)
+            }
+        } catch (e: Exception) {
+            Ads.isFullScreenShowing = false
+            logging("GDPR.showPrivacyOptions", e)
+            onClosed(null)
+        }
+    }
+    // endregion
+}

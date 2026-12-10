@@ -1,0 +1,63 @@
+package {{APP}}.playstore
+
+import android.app.Application
+import {{APP}}.firebase.log.logging
+
+/**
+ * Google Play in-app update and in-app review. Once, from Application.onCreate() (Bootstrap does this):
+ *
+ *     PlayStore.setTexts(PlayTexts(updateDownloaded = R.string.play_update_downloaded, restart = R.string.play_update_restart))
+ *         .init(this, onExternalFlow = { Ads.noAppOpen() })
+ *
+ * Then:
+ *
+ *     InAppUpdate.check(this)          // MainActivity.onCreate
+ *     InAppReview.request(activity)    // after a happy moment (export done, level complete)
+ *
+ * [onExternalFlow] runs just before a Play screen opens over the app (update or review). Use it to keep the
+ * app-open ad off it: this module doesn't depend on :core:integration:ads. Events go through firebaseEvent and errors through
+ * logging (:core:integration:firebase), like the ads module. It never reads Remote Config: the app passes values in.
+ * It has no strings of its own: they come from [setTexts] (required), like `Ads.setTexts`.
+ */
+object PlayStore {
+    internal var onExternalFlow: () -> Unit = {}
+    private var started = false
+    private var textsOrNull: PlayTexts? = null
+
+    /** Every text the module shows, from [setTexts]. */
+    internal val texts: PlayTexts
+        get() = textsOrNull ?: error("PlayStore: call setTexts(PlayTexts(...)) before init")
+
+    /** The app's string ids for the module's texts (required, before [init]). */
+    fun setTexts(texts: PlayTexts): PlayStore = apply { textsOrNull = texts }
+
+    /** Throws when [setTexts] was not called: the module has no strings of its own. */
+    fun init(app: Application, onExternalFlow: () -> Unit = {}) {
+        checkNotNull(textsOrNull) { "PlayStore: call setTexts(PlayTexts(...)) before init" }
+        this.onExternalFlow = onExternalFlow
+        if (started) return
+        started = true
+        launches += 1
+    }
+
+    /** App starts since install (one per process), counted by [init]. */
+    var launches: Long
+        get() = PlayPrefs.launches
+        internal set(value) {
+            PlayPrefs.launches = value
+        }
+
+    internal var lastReviewAt: Long
+        get() = PlayPrefs.lastReviewAt
+        set(value) {
+            PlayPrefs.lastReviewAt = value
+        }
+
+    internal fun externalFlow() {
+        try {
+            onExternalFlow()
+        } catch (e: Exception) {
+            logging("PlayStore.onExternalFlow", e)
+        }
+    }
+}

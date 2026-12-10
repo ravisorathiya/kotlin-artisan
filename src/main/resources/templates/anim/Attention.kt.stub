@@ -1,0 +1,111 @@
+package {{APP}}.anim.attention
+
+import android.animation.Animator
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.os.Build
+import android.util.Property
+import android.view.HapticFeedbackConstants
+import android.view.View
+import {{APP}}.anim.Category
+import {{APP}}.anim.Duration
+import {{APP}}.anim.Ease
+import {{APP}}.anim.engine.AnimHandle
+import {{APP}}.anim.engine.Effect
+import {{APP}}.anim.engine.Spec
+import {{APP}}.anim.engine.dpf
+import {{APP}}.anim.engine.play
+import {{APP}}.anim.view.Edge
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 👀 ATTENTION · "look here", once, then back to rest          ║
+// ║ 💓 pulse → a soft grow and back (new item, saved)            ║
+// ║ ❌ shake → left-right "no" (wrong input) · haptic optional   ║
+// ║ 〰️ wiggle → a little rotate (tap me)                          ║
+// ║ 🏀 bounce → hops up twice (new badge, reward)                ║
+// ║ ❤️ heartbeat → two beats (like, favourite)                   ║
+// ║ 👉 nudge(Edge) → a push towards an edge (swipe / scroll hint)║
+// ║ 🔁 times = n → repeat it · loops → loop/Loops.kt             ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** A soft grow to [scale] and back. */
+fun View.pulse(scale: Float = 1.08f, times: Int = 1, duration: Long = Duration.MEDIUM): AnimHandle =
+    play(Keyframes.scale(1f, scale, 1f), Spec(duration, ease = Ease.STANDARD, repeat = (times - 1).coerceAtLeast(0)))
+
+/** Left-right "no", [distanceDp] wide. [haptic] adds the reject buzz. */
+fun View.shake(distanceDp: Float = 8f, haptic: Boolean = false, duration: Long = Duration.LONG): AnimHandle {
+    if (haptic) performHapticFeedback(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT
+        else HapticFeedbackConstants.LONG_PRESS
+    )
+    val d = dpf(distanceDp)
+    return play(
+        Keyframes(View.TRANSLATION_X, 0f, -d, d, -d * 0.7f, d * 0.7f, -d * 0.35f, d * 0.35f, 0f),
+        Spec(duration, ease = Ease.LINEAR),
+    )
+}
+
+/** A little left-right rotate, [degrees] each side. */
+fun View.wiggle(degrees: Float = 6f, times: Int = 1, duration: Long = Duration.LONG): AnimHandle =
+    play(
+        Keyframes(View.ROTATION, 0f, -degrees, degrees, -degrees * 0.6f, degrees * 0.6f, 0f),
+        Spec(duration, ease = Ease.LINEAR, repeat = (times - 1).coerceAtLeast(0)),
+    )
+
+/** Hops up [heightDp] and lands, twice. */
+fun View.bounce(heightDp: Float = 10f, times: Int = 1, duration: Long = Duration.LONG): AnimHandle {
+    val h = -dpf(heightDp)
+    return play(
+        Keyframes(View.TRANSLATION_Y, 0f, h, 0f, h * 0.4f, 0f),
+        Spec(duration, ease = Ease.STANDARD, repeat = (times - 1).coerceAtLeast(0)),
+    )
+}
+
+/** Two beats: like, favourite, a heart. */
+fun View.heartbeat(times: Int = 1, duration: Long = Duration.LONG + Duration.QUICK): AnimHandle =
+    play(Keyframes.scale(1f, 1.18f, 1f, 1.12f, 1f), Spec(duration, ease = Ease.STANDARD, repeat = (times - 1).coerceAtLeast(0)))
+
+/** Pushes [distanceDp] towards [edge] and back, [times] times: "swipe this way", "there's more". */
+fun View.nudge(
+    edge: Edge = Edge.END,
+    distanceDp: Float = 10f,
+    times: Int = 2,
+    duration: Long = Duration.MEDIUM + Duration.QUICK,
+): AnimHandle {
+    val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+    val d = dpf(distanceDp)
+    val effect = when (edge) {
+        Edge.TOP -> Keyframes(View.TRANSLATION_Y, 0f, -d, 0f)
+        Edge.BOTTOM -> Keyframes(View.TRANSLATION_Y, 0f, d, 0f)
+        Edge.START -> Keyframes(View.TRANSLATION_X, 0f, if (rtl) d else -d, 0f)
+        Edge.END -> Keyframes(View.TRANSLATION_X, 0f, if (rtl) -d else d, 0f)
+    }
+    return play(effect, Spec(duration, ease = Ease.STANDARD, repeat = (times - 1).coerceAtLeast(0)))
+}
+
+// region 🧩 Effects
+// ┌────────────────────────────┐
+// │ 🧩 Effects                 │
+// └────────────────────────────┘
+// ➕ most "look here" motions are keyframes on one property: a new one is usually one function above
+
+/** Keyframes on one or more properties (one animator, so `times` repeats work). Every attention call is one. */
+internal class Keyframes(private val properties: List<Property<View, Float>>, private val values: FloatArray) : Effect {
+    constructor(property: Property<View, Float>, vararg values: Float) : this(listOf(property), values)
+
+    override val category = Category.ATTENTION
+
+    override fun animator(view: View, spec: Spec): Animator {
+        val holders = properties.map { PropertyValuesHolder.ofFloat(it, *values) }.toTypedArray()
+        return spec.on(ObjectAnimator.ofPropertyValuesHolder(view, *holders))
+    }
+
+    /** Back to the last keyframe (rest), only on the properties it moved. */
+    override fun settle(view: View) = properties.forEach { it.set(view, values.last()) }
+
+    companion object {
+        /** The same keyframes on scaleX and scaleY. */
+        fun scale(vararg values: Float) = Keyframes(listOf(View.SCALE_X, View.SCALE_Y), values)
+    }
+}
+// endregion

@@ -1,4 +1,4 @@
-package {{PACKAGE}}
+package {{APP}}.ads
 
 import android.app.Activity
 import android.app.Application
@@ -10,59 +10,171 @@ import androidx.lifecycle.LifecycleOwner
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.common.AdValue
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
+import {{APP}}.ads.Ads.enabled
+import {{APP}}.ads.app.ActivityStack
+import {{APP}}.ads.appopen.AppOpenAds
+import {{APP}}.ads.appopen.SplashAd
+import {{APP}}.ads.banner.BannerAds
+import {{APP}}.ads.gdpr.GDPRConsentManager
+import {{APP}}.ads.inter.Interstitial
+import {{APP}}.ads.moreapps.MoreApps
+import {{APP}}.ads.nativead.NativeAds
+import {{APP}}.theme.AppTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import {{PACKAGE}}.appopen.AppOpenAds
-import {{PACKAGE}}.appopen.SplashAd
-import {{PACKAGE}}.banner.BannerAds
-import {{PACKAGE}}.inter.Interstitial
-import {{PACKAGE}}.moreapps.MoreApps
-import {{PACKAGE}}.nativead.NativeAds
-import {{FIREBASE}}.events.firebaseEvent
-import {{FIREBASE}}.log.logging
-import {{FIREBASE}}.remote.AdsConstant
-import {{FIREBASE}}.remote.RemoteConfig
+import timber.log.Timber
 import java.lang.ref.WeakReference
 
 /**
- * Ads for the whole app (added by `artisan make:ads`). Every call the app makes is here:
+ * Ads for the whole app (added by `artisan make:ads`). Every call the app makes is here.
  *
- *     // Application.onCreate(), after Analytics.init(this)
- *     Ads.init(this, noAppOpenOn = listOf(SplashActivity::class.java))
- *     Ads.enabled = { !Premium.active }
+ *     // Application.onCreate(): through :core:platform:bootstrap, which adds the shared wiring (app id, Firebase events,
+ *     // logging, Remote Config wait, splash timer) and starts Analytics first
+ *     Bootstrap
+ *         .setAds {
+ *             setColors { AdColors(background = themeColor(R.attr.appCard), ...) }      // required: run on AppTheme
+ *                 // in light and in dark; or plain values: setColors(AdColors(...)).setDarkColors(AdColors(...))
+ *                 .setTexts(AdTexts(badge = R.string.ad_badge, install = ..., ...))        // required: the app's strings
+ *                 .setNoAppOpenOn(SplashActivity::class.java)
+ *                 .setEnabled { !Premium.active }
+ *                 .setEvents { name, params -> }                                           // adds a listener
+ *                 .setOnPaid { value -> }
+ *         }
+ *         .init(this)
  *
  *     // a screen (Activity or Fragment); the placements are in AdPlacements.kt
  *     Ads.banner(this, AdPlacements.main, binding.flBanner)
  *     Ads.native(this, AdPlacements.exit, binding.flNative)
+ *     Ads.native(this, AdPlacements.exit, binding.flNative, cache = true)   // same ad after rotation / theme change
  *     Ads.inter(this, "detail_open") { startActivity(intent) }
  *     Ads.interThenFinish(this, "detail_back")
  *     Ads.splash(this) { goNext() }
+ *     Ads.consent(this) { Ads.splash(this) { goNext() } }   // GDPR form first, where needed (gdpr/GDPRConsentManager)
  *     Ads.noAppOpen(); startActivity(shareIntent)
  *
- * Every ad unit and switch is a key in AdsConstant (the Firebase module). See README.md here.
+ * The module has no colours and no texts of its own: they all come from [setColors] / [setTexts]. This file reads
+ * nothing from :core:integration:firebase: the app id, events, logging and the Remote Config wait come in through [setAppId],
+ * [setEvents], [setLogger], [setConfigReady] / [setOnConfigChanged] (the bridge passes them). See README.md here.
  */
 object Ads {
     /** For the module's main-thread work. Views are only touched while their screen is alive. */
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    /** false = no ads at all: the premium switch. Read before every ad, e.g. `Ads.enabled = { !Premium.active }`. */
-    var enabled: () -> Boolean = { true }
-
-    /** Every event the module logs (name, params), after it goes to Firebase: for your own analytics or a test log. */
-    var events: ((name: String, params: Bundle) -> Unit)? = null
-
-    /** Called for every paid impression (banner, native, interstitial, app open): send it to your revenue SDK. */
-    var onPaid: ((AdValue) -> Unit)? = null
 
     /** A full-screen ad (interstitial, app open, splash) is on screen now. */
     @Volatile
     var isFullScreenShowing = false
         internal set
 
+    // region 🎨 Look
+    // ┌────────────────────────────┐
+    // │ 🎨 Look                    │
+    // └────────────────────────────┘
+    // 📌 the app's part of the chain: colours and texts (required, no defaults)
+
+    private var colorsOrNull: AdColors? = null
+    private var textsOrNull: AdTexts? = null
+
+    /** The colours in night mode; null = [colors] in both. */
+    internal var darkColors: AdColors? = null
+        private set
+
+    /** Every ad's colours, from [setColors]. */
+    internal val colors: AdColors
+        get() = colorsOrNull ?: error("Ads: call setColors(AdColors(...)) before init")
+
+    /** Every ad's texts, from [setTexts]. */
+    internal val texts: AdTexts
+        get() = textsOrNull ?: error("Ads: call setTexts(AdTexts(...)) before init")
+
+    /** Required (this or the theme form below). Every ad's colours, plain values (`"#FFFFFF".toColorInt()`). */
+    fun setColors(colors: AdColors): Ads = apply { colorsOrNull = colors }
+
+    private var themedColors: (Context.() -> AdColors)? = null
+
+    /**
+     * Required (this or the plain form above). Every ad's colours from the app's theme ([AppTheme]): [colors] runs at
+     * init on AppTheme.light(app) and AppTheme.dark(app), so `?attr` colours come out right in both (no [setDarkColors]).
+     *
+     *     setColors { AdColors(background = themeColor(R.attr.appCard), ...) }
+     */
+    fun setColors(colors: Context.() -> AdColors): Ads = apply { themedColors = colors }
+
+    /** Optional, with the plain [setColors]. The colours in night mode; not set = [setColors] in both. */
+    fun setDarkColors(colors: AdColors?): Ads = apply { darkColors = colors }
+
+    /** Required. Every ad text, as the app's own string ids, so the app's languages apply. */
+    fun setTexts(texts: AdTexts): Ads = apply { textsOrNull = texts }
+    // endregion
+
+    // region 🚦 Behaviour
+    // ┌────────────────────────────┐
+    // │ 🚦 Behaviour               │
+    // └────────────────────────────┘
+    // 📌 the app's part of the chain: premium switch, screens without app-open, paid impressions
+
+    private var enabled: () -> Boolean = { true }
+    private var onPaid: ((AdValue) -> Unit)? = null
+    private var appOpenOnResume = true
+
     /** Activities where the app-open ad never shows (the splash, a payment screen, a call screen). */
-    val appOpenExcluded = mutableSetOf<Class<out Activity>>()
+    internal val appOpenExcluded = mutableSetOf<Class<out Activity>>()
+
+    /** Activities where the app-open ad never shows (the splash, a payment screen, a call screen). */
+    fun setNoAppOpenOn(vararg activities: Class<out Activity>): Ads =
+        apply { appOpenExcluded += activities }
+
+    /** false = no app-open ad on resume at all. Default true. */
+    fun setAppOpenOnResume(on: Boolean): Ads = apply { appOpenOnResume = on }
+
+    /** false = no ads at all: the premium switch. Read before every ad, e.g. `setEnabled { !Premium.active }`. */
+    fun setEnabled(enabled: () -> Boolean): Ads = apply { this.enabled = enabled }
+
+    /** Called for every paid impression (banner, native, interstitial, app open): send it to your revenue SDK. */
+    fun setOnPaid(onPaid: ((AdValue) -> Unit)?): Ads = apply { this.onPaid = onPaid }
+    // endregion
+
+    // region 🔌 Wiring
+    // ┌────────────────────────────┐
+    // │ 🔌 Wiring                  │
+    // └────────────────────────────┘
+    // 🌉 filled by :core:platform:bootstrap (Bootstrap.init), so Ads.kt reads nothing from :core:integration:firebase
+    // 📊 setEvents adds a listener: Bootstrap's Firebase sink and the app's own one both run
+
+    private var appIdOrNull: String? = null
+    private val events = mutableListOf<(name: String, params: Bundle) -> Unit>()
+    private var logger: (tag: String, e: Throwable) -> Unit = { tag, e ->
+        Timber.tag("Ads").w(e, tag)
+    }
+    private var configReady: suspend (timeoutMillis: Long?) -> Boolean = { true }
+    private var onConfigChanged: ((listener: () -> Unit) -> Unit)? = null
+    private var splashTimeout: () -> Long = { 5_000L }
+
+    /** Required. The AdMob app id the SDK starts with (`AdsConstant.APP_ID`). */
+    fun setAppId(appId: String): Ads = apply { appIdOrNull = appId }
+
+    /** Adds a listener for every event the module logs (name, params): Firebase, your own analytics, a test log. */
+    fun setEvents(events: (name: String, params: Bundle) -> Unit): Ads =
+        apply { this.events += events }
+
+    /** Where the module's caught errors go (`tag`, error). Default: Log.w. */
+    fun setLogger(logger: (tag: String, e: Throwable) -> Unit): Ads = apply { this.logger = logger }
+
+    /**
+     * Waits for the remote values (unit ids, switches) at most [timeoutMillis] (null = the source's own default);
+     * true when they arrived. Default: ready at once (local values only).
+     */
+    fun setConfigReady(ready: suspend (timeoutMillis: Long?) -> Boolean): Ads =
+        apply { configReady = ready }
+
+    /** Registers a listener run after every remote-config apply: the More Apps feed reloads when its URL changes. */
+    fun setOnConfigChanged(register: ((listener: () -> Unit) -> Unit)?): Ads =
+        apply { onConfigChanged = register }
+
+    /** The splash timer, read at each [splash] call (`AppSwitches.SPLASH_AD_WAIT_MILLIS`). Default 5 s. */
+    fun setSplashTimeout(millis: () -> Long): Ads = apply { splashTimeout = millis }
+    // endregion
 
     private var suppressAppOpenUntil = 0L
     private var current: WeakReference<Activity>? = null
@@ -72,45 +184,63 @@ object Ads {
     internal val currentActivity: Activity? get() = current?.get()
 
     /**
-     * Once, from Application.onCreate(), after Analytics.init(this). Starts the SDK, the app-open ad on resume,
-     * and, after Remote Config's first answer, the More Apps feed and the interstitial preload.
-     * [noAppOpenOn]: activities where the app-open ad never shows. [appOpenOnResume] false = no app-open ad at all.
+     * Last in the setup chain, once, from Application.onCreate(), after Analytics.init(this). Starts the SDK, the
+     * app-open ad on resume, and, after Remote Config's first answer, the More Apps feed and the interstitial preload.
+     * Throws when [setColors], [setTexts] or [setAppId] was not called: the module has none of its own.
      */
-    fun init(
-        app: Application,
-        appOpenOnResume: Boolean = true,
-        excluded: List<Class<out Activity>> = emptyList(),
-        noAppOpenOn: List<Class<out Activity>> = emptyList(),
-    ) {
+    fun init(app: Application) {
         if (started) return
+        themedColors?.let { colors ->
+            colorsOrNull = AppTheme.light(app).colors()
+            darkColors = AppTheme.dark(app).colors()
+        }
+        checkNotNull(colorsOrNull) { "Ads: call setColors(AdColors(...)) before init" }
+        checkNotNull(textsOrNull) { "Ads: call setTexts(AdTexts(...)) before init" }
+        val appId =
+            checkNotNull(appIdOrNull?.takeIf { it.isNotBlank() }) { "Ads: call setAppId(...) before init" }
         started = true
-        appOpenExcluded += noAppOpenOn + excluded
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityResumed(activity: Activity) { current = WeakReference(activity) }
+            override fun onActivityResumed(activity: Activity) {
+                current = WeakReference(activity)
+            }
+
             override fun onActivityPaused(activity: Activity) {}
-            override fun onActivityCreated(activity: Activity, state: Bundle?) {}
-            override fun onActivityStarted(activity: Activity) { current = WeakReference(activity) }
+            override fun onActivityCreated(activity: Activity, state: Bundle?) {
+                ActivityStack.onCreated(activity)
+            }
+
+            override fun onActivityStarted(activity: Activity) {
+                current = WeakReference(activity)
+            }
+
             override fun onActivityStopped(activity: Activity) {}
             override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) {}
-            override fun onActivityDestroyed(activity: Activity) { if (current?.get() === activity) current = null }
+            override fun onActivityDestroyed(activity: Activity) {
+                ActivityStack.onDestroyed(activity)
+                if (current?.get() === activity) current = null
+            }
         })
         scope.launch(Dispatchers.IO) {
             try {
-                MobileAds.initialize(app, InitializationConfig.Builder(AdsConstant.APP_ID).build()) {
+                MobileAds.initialize(app, InitializationConfig.Builder(appId).build()) {
                     event("ads_init")
                 }
             } catch (e: Exception) {
-                logging("Ads.init", e)
+                log("Ads.init", e)
             }
         }
         if (appOpenOnResume) AppOpenAds.start(app)
         scope.launch {
-            RemoteConfig.awaitFetch()
+            awaitConfig()
             MoreApps.loadIfNeeded()
             Interstitial.load()
             if (appOpenOnResume) AppOpenAds.load()
         }
-        RemoteConfig.onApplied { MoreApps.loadIfNeeded() }
+        try {
+            onConfigChanged?.invoke { MoreApps.loadIfNeeded() }
+        } catch (e: Exception) {
+            log("Ads.onConfigChanged", e)
+        }
     }
 
     // region the calls a screen makes
@@ -119,18 +249,56 @@ object Ads {
      * Fills [container] with the banner of [placement]: the Google ad, else More Apps (by its keys), else the
      * container hides. A shimmer shows while it loads. [owner]: the Activity, or a Fragment's viewLifecycleOwner;
      * the ad is destroyed with it. [onResult] tells what ended up there.
+     *
+     * [cache] (default false): true keeps the shown ad (or More Apps card) in the Activity's ViewModelStore, like a
+     * ViewModel: after a configuration change (rotation, dark mode, language) the same ad comes back with no new
+     * request; it is destroyed when the Activity finishes. false = a fresh request every call.
      */
-    fun banner(owner: LifecycleOwner, placement: Placement, container: ViewGroup, onResult: ((Source) -> Unit)? = null) {
+    fun banner(
+        owner: LifecycleOwner,
+        placement: Placement,
+        container: ViewGroup,
+        cache: Boolean = false,
+        onResult: ((Source) -> Unit)? = null
+    ) {
         val activity = container.context.findActivity() ?: return
-        BannerAds.load(activity, owner, placement.name, container, placement.unit(), placement.show(),
-            placement.moreApps.fallback(), placement.moreApps.only(), null, true, onResult)
+        BannerAds.load(
+            activity = activity,
+            owner = owner,
+            placement = placement.name,
+            container = container,
+            adUnit = placement.unit(),
+            show = placement.show(),
+            moreAppFallback = placement.moreApps.fallback(),
+            onlyMoreApp = placement.moreApps.only(),
+            size = placement.bannerSize,
+            cache = cache,
+            onResult = onResult,
+        )
     }
 
-    /** Like [banner], for a native placement: its [Placement.size] picks the layout. */
-    fun native(owner: LifecycleOwner, placement: Placement, container: ViewGroup, onResult: ((Source) -> Unit)? = null) {
+    /** Like [banner], for a native placement: its [Placement.size] picks the layout. [cache]: as in [banner]. */
+    fun native(
+        owner: LifecycleOwner,
+        placement: Placement,
+        container: ViewGroup,
+        cache: Boolean = false,
+        onResult: ((Source) -> Unit)? = null
+    ) {
         val activity = container.context.findActivity() ?: return
-        NativeAds.load(activity, owner, placement.name, container, placement.unit(), placement.show(), placement.size,
-            placement.moreApps.fallback(), placement.moreApps.only(), null, true, onResult)
+        NativeAds.load(
+            activity = activity,
+            owner = owner,
+            placement = placement.name,
+            container = container,
+            adUnit = placement.unit(),
+            show = placement.show(),
+            size = placement.size,
+            moreAppFallback = placement.moreApps.fallback(),
+            onlyMoreApp = placement.moreApps.only(),
+            cache = cache,
+            onResult = onResult,
+        )
     }
 
     /**
@@ -138,31 +306,43 @@ object Ads {
      * shows). [from] names the place in events (`detail_open`). [force] ignores the gap and the cooldown.
      */
     fun inter(activity: Activity, from: String, force: Boolean = false, onDone: () -> Unit = {}) =
-        Interstitial.showAd(activity, from, force, onDone)
+        Interstitial.showAd(activity = activity, from = from, force = force, onDone = onDone)
 
     /** Back from a screen: the interstitial, then [Activity.finish] once it closes (never under the ad). */
     fun interThenFinish(activity: Activity, from: String, force: Boolean = false) =
-        Interstitial.showAd(activity, from, force) { activity.finish() }
+        Interstitial.showAd(activity = activity, from = from, force = force) { activity.finish() }
 
-    /** The splash ad, then [next] (once: after the ad, or when there's none in [timeoutMillis]). */
-    fun splash(activity: Activity, timeoutMillis: Long = 8_000L, next: () -> Unit) =
-        SplashAd.showAd(activity, timeoutMillis, next)
+    /**
+     * The splash ad, then [next] (once). [timeoutMillis]: the splash timer; null = [setSplashTimeout]
+     * (Remote Config wait + ad load fit inside it). Rules: [SplashAd].
+     */
+    fun splash(activity: Activity, timeoutMillis: Long? = null, next: () -> Unit) =
+        SplashAd.showAd(
+            activity = activity,
+            timeoutMillis = timeoutMillis ?: splashTimeoutMillis(),
+            next = next,
+        )
 
-    /** The next app-open ad is skipped: call before leaving the app on purpose (share, camera, a browser). */
-    fun noAppOpen(millis: Long = 15_000L) = suppressAppOpen(millis)
+    /**
+     * The GDPR consent form if this user still has to answer (EEA / UK), then [onDone] with whether ads may be
+     * requested. Load and show in one call; split them with GDPRConsentManager.load / show. Debug switches: AppSwitches.
+     */
+    fun consent(activity: Activity, onDone: (canRequestAds: Boolean) -> Unit = {}) =
+        GDPRConsentManager.loadAndShow(activity, onDone)
+
+    /**
+     * The next app-open ad on resume is skipped for [millis]: call before leaving the app on purpose (share, camera,
+     * a browser). The module does it itself for ad and More Apps clicks, and `AppActions` for share / rate / links.
+     * `0` lifts it.
+     */
+    fun noAppOpen(millis: Long = 15_000L) {
+        suppressAppOpenUntil = System.currentTimeMillis() + millis
+    }
 
     /** An interstitial is loaded and ready. */
     val interReady: Boolean get() = Interstitial.isReady
 
     // endregion
-
-    /**
-     * The next app-open ad on resume is skipped: call before leaving the app on purpose (share, camera, a browser,
-     * an ad click: the module does it for ad and More Apps clicks). Same as [noAppOpen].
-     */
-    fun suppressAppOpen(millis: Long = 15_000L) {
-        suppressAppOpenUntil = System.currentTimeMillis() + millis
-    }
 
     internal val isAppOpenSuppressed: Boolean get() = System.currentTimeMillis() < suppressAppOpenUntil
 
@@ -171,7 +351,7 @@ object Ads {
         get() = try {
             enabled()
         } catch (e: Exception) {
-            logging("Ads.enabled", e)
+            log("Ads.enabled", e)
             true
         }
 
@@ -179,18 +359,45 @@ object Ads {
         try {
             onPaid?.invoke(value)
         } catch (e: Exception) {
-            logging("Ads.onPaid", e)
+            log("Ads.onPaid", e)
         }
     }
 
-    /** Logs [name] to Firebase, then hands it to [events]. */
+    /** Hands [name] to every [setEvents] listener, in the order they were added. */
     internal fun event(name: String, params: Bundle = Bundle()) {
-        firebaseEvent(name, params)
-        try {
-            events?.invoke(name, params)
-        } catch (e: Exception) {
-            logging("Ads.events", e)
+        for (listener in events.toList()) {
+            try {
+                listener(name, params)
+            } catch (e: Exception) {
+                log("Ads.events", e)
+            }
         }
+    }
+
+    /** A caught error, to [setLogger]. Never throws. */
+    internal fun log(tag: String, e: Throwable) {
+        try {
+            logger(tag, e)
+        } catch (_: Exception) {
+            Timber.tag("Ads").w(e, tag)
+        }
+    }
+
+    /** [setConfigReady]: waits for the remote values, at most [timeoutMillis] (null = the source's default). */
+    internal suspend fun awaitConfig(timeoutMillis: Long? = null): Boolean = try {
+        configReady(timeoutMillis)
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        log("Ads.configReady", e)
+        false
+    }
+
+    /** [setSplashTimeout], never throwing. */
+    private fun splashTimeoutMillis(): Long = try {
+        splashTimeout()
+    } catch (e: Exception) {
+        log("Ads.splashTimeout", e)
+        5_000L
     }
 
     /** What a placement shows. */
@@ -208,7 +415,8 @@ object Ads {
         else -> Source.NONE
     }
 
-    internal fun String.isYes() = trim().equals("yes", ignoreCase = true) || trim().equals("true", ignoreCase = true)
+    internal fun String.isYes() =
+        trim().equals("yes", ignoreCase = true) || trim().equals("true", ignoreCase = true)
 
     internal tailrec fun Context.findActivity(): Activity? = when (this) {
         is Activity -> this

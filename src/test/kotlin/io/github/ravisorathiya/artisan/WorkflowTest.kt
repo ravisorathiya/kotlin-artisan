@@ -375,17 +375,17 @@ class WorkflowTest {
         assertNull(addJitpack(added, kts = true))
         assertNull(addJitpack("include ':app'\n", kts = false), "no dependencyResolutionManagement: say so instead")
 
-        // DebugConfig.kt: settings only (switches, bypass rules in snake_case); FirebaseEvents.kt: firebaseEvent; Analytics.kt: init
+        // AppSwitches.kt: settings only (switches, bypass rules in snake_case); FirebaseEvents.kt: firebaseEvent; Analytics.kt: init
         fun stub(name: String) = assertNotNull(javaClass.getResource("/templates/analytics/$name.stub")).readText()
-        val config = stub("DebugConfig.kt")
-        assertTrue("object DebugConfig" in config && "const val ENABLE_EVENT_BOX = true" in config && "const val ENABLE_LIVE_AD = false" in config && "QA_BUILD" !in config && "const val EVENT_BOX_BYPASS = true" in config)
+        val config = stub("AppSwitches.kt")
+        assertTrue("object AppSwitches" in config && "const val ENABLE_EVENT_BOX = true" in config && "const val ENABLE_LIVE_AD = false" in config && "QA_BUILD" !in config && "const val EVENT_BOX_BYPASS = true" in config)
         assertTrue(listOf("BYPASS_SUFFIXES", "BYPASS_PREFIXES", "BYPASS_NAMES", "ALWAYS_SHOW", "\"_on_create\"").all { it in config })
         val events = stub("FirebaseEvents.kt")
         assertTrue("fun firebaseEvent(name: String" in events && "fun Context.firebaseEvent(" in events && "androidx" !in events, "no androidx: the module has no dependency on it")
         assertTrue("OGEventBoxLog.log(name, bundle)" in events && "BuildConfig" !in events && "Handler" !in events)
         val init = stub("Analytics.kt")
         assertTrue("object Analytics" in init && "fun init(app: Application" in init && ".install(app)" in init)
-        // builder: optional settings before init; the DebugConfig consts stay the switches
+        // builder: optional settings before init; the AppSwitches consts stay the switches
         assertTrue(listOf("fun setIcon(resId: Int): Analytics", "iconRes(bubbleIcon)", "fun setRemoteHolders(", "fun setDeltaTime(", "fun setStartState(").all { it in init })
         // Event Box 1.5.0: setBubbleStyle and setAvailability, none of the deprecated calls
         assertTrue("setEventBox(" !in init && "OGEventBoxLog.setBubbleStyle {" in init && ".setAvailability(eventBoxAvailability())" in init)

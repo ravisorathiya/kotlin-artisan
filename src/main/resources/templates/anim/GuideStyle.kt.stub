@@ -1,0 +1,70 @@
+package {{APP}}.anim.guide
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.annotation.ColorInt
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import {{R}}.R
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🎨 GUIDE STYLE · the tour's look · 💾 GUIDE STORE · seen?    ║
+// ║ 🎨 Default → res colours anim_guide_* (values / night)       ║
+// ║    App look → Bootstrap.setAnim { setGuideStyle { ctx ->     ║
+// ║      GuideStyle(accent = ctx.themeColor(...), ...) } }       ║
+// ║    or redefine anim_guide_* colours by name in the app       ║
+// ║ 🔤 Texts → res strings anim_guide_* (12 languages), override ║
+// ║ 💾 GuideStore → which tours were shown (own prefs file)      ║
+// ║    bump a key (home_v1 → home_v2) to show a changed tour     ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** Colours of the guide overlay. Build it per screen (light / dark). */
+data class GuideStyle(
+    /** The dim over the screen (with alpha). */
+    @ColorInt val scrim: Int,
+    /** The card behind the title and text. */
+    @ColorInt val card: Int,
+    @ColorInt val title: Int,
+    @ColorInt val text: Int,
+    /** The ring, the current dot, the Next button. */
+    @ColorInt val accent: Int,
+    /** Text on the Next button. */
+    @ColorInt val onAccent: Int,
+    /** The other step dots. */
+    @ColorInt val dotOff: Int,
+    /** Card corner, in dp. */
+    val cornerDp: Float = 20f,
+) {
+    companion object {
+        /** The module's own colours (res/values/anim_colors.xml), what a guide uses when the app sets none. */
+        fun fallback(context: Context) = GuideStyle(
+            scrim = ContextCompat.getColor(context, R.color.anim_guide_scrim),
+            card = ContextCompat.getColor(context, R.color.anim_guide_card),
+            title = ContextCompat.getColor(context, R.color.anim_guide_title),
+            text = ContextCompat.getColor(context, R.color.anim_guide_text),
+            accent = ContextCompat.getColor(context, R.color.anim_accent),
+            onAccent = ContextCompat.getColor(context, R.color.anim_guide_on_accent),
+            dotOff = ContextCompat.getColor(context, R.color.anim_guide_dot_off),
+        )
+    }
+}
+
+/** Which tours were shown, in its own prefs file. */
+object GuideStore {
+    private const val FILE = "anim_guides"
+
+    private fun prefs(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    /** True once the tour [key] was shown. */
+    fun seen(context: Context, key: String): Boolean = prefs(context).getBoolean(key, false)
+
+    /** Marks [key] as shown. */
+    fun markSeen(context: Context, key: String) = prefs(context).edit { putBoolean(key, true) }
+
+    /** Shows [key] again next time ("replay tips", a debug menu). */
+    fun reset(context: Context, key: String) = prefs(context).edit { remove(key) }
+
+    /** Shows every tour again. */
+    fun resetAll(context: Context) = prefs(context).edit { clear() }
+}

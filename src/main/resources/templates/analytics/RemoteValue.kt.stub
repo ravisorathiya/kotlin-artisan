@@ -1,6 +1,6 @@
-package {{PACKAGE}}.remote
+package {{APP}}.firebase.remote
 
-import {{PACKAGE}}.DebugConfig
+import {{APP}}.firebase.AppSwitches
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
@@ -43,19 +43,28 @@ object RemoteRegistry {
     val all: Map<String, RemoteValue<*>> get() = synchronized(values) { LinkedHashMap(values) }
 
     internal fun put(key: String, value: RemoteValue<*>) = synchronized(values) {
-        check(values.put(key, value) == null) { "Duplicate Remote Config key: $key (two properties with the same name)" }
+        check(
+            values.put(
+                key,
+                value
+            ) == null
+        ) { "Duplicate Remote Config key: $key (two properties with the same name)" }
     }
 
     /** Applies Firebase's string for each key (or the first non-empty legacy key). */
     fun apply(valueForKey: (String) -> String) {
         all.forEach { (key, value) ->
-            val raw = valueForKey(key).ifEmpty { value.legacyKeys.firstNotNullOfOrNull { valueForKey(it).takeIf(String::isNotEmpty) }.orEmpty() }
+            val raw = valueForKey(key).ifEmpty {
+                value.legacyKeys.firstNotNullOfOrNull {
+                    valueForKey(it).takeIf(String::isNotEmpty)
+                }.orEmpty()
+            }
             @Suppress("UNCHECKED_CAST")
             (value as RemoteValue<Any?>).apply(raw)
         }
     }
 
-    /** Keys declared with an empty live id while DebugConfig.ENABLE_LIVE_AD is on: they use the test id. */
+    /** Keys declared with an empty live id while AppSwitches.ENABLE_LIVE_AD is on: they use the test id. */
     val emptyLive: List<String> get() = synchronized(missingLive) { missingLive.toList() }
 
     private val missingLive = mutableListOf<String>()
@@ -66,7 +75,10 @@ object RemoteRegistry {
     fun snapshot(): Map<String, Any?> = all.mapValues { it.value.value }
 }
 
-class RemoteDelegate<T>(private val remote: RemoteValue<T>, private val emptyLive: Boolean = false) : ReadWriteProperty<Any?, T> {
+class RemoteDelegate<T>(
+    private val remote: RemoteValue<T>,
+    private val emptyLive: Boolean = false
+) : ReadWriteProperty<Any?, T> {
     operator fun provideDelegate(thisRef: Any?, property: KProperty<*>): RemoteDelegate<T> {
         RemoteRegistry.put(property.name, remote)
         if (emptyLive) RemoteRegistry.markEmptyLive(property.name)
@@ -88,46 +100,87 @@ class RemoteDelegate<T>(private val remote: RemoteValue<T>, private val emptyLiv
 // └────────────────────────────┘
 // 🎯 what AdsConstant uses: remoteAdUnit · remoteString · remoteInt · remoteLong · remoteBoolean
 /** Any type: [resolve] turns the Firebase string (empty when there is none) and the current value into the new one. */
-fun <T> remote(defaultValue: T, legacyKeys: List<String> = emptyList(), resolve: (raw: String, current: T) -> T) =
+fun <T> remote(
+    defaultValue: T,
+    legacyKeys: List<String> = emptyList(),
+    resolve: (raw: String, current: T) -> T
+) =
     RemoteDelegate(RemoteValue(defaultValue, legacyKeys, resolve))
 
 /** Text. An empty Firebase value keeps the current one unless [keepCurrentWhenEmpty] is false. */
-fun remoteString(defaultValue: String, keepCurrentWhenEmpty: Boolean = true, legacyKeys: List<String> = emptyList()) =
-    RemoteDelegate(RemoteValue(defaultValue, legacyKeys) { raw, current -> if (keepCurrentWhenEmpty && raw.isEmpty()) current else raw })
+fun remoteString(
+    defaultValue: String,
+    keepCurrentWhenEmpty: Boolean = true,
+    legacyKeys: List<String> = emptyList()
+) =
+    RemoteDelegate(
+        RemoteValue(
+            defaultValue,
+            legacyKeys
+        ) { raw, current -> if (keepCurrentWhenEmpty && raw.isEmpty()) current else raw })
 
 /** An ad unit id. Empty keeps the current id, so a missing key never leaves an ad without a unit. */
-fun remoteAdUnit(defaultValue: String, legacyKeys: List<String> = emptyList()) = remoteString(defaultValue, legacyKeys = legacyKeys)
+fun remoteAdUnit(defaultValue: String, legacyKeys: List<String> = emptyList()) =
+    remoteString(defaultValue, legacyKeys = legacyKeys)
 
-/** An ad unit, live or test by DebugConfig.ENABLE_LIVE_AD. Test mode ignores Firebase; an empty [live] falls back to [test]. */
-fun remoteAdUnit(test: String, live: String, legacyKeys: List<String> = emptyList()) = remoteString(test = test, live = live, legacyKeys = legacyKeys)
+/** An ad unit, live or test by AppSwitches.ENABLE_LIVE_AD. Test mode ignores Firebase; an empty [live] falls back to [test]. */
+fun remoteAdUnit(test: String, live: String, legacyKeys: List<String> = emptyList()) =
+    remoteString(test = test, live = live, legacyKeys = legacyKeys)
 
-/** Text, live or test by DebugConfig.ENABLE_LIVE_AD (e.g. a live and a test feed URL). Same rules as [remoteAdUnit]. */
-fun remoteString(test: String, live: String, legacyKeys: List<String> = emptyList()): RemoteDelegate<String> = when {
-    !DebugConfig.ENABLE_LIVE_AD -> RemoteDelegate(RemoteValue(test, legacyKeys) { _, current -> current })
-    live.isEmpty() -> RemoteDelegate(RemoteValue(test, legacyKeys) { raw, current -> raw.ifEmpty { current } }, emptyLive = true)
-    else -> RemoteDelegate(RemoteValue(live, legacyKeys) { raw, current -> raw.ifEmpty { current } })
+/** Text, live or test by AppSwitches.ENABLE_LIVE_AD (e.g. a live and a test feed URL). Same rules as [remoteAdUnit]. */
+fun remoteString(
+    test: String,
+    live: String,
+    legacyKeys: List<String> = emptyList()
+): RemoteDelegate<String> = when {
+    !AppSwitches.ENABLE_LIVE_AD -> RemoteDelegate(
+        RemoteValue(
+            test,
+            legacyKeys
+        ) { _, current -> current })
+
+    live.isEmpty() -> RemoteDelegate(
+        RemoteValue(
+            test,
+            legacyKeys
+        ) { raw, current -> raw.ifEmpty { current } }, emptyLive = true
+    )
+
+    else -> RemoteDelegate(
+        RemoteValue(
+            live,
+            legacyKeys
+        ) { raw, current -> raw.ifEmpty { current } })
 }
 
-/** A value that isn't a Remote Config key (an SDK banner id, say), live or test by DebugConfig.ENABLE_LIVE_AD. */
-fun adUnit(test: String, live: String): String = if (DebugConfig.ENABLE_LIVE_AD && live.isNotEmpty()) live else test
+/** A value that isn't a Remote Config key (an SDK banner id, say), live or test by AppSwitches.ENABLE_LIVE_AD. */
+fun adUnit(test: String, live: String): String =
+    if (AppSwitches.ENABLE_LIVE_AD && live.isNotEmpty()) live else test
 
 /** A whole number. Empty keeps the current value; text that isn't a number becomes [invalidFallback]. */
 fun remoteInt(defaultValue: Int, invalidFallback: Int = defaultValue) =
-    RemoteDelegate(RemoteValue(defaultValue) { raw, current -> if (raw.isEmpty()) current else raw.toIntOrNull() ?: invalidFallback })
+    RemoteDelegate(RemoteValue(defaultValue) { raw, current ->
+        if (raw.isEmpty()) current else raw.toIntOrNull() ?: invalidFallback
+    })
 
 fun remoteLong(defaultValue: Long, invalidFallback: Long = defaultValue) =
-    RemoteDelegate(RemoteValue(defaultValue) { raw, current -> if (raw.isEmpty()) current else raw.toLongOrNull() ?: invalidFallback })
+    RemoteDelegate(RemoteValue(defaultValue) { raw, current ->
+        if (raw.isEmpty()) current else raw.toLongOrNull() ?: invalidFallback
+    })
 
 fun remoteDouble(defaultValue: Double, invalidFallback: Double = defaultValue) =
-    RemoteDelegate(RemoteValue(defaultValue) { raw, current -> if (raw.isEmpty()) current else raw.toDoubleOrNull() ?: invalidFallback })
+    RemoteDelegate(RemoteValue(defaultValue) { raw, current ->
+        if (raw.isEmpty()) current else raw.toDoubleOrNull() ?: invalidFallback
+    })
 
 /** true / false. Also takes "yes" / "no" and "1" / "0". Empty keeps the current value. */
-fun remoteBoolean(defaultValue: Boolean) = RemoteDelegate(RemoteValue(defaultValue) { raw, current ->
-    when (raw.lowercase()) {
-        "" -> current
-        "true", "yes", "1", "on" -> true
-        "false", "no", "0", "off" -> false
-        else -> current
-    }
-})
+fun remoteBoolean(defaultValue: Boolean) =
+    RemoteDelegate(RemoteValue(defaultValue) { raw, current ->
+        when (raw.lowercase()) {
+            "" -> current
+            "true", "yes", "1", "on" -> true
+            "false", "no", "0", "off" -> false
+            else -> current
+        }
+    })
 // endregion

@@ -182,6 +182,8 @@ internal fun planAppWiring(p: Project, analyticsPkg: String, pending: Map<String
         val path = p.rel(file)
         val src = pending[path] ?: file.readText()
         val java = file.name.endsWith(".java")
+        // a make:app project: Bootstrap.init starts Analytics, a second init would run it twice
+        if (Regex("""\bBootstrap\b[\s\S]*?\.init\(""").containsMatchIn(src)) return AppWiring(done = "$path: Analytics starts in Bootstrap.init (left as is)")
         val wired = wireAnalytics(src, cls, analyticsPkg, ns, icon, java)
             ?: return if (findAnalyticsInit(src) != null) AppWiring(done = "$path: Analytics is already set up (left as is)")
             else AppWiring(todo = "Couldn't find class $cls in $path. $manual")
@@ -203,7 +205,7 @@ internal fun planAppWiring(p: Project, analyticsPkg: String, pending: Map<String
 // ---------- make:firebase on a project that has the module: bring it up to this artisan ----------
 
 /** Settings people edit: never replaced by an update. */
-internal val FIREBASE_SETTINGS = setOf("DebugConfig.kt", "remote/AdsConstant.kt")
+internal val FIREBASE_SETTINGS: Set<String> get() = ModuleKind.FIREBASE.owned
 
 /** The parts of Analytics.kt the update patches in, from the template (one source of truth). */
 internal class AnalyticsParts(
@@ -247,7 +249,7 @@ internal fun analyticsTemplateParts(template: String): AnalyticsParts? {
 }
 
 /** The event box statement of an Analytics.kt from before Event Box 1.5.0: `OGEventBoxLog.setDebugModeEnabled(...)` to `.install(app)`. */
-private val OLD_EVENT_BOX_SETUP = Regex("""(?m)^[ \t]*OGEventBoxLog\.setDebugModeEnabled\(DebugConfig\.ENABLE_EVENT_BOX\)[\s\S]*?\.install\(app\)[^\n]*\n""")
+private val OLD_EVENT_BOX_SETUP = Regex("""(?m)^[ \t]*OGEventBoxLog\.setDebugModeEnabled\((?:DebugConfig|AppSwitches)\.ENABLE_EVENT_BOX\)[\s\S]*?\.install\(app\)[^\n]*\n""")
 
 /**
  * An Analytics.kt (made with the builder) moved to Event Box 1.5.0: the event box statement becomes the template's
@@ -282,6 +284,8 @@ internal fun migrateEventBoxSetup(src: String, template: String): String? {
     val logImport = "import com.ogmediaapps.eventbox.OGEventBoxLog\n"
     s = if (imp !in s && logImport in s) s.replaceFirst(logImport, logImport + imp)
     else addImports(s, listOf("com.ogmediaapps.eventbox.model.OGEventBoxAvailability"), java = false)
+    // the setup the template brings calls setShakeEnabled (Event Box 1.6.0), with the ShakeSensitivity enum in the fields
+    if ("ShakeSensitivity" in s) s = addImports(s, listOf("com.ogmediaapps.eventbox.model.OGEventBoxShakeSensitivity"), java = false)
     return s.replace("\n", nl)
 }
 
@@ -311,8 +315,7 @@ internal fun upgradeAnalyticsSource(old: String, template: String): String? {
 
 /** The Firebase module's Analytics.kt template for [fm] (package and module filled in). */
 internal fun analyticsTemplateFor(fm: FirebaseModule): String =
-    (object {}.javaClass.getResource("/templates/analytics/Analytics.kt.stub")?.readText()?.replace("\r\n", "\n") ?: "")
-        .replace("{{PACKAGE}}", fm.pkg).replace("{{MODULE}}", fm.name)
+    fillCore(coreStub("analytics", "Analytics.kt").replace("{{APP}}.firebase", fm.pkg).replace(ModuleKind.FIREBASE.defaultPath, fm.name), appOf(fm.pkg), "${appOf(fm.pkg)}.core.firebase")
 
 /** Moves the module's Analytics.kt to Event Box 1.5.0 in place, when it's on the old calls. Its path, or null. */
 internal fun migrateAnalyticsFile(p: Project, fm: FirebaseModule): String? {
@@ -341,11 +344,10 @@ internal fun refreshFirebaseModule(p: Project, fm: FirebaseModule): ModuleRefres
     val src = fm.adsConstant.parentFile.parentFile
     val module = p.modules.firstOrNull { it.name == fm.name }
     val moduleDir = module?.dir ?: src
-    val toml = File(p.root, "gradle/libs.versions.toml").takeIf { it.isFile }?.readText()
-    val bom = toml?.let { catalogVersion(it, "com.google.firebase:firebase-bom") }
-        ?: module?.buildFile?.readText()?.let { Regex("""firebase-bom:([\w.\-]+)""").find(it)?.groupValues?.get(1) } ?: ""
-    fun template(name: String) = (object {}.javaClass.getResource("/templates/analytics/$name.stub")?.readText()?.replace("\r\n", "\n") ?: "")
-        .replace("{{PACKAGE}}", fm.pkg).replace("{{MODULE}}", fm.name).replace("{{BOM}}", bom)
+    val app = appOf(fm.pkg)
+    fun template(name: String) = fillCore(
+        coreStub("analytics", name).replace("{{APP}}.firebase", fm.pkg).replace(ModuleKind.FIREBASE.defaultPath, fm.name), app, "$app.core.firebase",
+    )
     val updated = mutableListOf<String>(); val added = mutableListOf<String>(); val patched = mutableListOf<String>()
     val newCopies = mutableListOf<String>(); val same = mutableListOf<String>(); val kept = mutableListOf<String>(); val migrated = mutableListOf<String>()
     val files = ANALYTICS_SOURCES.filter { it !in FIREBASE_SETTINGS }.map { File(src, it) to template(it.substringAfterLast('/')) } +
@@ -379,9 +381,15 @@ internal fun refreshFirebaseModule(p: Project, fm: FirebaseModule): ModuleRefres
 
 /** make:firebase when the module is already there: refresh its code, wire the Application, report. */
 internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
-    Ui.say("${fm.name} is already here: bringing it up to this artisan (your DebugConfig and AdsConstant stay as they are).", Tone.DIM)
+    Ui.say("${fm.name} is already here: bringing it up to this artisan (your AppSwitches and AdsConstant values stay as they are).", Tone.DIM)
+    // today's code reads AppSwitches: an older DebugConfig is renamed first (the file, its object, every use), values kept
+    val renamed = renameDebugConfig(p, fm)
+    // today's code uses :core:foundation:common (camelToSnake): written first when it's missing, then the Firebase module uses it
+    val common = ensureCommonModule(p)
+    refreshCoreCode(Project.find(p.root) ?: p, ModuleKind.COMMON).forEach { (f, what) -> Ui.say("  $f: $what (the common module today's code uses)", Tone.OK) }
     val r = refreshFirebaseModule(p, fm)
-    // Analytics.kt needs Event Box 1.5.0 or later: move the library up (never down)
+    val commonDep = useCommon(Project.find(p.root) ?: p, fm.name, api = true)
+    // Analytics.kt needs Event Box 1.6.0 or later (setShakeEnabled): move the library up (never down)
     val boxVersion = fetchLatestVersion(JITPACK_EVENT_BOX)?.takeIf { compareVersions(it, EVENT_BOX_MIN) >= 0 } ?: EVENT_BOX_VERSION
     val box = bumpEventBox(p, boxVersion, onlyUp = true)
     val wiring = planAppWiring(p, fm.pkg)
@@ -400,6 +408,9 @@ internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
             r.patched.map { Row(listOf(it, "builder added (setIcon, bubble style, setRemoteHolders), on Event Box 1.5.0; the rest kept"), colors = listOf(null, Tone.OK)) } +
             r.migrated.map { Row(listOf(it, "moved to Event Box 1.5.0 (setAvailability, setBubbleStyle); your changes kept"), colors = listOf(null, Tone.OK)) } +
             box.map { Row(listOf(it.cells[0], "Event Box ${it.cells[1]} -> ${it.cells[2]}"), colors = listOf(null, Tone.OK)) } +
+            renamed.map { Row(listOf(it, "DebugConfig renamed AppSwitches"), colors = listOf(null, Tone.OK)) } +
+            common.map { Row(listOf(it, "created (:core:foundation:common, the stateless helpers)"), colors = listOf(null, Tone.OK)) } +
+            listOfNotNull(commonDep).map { Row(listOf(it, "uses the common module"), colors = listOf(null, Tone.WARN)) } +
             wiring.created.keys.map { Row(listOf(it, "created"), colors = listOf(null, Tone.OK)) } +
             wiring.changed.keys.map { Row(listOf(it, "changed"), colors = listOf(null, Tone.WARN)) } +
             dc.changed.keys.map { Row(listOf(it, dc.what[it] ?: "changed"), colors = listOf(null, Tone.WARN)) } +

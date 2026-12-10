@@ -1,0 +1,24 @@
+package {{APP}}.ads.nativead
+
+import android.os.Bundle
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📐 NATIVE SIZE · which layout a native placement draws       ║
+// ║ 🧾 SMALL · MEDIUM · BIG · FULL → native_<size>               ║
+// ║ ⏳ loading → shimmer_native_<size>                           ║
+// ║ 📱 More Apps twin → more_apps_<size>                         ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * The size of a native placement; it picks the layout (res/layout in this module):
+ * - [SMALL]: icon, title, text and button in one row (a native banner): `native_small`;
+ * - [MEDIUM]: the head row, a 120dp media view, a button: `native_medium`;
+ * - [BIG]: the same with a 180dp media view: `native_big`;
+ * - [FULL]: fills its container, the media takes the space left (a full-screen native: give the container
+ *   match_parent height): `native_full`.
+ * Each has a `_shimmer` (while it loads) and a More Apps twin (`more_apps_<size>`).
+ */
+enum class NativeSize { SMALL, MEDIUM, BIG, FULL }
+
+/** The bundle every `<placement>_nat_*` event carries: "size" = small / medium / big / full. A new one each call. */
+internal fun NativeSize.eventParams(): Bundle = Bundle().apply { putString("size", name.lowercase()) }

@@ -6,6 +6,7 @@ import io.github.ravisorathiya.artisan.commands.registerCompletion
 import io.github.ravisorathiya.artisan.commands.registerBundle
 import io.github.ravisorathiya.artisan.commands.registerEvents
 import io.github.ravisorathiya.artisan.commands.registerMake
+import io.github.ravisorathiya.artisan.commands.registerAppSetup
 import io.github.ravisorathiya.artisan.commands.registerApp
 import io.github.ravisorathiya.artisan.commands.registerCode
 import io.github.ravisorathiya.artisan.commands.registerCustom
@@ -41,6 +42,7 @@ fun registerBuiltIns() {
     registerSetup()
     registerCompletion()
     registerMake()
+    registerAppSetup()
     registerEvents()
     registerBundle()
     registerTerminal()

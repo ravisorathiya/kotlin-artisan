@@ -1,0 +1,36 @@
+package {{APP}}.base
+
+import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+
+/**
+ * A screen's ViewModel, three parts:
+ * - [S] state (a data class): what the screen shows; kept through rotation, theme and language changes.
+ * - [A] actions: what the user did, sent by the Activity to [onAction].
+ * - [E] one-time events (a toast the ViewModel decides on): sent once through a Channel, not kept in the state.
+ *   A screen with none uses `Nothing`.
+ *
+ *     class FooViewModel : BaseViewModel<FooState, FooAction, FooEvent>(FooState()) {
+ *         override fun onAction(action: FooAction) {
+ *             when (action) {
+ *                 is FooAction.Select -> _state.update { it.copy(selected = action.id) }
+ *                 FooAction.Save -> _event.trySend(FooEvent.Saved)
+ *             }
+ *         }
+ *     }
+ */
+abstract class BaseViewModel<S, A, E>(initial: S) : ViewModel() {
+
+    protected val _state = MutableStateFlow(initial)
+    val state: StateFlow<S> = _state.asStateFlow()
+
+    protected val _event = Channel<E>(Channel.BUFFERED)
+    val event: Flow<E> = _event.receiveAsFlow()
+
+    abstract fun onAction(action: A)
+}

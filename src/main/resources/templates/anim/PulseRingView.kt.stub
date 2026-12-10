@@ -1,0 +1,73 @@
+package {{APP}}.anim.widget
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.util.AttributeSet
+import androidx.core.content.withStyledAttributes
+import {{R}}.R
+import kotlin.math.min
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 💫 PULSE RING VIEW · rings rippling out from the centre      ║
+// ║ 📍 "live", "searching", "tap here", behind an icon or avatar ║
+// ║ 🧩 <{{APP}}.anim.widget.PulseRingView         ║
+// ║        app:animColor="?attr/appAccent" app:pulseRings="3"    ║
+// ║        app:pulseDot="false" />  (put an icon on top of it)   ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** [rings] rings growing out of the centre and fading, evenly spaced in time; an optional dot in the middle. */
+class PulseRingView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0,
+) : LoopView(context, attrs, defStyleAttr) {
+
+    /** Rings out at once. */
+    var rings = 3
+        set(value) {
+            field = value.coerceIn(1, 6)
+            invalidate()
+        }
+
+    /** The dot in the middle. */
+    var dot = true
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    override val stillPhase = 0.35f
+
+    init {
+        periodMs = 2400L
+        context.withStyledAttributes(attrs, R.styleable.LoopView, defStyleAttr) {
+            periodMs = getInt(R.styleable.LoopView_animPeriod, periodMs.toInt()).toLong()
+        }
+        context.withStyledAttributes(attrs, R.styleable.PulseRingView, defStyleAttr) {
+            rings = getInt(R.styleable.PulseRingView_pulseRings, 3)
+            dot = getBoolean(R.styleable.PulseRingView_pulseDot, true)
+        }
+        onColorChanged(color)
+    }
+
+    override fun onColorChanged(color: Int) {
+        ringPaint.color = color
+        dotPaint.color = color
+    }
+
+    override fun draw(canvas: Canvas, phase: Float) {
+        val cx = width / 2f
+        val cy = height / 2f
+        val max = min(width, height) / 2f
+        val core = max * 0.18f
+        for (i in 0 until rings) {
+            val p = (phase + i.toFloat() / rings) % 1f
+            ringPaint.alpha = (90 * (1f - p)).toInt()
+            canvas.drawCircle(cx, cy, core + (max - core) * p, ringPaint)
+        }
+        if (dot) canvas.drawCircle(cx, cy, core, dotPaint)
+    }
+}

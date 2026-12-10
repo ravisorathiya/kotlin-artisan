@@ -1,0 +1,46 @@
+package {{APP}}.ads.inter
+
+import android.app.Activity
+import {{APP}}.ads.Ads
+import {{APP}}.firebase.remote.AdsConstant
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ ⏱️ INTER PACING · may an interstitial show right now?        ║
+// ║ 🔢 googleInterMaxInterAdsShow    → at most N per session     ║
+// ║ ↔️ googleInterGapBetweenTwoInter → skip N calls between ads  ║
+// ║ ⏳ googleInterCountDownTimer     → quiet time after one      ║
+// ║ 💪 force = true ignores gap + cooldown (never the max)       ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal object InterPacing {
+    private var cooldown: Job? = null
+    private var attempts = 0
+
+    /**
+     * Why the interstitial must not show now (the inter_skip "reason"), or null when it may.
+     * Counts this call towards the gap, so call it once per show request.
+     */
+    fun skipReason(activity: Activity, force: Boolean, ready: Boolean, shown: Int): String? = when {
+        !Ads.isEnabled -> "premium"
+        shown >= AdsConstant.googleInterMaxInterAdsShow -> "max"
+        Ads.isFullScreenShowing -> "showing"
+        activity.isFinishing || activity.isDestroyed -> "finishing"
+        !ready -> "not_ready"
+        !force && cooldown?.isActive == true -> "cooldown"
+        !force && ++attempts <= AdsConstant.googleInterGapBetweenTwoInter && shown > 0 -> "gap"
+        else -> null
+    }
+
+    /** An ad is about to show: the gap counts again from zero. */
+    fun onShowing() {
+        attempts = 0
+    }
+
+    /** An ad closed: no other one for googleInterCountDownTimer ms (unless forced). */
+    fun startCooldown() {
+        cooldown?.cancel()
+        cooldown = Ads.scope.launch { delay(AdsConstant.googleInterCountDownTimer.coerceAtLeast(0L)) }
+    }
+}

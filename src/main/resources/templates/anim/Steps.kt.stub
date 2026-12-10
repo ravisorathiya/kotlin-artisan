@@ -1,0 +1,52 @@
+package {{APP}}.anim.engine
+
+import android.animation.Animator
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.util.Property
+import android.view.View
+import kotlin.math.roundToLong
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🧮 STEPS · the pure maths behind the effects (unit-tested)   ║
+// ║ ⏱ scaleMs · 🔢 countAt · ⌨️ typedLength · 🪜 staggerDelay     ║
+// ║ 🧱 together / props → shorthand for building animators       ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** [ms] times [speed], never below 0. */
+internal fun scaleMs(ms: Long, speed: Float): Long = (ms * speed).roundToLong().coerceAtLeast(0L)
+
+/** The counter's value at [fraction] of the way from [from] to [to]. */
+internal fun countAt(from: Long, to: Long, fraction: Float): Long =
+    from + ((to - from) * fraction.coerceIn(0f, 1f).toDouble()).roundToLong()
+
+/** How many chars of [text] a typewriter shows at [fraction]; never splits an emoji / surrogate pair. */
+internal fun typedLength(text: CharSequence, fraction: Float): Int {
+    var n = (text.length * fraction.coerceIn(0f, 1f)).toInt().coerceIn(0, text.length)
+    if (n in 1 until text.length && Character.isHighSurrogate(text[n - 1])) n--
+    return n
+}
+
+/** Delay of item [index] in a staggered group: [step] apart, capped at [maxItems] steps. */
+internal fun staggerDelay(index: Int, step: Long, maxItems: Int): Long =
+    index.coerceIn(0, maxItems.coerceAtLeast(0)) * step.coerceAtLeast(0L)
+
+/** One ObjectAnimator over [values] of [property]. */
+internal fun View.prop(property: Property<View, Float>, vararg values: Float): ObjectAnimator =
+    ObjectAnimator.ofFloat(this, property, *values)
+
+/** Plays [animators] together. */
+internal fun together(vararg animators: Animator): AnimatorSet = AnimatorSet().apply { playTogether(*animators) }
+
+/** dp → px on this view's screen. */
+internal fun View.dpf(value: Float): Float = value * resources.displayMetrics.density
+
+/** Back to rest: no alpha, scale, rotation or translation left over. */
+internal fun View.rest() {
+    alpha = 1f
+    scaleX = 1f
+    scaleY = 1f
+    rotation = 0f
+    translationX = 0f
+    translationY = 0f
+}

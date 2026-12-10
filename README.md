@@ -21,8 +21,9 @@
 # kotlin-artisan
 
 **A code generator for Android projects, in your terminal.** One command sets up a whole piece of an app and wires
-it in: Firebase with the event box, Remote Config and the debug switches (`make:firebase`), every ad format with a
-fallback (`make:ads`), every language at once (`make:lang`). The setup you'd copy from your last app and adjust by
+it in: a whole app on a new Studio project, with 5 core modules and its Splash, Language, Main and Settings screens
+(`make:app`), Firebase with the event box, Remote Config and the debug switches (`make:firebase`), every ad format
+with a fallback (`make:ads`), every language at once (`make:lang`). The setup you'd copy from your last app and adjust by
 hand is generated instead, and each module's docs page walks you through wiring it, step by step. Around it: phone
 switches for QA, project checks and an agent workspace. Written in Kotlin and runs anywhere a JDK runs (Windows,
 macOS, Linux).
@@ -38,9 +39,9 @@ macOS, Linux).
 
 | Feature | What you get |
 |---|---|
-| 🏭 **Generators for whole setups** | `make:firebase` (Firebase BOM, `firebaseEvent`, Crashlytics, Remote Config from one-line keys, logging, the [Event Box](https://github.com/JpOriginDev/event-box), the `ENABLE_EVENT_BOX` / `ENABLE_LIVE_AD` switches), `make:ads` (banner, native, interstitial, app open, splash, More Apps fallback), `make:lang` (11 languages with the Android 13 locale config), `bump`, `make:bundle` (git diff → re-apply bundle). Each one is wired into every module. Changed your mind? `purge` takes it out again. |
+| 🏭 **Generators for whole setups** | `make:app` (a new Studio project becomes the whole app: 9 core modules by layer, a theme from one colour, Splash, Language, Main and Settings, one `Bootstrap` chain in `App.kt`), `make:firebase` (Firebase BOM, `firebaseEvent`, Crashlytics, Remote Config from one-line keys, logging, the [Event Box](https://github.com/JpOriginDev/event-box), the `ENABLE_EVENT_BOX` / `ENABLE_LIVE_AD` switches), `make:ads` (banner, native, interstitial, app open, splash, the exit sheet, GDPR consent, More Apps fallback), `make:lang` (11 languages with the Android 13 locale config), `bump`, `make:bundle` (git diff → re-apply bundle). Each one is wired into every module. Changed your mind? `purge` takes it out again. |
 | ⚡ **Zero setup** | Run it anywhere inside a Gradle project. It finds the root, the modules (Kotlin or Groovy DSL), the app module, `applicationId`, version, and Firebase project by itself. |
-| 📖 **Docs that wire it with you** | Each generated module has a page that reads like a wiring guide: what it sets up, the calls to add and where, how it works, what to remember. [Firebase](https://ravisorathiya.github.io/kotlin-artisan/#/modules/firebase) · [Ads](https://ravisorathiya.github.io/kotlin-artisan/#/modules/ads) |
+| 📖 **Docs that wire it with you** | Each generated module has a page that reads like a wiring guide: what it sets up, the calls to add and where, how it works, what to remember. [Firebase](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/firebase) · [Ads](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/ads) |
 | 🧰 **Easy tool setup** | Missing Java or adb? The Windows installer and `artisan setup` reuse Android Studio's JDK and SDK, or install them with `winget` / `brew`. Guide: [Setup](#setup-java-and-adb). |
 | ⌨️ **Suggestions as you type** | At your normal prompt, `artisan da` shows `app:dark` in gray as you type; → accepts (PowerShell 5.1 and 7, zsh, fish). Or run `artisan` and type to search every command (`dark`, `translation`, even `drak`). `artisan app:<Tab>` completes with descriptions. |
 | ⌨️ **In your terminal, not only a CLI** | Ctrl+g hotkeys (`i` install, `s` screenshot, `l` logcat...), project status in your prompt, git hooks that stop commits with event.md or translations out of sync, clickable output paths. |
@@ -118,8 +119,9 @@ artisan                        # type to search every command; Tab fills in, Ent
 artisan app:<Tab>              # Tab completion with descriptions (artisan completion --install)
 artisan doctor                 # Java, SDK, adb, phone, git: what's OK, what's missing
 artisan setup                  # put adb on PATH + set JAVA_HOME (SDK copy, else winget/brew)
-artisan make:firebase          # :core:firebase: events, Crashlytics, Remote Config, logging, event box, wired in
-artisan make:ads               # :core:ads: every ad format, More Apps fallback, one call per placement
+artisan make:app               # new Studio project -> the whole app: 9 core modules, a theme, 4 screens, builds
+artisan make:firebase          # :core:integration:firebase: events, Crashlytics, Remote Config, logging, event box, wired in
+artisan make:ads               # :core:integration:ads: every ad format, More Apps fallback, one call per placement
 artisan make:lang              # ar bn de es fr hi ja pt ru ur zh: every string, in English to translate
 artisan app:install            # build + install + launch the debug app   (or Ctrl+g i)
 artisan app:reset-perms        # test the first-run permission flow again
@@ -142,7 +144,7 @@ artisan list                   # everything
 |---|---|
 | — | `find [words]` `list` `version` `doctor` `setup` `completion [shell]` `hotkeys` `hooks` `bump` `init [notes]` `status` `stats` `purge [what]` |
 | `self:` | `update` |
-| `make:` | `firebase` `ads` `lang [codes]` `bundle` `plan` `version` `phase` `bug [--shot]` `ai` |
+| `make:` | `app` `firebase` `ads` `lang [codes]` `bundle` `plan` `version` `phase` `bug [--shot]` `ai` |
 | `event:` | `sheet` `box [version]` |
 | `del:` | `asset` |
 | `check:` | `strings [lang] [-v]` `events` `staged` `links` `assets` |
@@ -247,20 +249,39 @@ Studio and never shipped. It's plain markdown, grouped by folder:
 | `scripts/` | Helper scripts agents run (rules in its README; `recolor.py` makes theme image variants) |
 | `assets/` | Screenshots and recordings |
 
-Run `make:ai` again in a project that already has the workspace: it adds only the missing skills, scripts and sheet. `make:ai --refresh-skills` also brings existing skills up to date. A skill you edited is never overwritten: the
+It asks only for the version folder. Run `make:ai` again in a project that already has the workspace: it adds only the missing skills, scripts and sheet. `make:ai --refresh-skills` also brings existing skills up to date. A skill you edited is never overwritten: the
 new version goes next to it as `.new`.
+
+**A whole app in one run.** `make:app` turns a new Android Studio project ("Empty Views Activity") into the app
+setup you'd otherwise copy from your last one.
+
+- **9 core modules in 3 layers:** foundation (`common`, `prefs`, `anim`, `theme`), integration (`firebase`, `ads`,
+  `playstore`: one SDK each) and platform (`base`, `bootstrap`), under `:core:`. The app depends on
+  `:core:platform:bootstrap` only.
+- **A theme from one colour:** pick one of 12 vibrant presets or your own `#RRGGBB` (`--color teal`). The brand
+  colour is the same in light and dark; only the surfaces change. Layouts use `?attr/app*` roles; one file,
+  `app_colors.xml`, holds every colour.
+- **One chain in `App.kt`:** `Bootstrap.setTheme(...).setAnalytics { }.setAds { }.setPlayStore { }.init(this)`.
+  The ads and the event box take the theme's colours.
+- **4 connected screens:** Splash (splash ad) → Language on the first launch (native ad, interstitial on Done) →
+  Main (toolbar, banner, the exit sheet) ↔ Settings (language and a theme sheet; share, rate, privacy policy; the
+  version, GDPR options where they apply). No ad in Settings. Changing the language or the theme doesn't flash. A
+  force-update dialog shows on every screen when Remote Config says `updateNow = yes`.
+- **The `:ai` workspace** too: skills, plans and every event in `event.md`.
+- **Levels:** compileSdk and targetSdk 36, minSdk 26, in the app and every module. It ends with a build.
+- The walk-through, every line of the wiring: [Your first app](https://ravisorathiya.github.io/kotlin-artisan/#/guide/first-app) and [Architecture](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/lifecycle).
 
 **Events out of the box.**
 
-- `make:firebase` creates a `:core:firebase` module, the app's **central place for Firebase**. Every Android module can use it.
+- `make:firebase` creates a `:core:integration:firebase` module, the app's **central place for Firebase**. Every Android module can use it.
   - **Contents:** one Firebase BOM for Analytics, Crashlytics, Messaging and Remote Config, plus Timber, coroutines and
     the [Event Box](https://github.com/JpOriginDev/event-box) library.
   - **Helpers:** `firebaseEvent()`, `Crash`, `RemoteConfig`, `Messaging`, `logDebug()` / `logError()` / `logging()` /
-    `logFlow()`, with a settings-only `DebugConfig` and a `README.md`.
-  - **Two switches:** `DebugConfig.ENABLE_EVENT_BOX` and `ENABLE_LIVE_AD`: a QA build (event box, test ads) or the
+    `logFlow()`, with a settings-only `AppSwitches` and a `README.md`.
+  - **Two switches:** `AppSwitches.ENABLE_EVENT_BOX` and `ENABLE_LIVE_AD`: a QA build (event box, test ads) or the
     Play Store release (live ads and app id). Every file opens with a box and is split into `// region` blocks.
     `LOGGING_VOLUME` sets how much logcat gets. R8 strips the log calls in release, and Crashlytics gets breadcrumbs.
-  - **Release guards:** a release build warns when DebugConfig isn't ready, and fails on `android.util.Log`,
+  - **Release guards:** a release build warns when AppSwitches isn't ready, and fails on `android.util.Log`,
     `printStackTrace()` or `println()` in app code.
   - **Wiring:** it's included in settings and added to the app and each Android library.
   - **Versions:** every one is the latest stable, fetched when you run it. If the latest Firebase needs a newer Kotlin
@@ -271,15 +292,17 @@ new version goes next to it as `.new`.
     applied, updated live, and listed in a debug audit table (MATCH / OVERRIDE / MISSING / LOCAL MISSING). Then add
     the same key in the Firebase console.
   - `event:box` updates Event Box later. `make:analytics` still works as an alias.
-- `make:ads` creates a `:core:ads` module on top of it.
+- `make:ads` creates a `:core:integration:ads` module on top of it.
   - **Formats:** banner, native, interstitial (max shows, gap and cooldown from `AdsConstant`), app open, and splash.
   - **More Apps:** each placement falls back to your own More Apps feed when the Google ad fails, or always shows it
     when forced.
   - **One line per placement** in `AdPlacements.kt`, one call per screen: `Ads.banner(...)`, `Ads.native(...)`
-    (`SMALL`, `MEDIUM`, `BIG` or `FULL`), or `BannerAd(...)` in Compose. XML layouts with a shimmer while it loads;
-    restyle with the `ads_*` colors. Placement events are named after the placement.
-  - **Premium:** `Ads.enabled = { !Premium.active }` turns every ad off. Running `make:ads` again updates the module.
-  - **Setup:** it asks views, Compose or both (detected; `--ui` skips the question) and uses the latest ads SDK.
+    (`SMALL`, `MEDIUM`, `BIG` or `FULL`). XML layouts with a shimmer while it loads; colours and texts come from the
+    app (`setColors`, `setTexts`). Placement events are named after the placement.
+  - **Exit sheet and GDPR:** `ExitAdDialog.attach(this)` on the main screen; `Ads.consent(this) { }` shows the
+    consent form where it applies.
+  - **Premium:** `.setEnabled { !Premium.active }` turns every ad off. Running `make:ads` again updates the module.
+  - **Setup:** XML views (the Compose wrappers are gone), the latest ads SDK, and `:core:foundation:common` when it's missing.
     It also checks the app still builds: a library that needs a newer compileSdk than the app has steps down to the
     newest version that fits.
 - An event is two lines in the same change: `firebaseEvent("<name>")` in the code and its row in event.md.

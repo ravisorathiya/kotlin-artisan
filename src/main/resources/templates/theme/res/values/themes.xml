@@ -1,0 +1,73 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The app's theme for every module (:core:foundation:theme). A new app rebrands by redefining the palette
+         colours (app_colors.xml names) in its own res: the app's value wins in the resource merge. The brand
+         (primary, accent) is one value for both modes; surfaces and text have light_/dark_ variants. -->
+    <!-- Base: Material widgets read colorPrimary etc. internally, so they are pointed at the
+         app scheme here, once. Nothing else in the app uses a Material colour attr. -->
+    <style name="Base.AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">?attr/appPrimary</item>
+        <item name="colorOnPrimary">?attr/appOnPrimary</item>
+        <item name="colorPrimaryContainer">?attr/appPrimaryContainer</item>
+        <item name="colorOnPrimaryContainer">?attr/appOnPrimaryContainer</item>
+        <item name="colorSecondary">?attr/appAccent</item>
+        <item name="colorOnSecondary">?attr/appOnAccent</item>
+        <item name="colorSecondaryContainer">?attr/appPrimaryContainer</item>
+        <item name="colorOnSecondaryContainer">?attr/appOnPrimaryContainer</item>
+        <item name="colorTertiary">?attr/appAccent</item>
+        <item name="colorOnTertiary">?attr/appOnAccent</item>
+
+        <item name="android:colorBackground">?attr/appBackground</item>
+        <item name="colorOnBackground">?attr/appTextPrimary</item>
+        <item name="colorSurface">?attr/appBackground</item>
+        <item name="colorOnSurface">?attr/appTextPrimary</item>
+        <item name="colorSurfaceVariant">?attr/appCard</item>
+        <item name="colorOnSurfaceVariant">?attr/appTextSecondary</item>
+        <item name="colorSurfaceBright">?attr/appBackground</item>
+        <item name="colorSurfaceDim">?attr/appCardHigh</item>
+        <item name="colorSurfaceContainerLowest">?attr/appBackground</item>
+        <item name="colorSurfaceContainerLow">?attr/appCard</item>
+        <item name="colorSurfaceContainer">?attr/appCard</item>
+        <item name="colorSurfaceContainerHigh">?attr/appCardHigh</item>
+        <item name="colorSurfaceContainerHighest">?attr/appCardHighest</item>
+        <item name="colorOutline">?attr/appOutline</item>
+        <item name="colorOutlineVariant">?attr/appDivider</item>
+
+        <!-- every screen opens and closes with the app's transition (:core:foundation:anim, Screen.SLIDE);
+             a screen that should feel different calls screenMotion(Screen.X) in onCreate -->
+        <item name="android:windowAnimationStyle">@style/Animation.Anim.Screen</item>
+
+        <!-- every bottom sheet edge-to-edge: its background runs under the navigation bar -->
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.AppTheme.BottomSheetDialog</item>
+    </style>
+
+    <!-- Bottom sheets (Settings › Theme, the exit ad sheet...) drawn under a transparent navigation bar: the sheet's
+         background fills to the screen edge and the sheet pads its content above the bar itself. Bar icons follow the
+         mode (dark icons in light, light icons in dark: values-v27). Android 8.0 (API 26) can't make the bar icons
+         dark, so there the bar gets a dark scrim and its light icons stay visible over a light sheet. -->
+    <style name="ThemeOverlay.AppTheme.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="enableEdgeToEdge">true</item>
+        <item name="android:navigationBarColor">@color/nav_bar_scrim_api26</item>
+    </style>
+
+    <!-- Light scheme (dark: values-night/themes.xml). -->
+    <style name="AppTheme" parent="Base.AppTheme">
+        <item name="appPrimary">@color/primary</item>
+        <item name="appOnPrimary">@color/on_primary</item>
+        <item name="appPrimaryContainer">@color/light_primary_container</item>
+        <item name="appOnPrimaryContainer">@color/light_on_primary_container</item>
+        <item name="appAccent">@color/accent</item>
+        <item name="appOnAccent">@color/on_accent</item>
+        <item name="appBackground">@color/light_background</item>
+        <item name="appCard">@color/light_card</item>
+        <item name="appAdCard">@color/light_ad_card</item>
+        <item name="appCardHigh">@color/light_card_high</item>
+        <item name="appCardHighest">@color/light_card_highest</item>
+        <item name="appTextPrimary">@color/light_text_primary</item>
+        <item name="appTextSecondary">@color/light_text_secondary</item>
+        <item name="appIconTint">@color/light_icon_tint</item>
+        <item name="appOutline">@color/light_outline</item>
+        <item name="appDivider">@color/light_divider</item>
+        <item name="appOnImage">@color/on_image</item>
+        <item name="appScrim">@color/scrim</item>
+    </style>
+</resources>

@@ -1,0 +1,48 @@
+package {{APP}}.common.ui
+
+import android.content.Context
+import android.os.SystemClock
+import android.view.View
+import android.view.inputmethod.InputMethodManager
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🧱 VIEWS · one-liners every screen writes                    ║
+// ║ 👁 visibleIf / invisibleIf → VISIBLE or GONE / INVISIBLE      ║
+// ║ 👆 onClick → click listener that ignores double taps          ║
+// ║ ⌨️ showKeyboard / hideKeyboard                                 ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** VISIBLE when [visible], else GONE. */
+fun View.visibleIf(visible: Boolean) {
+    visibility = if (visible) View.VISIBLE else View.GONE
+}
+
+/** VISIBLE when [visible], else INVISIBLE (keeps its space). */
+fun View.invisibleIf(visible: Boolean) {
+    visibility = if (visible) View.VISIBLE else View.INVISIBLE
+}
+
+/** A click listener that ignores taps within [debounceMs] of the last one (no double screens, no double ads). */
+fun View.onClick(debounceMs: Long = 600L, action: (View) -> Unit) {
+    var last = 0L
+    setOnClickListener { view ->
+        val now = SystemClock.elapsedRealtime()
+        if (now - last >= debounceMs) {
+            last = now
+            action(view)
+        }
+    }
+}
+
+/** Focuses this view and opens the soft keyboard for it. */
+fun View.showKeyboard() {
+    requestFocus()
+    (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
+        ?.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
+}
+
+/** Closes the soft keyboard opened for this view's window. */
+fun View.hideKeyboard() {
+    (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
+        ?.hideSoftInputFromWindow(windowToken, 0)
+}

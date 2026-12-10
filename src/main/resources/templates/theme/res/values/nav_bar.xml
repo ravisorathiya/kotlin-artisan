@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 26 only: behind the navigation bar's light icons where they can't turn dark (sheets, the exit sheet) -->
+    <color name="nav_bar_scrim_api26">#99000000</color>
+</resources>

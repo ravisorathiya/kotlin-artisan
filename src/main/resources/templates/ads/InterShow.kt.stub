@@ -1,0 +1,101 @@
+package {{APP}}.ads.inter
+
+import android.app.Activity
+import com.google.android.libraries.ads.mobile.sdk.common.AdValue
+import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
+import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
+import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
+import {{APP}}.ads.Ads
+import {{APP}}.ads.failParams
+import {{APP}}.ads.fromParams
+import {{APP}}.firebase.log.logging
+import {{APP}}.firebase.remote.AdsConstant
+import kotlinx.coroutines.launch
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🎬 INTER SHOW · one Ads.inter(...) call                      ║
+// ║ 📦 holds the screen, the "from" name and onDone              ║
+// ║ ✅ done → onDone runs exactly once, whatever happens         ║
+// ║ 🔄 present → (wait loader) → ad → closed → cooldown + reload ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📊 Events → inter_show · inter_click · inter_fail (show)     ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal class InterShow(
+    private val activity: Activity,
+    private val from: String,
+    private val onDone: () -> Unit,
+) {
+    private var finished = false
+
+    // region ✅ Done
+    /** Runs onDone, once: after the ad closes, or right away when no ad shows. */
+    fun done() {
+        if (finished) return
+        finished = true
+        try {
+            onDone()
+        } catch (e: Exception) {
+            logging("Interstitial.onDone", e)
+        }
+    }
+    // endregion
+
+    // region 🎬 Present
+    /** Shows [ad] (after the wait loader when AdsConstant.interWaitLoader is on). */
+    fun present(ad: InterstitialAd) {
+        ad.adEventCallback = callback()
+        val show = {
+            try {
+                ad.show(activity)
+            } catch (e: Exception) {
+                Ads.isFullScreenShowing = false
+                logging("Interstitial.show", e)
+                done()
+            }
+        }
+        if (AdsConstant.interWaitLoader) InterWaitLoader.show(
+            activity = activity,
+            millis = AdsConstant.interWaitMillis,
+            present = show,
+            cancel = ::done,
+        ) else show()
+    }
+    // endregion
+
+    // region 📡 Ad callbacks
+    private fun callback() = object : InterstitialAdEventCallback {
+        override fun onAdShowedFullScreenContent() {
+            Ads.isFullScreenShowing = true
+            Interstitial.onShown()
+            Ads.event("inter_show", fromParams(from))
+        }
+
+        override fun onAdDismissedFullScreenContent() {
+            Ads.isFullScreenShowing = false
+            Interstitial.onGone()
+            Ads.scope.launch {
+                InterPacing.startCooldown()
+                done()
+                Interstitial.load()
+            }
+        }
+
+        override fun onAdFailedToShowFullScreenContent(fullScreenContentError: FullScreenContentError) {
+            Ads.isFullScreenShowing = false
+            Interstitial.onGone()
+            Ads.scope.launch {
+                Ads.event("inter_fail", failParams(stage = "show", error = fullScreenContentError.message))
+                done()
+                Interstitial.load()
+            }
+        }
+
+        override fun onAdClicked() {
+            Ads.event("inter_click", fromParams(from))
+            Ads.noAppOpen()
+        }
+
+        override fun onAdPaid(value: AdValue) = Ads.paid(value)
+    }
+    // endregion
+}

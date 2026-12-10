@@ -229,38 +229,92 @@ internal fun isAndroidModule(build: String, toml: String?): Boolean =
 // ---------- the plan ----------
 
 /** The module's code files, under <app package>.firebase: one subpackage (folder) per feature. */
-internal val ANALYTICS_SOURCES = listOf(
-    "Analytics.kt", "DebugConfig.kt",
-    "events/FirebaseEvents.kt",
-    "remote/AdsConstant.kt", "remote/RemoteValue.kt", "remote/RemoteConfig.kt",
-    "crash/Crash.kt",
-    "messaging/Messaging.kt",
-    "log/Logging.kt", "log/AppLogger.kt", "log/AppLog.kt", "log/LogFlow.kt",
-)
+internal val ANALYTICS_SOURCES: List<String> by lazy { coreFiles("analytics").filter { it.kind == "src" }.map { it.path } }
 
-/** The feature modules artisan builds: same Gradle handling, their own code, dependencies and extras. */
-internal enum class ModuleKind(val defaultPath: String, val pkgSuffix: String, val templates: String) {
-    FIREBASE(":core:firebase", "firebase", "analytics"),
-    ADS(":core:ads", "ads", "ads"),
+/**
+ * The core modules artisan builds, grouped by layer like the reference app (foundation → integration → platform; a
+ * module uses only its own layer or the ones below): same Gradle handling, their own code (templates/<templates>),
+ * dependencies and extras. [legacyPath]: where artisan 0.22 and older put it (still found and updated there).
+ * [owned]: files written once, then the app's (never refreshed, no managed marker).
+ */
+internal enum class ModuleKind(
+    val defaultPath: String, val legacyPath: String?, val pkgSuffix: String, val templates: String, val owned: Set<String> = emptySet(),
+) {
+    COMMON(":core:foundation:common", ":core:common", "common", "common"),
+    PREFS(":core:foundation:prefs", null, "prefs", "prefs", setOf("AppPrefs.kt")),
+    THEME(":core:foundation:theme", null, "theme", "theme", setOf("values/app_colors.xml")),
+    ANIM(":core:foundation:anim", null, "anim", "anim"),
+    FIREBASE(":core:integration:firebase", ":core:firebase", "firebase", "analytics", setOf("AppSwitches.kt", "remote/AdsConstant.kt")),
+    ADS(":core:integration:ads", ":core:ads", "ads", "ads", setOf("AdPlacements.kt", "preload/NativePreload.kt", "exit/ExitSheetLook.kt")),
+    PLAYSTORE(":core:integration:playstore", ":core:playstore", "playstore", "playstore"),
+    BASE(":core:platform:base", null, "base", "base"),
+    BOOTSTRAP(":core:platform:bootstrap", ":core:bootstrap", "bootstrap", "bootstrap", setOf("Bootstrap.kt"));
+
+    /** Both places this module may be: today's layered path, then the old flat one. */
+    val paths: List<String> get() = listOfNotNull(defaultPath, legacyPath)
+
+    /** The module's Gradle path in [p] (layered or old flat), or null when the project doesn't have it. */
+    fun pathIn(p: Project): String? = paths.firstOrNull { path -> p.modules.any { it.name == path } }
+
+    /** True when [p] has it, included or only as a folder. */
+    fun existsIn(p: Project): Boolean = pathIn(p) != null || paths.any { File(p.root, it.trimStart(':').replace(':', '/')).exists() }
 }
+
+/** A core module's namespace (its R and bindings): <app>.core.<leaf> for a :core:... path, whatever the layer. */
+internal fun coreNamespace(app: String, module: String): String =
+    if (module.startsWith(":core:")) "$app.core.${module.substringAfterLast(':')}" else "$app.${module.trimStart(':').replace(':', '.')}"
 
 internal const val ADS_SDK = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk"
 internal const val MAVEN_ADS_SDK = "https://dl.google.com/dl/android/maven2/com/google/android/libraries/ads/mobile/sdk/ads-mobile-sdk/maven-metadata.xml"
 internal const val MAVEN_LIFECYCLE_PROCESS = "https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-process/maven-metadata.xml"
 internal const val MAVEN_COMPOSE_BOM = "https://dl.google.com/dl/android/maven2/androidx/compose/compose-bom/maven-metadata.xml"
-internal const val ADS_SDK_FALLBACK = "1.5.0"
-internal const val LIFECYCLE_FALLBACK = "2.8.7"
-internal const val COMPOSE_BOM_FALLBACK = "2024.12.01"
+internal const val ADS_SDK_FALLBACK = "1.7.0"
+internal const val LIFECYCLE_FALLBACK = "2.11.1"
 
-/** The ads module's code files, under <app package>.ads. The Compose wrappers only when the module has Compose. */
-internal fun adsSources(compose: Boolean) = listOf(
-    "Ads.kt", "Placement.kt",
-    "moreapps/MoreApps.kt", "moreapps/MoreAppsViews.kt",
-    "banner/BannerAds.kt",
-    "nativead/NativeAds.kt",
-    "inter/Interstitial.kt",
-    "appopen/AppOpenAds.kt", "appopen/SplashAd.kt",
-) + if (compose) listOf("compose/AdsCompose.kt") else emptyList()
+/** Fallback versions (offline) for the libraries the core modules add, as the reference app has them. */
+internal val CORE_FALLBACKS = mapOf(
+    "androidx.core:core-ktx" to "1.19.1",
+    "androidx.activity:activity-ktx" to "1.13.0",
+    "androidx.appcompat:appcompat" to "1.8.0",
+    "androidx.startup:startup-runtime" to "1.2.0",
+    "androidx.core:core-splashscreen" to "1.2.0",
+    "androidx.constraintlayout:constraintlayout" to "2.2.2",
+    "com.google.android.material:material" to "1.14.0",
+    "androidx.recyclerview:recyclerview" to "1.4.0",
+    "androidx.lifecycle:lifecycle-viewmodel-ktx" to "2.11.1",
+    "androidx.lifecycle:lifecycle-runtime-ktx" to "2.11.1",
+    "com.google.android.ump:user-messaging-platform" to "3.2.0",
+    "com.google.android.play:app-update" to "2.1.0",
+    "com.google.android.play:review" to "2.0.2",
+    "junit:junit" to "4.13.2",
+)
+
+/** Maven metadata of [lib]: Google Maven for Google / AndroidX groups, else Maven Central. */
+internal fun mavenMetadata(lib: String): String {
+    val group = lib.substringBefore(':')
+    return if (group.startsWith("androidx.") || group.startsWith("com.google.android")) googleMavenMetadata(lib)
+    else "https://repo1.maven.org/maven2/${group.replace('.', '/')}/${lib.substringAfter(':')}/maven-metadata.xml"
+}
+
+/** The ads module's code files, under <app package>.ads (AdPlacements.kt and the preload helper are the app's). */
+internal fun adsSources(): List<String> = coreFiles("ads").filter { it.kind == "src" }.map { it.path }
+
+/** The ads module's resources (src/main/res): layouts, shimmers, the exit sheet. */
+internal val ADS_RES: List<String> by lazy { coreFiles("ads").filter { it.kind == "res" }.map { it.path } }
+
+/** The ads module's layouts as 0.21 named them, to today's names (0.24). */
+internal val RENAMED_ADS_LAYOUTS: Map<String, String> = buildMap {
+    for (s in listOf("small", "medium", "big", "full")) {
+        put("ads_native_$s", "native_$s")
+        put("ads_native_${s}_shimmer", "shimmer_native_$s")
+        put("ads_more_$s", "more_apps_$s")
+    }
+    put("ads_more_banner", "more_apps_banner")
+    put("ads_banner_shimmer", "banner_shimmer")
+    put("ads_banner_rect_shimmer", "banner_shimmer_rect")
+    put("ads_inter_wait_loader", "inter_loader")
+    put("ads_exit_sheet", "exit_sheet")
+}
 
 /** The Firebase module (`make:firebase`): its Gradle name, Kotlin package and AdsConstant file, or null. */
 internal class FirebaseModule(val name: String, val pkg: String, val adsConstant: File)
@@ -298,6 +352,20 @@ internal val ADS_KEYS = listOf(
     "onlyShowMoreAppBanner" to """var onlyShowMoreAppBanner by remoteString("no", legacyKeys = listOf("onlyShowMoreAppNBanner"))""",
     "moreAppUrl" to """var moreAppUrl by remoteString("http://68.183.94.44/moreapps/api/", keepCurrentWhenEmpty = false)""",
     "moreAccountName" to """var moreAccountName by remoteString("xyz", keepCurrentWhenEmpty = false, legacyKeys = listOf("moreAppAccountName"))""",
+    "playStoreLink" to """var playStoreLink by remoteString("https://play.google.com/store/apps/details?id=")""",
+    // the sample placements of AdPlacements.kt (main banner, language native, exit sheet)
+    "mainBannerAd" to """var mainBannerAd by remoteAdUnit(test = "ca-app-pub-3940256099942544/9214589741", live = "")""",
+    "showMainBannerAd" to """var showMainBannerAd by remoteString("yes")""",
+    "languageSmallNativeAd" to """var languageSmallNativeAd by remoteAdUnit(test = "/21775744923/example/native", live = "")""",
+    "langBigNativeBanner" to """var langBigNativeBanner by remoteAdUnit(test = "/21775744923/example/native", live = "")""",
+    "showLanguageNativeAd" to """var showLanguageNativeAd by remoteString("yes")""",
+    "showBigNativeLanguage" to """var showBigNativeLanguage by remoteString("yes")""",
+    "nativeExitDialogAds" to """var nativeExitDialogAds by remoteAdUnit(test = "/21775744923/example/native", live = "")""",
+    "showAdsExitDialog" to """var showAdsExitDialog by remoteString("yes")""",
+    // fixed values the ads module reads (AppActions, Bootstrap)
+    "APP_ID" to """val APP_ID: String get() = AppSwitches.ADMOB_APP_ID""",
+    "PRIVACY_POLICY" to """const val PRIVACY_POLICY = "https://www.google.com/"    // ASK DEV for the real link""",
+    "FEEDBACK_EMAIL" to """const val FEEDBACK_EMAIL = "support@example.com"    // ASK DEV for the real address""",
 )
 
 /** Adds the [ADS_KEYS] an older AdsConstant lacks, in their own section before the object's closing brace. Null when none are missing. */
@@ -309,7 +377,11 @@ internal fun addAdsKeys(adsConstant: String): String? {
     val nl = if ("\r\n" in adsConstant) "\r\n" else "\n"
     val block = nl + regionHeader("➕ Added by make:ads", 5, "💰 keys the ads module reads · defaults, change them freely", nl) +
         missing.joinToString("") { "    ${it.second}$nl" } + "    // endregion$nl"
-    return adsConstant.substring(0, close).trimEnd() + nl + block + "}" + adsConstant.substring(close + 1)
+    val out = adsConstant.substring(0, close).trimEnd() + nl + block + "}" + adsConstant.substring(close + 1)
+    // APP_ID reads AppSwitches (the Firebase package, one level up)
+    val pkg = Regex("""(?m)^package\s+([\w.]+)""").find(out)?.groupValues?.get(1)
+    return if (missing.any { it.first == "APP_ID" } && pkg != null && !Regex("""(?m)^import\s+[\w.]+\.AppSwitches\s*$""").containsMatchIn(out))
+        addImports(out, listOf("${pkg.removeSuffix(".remote")}.AppSwitches"), java = false) else out
 }
 
 internal class AnalyticsModulePlan(
@@ -346,11 +418,20 @@ internal fun planAnalyticsModule(
     modulePath: String = ":core:firebase",
     latest: (String) -> String? = ::fetchLatestVersion,
     kind: ModuleKind = ModuleKind.FIREBASE,
-    /** ADS: "views", "compose" or "both"; null = Compose when the app uses it. */
-    ui: String? = null,
+    /** Add `implementation(project(module))` to every Android module (false: make:app wires the app to :core:bootstrap only). */
+    wire: Boolean = true,
 ): AnalyticsModulePlan {
-    val firebase = if (kind == ModuleKind.ADS) findFirebaseModule(p)
+    val firebase = if (kind in setOf(ModuleKind.ADS, ModuleKind.PLAYSTORE, ModuleKind.BASE, ModuleKind.BOOTSTRAP)) findFirebaseModule(p)
         ?: throw CliError("No Firebase module yet: run artisan make:firebase first (the ads read their keys from its AdsConstant and log through it).") else null
+    /** A core module this one uses, as its Gradle path; it must be in the project already. */
+    fun core(k: ModuleKind): String = k.pathIn(p)
+        ?: throw CliError("${k.defaultPath} is missing: ${kind.defaultPath} uses it (artisan make:app writes every core module).")
+    val common = when (kind) {
+        ModuleKind.COMMON -> null
+        // a Firebase module from before :core:common gets it when it's there; make:firebase writes it first
+        else -> ModuleKind.COMMON.pathIn(p)
+    }
+    if (kind in setOf(ModuleKind.ADS, ModuleKind.THEME) && common == null) core(ModuleKind.COMMON)
     val app = p.appModule ?: throw CliError("No app module (com.android.application) found.")
     val appBuildFile = app.buildFile ?: throw CliError("${app.name} has no build file.")
     val appBuild = appBuildFile.readText().replace("\r\n", "\n")
@@ -406,16 +487,6 @@ internal fun planAnalyticsModule(
         }
     }
     val kotlinLine = appPlugins.firstOrNull { pluginIdOf(it, toml) in KOTLIN_ANDROID }
-    // Compose (ADS): the wrappers need the app's Compose compiler plugin and the Compose BOM
-    val composeLine = appPlugins.firstOrNull { pluginIdOf(it, toml) == "org.jetbrains.kotlin.plugin.compose" }
-    val appCompose = composeLine != null || Regex("""\bcompose\s*(=\s*)?true""").containsMatchIn(appBuild)
-    val compose = kind == ModuleKind.ADS && when (ui) {
-        "views" -> false
-        "compose", "both" -> true
-        null -> appCompose
-        else -> throw CliError("--ui is views, compose or both (got '$ui').")
-    }
-    if (compose && !appCompose) notes += "The app doesn't use Compose: the ads Compose wrappers need the Compose plugin in the app's setup too."
 
     // android { } copied from the app
     val compileSdk = buildStatement(appBuild, "compileSdk(?:Version)?") ?: (if (kts) "compileSdk = 36" else "compileSdk 36").also { notes += "No compileSdk in the app; used 36." }
@@ -462,14 +533,100 @@ internal fun planAnalyticsModule(
         return "$config(${if (platform) "platform($ref)" else ref})"
     }
 
+    /** An AndroidX / Google library the app may already have: its catalog entry as it is, else added at the latest. */
+    fun lib(config: String, lib: String, key: String): String =
+        dep(config, lib, key, appVersion(lib) ?: resolve(lib, mavenMetadata(lib), CORE_FALLBACKS.getValue(lib)), bump = false)
+    fun project(config: String, path: String) = "$config(project(${q(path)}))"
+
     var appBom: String? = null
     var bom = ""
     val deps: List<String> = when (kind) {
+        ModuleKind.COMMON -> listOf(
+            "// AndroidX only: never a project module, never logging (callers pass onError and log it themselves)",
+            lib("implementation", "androidx.core:core-ktx", "androidx-core-ktx"),
+            "// enableEdgeToEdge (ui/EdgeToEdge)",
+            lib("implementation", "androidx.activity:activity-ktx", "androidx-activity-ktx"),
+            "",
+            lib("testImplementation", "junit:junit", "junit"),
+        )
+        ModuleKind.PREFS -> listOf(
+            lib("implementation", "androidx.core:core-ktx", "androidx-core-ktx"),
+            "// each pref's flow (StateFlow)",
+            dep("api", "org.jetbrains.kotlinx:kotlinx-coroutines-android", "kotlinx-coroutines-android", resolve("org.jetbrains.kotlinx:kotlinx-coroutines-android", MAVEN_COROUTINES, COROUTINES_FALLBACK)),
+            "// PrefsInitializer: opens the stores before Application.onCreate",
+            lib("implementation", "androidx.startup:startup-runtime", "androidx-startup-runtime"),
+            "// AppPrefs.theme's default (AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, a constant: nothing of AppCompat ships)",
+            lib("compileOnly", "androidx.appcompat:appcompat", "androidx-appcompat"),
+        )
+        ModuleKind.THEME -> listOf(
+            "// themed / themeColor",
+            project("implementation", core(ModuleKind.COMMON)),
+            "// the theme switch crossfade uses the motion tokens (Duration, Ease); the app theme's screen transition",
+            "// (@style/Animation.Anim.Screen)",
+            project("implementation", core(ModuleKind.ANIM)),
+            lib("implementation", "androidx.core:core-ktx", "androidx-core-ktx"),
+            "// AppCompatDelegate.setDefaultNightMode (the light / dark / system switch)",
+            lib("implementation", "androidx.appcompat:appcompat", "androidx-appcompat"),
+            "// Base.AppTheme extends Theme.Material3.DayNight, the sheet overlay ThemeOverlay.Material3.BottomSheetDialog",
+            lib("implementation", "com.google.android.material:material", "material"),
+        )
+        ModuleKind.ANIM -> listOf(
+            "// AndroidX only: never a project module, never logging, never an animation SDK (Lottie, Compose...)",
+            lib("implementation", "androidx.core:core-ktx", "androidx-core-ktx"),
+            "// the guide closes on back (OnBackPressedDispatcher)",
+            lib("implementation", "androidx.activity:activity-ktx", "androidx-activity-ktx"),
+            "// AnimHandle.bindTo(lifecycleOwner), the guide ends with its screen",
+            lib("implementation", "androidx.lifecycle:lifecycle-runtime-ktx", "androidx-lifecycle-runtime-ktx"),
+            "// list/: items animated in as they scroll in, the tuned item animator (api: the extensions take a RecyclerView)",
+            lib("api", "androidx.recyclerview:recyclerview", "androidx-recyclerview"),
+            "",
+            lib("testImplementation", "junit:junit", "junit"),
+        )
+        ModuleKind.BASE -> listOf(
+            "// the saved language (AppPrefs.language)",
+            project("api", core(ModuleKind.PREFS)),
+            "// Ads.setNoAppOpenOn (ScreenConfig.showAppOpenAd), logging",
+            project("implementation", core(ModuleKind.ADS)),
+            "",
+            lib("api", "androidx.appcompat:appcompat", "androidx-appcompat"),
+            lib("api", "androidx.lifecycle:lifecycle-viewmodel-ktx", "androidx-lifecycle-viewmodel-ktx"),
+            lib("implementation", "androidx.core:core-ktx", "androidx-core-ktx"),
+        )
+        ModuleKind.PLAYSTORE -> listOf(
+            "// logging and firebaseEvent, like the ads module (no Remote Config here)",
+            project("implementation", firebase!!.name),
+            "",
+            "// its own saved counters (PlayPrefs)",
+            project("implementation", core(ModuleKind.PREFS)),
+            "",
+            "// Play in-app update and in-app review",
+            lib("implementation", "com.google.android.play:app-update", "play-app-update"),
+            lib("implementation", "com.google.android.play:review", "play-review"),
+            "",
+            "// registerForActivityResult and lifecycle observers (InAppUpdate), the \"Restart\" Snackbar",
+            lib("implementation", "androidx.activity:activity-ktx", "androidx-activity-ktx"),
+            lib("implementation", "com.google.android.material:material", "material"),
+        )
+        ModuleKind.BOOTSTRAP -> listOf(
+            "// every core module, re-exported: the app and feature modules depend on ${module} only",
+            project("api", firebase!!.name),
+            project("api", core(ModuleKind.ADS)),
+            project("api", core(ModuleKind.PLAYSTORE)),
+            project("api", core(ModuleKind.COMMON)),
+            project("api", core(ModuleKind.THEME)),
+            project("api", core(ModuleKind.ANIM)),
+            project("api", core(ModuleKind.PREFS)),
+            project("api", core(ModuleKind.BASE)),
+        )
         ModuleKind.FIREBASE -> {
             appBom = appVersion("com.google.firebase:firebase-bom")
             bom = resolve("com.google.firebase:firebase-bom", MAVEN_FIREBASE_BOM, FIREBASE_BOM_FALLBACK)
             val coroutines = resolve("org.jetbrains.kotlinx:kotlinx-coroutines-android", MAVEN_COROUTINES, COROUTINES_FALLBACK)
-            listOf(
+            (if (common != null) listOf(
+                "// stateless helpers (maskNumber, camelToSnake); app code gets them through :core:bootstrap",
+                project("api", common),
+                "",
+            ) else emptyList()) + listOf(
                 "// Firebase: one BOM, so every Firebase library has a matching version",
                 dep("api", "com.google.firebase:firebase-bom", "firebase-bom", bom, platform = true),
                 dep("api", "com.google.firebase:firebase-analytics", "firebase-analytics", null),
@@ -488,34 +645,49 @@ internal fun planAnalyticsModule(
         }
         ModuleKind.ADS -> listOf(
             "// firebaseEvent, logging, AdsConstant (the remote ad keys) and Remote Config",
-            "api(project(${q(firebase!!.name)}))",
+            project("api", firebase!!.name),
+            "",
+            "// stateless helpers (isOnline, once)",
+            project("implementation", common!!),
+            "",
+            "// the app's theme: setColors { } runs on it in light and dark",
+            project("implementation", core(ModuleKind.THEME)),
             "",
             "// Google Mobile Ads (next-gen SDK) and the app-open lifecycle",
             dep("api", ADS_SDK, "ads-mobile-sdk", resolve(ADS_SDK, MAVEN_ADS_SDK, ADS_SDK_FALLBACK)),
             dep("implementation", "androidx.lifecycle:lifecycle-process", "androidx-lifecycle-process", resolve("androidx.lifecycle:lifecycle-process", MAVEN_LIFECYCLE_PROCESS, LIFECYCLE_FALLBACK)),
             "",
+            "// the GDPR consent form (gdpr/GDPRConsentManager)",
+            lib("implementation", "com.google.android.ump:user-messaging-platform", "ump"),
+            "",
             "// the shimmer each slot shows while its ad loads",
             dep("implementation", SHIMMER, "facebook-shimmer", resolve(SHIMMER, MAVEN_SHIMMER, SHIMMER_FALLBACK)),
-        ) + if (compose) listOf(
             "",
-            "// Compose wrappers: the app's Compose BOM (not moved), so the module matches the app",
-            dep("implementation", "androidx.compose:compose-bom", "androidx-compose-bom", appVersion("androidx.compose:compose-bom") ?: resolve("androidx.compose:compose-bom", MAVEN_COMPOSE_BOM, COMPOSE_BOM_FALLBACK), platform = true, bump = false),
-            dep("implementation", "androidx.compose.ui:ui", "androidx-compose-ui", null),
-        ) else emptyList()
+            "// the exit sheet (ExitAdDialog): BottomSheetDialog and the back-press callback",
+            lib("implementation", "com.google.android.material:material", "material"),
+            lib("implementation", "androidx.activity:activity-ktx", "androidx-activity-ktx"),
+        )
     }
     if (bumped.isNotEmpty()) notes += "Catalog moved to the latest: ${bumped.joinToString(", ")}"
 
     // the module's build file
-    val ns = "$namespace.${module.trimStart(':').replace(':', '.')}"
+    val ns = coreNamespace(namespace, module)
     fun block(s: String?) = s?.prependIndent("    ")
     val build = buildString {
         if (imports.isNotEmpty()) append(imports.joinToString("\n")).append("\n\n")
         append(when (kind) {
+            ModuleKind.COMMON -> "// Stateless helpers for every module: pure functions and extensions, no global state, no project dependency (artisan make:app). See README.md.\n"
+            ModuleKind.PREFS -> "// Saved settings for every module: PrefStore (one prefs file, typed one-line prefs, each with a StateFlow) and AppPrefs\n// (the settings several modules read). Ready before Application.onCreate (App Startup): no init call (artisan make:app).\n"
+            ModuleKind.THEME -> "// The design system: the app's theme for every module. Resources: the ?attr/app* scheme (attrs.xml), its light / dark\n// palette (app_colors.xml: rebrand there), Base.AppTheme / AppTheme. Kotlin: AppTheme (mode, colours, the crossfaded switch) (artisan make:app).\n"
+            ModuleKind.ANIM -> "// Motion for every module: one Anim API (enter / exit, attention, loops, lists, screen transitions, the guide tour,\n// the radar loader), switched from AppSwitches through Bootstrap (artisan make:app). See README.md.\n"
+            ModuleKind.BASE -> "// What every screen extends, in any module: BaseActivity (saved language, app-open switch, bar icons), BaseViewModel,\n// ScreenConfig, AppLocale (artisan make:app).\n"
             ModuleKind.FIREBASE -> "// Firebase for every module: events, Crashlytics, Messaging, Remote Config, Timber (artisan make:firebase). See README.md.\n"
-            ModuleKind.ADS -> "// Ads for every module: banner, native, interstitial, app open, splash, More Apps fallback (artisan make:ads). See README.md.\n"
+            ModuleKind.ADS -> "// Ads for every module: banner, native, interstitial, app open, splash, exit sheet, GDPR, More Apps fallback (artisan make:ads). See README.md.\n"
+            ModuleKind.PLAYSTORE -> "// Google Play in-app update and in-app review for every module; logs and sends events through the Firebase module (artisan make:app). See README.md.\n"
+            ModuleKind.BOOTSTRAP -> "// The glue between the core modules and the app: Bootstrap.setTheme(...).setAnalytics { }.setAnim { }.setAds { }.setPlayStore { }.init(this) (artisan make:app). See README.md.\n"
         })
         append("// Use it: implementation(project(${q(module)}))\n")
-        append("plugins {\n    $libLine\n").append(kotlinLine?.let { "    $it\n" } ?: "").append(if (compose && composeLine != null) "    $composeLine\n" else "").append("}\n\n")
+        append("plugins {\n    $libLine\n").append(kotlinLine?.let { "    $it\n" } ?: "").append("}\n\n")
         append("android {\n")
         append("    namespace ${if (kts) "= " else ""}${q(ns)}\n")
         append(block(compileSdk)).append("\n\n")
@@ -525,44 +697,43 @@ internal fun planAnalyticsModule(
         append("    }\n")
         compileOptions?.let { append("\n").append(block(it)).append("\n") }
         kotlinOptions?.let { append("\n").append(block(it)).append("\n") }
-        if (compose) {
-            append("\n    buildFeatures {\n        compose ${if (kts) "= " else ""}true\n    }\n")
-            buildStatement(appBuild, "composeOptions\\s*\\{")?.let { append("\n").append(block(it)).append("\n") }
-        }
+        // every ad layout (native, More Apps, shimmer, exit sheet, wait loader) is inflated through its generated binding
+        if (kind == ModuleKind.ADS) append("\n    buildFeatures {\n        viewBinding ${if (kts) "= " else ""}true\n    }\n")
         append("}\n")
         kotlinBlock?.let { append("\n").append(it).append("\n") }
         append("\ndependencies {\n").append(deps.joinToString("") { if (it.isEmpty()) "\n" else "    $it\n" }).append("}\n")
     }
 
-    // the code: <app package>.firebase, one subpackage (folder) per feature
+    // the code: <app package>.<suffix>, one subpackage (folder) per feature; files from templates/<kind.templates>
     val pkg = "$namespace.${kind.pkgSuffix}"
-    fun stubText(name: String) = (object {}.javaClass.getResource("/templates/${kind.templates}/$name.stub")?.readText()?.replace("\r\n", "\n")
-        ?: throw CliError("Template $name missing from the artisan install.")).replace("{{PACKAGE}}", pkg).replace("{{NAMESPACE}}", namespace)
-        .replace("{{MODULE}}", module).replace("{{BOM}}", catalogVersion(toml ?: "", "com.google.firebase:firebase-bom") ?: bom)
-        .replace("{{FIREBASE}}", firebase?.pkg ?: "$namespace.firebase").replace("{{FIREBASE_MODULE}}", firebase?.name ?: ":core:firebase")
-        .replace("{{R}}", ns)
-    val src ="$dir/src/main/java/${pkg.replace('.', '/')}"
-    val created = linkedMapOf(
-        "$dir/${if (kts) "build.gradle.kts" else "build.gradle"}" to build,
-        "$dir/README.md" to managedSource("README.md", stubText("README.md")),
-        "$dir/src/main/AndroidManifest.xml" to "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n\n    <uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />\n\n</manifest>\n",
-        "$dir/.gitignore" to "/build\n",
+    // the templates name the Firebase module by its layered path: the project's own path where it differs
+    val firebasePath = if (kind == ModuleKind.FIREBASE) module else firebase?.name ?: ModuleKind.FIREBASE.defaultPath
+    fun fill(text: String) = fillCore(
+        text.replace("{{APP}}.firebase", firebase?.pkg ?: "$namespace.firebase").replace(ModuleKind.FIREBASE.defaultPath, firebasePath), namespace, ns,
     )
-    // Firebase code carries the managed marker, so a later make:firebase can update what nobody changed
-    for (f in if (kind == ModuleKind.FIREBASE) ANALYTICS_SOURCES else adsSources(compose)) created["$src/$f"] = stubText(f.substringAfterLast('/'))
-        .let { if (kind == ModuleKind.ADS || f !in FIREBASE_SETTINGS) managedSource(f, it) else it }
-    if (kind == ModuleKind.ADS) {
-        // the layouts, shimmers, colors and strings; the app's placements file (once, then it's the app's)
-        for (r in ADS_RES) created["$dir/src/main/res/$r"] = managedXml(adsResource(r))
-        created["$src/$AD_PLACEMENTS"] = adPlacementsSource(pkg, firebase!!.pkg, addAdsKeys(firebase.adsConstant.readText()) ?: firebase.adsConstant.readText())
+    val src = "$dir/src/main/java/${pkg.replace('.', '/')}"
+    val created = linkedMapOf("$dir/${if (kts) "build.gradle.kts" else "build.gradle"}" to build, "$dir/.gitignore" to "/build\n")
+    val files = coreFiles(kind.templates)
+    if (files.none { it.kind == "root" && it.path == "src/main/AndroidManifest.xml" } && kind in setOf(ModuleKind.FIREBASE, ModuleKind.ADS)) {
+        created["$dir/src/main/AndroidManifest.xml"] = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n\n    <uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />\n\n</manifest>\n"
+    }
+    // library code carries the managed marker, so a later run can update what nobody changed; owned files are the app's
+    for (f in files) {
+        val text = fill(coreStub(kind.templates, f))
+        val path = f.target(dir, pkg.replace('.', '/'))
+        created[path] = when {
+            f.path in kind.owned -> text
+            f.kind == "res" -> managedXml(text)
+            f.path.endsWith("AndroidManifest.xml") -> text
+            else -> managedSource(f.name, text)
+        }
     }
     if (kind == ModuleKind.FIREBASE) {
-        for (f in FIREBASE_MODULE_FILES) created["$dir/$f"] = managedSource(f, stubText(f))
-        // the app's real AdMob app id (its manifest) becomes DebugConfig's live id, so live builds keep it
+        // the app's real AdMob app id (its manifest) becomes AppSwitches' live id, so live builds keep it
         val appManifest = File(app.dir, "src/main/AndroidManifest.xml").takeIf { it.isFile }?.readText()
         liveAppIdOrEmpty(appManifest?.let { manifestAdmobAppId(it) }).takeIf { it.isNotEmpty() }?.let { id ->
-            created["$src/DebugConfig.kt"] = created.getValue("$src/DebugConfig.kt").replace("const val ADMOB_APP_ID_LIVE = \"\"", "const val ADMOB_APP_ID_LIVE = \"$id\"")
-            notes += "DebugConfig.ADMOB_APP_ID_LIVE = $id (from the app manifest)."
+            created["$src/$APP_SWITCHES"] = created.getValue("$src/$APP_SWITCHES").replace("const val ADMOB_APP_ID_LIVE = \"\"", "const val ADMOB_APP_ID_LIVE = \"$id\"")
+            notes += "AppSwitches.ADMOB_APP_ID_LIVE = $id (from the app manifest)."
         }
     }
 
@@ -580,8 +751,9 @@ internal fun planAnalyticsModule(
     // every Android module can use it
     val wired = mutableListOf<String>()
     val skipped = mutableListOf<Pair<String, String>>()
-    // never the modules this one depends on (the ads sit on the Firebase module: wiring it back would be a cycle)
-    for (m in p.codeModules.filter { it.name != ":ai" && it.name != module && it.name != firebase?.name }) {
+    // never the core modules (the ads sit on the Firebase module, Firebase on :core:common: wiring them back would be a cycle)
+    val coreNames = ModuleKind.entries.flatMap { it.paths }.toSet() + listOfNotNull(firebase?.name)
+    for (m in p.codeModules.filter { wire && it.name != ":ai" && it.name != module && it.name !in coreNames }) {
         val f = m.buildFile ?: continue
         val text = f.readText()
         if (!isAndroidModule(text, toml)) { skipped += m.name to "not an Android module (it can't use an Android library)"; continue }
@@ -622,6 +794,7 @@ internal fun planAnalyticsModule(
     val debugDir = when (kind) {
         ModuleKind.FIREBASE -> File(p.root, dir)
         ModuleKind.ADS -> firebase?.let { fm -> p.modules.firstOrNull { it.name == fm.name }?.dir }
+        else -> null
     }
     if (debugDir != null && (kind == ModuleKind.FIREBASE || File(debugDir, DEBUG_CONFIG_SCRIPT).isFile)) {
         val w = planDebugConfigWiring(p, debugDir, changed, addMeta = kind == ModuleKind.ADS)
@@ -690,7 +863,7 @@ internal fun registerEventBox() {
 private fun eventBoxCmd(ctx: Ctx) {
     val p = ctx.project
     val version = ctx.arg(0) ?: fetchLatestVersion(JITPACK_EVENT_BOX)
-        ?: throw CliError("Can't reach JitPack. Pass the version: artisan event:box 1.5.0")
+        ?: throw CliError("Can't reach JitPack. Pass the version: artisan event:box 1.6.0")
     val changes = bumpEventBox(p, version)
     val toml = File(p.root, "gradle/libs.versions.toml")
     // 1.5.0 has setAvailability / setBubbleStyle: the Firebase module's Analytics.kt moves to them
@@ -808,6 +981,21 @@ internal val ADS_EVENTS: List<Triple<String, String, List<Triple<String, String,
         Triple("splash_ad_show", "`SplashAd.show()`", "The splash ad was shown"),
         Triple("splash_ad_fail", "load / show", "The splash ad could not load or show; the app went on; `stage`, `error`"),
         Triple("splash_ad_timeout", "`SplashAd.show()`", "No splash ad in time; the app went on; `millis` = how long it waited"),
+        Triple("splash_offline", "`SplashAd.show()`", "No network on the splash: no ad, the app went on"),
+    )),
+    Triple("ExitAdDialog", "/ExitAdDialog.kt", listOf(
+        Triple("exit_dlg_back", "back on the main screen", "User pressed back on the screen with the exit sheet"),
+        Triple("exit_dlg_show", "`ExitAdDialog.attach()`", "The exit sheet was shown"),
+        Triple("exit_dlg_skip", "`ExitAdDialog.attach()`", "The app closed without the sheet; `reason` = why"),
+        Triple("exit_dlg_tap_exit", "the sheet's Exit button", "User tapped Exit on the sheet"),
+    )),
+    Triple("GDPR", "/GDPRForm.kt", listOf(
+        Triple("gdpr_load", "`Ads.init()`", "The consent info started loading"),
+        Triple("gdpr_not_required", "consent check", "No consent form needed for this user"),
+        Triple("gdpr_form_ready", "consent check", "The consent form loaded"),
+        Triple("gdpr_show", "consent / Settings", "A consent form was shown; `form` = consent / privacy_options"),
+        Triple("gdpr_dismiss", "the form", "User closed the consent form"),
+        Triple("gdpr_error", "update / load / show", "The consent step failed; `stage`, `error`"),
     )),
     Triple("MoreApps", "/MoreApps.kt", listOf(
         Triple("more_apps_load", "`MoreApps.load()`", "The app's own More Apps list started loading"),
@@ -815,6 +1003,93 @@ internal val ADS_EVENTS: List<Triple<String, String, List<Triple<String, String,
         Triple("more_apps_fail", "`MoreApps.load()`", "The More Apps list could not load; ads fall back to nothing"),
     )),
 )
+
+/** The Play Store module's own events, per class: (section, file, events). */
+internal val PLAYSTORE_EVENTS: List<Triple<String, String, List<Triple<String, String, String>>>> = listOf(
+    Triple("InAppUpdate", "/InAppUpdate.kt", listOf(
+        Triple("update_available", "`InAppUpdate.check()`", "Play has a newer version; `type` = flexible / immediate"),
+        Triple("update_accepted", "the Play dialog", "User accepted the update"),
+        Triple("update_declined", "the Play dialog", "User said no to the update"),
+        Triple("update_failed", "the update", "The update failed; `error` = Play's code when there is one"),
+        Triple("update_downloaded", "flexible update", "The update finished downloading; the Restart bar shows"),
+        Triple("update_installed", "flexible update", "The update was installed"),
+    )),
+    Triple("InAppReview", "/InAppReview.kt", listOf(
+        Triple("review_request", "`InAppReview.request()`", "The app asked Play for the review card"),
+        Triple("review_skip", "`InAppReview.request()`", "Not asked this time; `reason` = launches / gap"),
+        Triple("review_done", "the review card", "The review flow ended (Play doesn't say whether the card showed)"),
+        Triple("review_fail", "`InAppReview.request()`", "Play couldn't start the review flow"),
+    )),
+)
+
+/** The events make:app's screens fire, per screen: (section, file, events). */
+internal val APP_EVENTS: List<Triple<String, String, List<Triple<String, String, String>>>> = listOf(
+    Triple("Splash", "/SplashActivity.kt", listOf(
+        Triple("splash_on_create", "onCreate", "The splash opened"),
+        Triple("splash_on_resume", "onResume", "The splash came to the front"),
+        Triple("splash_on_pause", "onPause", "The splash went to the back"),
+        Triple("splash_on_destroy", "onDestroy", "The splash closed"),
+        Triple("splash_on_backpress", "back", "User pressed back on the splash (ignored)"),
+        Triple("splash_to_lang", "after the splash ad", "First launch: the splash went on to the language screen"),
+        Triple("splash_to_main", "after the splash ad", "The splash went on to the main screen"),
+    )),
+    Triple("Language", "/LanguageActivity.kt", listOf(
+        Triple("lang_on_create", "onCreate", "The language screen opened; `from` = splash / settings"),
+        Triple("lang_on_resume", "onResume", "The language screen came to the front"),
+        Triple("lang_on_pause", "onPause", "The language screen went to the back"),
+        Triple("lang_on_destroy", "onDestroy", "The language screen closed"),
+        Triple("lang_select_click", "a language row", "User picked a language; `lang` = its code"),
+        Triple("lang_done_click", "Done", "User confirmed the language; `lang` = its code"),
+        Triple("lang_on_backpress", "back", "User pressed back on the language screen"),
+        Triple("lang_radar_show", "first launch", "The radar loader covers the screen while the native loads (AppSwitches.LANG_RADAR_SHOW)"),
+        Triple("lang_radar_hide", "ad answered / time up", "The radar loader closed; `timeout` = true when LANG_RADAR_DURATION_MAX ran out"),
+    )),
+    Triple("Main", "/MainActivity.kt", listOf(
+        Triple("main_on_create", "onCreate", "The main screen opened"),
+        Triple("main_on_resume", "onResume", "The main screen came to the front"),
+        Triple("main_on_pause", "onPause", "The main screen went to the back"),
+        Triple("main_on_destroy", "onDestroy", "The main screen closed"),
+        Triple("main_settings_click", "toolbar", "User opened Settings"),
+        Triple("main_notifications_granted", "permission prompt", "Android 13+: user allowed notifications (asked once)"),
+        Triple("main_notifications_denied", "permission prompt", "Android 13+: user refused notifications (asked once)"),
+    )),
+    Triple("Settings", "/SettingsActivity.kt", listOf(
+        Triple("settings_on_create", "onCreate", "Settings opened"),
+        Triple("settings_on_resume", "onResume", "Settings came to the front"),
+        Triple("settings_on_pause", "onPause", "Settings went to the back"),
+        Triple("settings_on_destroy", "onDestroy", "Settings closed"),
+        Triple("settings_lang_click", "Language row", "User opened the language list"),
+        Triple("settings_theme_click", "Theme row", "User opened the theme dialog"),
+        Triple("settings_theme_set", "theme dialog", "User picked a theme; `theme` = system / light / dark"),
+        Triple("settings_share_click", "Share row", "User tapped Share app"),
+        Triple("settings_rate_click", "Rate row", "User tapped Rate us"),
+        Triple("settings_privacy_click", "Privacy row", "User opened the privacy policy"),
+        Triple("settings_privacy_opt_click", "Privacy options row", "User opened the GDPR privacy options (the row shows only where they apply)"),
+    )),
+    Triple("Update dialog", "/UpdateDialog.kt", listOf(
+        Triple("update_dlg_show", "any screen", "Remote Config updateNow = yes: the force-update dialog showed"),
+        Triple("update_dlg_now_click", "Update Now", "User tapped Update Now (opens the Play Store page)"),
+    )),
+)
+
+/** Adds [sections] to event.md (one section each, its source from [files]) and rebuilds the sheet. The number added, or null. */
+internal fun documentEvents(p: Project, sections: List<Triple<String, String, List<Triple<String, String, String>>>>, files: Collection<String>): Int? {
+    val doc = eventFile(p)?.takeIf { it.isFile } ?: return null
+    var text = doc.readText()
+    val have = parseEventDoc(text).values.flatten().map { it.first }.toSet()
+    var added = 0
+    for ((section, file, events) in sections) {
+        val source = files.firstOrNull { it.endsWith(file) }
+        for ((name, from, whenText) in events.filter { it.first !in have }) {
+            text = addEventRow(text, section, name, from, whenText, source)
+            added++
+        }
+    }
+    if (added == 0) return null
+    doc.writeText(text)
+    syncEventSheet(p)
+    return added
+}
 
 /** Adds a module's own events to event.md (one section per class) and rebuilds the sheet. The number added, or null. */
 internal fun documentModuleEvents(p: Project, plan: AnalyticsModulePlan): Int? {

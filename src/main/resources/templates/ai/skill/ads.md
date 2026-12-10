@@ -1,6 +1,6 @@
-# Skill: Ads (`:core:ads`): placements, More Apps fallback, interstitial pacing, app open, splash
+# Skill: Ads (`:core:integration:ads`): placements, More Apps fallback, interstitial pacing, app open, splash
 
-All ads live in one Android library module, `core/ads/`, created by `artisan make:ads` (its `README.md` has the API).
+All ads live in one Android library module, `core/integration/ads/`, created by `artisan make:ads` (its `README.md` has the API).
 It sits on the Firebase module:
 - ad units and switches are keys in `AdsConstant`;
 - every ad logs an event through it;
@@ -9,10 +9,10 @@ It sits on the Firebase module:
 Use this skill for any task that adds, moves, removes or debugs an ad.
 
 **First check what this project has:**
-- `core/ads/` with `AdPlacements.kt`: use it (this skill).
-- `core/ads/` without `AdPlacements.kt` (made by an older artisan): run `artisan make:ads` once; it brings the module up to
+- `core/integration/ads/` with `AdPlacements.kt`: use it (this skill).
+- `core/integration/ads/` without `AdPlacements.kt` (made by an older artisan): run `artisan make:ads` once; it brings the module up to
   date and writes `AdPlacements.kt`. The old calls keep compiling.
-- No ads module, but `core/firebase/`: run `artisan make:ads`.
+- No ads module, but `core/integration/firebase/`: run `artisan make:ads`.
 - An older app with ad code copied per Activity (`googleBannerAd()`, `loadMoreAppBannerAd()` in every screen): don't add
   a second copy. Use the module for new placements, and migrate old ones only when the task says so (`ASK DEV`).
 
@@ -36,7 +36,7 @@ The rule lives in `Ads.decide` and every format uses it. Never re-implement it i
    var homeNativeAd by remoteAdUnit(test = "/21775744923/example/native", live = "")   // live id: ASK DEV
    var showHomeNativeAd by remoteString("yes")
    ```
-2. **One line in `AdPlacements.kt`** (the app's file in `core/ads`):
+2. **One line in `AdPlacements.kt`** (the app's file in `core/integration/ads`):
    ```kotlin
    val home = Placement.native("home", NativeSize.SMALL, unit = { AdsConstant.homeNativeAd }, show = { AdsConstant.showHomeNativeAd })
    ```
@@ -90,7 +90,7 @@ Ads.interThenFinish(this, "detail_back")                 // back press: finish()
 
 - **Restyle in the app's resources**, never in code or per screen: the colors `ads_background`, `ads_title`,
   `ads_body`, `ads_accent`, `ads_accent_text`, `ads_shimmer` and the strings `ads_badge`, `ads_install`, `ads_loading`
-  (same names in the app win). A whole layout: copy `ads_native_<size>.xml` (or `ads_more_<size>.xml`) into the app's
+  (same names in the app win). A whole layout: copy `native_<size>.xml` (or `more_apps_<size>.xml`, `shimmer_native_<size>.xml`) into the app's
   `res/layout` with the same name, keeping the ids.
 - **The feed:** `moreAppUrl` + `moreAccountName` (keys in `AdsConstant`). It loads after Remote Config answers and
   reloads when either key changes. Its events: `more_apps_load`, `more_apps_success` (with `count`), `more_apps_fail`.
@@ -102,8 +102,8 @@ Ads.interThenFinish(this, "detail_back")                 // back press: finish()
    ad SDK calls in screens.
 2. The placement's events are in event.md (`artisan make:ads` adds them; `artisan check:events` compares).
 3. Each ad unit has `test =` (Google's test id) and `live =` (the real one, from the developer: `ASK DEV`).
-   `DebugConfig.ENABLE_LIVE_AD` picks one; QA builds use `test` and ignore the console.
-4. Build: `gradlew :core:ads:compileDebugKotlin`, then the app.
+   `AppSwitches.ENABLE_LIVE_AD` picks one; QA builds use `test` and ignore the console.
+4. Build: `gradlew :core:integration:ads:compileDebugKotlin`, then the app.
 5. **VERIFY ON DEVICE** with the event box or `artisan app:logcat GlobalFirebaseEventNameTag`. Check four cases:
    - Google shown;
    - Google failing to More Apps (turn off the network after the feed loads);
@@ -112,7 +112,7 @@ Ads.interThenFinish(this, "detail_back")                 // back press: finish()
 
 ## 7. Gotchas
 
-- **`AdsConstant.APP_ID`** is `DebugConfig.ADMOB_APP_ID`: the test app id until `ENABLE_LIVE_AD` is on and
+- **`AdsConstant.APP_ID`** is `AppSwitches.ADMOB_APP_ID`: the test app id until `ENABLE_LIVE_AD` is on and
   `ADMOB_APP_ID_LIVE` is set. The manifest gets the same id through `${admobAppId}`. The SDK won't serve real ads with a
   wrong pairing of app id and units.
 - **Classic and next-gen SDKs clash.** Other SDKs can pull in `com.google.android.gms:play-services-ads`, the classic

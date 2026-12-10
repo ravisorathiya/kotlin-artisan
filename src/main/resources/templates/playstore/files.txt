@@ -1,0 +1,6 @@
+root README.md
+src PlayPrefs.kt
+src PlayStore.kt
+src PlayTexts.kt
+src review/InAppReview.kt
+src update/InAppUpdate.kt

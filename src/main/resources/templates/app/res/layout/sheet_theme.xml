@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?><!-- Theme sheet (Settings › Theme): title, System / Light / Dark, OK applies the pick. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="24dp"
+    android:paddingBottom="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/settings_theme"
+        android:textAppearance="?attr/textAppearanceTitleLarge"
+        android:textColor="?attr/appTextPrimary"
+        android:textStyle="bold" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="16dp"
+        android:background="?attr/appDivider" />
+
+    <include
+        android:id="@+id/theme_system"
+        layout="@layout/item_theme_option" />
+
+    <include
+        android:id="@+id/theme_light"
+        layout="@layout/item_theme_option" />
+
+    <include
+        android:id="@+id/theme_dark"
+        layout="@layout/item_theme_option" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/theme_ok"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="6dp"
+        android:text="@string/theme_ok" />
+</LinearLayout>

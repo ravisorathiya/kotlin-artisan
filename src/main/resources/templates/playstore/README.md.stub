@@ -1,0 +1,71 @@
+# `:core:integration:playstore`: in-app update and in-app review
+
+Google Play's in-app update and in-app review, each behind one call. It uses `:core:integration:firebase` only
+for `logging` and
+`firebaseEvent`, like the ads module. It reads **no Remote Config**: the app decides when to call
+and passes any values
+in. It does **not** depend on `:core:integration:ads`: the app links the two in `PlayStore.init`.
+
+## What you write
+
+```kotlin
+// Application.onCreate(): through :core:platform:bootstrap, which calls PlayStore.init(app, onExternalFlow = { Ads.noAppOpen() })
+Bootstrap.setAnalytics { ... }.setAds { ... }.setPlayStore { setTexts(PlayTexts(...)) }.init(this)   // no app-open ad over the Play screens
+
+// the home screen's onCreate (not later: it registers an activity result)
+InAppUpdate.check(this)                     // FLEXIBLE: background download, then a "Restart" Snackbar
+InAppUpdate.check(this, immediate = true)   // IMMEDIATE: full screen (falls back to FLEXIBLE)
+
+// after a happy moment: an export done, a level complete. Not from a button.
+InAppReview.request(this)
+InAppReview.request(this) { next() }   // onDone runs whether the card showed or not
+```
+
+The Settings "Rate" button stays `AppActions.rateApp` (the store page): Play limits the review card
+and may show nothing.
+
+## Settings
+
+| What                                    | Default  | How                                         |
+|-----------------------------------------|----------|---------------------------------------------|
+| Update type                             | flexible | `InAppUpdate.check(this, immediate = true)` |
+| Review: app starts before the first ask | `3`      | `InAppReview.minLaunches = 5`               |
+| Review: days between asks               | `30`     | `InAppReview.gapDays = 60`                  |
+
+To switch these from the console, read your own Remote Config key in the app and pass the value in.
+This module stays
+config-free.
+
+Your own UI for a downloaded update instead of the Snackbar:
+`InAppUpdate.onDownloaded = { activity, complete -> ... }`.
+The module has no strings (no `res/`): the app passes its own ids, which its `values-xx` folders translate.
+`PlayStore.init` throws when `setTexts` was not called.
+
+```kotlin
+Bootstrap.setPlayStore {
+    setTexts(
+        PlayTexts(
+            updateDownloaded = R.string.play_update_downloaded, // "An update has been downloaded."
+            restart = R.string.play_update_restart,             // "Restart"
+        )
+    )
+}
+```
+
+## Events
+
+Sent with `firebaseEvent`; errors go through `logging`:
+`update_available` (type), `update_accepted`, `update_declined`, `update_failed`,
+`update_downloaded`, `update_installed`,
+`review_request`, `review_skip` (reason: launches / gap), `review_done`, `review_fail`.
+
+## Testing
+
+Neither shows on a debug or sideloaded build: the app must come from Play.
+
+- Update: upload two versionCodes to **internal app sharing**, install the lower one from its link,
+  then open the
+  higher one's link once (so Play knows it) and launch the app. Pass `immediate = true` to test
+  IMMEDIATE.
+- Review: install from the internal test track; `InAppReview.request(this, force = true)` skips the
+  launch/gap gate.

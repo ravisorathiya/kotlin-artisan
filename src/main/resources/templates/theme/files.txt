@@ -1,0 +1,9 @@
+root src/main/AndroidManifest.xml
+src AppTheme.kt
+src ThemeSwap.kt
+res values/app_colors.xml
+res values/attrs.xml
+res values/nav_bar.xml
+res values/themes.xml
+res values-night/themes.xml
+res values-v27/themes.xml

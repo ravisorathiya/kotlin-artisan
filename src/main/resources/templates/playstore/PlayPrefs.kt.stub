@@ -1,0 +1,12 @@
+package {{APP}}.playstore
+
+import {{APP}}.prefs.PrefStore
+
+/** The module's own saved counters (file "core_play", kept: installed apps keep their counts). */
+internal object PlayPrefs : PrefStore("core_play") {
+    /** App starts since install, one per process (PlayStore.init). */
+    var launches by long("launches", 0L)
+
+    /** When the review flow last ran (millis). */
+    var lastReviewAt by long("last_review_at", 0L)
+}

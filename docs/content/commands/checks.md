@@ -18,7 +18,7 @@ It counts both missing strings and extra ones (a key left in `values-xx/` after 
 artisan check:events
 ```
 
-It compares `firebaseEvent(...)` calls in the code with `event.md`, both ways, and lists names that break the rules (snake_case, under 30 characters). See [Analytics events](#/modules/events).
+It compares `firebaseEvent(...)` calls in the code with `event.md`, both ways, and lists names that break the rules (snake_case, under 30 characters). See [Firebase › Events](#/integrations/firebase#events).
 
 ## Before a commit
 

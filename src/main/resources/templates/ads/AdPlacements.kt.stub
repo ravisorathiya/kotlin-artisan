@@ -1,0 +1,74 @@
+package {{APP}}.ads
+
+import {{APP}}.ads.banner.BannerSize
+import {{APP}}.ads.nativead.NativeSize
+import {{APP}}.firebase.remote.AdsConstant
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🎯 AD PLACEMENTS · every ad slot of the app                  ║
+// ║ 🔑 name = event prefix · snake_case · ≤ 16 chars             ║
+// ║ ➕ Add slot → unit + switch in AdsConstant · one line here   ║
+// ║    · one call in the screen: Ads.banner(this, AdPlacements.x)║
+// ║ 📏 banner kind → BannerSize · 🧾 native size → NativeSize    ║
+// ║ 📱 More Apps pair → MoreAppsKeys (default per format)        ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📊 Events → <name>_banner_show · <name>_nat_show … (event.md)║
+// ║ 🛠️ artisan make:ads adds a new slot's events to event.md     ║
+// ║ ✍️ This file is yours: artisan wrote it once, never again    ║
+// ╚══════════════════════════════════════════════════════════════╝
+object AdPlacements {
+
+    // region 📏 Banners
+    // ┌────────────────────────────┐
+    // │ 📏 Banners                 │
+    // └────────────────────────────┘
+    // 📱 More Apps: MoreAppsKeys.banner unless given
+    val main = Placement.banner(
+        name = "main",
+        unit = { AdsConstant.mainBannerAd },
+        show = { AdsConstant.showMainBannerAd },
+        size = BannerSize.Collapsible(BannerSize.Collapsible.Position.BOTTOM),
+    )   // 📌 MainActivity · collapsible bottom banner
+    // endregion
+
+    // region 🌍 Language Screen
+    // ┌────────────────────────────┐
+    // │ 🌍 Language Screen         │
+    // └────────────────────────────┘
+    // 🔀 ONE native: showBigNativeLanguage picks which · its own More Apps pair
+    // 🚀 preloaded from the splash when AppSwitches.PRELOAD_LANGUAGE_AD (Ads.preload / Ads.nativePreloaded)
+    val langMedium = Placement.native(
+        name = "lang",
+        size = NativeSize.MEDIUM,
+        unit = { AdsConstant.languageSmallNativeAd },
+        show = { AdsConstant.showLanguageNativeAd },
+        moreApps = MoreAppsKeys.language,
+    )   // 🌍 showBigNativeLanguage = "no"
+    val langBig = Placement.native(
+        name = "lang_big",
+        size = NativeSize.BIG,
+        unit = { AdsConstant.langBigNativeBanner },
+        show = { AdsConstant.showLanguageNativeAd },
+        moreApps = MoreAppsKeys.language,
+    )   // 🌍 showBigNativeLanguage = "yes"
+
+    /** The language screen's placement, read at call time (a Remote Config change applies on the next screen). */
+    val language: Placement
+        get() = if (AdsConstant.showBigNativeLanguage.trim()
+                .equals("yes", ignoreCase = true)
+        ) langBig else langMedium
+    // endregion
+
+    // region 🚪 Exit Dialog
+    // ┌────────────────────────────┐
+    // │ 🚪 Exit Dialog             │
+    // └────────────────────────────┘
+    val exit = Placement.native(
+        name = "exit",
+        size = NativeSize.BIG,
+        unit = { AdsConstant.nativeExitDialogAds },
+        show = { AdsConstant.showAdsExitDialog },
+        moreApps = MoreAppsKeys.native,
+    )   // 🚪 ExitAdDialog · BIG native with media view · the Native More Apps pair
+    // endregion
+}

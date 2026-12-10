@@ -1,0 +1,90 @@
+package {{APP}}.anim.engine
+
+import android.animation.Animator
+import android.animation.TimeInterpolator
+import android.animation.ValueAnimator
+import android.view.View
+import {{APP}}.anim.Category
+import {{APP}}.anim.Duration
+import {{APP}}.anim.Ease
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🧩 EFFECT · one animation recipe, the unit everything is     ║
+// ║    built from                                                ║
+// ║ 1️⃣ prepare → start values (alpha 0 before a fade-in)         ║
+// ║ 2️⃣ animator → the motion, from a Spec (duration, ease...)    ║
+// ║ 3️⃣ settle → end values; also when animations are off        ║
+// ║ ➕ New animation = one Effect + one extension in its package ║
+// ║    (see README › Add an animation) · or effect { } in app    ║
+// ║ ⚙️ Spec = duration · delay · ease · repeat                   ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * One animation recipe, run by [play]. Never started directly: [play] adds the switch, the slot, the detach
+ * clean-up and [settle].
+ */
+interface Effect {
+    /** Which switch turns it off ([{{APP}}.anim.Anim.setCategory]). */
+    val category: Category
+
+    /** One running animation per view and slot: a new one in the same slot replaces it. */
+    val slot: String get() = category.name
+
+    /** True when the view is already at the end state: [play] only settles. */
+    fun skip(view: View): Boolean = false
+
+    /** Start values, set right before the animator starts. */
+    fun prepare(view: View) {}
+
+    /** The motion. Use [Spec.on] for its duration, ease and repeat. */
+    fun animator(view: View, spec: Spec): Animator
+
+    /** End values: after the animator, on [AnimHandle.end], on detach, and instead of it when animations are off. */
+    fun settle(view: View) {}
+
+    /** Replaced or cancelled half-way (no end state): finish what must not be lost (a swap's change). */
+    fun interrupted(view: View) {}
+}
+
+/** How an [Effect] runs. Every value defaults to the [Duration] / [Ease] tokens. */
+data class Spec(
+    val duration: Long = Duration.SHORT,
+    val delay: Long = 0L,
+    val ease: TimeInterpolator = Ease.STANDARD,
+    /** Extra runs after the first: 0 = once, [ValueAnimator.INFINITE] = loop. */
+    val repeat: Int = 0,
+    /** With repeat: back and forth instead of restarting. */
+    val reverse: Boolean = false,
+) {
+    /** Puts this spec's duration, ease and (on a ValueAnimator) repeat on [animator]. */
+    fun <T : Animator> on(animator: T): T = animator.apply {
+        duration = this@Spec.duration
+        interpolator = ease
+        if (this is ValueAnimator && repeat != 0) {
+            repeatCount = repeat
+            repeatMode = if (reverse) ValueAnimator.REVERSE else ValueAnimator.RESTART
+        }
+    }
+
+    internal fun scaled(speed: Float) = copy(duration = scaleMs(duration, speed), delay = scaleMs(delay, speed))
+}
+
+/** An [Effect] from lambdas: an app's own animation without a class. Run it with `view.play(effect)`. */
+fun effect(
+    switch: Category,
+    slotName: String = switch.name,
+    start: (View) -> Unit = {},
+    end: (View) -> Unit = {},
+    build: (View, Spec) -> Animator,
+): Effect = object : Effect {
+    override val category = switch
+    override val slot = slotName
+    override fun prepare(view: View) = start(view)
+    override fun animator(view: View, spec: Spec) = build(view, spec)
+    override fun settle(view: View) = end(view)
+}
+
+/** This effect under another [category] switch (a fade used by a list obeys ANIM_LIST, not VIEW). */
+fun Effect.under(switch: Category): Effect = if (switch == category) this else object : Effect by this {
+    override val category = switch
+}

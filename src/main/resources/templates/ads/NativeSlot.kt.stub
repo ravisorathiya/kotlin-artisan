@@ -1,0 +1,146 @@
+package {{APP}}.ads.nativead
+
+import android.app.Activity
+import android.view.View
+import android.view.ViewGroup
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import com.google.android.libraries.ads.mobile.sdk.common.AdValue
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdEventCallback
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
+import {{APP}}.ads.Ads
+import {{APP}}.ads.Ads.isYes
+import {{APP}}.ads.cache.AdCache
+import {{APP}}.ads.moreapps.MoreApp
+import {{APP}}.ads.moreapps.MoreApps
+import {{APP}}.ads.moreapps.MoreAppsViews
+import {{APP}}.firebase.log.logging
+import kotlinx.coroutines.launch
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🎰 NATIVE SLOT · one native load into one container          ║
+// ║ 📦 holds what every step needs: screen, placement, size,     ║
+// ║    cache entry and the onResult callback                     ║
+// ║ 🔄 loadGoogle → showGoogle | showMoreApps → done             ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📊 Events → <placement>_nat_load · _show · _fail · _click    ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal class NativeSlot(
+    private val activity: Activity,
+    private val owner: LifecycleOwner,
+    private val placement: String,
+    private val container: ViewGroup,
+    private val size: NativeSize,
+    /** the Activity's AdCache when the placement is cached, else null */
+    private val store: AdCache?,
+    private val key: String,
+    private val onResult: ((Ads.Source) -> Unit)?,
+) {
+
+    // region 🌐 Google load
+    /** Shimmer, then the Google ad; on failure the More Apps card when [moreAppFallback] is on, else nothing. */
+    fun loadGoogle(adUnit: String, moreAppFallback: String) {
+        Ads.event("${placement}_nat_load", size.eventParams())
+        container.visibility = View.VISIBLE
+        container.removeAllViews()
+        container.addView(NativeLayouts.shimmer(context = activity, container = container, size = size))
+        try {
+            val request = NativeAdRequest.Builder(adUnit, listOf(NativeAd.NativeAdType.NATIVE)).build()
+            NativeAdLoader.load(request, object : NativeAdLoaderCallback {
+                override fun onNativeAdLoaded(nativeAd: NativeAd) {
+                    nativeAd.adEventCallback = object : NativeAdEventCallback {
+                        override fun onAdPaid(value: AdValue) = Ads.paid(value)
+                        override fun onAdClicked() {
+                            Ads.event("${placement}_nat_click", size.eventParams())
+                            Ads.noAppOpen()
+                        }
+                    }
+                    Ads.scope.launch {
+                        if (!alive()) {
+                            runCatching { nativeAd.destroy() }
+                            return@launch
+                        }
+                        store?.put(key, AdCache.Native(nativeAd, size))
+                        showGoogle(ad = nativeAd, fromCache = false)
+                    }
+                }
+
+                override fun onAdFailedToLoad(adError: LoadAdError) {
+                    Ads.event(
+                        "${placement}_nat_fail",
+                        size.eventParams().apply { putString("error", adError.message.take(100)) })
+                    Ads.scope.launch {
+                        if (!alive()) return@launch
+                        if (moreAppFallback.isYes() && MoreApps.hasApps) showMoreApps(MoreApps.next())
+                        else done(Ads.Source.NONE)
+                    }
+                }
+            })
+        } catch (e: Exception) {
+            logging("NativeAds.$placement", e)
+            done(Ads.Source.NONE)
+        }
+    }
+    // endregion
+
+    // region 🖼️ Show
+    /** [ad] drawn in the size's layout. Uncached, it is destroyed with the screen; cached, the cache owns it. */
+    fun showGoogle(ad: NativeAd, fromCache: Boolean) {
+        try {
+            container.visibility = View.VISIBLE
+            container.removeAllViews()
+            container.addView(NativeLayouts.render(context = activity, container = container, ad = ad, size = size))
+            if (store == null) {
+                owner.lifecycle.addObserver(LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_DESTROY) runCatching { ad.destroy() }
+                })
+            }
+            Ads.event(
+                "${placement}_nat_show",
+                size.eventParams().apply { if (fromCache) putString("source", "cache") })
+            done(Ads.Source.GOOGLE)
+        } catch (e: Exception) {
+            logging("NativeAds.show.$placement", e)
+            done(Ads.Source.NONE)
+        }
+    }
+
+    /** The More Apps card at the slot's size, kept in the cache when there is one; nothing when [app] is null. */
+    fun showMoreApps(app: MoreApp?) {
+        if (app == null) return done(Ads.Source.NONE)
+        store?.put(key, AdCache.MoreApps(app))
+        container.removeAllViews()
+        container.addView(
+            MoreAppsViews.card(
+                context = activity,
+                parent = container,
+                app = app,
+                placement = placement,
+                size = size,
+            )
+        )
+        done(Ads.Source.MORE_APPS)
+    }
+    // endregion
+
+    // region ✅ Finish
+    /** Hides an empty slot and tells the caller what ended up there. */
+    fun done(source: Ads.Source) {
+        if (source == Ads.Source.NONE) container.removeAllViews()
+        container.visibility = if (source == Ads.Source.NONE) View.GONE else View.VISIBLE
+        try {
+            onResult?.invoke(source)
+        } catch (e: Exception) {
+            logging("NativeAds.onResult", e)
+        }
+    }
+
+    private fun alive() = !activity.isFinishing && !activity.isDestroyed &&
+            owner.lifecycle.currentState != Lifecycle.State.DESTROYED
+    // endregion
+}

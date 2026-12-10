@@ -11,11 +11,32 @@ keep them honest.
 artisan make         # picker of every generator
 ```
 
+## make:app
+
+```sh
+artisan make:app                    # a new Studio project becomes the whole app: asks for the colour
+artisan make:app --color teal       # a preset: Red, Pink, Purple, Indigo, Blue, Sky, Teal, Green, Lime, Amber, Orange, Brown
+artisan make:app --color "#6750A4"  # your own
+```
+
+In a new Android Studio project ("Empty Views Activity"), it writes 9 core modules in 3 layers
+(`:core:foundation:{common,prefs,anim,theme}`, `:core:integration:{firebase,ads,playstore}`,
+`:core:platform:{base,bootstrap}`), a theme from the colour (the brand the same in light and dark, see
+[Theme](#/basics/theme)), 4 connected screens (Splash, Language, Main and Settings), the force-update dialog and the
+`:ai` workspace.
+No ad on Settings. The app depends on `:core:platform:bootstrap` only, and `App.kt` starts every module
+with one chain. SDK levels: compileSdk and targetSdk 36, minSdk 26. It ends with a build of the app
+(`--no-verify` skips it).
+
+It refuses a project that already has a core module or its own Application class: use `make:firebase` and
+`make:ads` there. Step by step: [Your first app](#/guide/first-app); how it fits together:
+[Architecture](#/architecture/lifecycle).
+
 ## make:firebase and make:ads
 
 ```sh
-artisan make:firebase          # :core:firebase: Analytics, Crashlytics, Remote Config, Messaging, Timber, event box
-artisan make:ads               # :core:ads: banner, native, interstitial, app open, splash, More Apps
+artisan make:firebase          # :core:integration:firebase: Analytics, Crashlytics, Remote Config, Messaging, Timber, event box
+artisan make:ads               # :core:integration:ads: banner, native, interstitial, app open, splash, More Apps
 ```
 
 | Flag | Effect |
@@ -23,17 +44,14 @@ artisan make:ads               # :core:ads: banner, native, interstitial, app op
 | `--path :core:x` | Another module path |
 | `--no-verify` | Skip the build check after writing |
 | `--build` | (`make:firebase`) also assemble the module |
-| `--ui views\|compose\|both` | (`make:ads`) skip the UI question |
 
-**Full guides**, from a plain app to everything wired, with real output and code:
-[Firebase](#/generators/firebase) · [Ads](#/generators/ads). The module pages are the reference:
-[Firebase module](#/modules/firebase), [Ads module](#/modules/ads).
+The module pages: [Firebase](#/integrations/firebase) · [Ads](#/integrations/ads).
 
 On a project that already has the Firebase module, `make:firebase` updates it instead. See [Keep a project up to date](#/recipes/update).
 
 The same goes for `make:ads`: on a project that already has the ads module, it updates the files artisan owns, adds the missing `AdsConstant` keys and the placement events to event.md, and puts the shimmer library back if it's gone. It never touches `AdPlacements.kt`. A file you changed is kept, with the new version next to it as `.new`.
 
-`make:firebase` also adds one line to the app's build file, `apply(from = rootProject.file("core/firebase/debug_config.gradle"))`. Through it the AdMob app id comes from `DebugConfig` (the manifest reads `${admobAppId}`), and the release guards run: `checkReleaseSwitches` (warns) and `checkLogging` (fails a release on `android.util.Log`, `printStackTrace()` or `println()` in app code). `DebugConfig.ENABLE_EVENT_BOX` and `ENABLE_LIVE_AD` switch between a QA build (event box, test ads) and the release.
+`make:firebase` also adds one line to the app's build file, `apply(from = rootProject.file("core/integration/firebase/debug_config.gradle"))`. Through it the AdMob app id comes from `AppSwitches` (the manifest reads `${admobAppId}`), and the release guards run: `checkReleaseSwitches` (warns) and `checkLogging` (fails a release on `android.util.Log`, `printStackTrace()` or `println()` in app code). `AppSwitches.ENABLE_EVENT_BOX` and `ENABLE_LIVE_AD` switch between a QA build (event box, test ads) and the release.
 
 ## make:lang
 
@@ -51,7 +69,7 @@ It also writes `res/xml/locales_config.xml` with every language and sets `androi
 `"languages": ["ar", "de", "pt-BR"]` in `artisan.json` replaces the default list.
 :::
 
-The full guide, from adding the languages to translating and checking: [Languages](#/generators/languages).
+From adding the languages to translating and checking: [Languages](#/basics/languages).
 
 ## bump
 

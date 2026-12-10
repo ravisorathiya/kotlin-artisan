@@ -1,0 +1,164 @@
+package {{APP}}.anim.list
+
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.view.children
+import androidx.recyclerview.widget.DefaultItemAnimator
+import androidx.recyclerview.widget.RecyclerView
+import {{APP}}.anim.Anim
+import {{APP}}.anim.Category
+import {{APP}}.anim.Duration
+import {{APP}}.anim.Ease
+import {{APP}}.anim.engine.Spec
+import {{APP}}.anim.engine.play
+import {{APP}}.anim.engine.rest
+import {{APP}}.anim.engine.staggerDelay
+import {{APP}}.anim.engine.under
+import {{APP}}.anim.view.Entrance
+import {{R}}.R
+import kotlin.math.abs
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📜 LIST MOTION · lists and groups that arrive, not appear    ║
+// ║ 🎬 recycler.animateItems() → one call, no adapter change:    ║
+// ║    🪜 first screenful staggers in                            ║
+// ║    👇 rows scrolling in settle in, once each, never on flings║
+// ║    🔄 add / remove / move: a short, flicker-free animator    ║
+// ║ 🔁 motion.replay() → stagger again (reload, tab re-selected) ║
+// ║ 🪜 group.staggerIn() → any ViewGroup's children, one by one  ║
+// ║ 📭 empty / loading / content → view.showState (view/Swap.kt) ║
+// ║ 🛑 ANIM_LIST off → items just appear, no item animator      ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * Animates this list's items in: a staggered first screenful with [entrance], then each new row as it scrolls in
+ * ([revealOnScroll]), plus smooth item changes. Calling it again returns the same [ListMotion].
+ */
+fun RecyclerView.animateItems(
+    entrance: Entrance = Entrance.SLIDE_UP,
+    revealOnScroll: Boolean = true,
+    step: Long = Duration.STAGGER,
+): ListMotion {
+    (getTag(R.id.anim_list) as? ListMotion)?.let { return it }
+    smoothItemChanges()
+    return ListMotion(this, entrance, revealOnScroll, step).also { setTag(R.id.anim_list, it) }
+}
+
+/** A short, flicker-free item animator (no change cross-fade). Off: no item animator at all. */
+fun RecyclerView.smoothItemChanges() {
+    itemAnimator = if (!Anim.isOn(Category.LIST)) null else DefaultItemAnimator().apply {
+        supportsChangeAnimations = false
+        addDuration = Duration.SHORT
+        removeDuration = Duration.QUICK
+        moveDuration = Duration.SHORT
+        changeDuration = 0
+    }
+}
+
+/** This group's visible children come in one after another ([step] apart, the first [maxItems] staggered). */
+fun ViewGroup.staggerIn(
+    entrance: Entrance = Entrance.SLIDE_UP,
+    step: Long = Duration.STAGGER,
+    maxItems: Int = 12,
+    duration: Long = Duration.SHORT,
+) {
+    children.filter { it.visibility == View.VISIBLE }.forEachIndexed { i, child ->
+        child.visibility = View.INVISIBLE // the entrance starts from hidden
+        child.play(
+            entrance.effect().under(Category.LIST),
+            Spec(duration, staggerDelay(i, step, maxItems), Ease.STANDARD),
+        )
+    }
+}
+
+/** The controller [animateItems] returns. */
+class ListMotion internal constructor(
+    private val list: RecyclerView,
+    private val entrance: Entrance,
+    private val revealOnScroll: Boolean,
+    private val step: Long,
+) {
+    private val density = list.resources.displayMetrics.density
+    private var staggering = true
+    private var staggered = 0
+    private var staggerStart = 0L
+    private var highest = -1
+    private var dy = 0
+    private var flinging = false
+
+    /** True while a fast-scroller thumb is dragged: nothing animates. */
+    var fastScrolling = false
+
+    private val attach = object : RecyclerView.OnChildAttachStateChangeListener {
+        override fun onChildViewAttachedToWindow(view: View) = onRow(view)
+        override fun onChildViewDetachedFromWindow(view: View) {
+            // recycled mid-way: hand it back clean
+            view.rest()
+            view.visibility = View.VISIBLE
+        }
+    }
+
+    private val scroll = object : RecyclerView.OnScrollListener() {
+        override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+            this@ListMotion.dy = dy
+            flinging = abs(dy) > density * 60 // rows flying past aren't worth animating
+        }
+
+        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+            if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                flinging = false
+                dy = 0
+            }
+        }
+    }
+
+    init {
+        list.addOnChildAttachStateChangeListener(attach)
+        list.addOnScrollListener(scroll)
+    }
+
+    /** Staggers the next rows in again: after a reload or when the tab comes back. */
+    fun replay() {
+        staggering = true
+        staggered = 0
+        highest = -1
+    }
+
+    /** Stops animating this list (listeners and item animator removed). */
+    fun detach() {
+        list.removeOnChildAttachStateChangeListener(attach)
+        list.removeOnScrollListener(scroll)
+        list.itemAnimator = DefaultItemAnimator()
+        list.setTag(R.id.anim_list, null)
+    }
+
+    private fun onRow(view: View) {
+        if (!Anim.isOn(Category.LIST)) return
+        val position = list.getChildAdapterPosition(view)
+        if (position == RecyclerView.NO_POSITION) return
+        if (staggering) {
+            val now = SystemClock.uptimeMillis()
+            if (staggered == 0) staggerStart = now
+            // the first screenful lays out together, within a few frames
+            if (now - staggerStart < STAGGER_WINDOW_MS && staggered < MAX_STAGGER) {
+                play(view, staggerDelay(staggered++, step, MAX_STAGGER))
+                highest = maxOf(highest, position)
+                return
+            }
+            staggering = false
+        }
+        if (revealOnScroll && dy > 0 && !flinging && !fastScrolling && position > highest) play(view, 0L)
+        highest = maxOf(highest, position)
+    }
+
+    private fun play(row: View, delay: Long) {
+        row.visibility = View.INVISIBLE // the entrance starts from hidden and brings it in
+        row.play(entrance.effect().under(Category.LIST), Spec(Duration.SHORT, delay, Ease.STANDARD))
+    }
+
+    private companion object {
+        const val STAGGER_WINDOW_MS = 250L
+        const val MAX_STAGGER = 14
+    }
+}

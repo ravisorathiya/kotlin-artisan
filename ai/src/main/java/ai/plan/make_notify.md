@@ -1,4 +1,4 @@
-# make:notify — `[ ]` 0.25.0
+# make:notify — `[ ]` 0.26.0
 
 `artisan make:notify [--channel id] [--name text]`: push notifications in `:core:firebase`'s `messaging/`, built
 like PDFReader's `FirebaseMSGService`, plus a simple `Notifier` for local notifications. Asked 2026-11-06.

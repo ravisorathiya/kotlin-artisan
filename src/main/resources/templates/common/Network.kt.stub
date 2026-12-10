@@ -1,0 +1,22 @@
+package {{APP}}.common.net
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📶 NETWORK · is there internet right now                     ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * True when the active network has internet; true as well when the check itself fails (never blocks a feature by
+ * mistake). [onError] gets that failure, for the caller to log.
+ */
+fun Context.isOnline(onError: (Exception) -> Unit = {}): Boolean = try {
+    val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+    caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+} catch (e: Exception) {
+    onError(e)
+    true
+}

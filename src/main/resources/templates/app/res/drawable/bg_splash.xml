@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?><!-- Splash background: the theme background (light/dark); the icon and title carry the brand. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/appBackground" />
+</shape>

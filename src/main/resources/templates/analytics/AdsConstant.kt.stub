@@ -1,22 +1,22 @@
-package {{PACKAGE}}.remote
+package {{APP}}.firebase.remote
 
-import {{PACKAGE}}.DebugConfig
+import {{APP}}.firebase.AppSwitches
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║ 📡 ADS CONSTANT · Remote Config keys                         ║
 // ║ 🔑 Property name = Firebase key · value = default            ║
 // ║ ➕ Add key → one line here + same key in Firebase console    ║
-// ║ 🎯 remoteAdUnit(test, live) → DebugConfig.ENABLE_LIVE_AD     ║
+// ║ 🎯 remoteAdUnit / remoteString(test, live) → ENABLE_LIVE_AD  ║
 // ║ ⛔ Never rename a live key (use legacyKeys)                  ║
 // ║ 📱 showMoreApp... = fallback · onlyShowMoreApp... = forced   ║
 // ╟──────────────────────────────────────────────────────────────╢
 // ║ 🔍 Check values → logcat tag RemoteConfigAudit (debug)       ║
 // ║ 🧾 LOCAL MISSING · OVERRIDE · MISSING · MATCH                ║
-// ║ 🚀 Release → DebugConfig.REMOTE_CONFIG_AUDIT_IN_RELEASE      ║
+// ║ 🚀 Release → AppSwitches.REMOTE_CONFIG_AUDIT_IN_RELEASE      ║
 // ╟──────────────────────────────────────────────────────────────╢
 // ║ 📊 Events → logcat tag GlobalFirebaseEventNameTag            ║
 // ║ 🐞 Debug → logcat tag GlobalAppDebugLogger                   ║
-// ║ 🔗 Tags → DebugConfig.TAG_EVENT · DebugConfig.TAG_DEBUG      ║
+// ║ 🔗 Tags → AppSwitches.TAG_EVENT · AppSwitches.TAG_DEBUG      ║
 // ║ 📚 More → README.md in this module                           ║
 // ╚══════════════════════════════════════════════════════════════╝
 object AdsConstant {
@@ -30,29 +30,29 @@ object AdsConstant {
     var splashAppOpenAd by remoteAdUnit(
         test = "ca-app-pub-3940256099942544/9257395921",
         live = ""
-    )   // 🚀 SplashActivity / SplashOpenAd
+    )   // 🚀 SplashActivity · the splash app-open unit (Ads.splash)
     var googleAppOpen by remoteAdUnit(
         test = "ca-app-pub-3940256099942544/9257395921",
         live = ""
-    )   // 🔁 AppOpenManager (on resume)
+    )   // 🔁 AppOpenAds · the app-open ad when the app comes back
     var interstitialAds by remoteAdUnit(
         test = "/21775744923/example/interstitial",
         live = ""
-    )   // 🪟 GoogleInterAd
+    )   // 🪟 Interstitial · every Ads.inter(...)
     var langBigNativeBanner by remoteAdUnit(
         test = "/21775744923/example/native",
         live = ""
-    )   // 🌍 LanguageNativeAd (big)
+    )   // 🌍 AdPlacements.langBig · language screen when showBigNativeLanguage = "yes"
     var languageSmallNativeAd by remoteAdUnit(
         test = "/21775744923/example/native",
         live = ""
-    )   // 🌍 LangAdLoader / PreviewLangAdsLoad
+    )   // 🌍 AdPlacements.langMedium · language screen when showBigNativeLanguage = "no"
     var nativeExitDialogAds by remoteAdUnit(
         test = "/21775744923/example/native",
         live = ""
-    )   // 🚪 ExitAppDialog
+    )   // 🚪 AdPlacements.exit · ExitAdDialog
     var mainBannerAd by remoteAdUnit(
-        test = "/21775744923/example/adaptive-banner",
+        test = "ca-app-pub-3940256099942544/9214589741",    // 🧪 Google's AdMob adaptive-banner test id (shows the "Test Ad" label)
         live = ""
     )   // 📌 MainActivity bottom banner · copy per screen: <screen>BannerAd + show<Screen>BannerAd
     // endregion
@@ -62,11 +62,11 @@ object AdsConstant {
     // │ 🚦 Placement Switches      │
     // └────────────────────────────┘
     // 🔘 each placement on / off from the console: "yes" · "no"
-    var showSplashAppOpenAd by remoteString("yes")
-    var showBigNativeLanguage by remoteString("yes")
-    var showLanguageNativeAd by remoteString("yes")
-    var showAdsExitDialog by remoteString("yes")
-    var showMainBannerAd by remoteString("yes")
+    var showSplashAppOpenAd by remoteString("yes")    // 🚀 splash ad on / off (off: straight on after the Remote Config wait)
+    var showBigNativeLanguage by remoteString("yes")    // 🌍 "yes" = Big layout + langBigNativeBanner · "no" = Medium (130dp) + languageSmallNativeAd
+    var showLanguageNativeAd by remoteString("yes")    // 🌍 the language screen's native on / off
+    var showAdsExitDialog by remoteString("yes")    // 🚪 the exit sheet's native on / off
+    var showMainBannerAd by remoteString("yes")    // 📌 the main screen's banner on / off
     // endregion
 
     // region ⏱️ Interstitial Pacing
@@ -78,7 +78,10 @@ object AdsConstant {
     var googleInterGapBetweenTwoInter by remoteInt(defaultValue = 2, invalidFallback = 2)
     var googleInterCountDownTimer by remoteLong(defaultValue = 3000L, invalidFallback = 10_000L)
     var interWaitLoader by remoteBoolean(false)    // ⏳ true = a short "Loading ad" screen before each interstitial
-    var interWaitMillis by remoteLong(defaultValue = 1000L, invalidFallback = 1000L)    // ⏳ how long it shows (ms)
+    var interWaitMillis by remoteLong(
+        defaultValue = 1000L,
+        invalidFallback = 1000L
+    )    // ⏳ how long it shows (ms)
     // endregion
 
     // region 🆙 Update Dialog & Splash
@@ -87,7 +90,7 @@ object AdsConstant {
     // └────────────────────────────┘
     // 🚀 force-update prompt + splash app-open ad behaviour
     var updateNow by remoteString("no", keepCurrentWhenEmpty = false)
-    var onlineSplashAppOpen by remoteString("no")
+    var onlineSplashAppOpen by remoteString("no")    // 🚀 "no" = show as soon as it loads · "yes" = fixed wait AppSwitches.SPLASH_AD_WAIT_MILLIS, then show if loaded
     // endregion
 
     // region 📱 More Apps
@@ -108,24 +111,18 @@ object AdsConstant {
     // ── 🔗 store link ──
     var playStoreLink by remoteString("https://play.google.com/store/apps/details?id=")
 
-    // ── 📡 feed (Firebase may change it in QA builds too) ──
+    // ── 📡 feed · test or live by AppSwitches.ENABLE_LIVE_AD (test build ignores Firebase) ──
+    // 🚀 empty live = the test value · turn the feed off with the showMoreApp... switches
     var moreAppUrl by remoteString(
-        defaultValue = "http://68.183.94.44/moreapps/api/",
-        keepCurrentWhenEmpty = false,
+        test = "http://68.183.94.44/moreapps/api/",
+        live = "",
+        legacyKeys = listOf("moreAppsUrl"),
     )
     var moreAccountName by remoteString(
-        defaultValue = "xyz",
-        keepCurrentWhenEmpty = false,
+        test = "xyz",
+        live = "",
         legacyKeys = listOf("moreAppAccountName"),
-    )   // 🔑 your More Apps account
-    // endregion
-
-    // region 🧠 Local State
-    // ┌────────────────────────────┐
-    // │ 🧠 Local State             │
-    // └────────────────────────────┘
-    // 📌 flags · add in-memory session flags here (plain var = not a Remote Config key)
-    var firstTime by remoteBoolean(false)
+    )   // 🔑 your More Apps account · 🚀 put the live account in live = "" before a release
     // endregion
 
     // region 🔗 Links
@@ -133,7 +130,9 @@ object AdsConstant {
     // │ 🔗 Links                   │
     // └────────────────────────────┘
     // 🌐 fixed ids and links · not Remote Config keys
-    val APP_ID: String get() = DebugConfig.ADMOB_APP_ID    // 🆔 test or live by DebugConfig.ENABLE_LIVE_AD
-    const val PRIVACY_POLICY = "https://www.google.com/"
+    val APP_ID: String get() = AppSwitches.ADMOB_APP_ID    // 🆔 test or live by AppSwitches.ENABLE_LIVE_AD
+    const val PRIVACY_POLICY = "https://www.google.com/"    // 🔒 Settings › Privacy policy · ASK DEV for the real link
+    const val FEEDBACK_EMAIL =
+        "support@example.com"    // ✉️ Settings › Send feedback · ASK DEV for the real address
     // endregion
 }

@@ -1,0 +1,127 @@
+package {{APP}}.anim.view
+
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.graphics.drawable.Drawable
+import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.annotation.DrawableRes
+import {{APP}}.anim.Category
+import {{APP}}.anim.Duration
+import {{APP}}.anim.Ease
+import {{APP}}.anim.engine.AnimHandle
+import {{APP}}.anim.engine.Effect
+import {{APP}}.anim.engine.Spec
+import {{APP}}.anim.engine.play
+import {{APP}}.anim.engine.prop
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🔀 SWAP · one thing becomes another                          ║
+// ║ 🔀 crossfade(from, to) → one view out, the other in          ║
+// ║ 🔤 textView.swapText("…") → fade out, new text, fade in      ║
+// ║ 🖼 imageView.swapImage(drawable / R.drawable.x)              ║
+// ║ 🧩 view.swapContent { change } → the same for any change     ║
+// ║ 📭 showState(loading, content, empty, State.EMPTY)           ║
+// ║    → crossfade between the three, any of them may be null    ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** Which of the views [showState] shows. */
+enum class State { LOADING, CONTENT, EMPTY, ERROR }
+
+/** [from] fades out (GONE) while [to] fades in. */
+fun crossfade(from: View, to: View, duration: Long = Duration.SHORT, onEnd: () -> Unit = {}) {
+    from.fadeOut(duration)
+    to.fadeIn(duration, onEnd = onEnd)
+}
+
+/** Fades out, runs [change] (new text, image, data...), fades back in. With animations off: just [change]. */
+fun View.swapContent(duration: Long = Duration.SHORT, change: () -> Unit): AnimHandle =
+    play(SwapContent(change), Spec(duration, 0L, Ease.STANDARD))
+
+/** New text with a soft fade. Same text: nothing. */
+fun TextView.swapText(text: CharSequence, duration: Long = Duration.SHORT): AnimHandle {
+    if (this.text?.toString() == text.toString()) return play(Noop)
+    return swapContent(duration) { this.text = text }
+}
+
+/** New image with a soft fade. */
+fun ImageView.swapImage(drawable: Drawable?, duration: Long = Duration.SHORT): AnimHandle =
+    swapContent(duration) { setImageDrawable(drawable) }
+
+/** New image (a resource) with a soft fade. */
+fun ImageView.swapImage(@DrawableRes res: Int, duration: Long = Duration.SHORT): AnimHandle =
+    swapContent(duration) { setImageResource(res) }
+
+/**
+ * Shows the view for [state] and fades the others out. Any view may be null. The empty / error view rises in a
+ * little: it's a moment, not just a swap.
+ */
+fun showState(
+    loading: View?,
+    content: View?,
+    empty: View?,
+    state: State,
+    error: View? = null,
+    duration: Long = Duration.SHORT,
+) {
+    val show = when (state) {
+        State.LOADING -> loading
+        State.CONTENT -> content
+        State.EMPTY -> empty
+        State.ERROR -> error ?: empty
+    }
+    listOfNotNull(loading, content, empty, error).distinct().forEach { if (it !== show) it.fadeOut(duration) }
+    if (show == null) return
+    if (state == State.EMPTY || state == State.ERROR) show.slideIn(Edge.BOTTOM, 12f, Duration.MEDIUM)
+    else show.fadeIn(duration)
+}
+
+// region 🧩 Effects
+// ┌────────────────────────────┐
+// │ 🧩 Effects                 │
+// └────────────────────────────┘
+private class SwapContent(private val change: () -> Unit) : Effect {
+    override val category = Category.VIEW
+    override val slot = "swap"
+    private var changed = false
+
+    override fun animator(view: View, spec: Spec): Animator {
+        val half = (spec.duration / 2).coerceAtLeast(1L)
+        val out = view.prop(View.ALPHA, 0f).apply {
+            duration = half
+            interpolator = Ease.ACCELERATE
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) = runChange()
+            })
+        }
+        val back = view.prop(View.ALPHA, 0f, 1f).apply {
+            duration = half
+            interpolator = Ease.DECELERATE
+        }
+        return AnimatorSet().apply { playSequentially(out, back) }
+    }
+
+    override fun settle(view: View) {
+        runChange()
+        view.alpha = 1f
+    }
+
+    override fun interrupted(view: View) = runChange()
+
+    private fun runChange() {
+        if (changed) return
+        changed = true
+        change()
+    }
+}
+
+/** Nothing to animate (the handle of a no-op call). */
+private object Noop : Effect {
+    override val category = Category.VIEW
+    override val slot = "noop"
+    override fun skip(view: View) = true
+    override fun animator(view: View, spec: Spec): Animator = error("never runs")
+}
+// endregion

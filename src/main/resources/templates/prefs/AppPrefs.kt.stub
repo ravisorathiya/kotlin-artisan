@@ -1,0 +1,27 @@
+package {{APP}}.prefs
+
+import androidx.appcompat.app.AppCompatDelegate
+
+/**
+ * The app's settings that several modules read: read it, assign it.
+ *
+ *     if (!AppPrefs.languageDone) ...
+ *     AppPrefs.languageDone = true
+ *
+ * A setting only one module uses goes in that module's own [PrefStore] (e.g. PlayPrefs). A new one is one line:
+ * `var seen by boolean("seen", false)`; add `private val xPref = ...` and `val xFlow = xPref.flow` to redraw on change.
+ */
+object AppPrefs : PrefStore("app") {
+
+    /** The first-run language pick happened. */
+    var languageDone by boolean("language_done", false)
+
+    /** Android 13+: the notification permission was asked for once (MainActivity), so it isn't asked on every start. */
+    var notificationsAsked by boolean("notifications_asked", false)
+
+    /** The picked language code; null until one is picked (see base/AppLocale). */
+    var language by stringOrNull("language")
+
+    /** [AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM], _NO or _YES. Saving doesn't apply it: AppTheme.switchTo does. */
+    var theme by int("theme", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The guide card's buttons and step state (the app's 12 languages). Override by name in the app. -->
+    <string name="anim_guide_next">Next</string>
+    <string name="anim_guide_done">Got it</string>
+    <string name="anim_guide_skip">Skip</string>
+    <string name="anim_guide_step_of">Step %1$d of %2$d</string>
+    <!-- loader.RadarLoader: the chip, then the caption by stage (0-34%, 35-74%, 75-99%, 100%) -->
+    <string name="anim_loader_loading">Loading…</string>
+    <string name="anim_loader_preparing">Preparing your experience…</string>
+    <string name="anim_loader_setting_up">Setting things up…</string>
+    <string name="anim_loader_almost_ready">Almost ready…</string>
+    <string name="anim_loader_ready">All set!</string>
+    <string name="anim_loader_percent" translatable="false">%1$d%%</string>
+</resources>

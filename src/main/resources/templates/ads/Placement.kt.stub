@@ -1,7 +1,8 @@
-package {{PACKAGE}}
+package {{APP}}.ads
 
-import {{PACKAGE}}.nativead.NativeSize
-import {{FIREBASE}}.remote.AdsConstant
+import {{APP}}.ads.banner.BannerSize
+import {{APP}}.ads.nativead.NativeSize
+import {{APP}}.firebase.remote.AdsConstant
 
 /**
  * One ad slot of the app: its name (the events' prefix), its unit, its switch and its More Apps keys. Declare each one
@@ -22,17 +23,31 @@ class Placement private constructor(
     /** The placement's switch: "yes" / "no" (or "true" / "false"). */
     val show: () -> String,
     val moreApps: MoreAppsKeys,
+    /** The banner kind (adaptive, inline, collapsible, fixed); natives ignore it. */
+    val bannerSize: BannerSize = BannerSize.LargeAnchored,
 ) {
     enum class Format { BANNER, NATIVE }
 
     companion object {
-        /** An adaptive banner. More Apps keys: the banner pair, unless you pass another. */
+        /**
+         * A banner of [size] (default: large anchored adaptive). More Apps keys: the banner pair, unless you pass
+         * another. See [BannerSize] for the kinds.
+         */
         fun banner(
             name: String,
             unit: () -> String,
             show: () -> String = { "yes" },
             moreApps: MoreAppsKeys = MoreAppsKeys.banner,
-        ) = Placement(name, Format.BANNER, NativeSize.SMALL, unit, show, moreApps)
+            size: BannerSize = BannerSize.LargeAnchored,
+        ) = Placement(
+            name = name,
+            format = Format.BANNER,
+            size = NativeSize.SMALL,
+            unit = unit,
+            show = show,
+            moreApps = moreApps,
+            bannerSize = size,
+        )
 
         /** A native ad of [size]. More Apps keys: the native-banner pair, unless you pass another (the exit dialog, the language screen). */
         fun native(
@@ -41,7 +56,14 @@ class Placement private constructor(
             unit: () -> String,
             show: () -> String = { "yes" },
             moreApps: MoreAppsKeys = MoreAppsKeys.nativeBanner,
-        ) = Placement(name, Format.NATIVE, size, unit, show, moreApps)
+        ) = Placement(
+            name = name,
+            format = Format.NATIVE,
+            size = size,
+            unit = unit,
+            show = show,
+            moreApps = moreApps,
+        )
     }
 }
 
@@ -54,15 +76,21 @@ class Placement private constructor(
 class MoreAppsKeys(val fallback: () -> String, val only: () -> String) {
     companion object {
         /** Every banner. */
-        val banner = MoreAppsKeys({ AdsConstant.showMoreAppBanner }, { AdsConstant.onlyShowMoreAppBanner })
+        val banner =
+            MoreAppsKeys({ AdsConstant.showMoreAppBanner }, { AdsConstant.onlyShowMoreAppBanner })
 
         /** Every native. */
-        val nativeBanner = MoreAppsKeys({ AdsConstant.showMoreAppNativeBanner }, { AdsConstant.onlyShowMoreAppNativeBanner })
+        val nativeBanner = MoreAppsKeys(
+            { AdsConstant.showMoreAppNativeBanner },
+            { AdsConstant.onlyShowMoreAppNativeBanner })
 
         /** The exit dialog. */
-        val native = MoreAppsKeys({ AdsConstant.showMoreAppNative }, { AdsConstant.onlyShowMoreAppNative })
+        val native =
+            MoreAppsKeys({ AdsConstant.showMoreAppNative }, { AdsConstant.onlyShowMoreAppNative })
 
         /** The language screen. */
-        val language = MoreAppsKeys({ AdsConstant.showMoreAppLanguage }, { AdsConstant.onlyShowMoreAppLanguage })
+        val language = MoreAppsKeys(
+            { AdsConstant.showMoreAppLanguage },
+            { AdsConstant.onlyShowMoreAppLanguage })
     }
 }

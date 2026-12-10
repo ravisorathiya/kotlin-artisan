@@ -1,152 +1,87 @@
-package {{PACKAGE}}.banner
+package {{APP}}.ads.banner
 
 import android.app.Activity
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
-import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
-import com.google.android.libraries.ads.mobile.sdk.banner.AdView
-import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
-import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdEventCallback
-import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest
-import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
-import com.google.android.libraries.ads.mobile.sdk.common.AdValue
-import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
-import kotlinx.coroutines.launch
-import {{R}}.R
-import {{PACKAGE}}.Ads
-import {{PACKAGE}}.Ads.isYes
-import {{PACKAGE}}.moreapps.MoreApps
-import {{PACKAGE}}.moreapps.MoreAppsViews
-import {{FIREBASE}}.log.logging
-import {{FIREBASE}}.remote.AdsConstant
+import {{APP}}.ads.Ads
+import {{APP}}.ads.cache.AdCache
+import {{APP}}.ads.moreapps.MoreApps
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📏 BANNER ADS · entry for Ads.banner(...)                    ║
+// ║ 🔀 decide: Google · More Apps (forced or fallback) · none    ║
+// ║ 💾 cache = true → reuse the Activity's shown ad (AdCache)    ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📐 BannerSize.kt  → kinds (adaptive, inline, collapsible…)   ║
+// ║ 🎨 BannerViews.kt → SDK size, shimmer, AdView layout         ║
+// ║ 🎰 BannerSlot.kt  → load · show · More Apps · done           ║
+// ╚══════════════════════════════════════════════════════════════╝
 
 /**
  * Banner placements. The app calls `Ads.banner(this, AdPlacements.main, binding.flBanner)`; the work is here: the
- * Google ad (adaptive, as wide as the slot), the More Apps fallback or forced, the shimmer while it loads, the events,
- * the paid hook, the app-open skip after a click, and the ad destroyed with its screen.
+ * Google ad (of the placement's [BannerSize]: adaptive as wide as the slot, inline, collapsible or a fixed size), the
+ * More Apps fallback or forced, the shimmer while it loads, the events, the paid hook, the app-open skip after a
+ * click, and the ad destroyed with its screen.
  *
- * Events, with the placement's name as prefix: `<placement>_banner_load / _show / _fail / _click`, and for More Apps
- * `<placement>_more_show / _more_click`.
+ * `cache = true`: the shown banner (or More Apps card) is kept in the Activity's [AdCache] and comes back after a
+ * configuration change without a new request; it is destroyed when the Activity finishes.
+ *
+ * Events, with the placement's name as prefix: `<placement>_banner_load / _show / _fail / _click` (`_load` and
+ * `_show` carry `size` = the [BannerSize.key]; `_show` has `source` = cache when it came from the cache), and for
+ * More Apps `<placement>_more_show / _more_click`.
  */
-object BannerAds {
+internal object BannerAds {
 
-    @Deprecated(
-        "One call per placement: declare it in AdPlacements.kt, then Ads.banner(this, AdPlacements.<name>, container)",
-        ReplaceWith("Ads.banner(activity as androidx.lifecycle.LifecycleOwner, Placement.banner(placement, { adUnit }, { show }), container, onResult)", "{{PACKAGE}}.Placement"),
-    )
-    fun show(
+    fun load(
         activity: Activity,
-        placement: String,
-        container: ViewGroup,
-        adUnit: String,
-        show: String = "yes",
-        moreAppFallback: String = AdsConstant.showMoreAppBanner,
-        onlyMoreApp: String = AdsConstant.onlyShowMoreAppBanner,
-        loadingView: View? = null,
-        onResult: ((Ads.Source) -> Unit)? = null,
-    ) = load(activity, activity as? LifecycleOwner, placement, container, adUnit, show, moreAppFallback, onlyMoreApp, loadingView, loadingView == null, onResult)
-
-    internal fun load(
-        activity: Activity,
-        owner: LifecycleOwner?,
+        owner: LifecycleOwner,
         placement: String,
         container: ViewGroup,
         adUnit: String,
         show: String,
         moreAppFallback: String,
         onlyMoreApp: String,
-        loadingView: View?,
-        shimmer: Boolean,
+        size: BannerSize,
+        cache: Boolean,
         onResult: ((Ads.Source) -> Unit)?,
     ) {
-        when (Ads.decide(show, moreAppFallback, onlyMoreApp)) {
-            Ads.Source.MORE_APPS -> showMoreApps(activity, placement, container, loadingView, onResult)
-            Ads.Source.NONE -> done(container, loadingView, null, Ads.Source.NONE, onResult)
-            Ads.Source.GOOGLE -> loadGoogle(activity, owner, placement, container, adUnit, moreAppFallback, loadingView, shimmer, onResult)
+        val store = if (cache) AdCache.of(activity) else null
+        val key = AdCache.key(placement, container)
+        val slot = BannerSlot(
+            activity = activity,
+            owner = owner,
+            placement = placement,
+            container = container,
+            bannerSize = size,
+            store = store,
+            key = key,
+            onResult = onResult,
+        )
+
+        // region 🔀 Decide
+        val decision = Ads.decide(show = show, moreAppFallback = moreAppFallback, onlyMoreApp = onlyMoreApp)
+        if (decision == Ads.Source.NONE) {
+            store?.remove(key)
+            return slot.done(Ads.Source.NONE)
         }
-    }
+        // endregion
 
-    private fun loadGoogle(
-        activity: Activity, owner: LifecycleOwner?, placement: String, container: ViewGroup, adUnit: String,
-        moreAppFallback: String, loadingView: View?, shimmer: Boolean, onResult: ((Ads.Source) -> Unit)?,
-    ) {
-        Ads.event("${placement}_banner_load")
-        loadingView?.visibility = View.VISIBLE
-        container.visibility = View.VISIBLE
-        container.removeAllViews()
-        val adView = AdView(activity)
-        container.addView(adView, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        // the shimmer sits over the slot until the ad (or the fallback) is there
-        val placeholder = if (shimmer) LayoutInflater.from(activity).inflate(R.layout.ads_banner_shimmer, container, false).also { container.addView(it) } else null
-        val size = adSize(activity, container)
-        container.minimumHeight = size.getHeightInPixels(activity)
-        val lifecycle = (owner ?: activity as? LifecycleOwner)?.lifecycle
-        lifecycle?.addObserver(LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_DESTROY) runCatching { adView.destroy() }
-        })
-        fun alive() = !activity.isFinishing && !activity.isDestroyed && lifecycle?.currentState != Lifecycle.State.DESTROYED
-        try {
-            adView.loadAd(BannerAdRequest.Builder(adUnit, size).build(), object : AdLoadCallback<BannerAd> {
-                override fun onAdLoaded(ad: BannerAd) {
-                    ad.adEventCallback = object : BannerAdEventCallback {
-                        override fun onAdPaid(value: AdValue) = Ads.paid(value)
-                        override fun onAdClicked() {
-                            Ads.event("${placement}_banner_click")
-                            Ads.suppressAppOpen()
-                        }
-                    }
-                    Ads.scope.launch {
-                        if (!alive()) return@launch
-                        adView.registerBannerAd(ad, activity)
-                        Ads.event("${placement}_banner_show")
-                        done(container, loadingView, placeholder, Ads.Source.GOOGLE, onResult)
-                    }
-                }
+        // region 💾 Cache hit
+        when (val cached = store?.get(key)) {
+            is AdCache.Banner -> if (decision == Ads.Source.GOOGLE && cached.sizeKey == size.key) {
+                return slot.showGoogle(ad = cached.ad, fromCache = true)
+            }
 
-                override fun onAdFailedToLoad(adError: LoadAdError) {
-                    Ads.event("${placement}_banner_fail", Bundle().apply { putString("error", adError.message.take(100)) })
-                    Ads.scope.launch {
-                        if (!alive()) return@launch
-                        if (moreAppFallback.isYes() && MoreApps.hasApps) showMoreApps(activity, placement, container, loadingView, onResult)
-                        else done(container, loadingView, placeholder, Ads.Source.NONE, onResult)
-                    }
-                }
-            })
-        } catch (e: Exception) {
-            logging("BannerAds.$placement", e)
-            done(container, loadingView, placeholder, Ads.Source.NONE, onResult)
+            is AdCache.MoreApps -> return slot.showMoreApps(cached.app)
+            else -> Unit
         }
-    }
+        // endregion
 
-    private fun showMoreApps(activity: Activity, placement: String, container: ViewGroup, loadingView: View?, onResult: ((Ads.Source) -> Unit)?) {
-        val app = MoreApps.next() ?: return done(container, loadingView, null, Ads.Source.NONE, onResult)
-        container.removeAllViews()
-        container.minimumHeight = 0
-        container.addView(MoreAppsViews.banner(activity, container, app, placement))
-        done(container, loadingView, null, Ads.Source.MORE_APPS, onResult)
-    }
-
-    private fun done(container: ViewGroup, loadingView: View?, placeholder: View?, source: Ads.Source, onResult: ((Ads.Source) -> Unit)?) {
-        loadingView?.visibility = View.GONE
-        placeholder?.let { container.removeView(it) }
-        container.visibility = if (source == Ads.Source.NONE) View.GONE else View.VISIBLE
-        try {
-            onResult?.invoke(source)
-        } catch (e: Exception) {
-            logging("BannerAds.onResult", e)
+        // region 🌐 Fresh load
+        when (decision) {
+            Ads.Source.MORE_APPS -> slot.showMoreApps(MoreApps.next())
+            else -> slot.loadGoogle(adUnit = adUnit, moreAppFallback = moreAppFallback)
         }
-    }
-
-    /** An adaptive banner as wide as the container (or the screen, before layout). */
-    @Suppress("DEPRECATION")
-    private fun adSize(activity: Activity, container: ViewGroup): AdSize {
-        val density = activity.resources.displayMetrics.density
-        val widthPx = container.width.takeIf { it > 0 } ?: activity.resources.displayMetrics.widthPixels
-        return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, (widthPx / density).toInt())
+        // endregion
     }
 }

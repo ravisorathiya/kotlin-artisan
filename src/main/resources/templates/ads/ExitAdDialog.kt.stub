@@ -1,0 +1,130 @@
+package {{APP}}.ads.exit
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import {{APP}}.ads.AdPlacements
+import {{APP}}.ads.Ads
+import {{APP}}.ads.isOnline
+import {{R}}.R
+import {{R}}.databinding.ExitSheetBinding
+import {{APP}}.firebase.log.logging
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🚪 EXIT AD DIALOG · back on home → sheet with ad + "exit"    ║
+// ║ 🔌 attach(this) once in the home screen's onCreate           ║
+// ║ ⏭️ offline or exit ad off → exits straight away              ║
+// ║ 🚫 no app-open ad while the sheet is up                      ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 🧾 ExitAd.kt        → the native in the sheet                ║
+// ║ 🎨 ExitSheetLook.kt → colours, card, button, behaviour       ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * The exit sheet: back on the home screen opens a bottom sheet with the [AdPlacements.exit] native and a
+ * "Tap to exit" button. When the device is offline or the placement shows nothing (premium, `showAdsExitDialog` = "no"),
+ * back exits straight away. One call from the home screen's onCreate:
+ *
+ *     ExitAdDialog.attach(this)                       // exit = finishAffinity()
+ *     ExitAdDialog.attach(this) { moveTaskToBack(true) }
+ *
+ * The native is an ordinary `Ads.native` slot (cached, so it survives the home screen's configuration changes):
+ * shimmer, More Apps fallback, `exit_nat_*` events. No app-open ad
+ * shows while the sheet is up. Colours: `AdColors.background / exitCard / exitButton / exitButtonText` from `Ads.init`.
+ * Restyle: `ads_tap_to_exit`, `Ads.ExitSheet` (res/values/ads_exit.xml) with the same names in the app.
+ *
+ * Events: `exit_dlg_back`, `exit_dlg_show`, `exit_dlg_skip` (bundle "reason" = offline / off), `exit_dlg_tap_exit`.
+ */
+class ExitAdDialog(private val activity: ComponentActivity, private val onExit: () -> Unit) :
+    DefaultLifecycleObserver {
+
+    private val dialog = BottomSheetDialog(activity, R.style.Ads_ExitSheet)
+    private val binding = ExitSheetBinding.inflate(LayoutInflater.from(dialog.context))
+    private val ad = ExitAd(owner = activity, container = binding.adsExitNative)
+
+    val isShowing: Boolean get() = dialog.isShowing
+
+    init {
+        ExitSheetLook.setUp(dialog = dialog, binding = binding)
+        binding.adsExitButton.setOnClickListener {
+            Ads.event("exit_dlg_tap_exit")
+            exit()
+        }
+        // No app-open ad over the sheet: suppressed while it's up, released when it closes.
+        dialog.setOnShowListener { Ads.noAppOpen(Long.MAX_VALUE / 2) }
+        dialog.setOnDismissListener { Ads.noAppOpen(0) }
+        activity.lifecycle.addObserver(this)
+        ad.load()
+    }
+
+    companion object {
+        /**
+         * One call from the home screen's onCreate: the back button opens the exit sheet, or exits straight away when
+         * offline or the exit ad is off. [onExit] defaults to closing the app.
+         */
+        fun attach(
+            activity: ComponentActivity,
+            onExit: () -> Unit = { activity.finishAffinity() },
+        ): ExitAdDialog {
+            val exitDialog = ExitAdDialog(activity, onExit)
+            activity.onBackPressedDispatcher.addCallback(activity) {
+                Ads.event("exit_dlg_back")
+                exitDialog.show()
+            }
+            return exitDialog
+        }
+    }
+
+    // region 🚪 Show
+    fun show() {
+        if (activity.isFinishing || activity.isDestroyed || dialog.isShowing) return
+        val reason = when {
+            !activity.isOnline() -> "offline"
+            !ad.isOn -> "off"
+            else -> null
+        }
+        if (reason != null) {
+            Ads.event("exit_dlg_skip", Bundle().apply { putString("reason", reason) })
+            return exit()
+        }
+        Ads.event("exit_dlg_show")
+        ad.reloadIfEmpty()
+        try {
+            dialog.show()
+        } catch (e: Exception) {
+            logging("ExitAdDialog.show", e)
+            exit()
+        }
+    }
+    // endregion
+
+    // region 👋 Exit / close
+    private fun exit() {
+        dismiss()
+        Ads.noAppOpen()
+        try {
+            onExit()
+        } catch (e: Exception) {
+            logging("ExitAdDialog.onExit", e)
+        }
+    }
+
+    private fun dismiss() {
+        if (!dialog.isShowing) return
+        try {
+            dialog.dismiss()
+        } catch (e: Exception) {
+            logging("ExitAdDialog.dismiss", e)
+        }
+    }
+
+    override fun onDestroy(owner: LifecycleOwner) {
+        owner.lifecycle.removeObserver(this)
+        dismiss()
+    }
+    // endregion
+}

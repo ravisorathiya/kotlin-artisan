@@ -1,5 +1,115 @@
 # Changelog
 
+## 0.24.0: make:app is the reference app (anim, update dialog), one brand colour, new docs
+
+- **make:app writes the reference app as it is now.** Every core module comes from it, with its fixes:
+  - **9 core modules:** `:core:foundation:anim` is new. It holds every animation behind one-line calls (`fadeIn`,
+    `shake`, `startWith`, `animateItems`, a spotlight tour, the radar loader). It's switched from `AppSwitches`
+    (`✨ Animations`) through Bootstrap, and the theme uses it for the screen transitions.
+  - **A force-update dialog:** Remote Config `updateNow = yes` shows it on every screen, and the splash waits behind it.
+  - **Language:** a radar loader covers the first launch while the native loads (`LANG_RADAR_SHOW`). Done from
+    Settings returns to the open Main.
+  - **Settings:** no app-open ad; the GDPR privacy options row where it applies; the version at the bottom.
+  - **Main:** the Play in-app update check; the notification permission asked once (Android 13+).
+  - **Ads:** no app-open ad after the screen was only turned off; no splash ad during a force update; banners stay
+    left-to-right in RTL languages; the exit sheet's media is shorter; a dark navigation bar scrim on Android 8.0.
+    The app gets the reference look as overrides (`native_*`, `more_apps_*`, `ads_overrides.xml`).
+  - Edge-to-edge pads the display cutout. A language picked in the system settings while the app runs is taken over.
+- **Ad layouts lost the `ads_` prefix:** `native_<size>`, `shimmer_native_<size>`, `more_apps_<size>`,
+  `banner_shimmer`, `inter_loader`, `exit_sheet`. `make:ads` on an older module removes the old ones you didn't
+  change, and notes the ones you restyled.
+- **One brand colour, both modes.** `primary` and `accent` are the same in light and dark; only the containers,
+  backgrounds, cards and text change. The 12 presets are more vibrant and readable on both backgrounds. The new
+  `appAdCard` role sets the ad card a step off the background.
+- **A new agent skill, `skill/app_map.md`:** the layers, the start-up order, how to add a screen, and where each
+  kind of thing goes.
+- **New docs, Laravel-style, in red:** Getting started → Architecture (the lifecycle, the structure, the
+  conventions) → one page per module (screens, theme, animation, preferences, helpers, languages; Firebase, ads,
+  Play Store) → recipes and commands.
+
+## 0.23.1: make:ads layouts: the AD tag beside the title, a rounded icon, a pill button
+
+- **Native and More Apps layouts, restyled.** A rounded icon (`Ads.IconShape`, 15% corners), the AD tag before the
+  title, the text under it, a full-width 48dp pill button under the media (MEDIUM, BIG, FULL), and one 60dp row with
+  a 100dp button for SMALL and the More Apps banner. Tighter padding: 10dp on the sides, 5dp top and bottom.
+- **Advertiser, price and store.** A Google native shows them when the ad has them (`ads_advertiser`, `ads_price`,
+  `ads_store`), and registers them with the SDK.
+- **The shimmers follow the same shape.**
+- **A real preview.** Android Studio's layout preview shows the cards in sample colours (`tools:` only; at run time
+  the colours still come from `Ads.setColors`).
+- An app that copied an `ads_native_<size>` layout to restyle it keeps its copy, and must add the three new ids
+  (`ads_advertiser`, `ads_price`, `ads_store`, TextViews, `gone`): the binding needs every id.
+
+## 0.23.0: make:app v2: layered core, a theme from one colour, no language flash
+
+- **8 core modules, in 3 layers.** `make:app` writes:
+  - foundation: `:core:foundation:common`, `:core:foundation:prefs` (saved settings, `PrefStore`),
+    `:core:foundation:theme` (the colour scheme);
+  - integration: `:core:integration:firebase`, `:core:integration:ads`, `:core:integration:playstore`;
+  - platform: `:core:platform:base` (`BaseActivity`, `BaseViewModel`, `ScreenConfig`, the app's language) and
+    `:core:platform:bootstrap`.
+  - `settings.gradle.kts` lists them in one block, grouped by layer. The app still depends on bootstrap only.
+- **A theme from one colour.** make:app asks for a primary colour: 12 presets or your own `#RRGGBB`
+  (`--color teal`, `--color "#6750A4"`). It writes the light and dark palette in `app_colors.xml`.
+  - Screens read colours through `?attr/app*` (17 roles: `appPrimary`, `appCard`, `appTextPrimary`, ...), resolved per
+    theme. Rebrand in one file.
+  - `Bootstrap.setTheme(...)` comes first in the chain; the ads and the event box take their colours from the theme.
+  - `AppTheme.Splash` uses the Splash Screen API.
+- **Settings › Theme is a bottom sheet** with an OK button. The switch crossfades, no restart flash.
+- **No flash on a language change.** The language is applied in `BaseActivity.attachBaseContext` and saved in
+  `AppPrefs`. AppCompat's locale service is gone from the manifest.
+  - Language › Done from Settings goes back to Main and closes the rest. A new language recreates Main in place,
+    under the language screen: no new Main, and its banner (`cache = true`) comes back with no new request.
+- **make:app writes the `:ai` workspace too** (it asks for the version folder once).
+- **make:ai asks only for the version folder.** It no longer offers make:firebase; it prints a hint instead.
+- **`DebugConfig` is now `AppSwitches`.** make:firebase and make:ads rename it in an older project, and every use
+  of it in your code.
+- **Older projects keep working.** make:firebase, make:ads and purge find the flat `:core:firebase`, `:core:ads`
+  and `:core:common` and update them in place. make:ads adds `:core:foundation:theme` when it's missing. Purge
+  removes the theme module with the ads when nothing else uses it.
+- **Event Box 1.6.0: shake to show or hide the box.** `Analytics.setShake(enabled, canShakeDisabled,
+  canShakeEndSession, sensitivity)` in the builder; make:app turns it on in `setAnalytics { }` (a shake brings the box
+  back or hides it, the session stays). make:firebase moves the library up to 1.6.0 and updates an older
+  Analytics.kt (an edited one keeps working without it).
+
+## 0.22.0: make:app, a whole app in one run
+
+- **`make:app`.** In a new Android Studio project ("Empty Views Activity"), it writes 5 core modules and the app
+  around them, wired, and builds it:
+  - `:core:common` (helpers every module uses), `:core:firebase`, `:core:ads`, `:core:playstore` (in-app update and
+    in-app review) and `:core:bootstrap` (`api` on the other four);
+  - the app depends on `:core:bootstrap` only. `App.kt` starts everything with one chain:
+    `Bootstrap.setAnalytics { }.setAds { }.setPlayStore { }.init(this)`. The ad colours take the theme's
+    `colorPrimary`;
+  - 4 connected screens, XML with view binding, an Activity and a ViewModel each: Splash (splash ad) → Language on
+    the first launch (12 languages, native ad, interstitial on Done) → Main (toolbar, banner, the exit sheet) ↔
+    Settings (language and theme; share, rate, privacy policy; the version at the bottom). **No ad in Settings.**
+  - compileSdk and targetSdk 36, minSdk 26, in the app and every module. The build at the end checks every library
+    against compileSdk 36: one that needs a newer SDK steps down to the newest version that fits;
+  - the screens' texts in `strings.xml` and 11 languages; Studio's `MainActivity` is replaced (it asks first if
+    you changed it).
+  - It refuses a project that already has a core module or its own Application class.
+- **`make:firebase` and `make:ads` write the same modules as `make:app`.** On a project without `:core:common`,
+  they add it first.
+  - The ads module is views only: the Compose wrappers and `--ui` are gone.
+  - New in the ads module: the exit sheet (`ExitAdDialog.attach(this)`), GDPR consent (UMP), `AppActions` (share,
+    rate, privacy policy, feedback, privacy options).
+  - The ads module is set up with `Ads.setAppId(...).setColors(...).setTexts(...).init(this)`; the premium switch is
+    `.setEnabled { }`.
+  - `AdsConstant` gets `APP_ID`, `PRIVACY_POLICY`, `FEEDBACK_EMAIL` and the main banner, language native and exit
+    sheet keys. An older `DebugConfig` gets the splash, language-preload, GDPR and Remote Config wait keys.
+  - New ad events in event.md: the exit sheet, GDPR and `splash_offline`.
+- **A walking guide for the wiring:** [The whole app: the full guide](https://ravisorathiya.github.io/kotlin-artisan/#/generators/app).
+  It covers `App.kt` line by line, what `Bootstrap.init` wires, each screen, and how to add a screen, an ad slot,
+  GDPR consent and in-app update. `core/bootstrap/README.md` was rewritten to match.
+- With the `:ai` workspace, make:app writes every event into event.md: the 4 screens', the Play Store module's
+  (`update_*`, `review_*`) and the ads module's.
+- `check:events` sees the events the generated modules fire (`event("...")`) and the placement events named in
+  `AdPlacements.kt`, so a make:app project reports "event.md and the code agree".
+- `purge firebase` also removes `:core:common` when nothing else uses it.
+- Fixed: an XML resource artisan writes no longer has its `<?xml ?>` line after the managed marker (the build
+  rejected it).
+
 ## 0.21.0: artisan is a generator
 
 - artisan now focuses on generating whole setups: `make:firebase`, `make:ads`, `make:lang`, `bump`, `make:bundle`.

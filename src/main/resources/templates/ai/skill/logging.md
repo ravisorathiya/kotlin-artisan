@@ -3,7 +3,7 @@
 Use this whenever you write or change app code: a new screen, a repository, an ad placement, a background job, a
 bug fix. **Log as you go, every time.** The logs are how the person (and the next agent) sees what the app did on a
 real device. Logcat shows them in debug builds, and Crashlytics gets breadcrumbs and caught errors from release builds.
-Everything goes through the Firebase module (`core/firebase/`, package `<app>.firebase`), made by
+Everything goes through the Firebase module (`core/integration/firebase/`, package `<app>.firebase`), made by
 `artisan make:firebase`. If that module isn't there, run `artisan make:firebase` first. Don't log any other way.
 
 ## Pick the call
@@ -63,9 +63,9 @@ It doesn't just say that a line ran: write "loaded 12 contacts from cache", not 
 | `logging("x ${e.stackTraceToString()}")` | `logging("x", e)` | Crashlytics groups by the throwable |
 | Phone numbers, emails, names, tokens, passwords, exact location in a log | ids, counts, `maskNumber(n)` | logs end up in Crashlytics and bug reports |
 | Logging inside tight loops (every frame, every list item bind) | once before and after, with a count | floods logcat; use `logVerbose` if you really need it |
-| Changing `DebugConfig` values to make your own testing easier and leaving them | ask, or change them back | `DebugConfig` belongs to the person: `ENABLE_EVENT_BOX`, `ENABLE_LIVE_AD` and the ad ids decide what ships |
+| Changing `AppSwitches` values to make your own testing easier and leaving them | ask, or change them back | `AppSwitches` belongs to the person: `ENABLE_EVENT_BOX`, `ENABLE_LIVE_AD` and the ad ids decide what ships |
 
-## The switches (DebugConfig.kt, read them, change them only when asked)
+## The switches (AppSwitches.kt, read them, change them only when asked)
 
 | Switch | What it does |
 |---|---|
@@ -79,7 +79,7 @@ It doesn't just say that a line ran: write "loaded 12 contacts from cache", not 
 
 ## Checklist
 
-1. Before you write code, find the module: `core/firebase/` (or the folder of `DebugConfig.kt`). Note its package.
+1. Before you write code, find the module: `core/integration/firebase/` (or the folder of `AppSwitches.kt`). Note its package.
 2. Each new class: `logDebug` at the decisions, `logging("Class.method", e)` in each catch, `logWarn` on fallbacks.
 3. A flow over several callbacks gets a `logFlow`. End it on every path: success, failure and cancel.
 4. A user-visible action gets a `firebaseEvent` too (and its row in `event.md`; `artisan check:events` compares).
@@ -92,4 +92,4 @@ It doesn't just say that a line ran: write "loaded 12 contacts from cache", not 
 - Release builds have no Timber tree, and R8 removes `logDebug` and the others (`consumer-rules.pro`). Only `logging(...)` and `logFlow` reach release, as Crashlytics data.
 - `logging(tag, e)` records the same tag at most `CRASH_RECORD_MAX_PER_TAG` times per app start, so a unique tag per call site keeps reports apart (`"Player.prepare"`, not `"error"`).
 - The tag of `logDebug` comes from the stack. Inside a lambda it is still the outer class, which is what you want.
-- Don't add logging to `core/firebase/` itself to "improve" it: its files are managed by artisan (`// artisan:managed`) and updated by `make:firebase`.
+- Don't add logging to `core/integration/firebase/` itself to "improve" it: its files are managed by artisan (`// artisan:managed`) and updated by `make:firebase`.

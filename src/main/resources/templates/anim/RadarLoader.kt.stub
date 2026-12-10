@@ -1,0 +1,441 @@
+package {{APP}}.anim.loader
+
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Typeface
+import android.graphics.drawable.ClipDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.util.AttributeSet
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewAnimationUtils
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.annotation.ColorInt
+import androidx.core.content.ContextCompat
+import androidx.core.content.withStyledAttributes
+import androidx.core.graphics.ColorUtils
+import {{APP}}.anim.Anim
+import {{APP}}.anim.Category
+import {{APP}}.anim.Ease
+import {{APP}}.anim.attention.pulse
+import {{APP}}.anim.engine.scaleMs
+import {{APP}}.anim.view.swapText
+import {{APP}}.anim.widget.RadarView
+import {{R}}.R
+import kotlin.math.hypot
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ ⏳ RADAR LOADER · a full-screen "please wait" over a screen  ║
+// ║ 🌫 translucent scrim · "Loading…" chip · RadarView on a disc ║
+// ║    · captions by stage · percent + bar at the bottom         ║
+// ║ ▶️ show() → fades in, creeps 0 → 95% over creepMs            ║
+// ║ ⚡ hide(fast = true)  → the wait ended well (ad loaded):     ║
+// ║    runs quickly to 100% and fades away                       ║
+// ║ 🎬 hide()             → gave up waiting: 100%, a pulse, a    ║
+// ║    short hold, then a circle closes onto the radar           ║
+// ║ 🛡 blocks every touch while it shows · cleans up on detach   ║
+// ║ 🧩 <{{APP}}.anim.loader.RadarLoader           ║
+// ║        android:layout_width="match_parent"                   ║
+// ║        android:layout_height="match_parent"                  ║
+// ║        app:animColor="?attr/appPrimary"                      ║
+// ║        app:loaderCreep="3000" />    (last child: on top)     ║
+// ║ 🎨 colours: anim_loader_scrim / _backdrop / _text            ║
+// ║ 🌍 texts: anim_loader_* (12 languages) or captions = …       ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** A translucent radar overlay for a wait with an end: [show], then [hide] (fast when the wait ended well). */
+class RadarLoader @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0,
+) : FrameLayout(context, attrs, defStyleAttr) {
+
+    // region 🎛 Settings
+    // ┌────────────────────────────┐
+    // │ 🎛 Settings                │
+    // └────────────────────────────┘
+    /** The accent: radar, chip, bar. */
+    @get:ColorInt
+    var color: Int = ContextCompat.getColor(context, R.color.anim_accent)
+        set(@ColorInt value) {
+            field = value
+            paint()
+        }
+
+    /** How long the 0 → 95% creep takes: match it to the longest the wait can last. */
+    var creepMs: Long = 3000L
+
+    /** Captions for 0-34%, 35-74%, 75-99% and 100%. */
+    var captions: List<CharSequence> = listOf(
+        context.getString(R.string.anim_loader_preparing),
+        context.getString(R.string.anim_loader_setting_up),
+        context.getString(R.string.anim_loader_almost_ready),
+        context.getString(R.string.anim_loader_ready),
+    )
+
+    /** The screen's content: it zooms in as the loader closes (optional). */
+    var zoomInBehind: View? = null
+
+    /** Called once the loader is gone. */
+    var onHidden: (() -> Unit)? = null
+
+    /** True from [show] until it is fully gone. */
+    val isShowing: Boolean get() = state != State.HIDDEN
+    // endregion
+
+    // region 🧱 Views
+    // ┌────────────────────────────┐
+    // │ 🧱 Views (built in code)   │
+    // └────────────────────────────┘
+    private val density = resources.displayMetrics.density
+    private fun dp(v: Float) = (v * density).toInt()
+    private val textColor = ContextCompat.getColor(context, R.color.anim_loader_text)
+
+    private val chip = TextView(context).apply {
+        text = context.getString(R.string.anim_loader_loading)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER_VERTICAL
+        includeFontPadding = false
+        compoundDrawablePadding = dp(6f)
+        setPadding(dp(12f), dp(6f), dp(12f), dp(6f))
+    }
+
+    /** The radar itself, for extra styling. */
+    val radar = RadarView(context).apply {
+        backdrop = ContextCompat.getColor(context, R.color.anim_loader_backdrop)
+        autoStart = true
+    }
+
+    private val caption = TextView(context).apply {
+        setTextColor(textColor)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+    }
+
+    private val percentText = TextView(context).apply {
+        setTextColor(textColor)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        includeFontPadding = false
+    }
+
+    private val bar = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+        max = 100
+        isIndeterminate = false
+    }
+
+    private val bottom = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        addView(percentText, LinearLayout.LayoutParams(WRAP, WRAP))
+        addView(bar, LinearLayout.LayoutParams(MATCH, dp(4f)).apply { topMargin = dp(10f) })
+    }
+
+    /** Faded out first when the circle closes. */
+    private val fadeOnExit = listOf<View>(chip, caption, bottom)
+    // endregion
+
+    // region 🚦 State
+    private enum class State { HIDDEN, SHOWING, HIDING }
+
+    private var state = State.HIDDEN
+    private var percent = 0
+    private var captionStage = -1
+    private var progressAnim: ValueAnimator? = null
+    private var revealAnim: Animator? = null
+    private val exitRunnable = Runnable { if (state == State.HIDING) startExit() }
+    // endregion
+
+    init {
+        context.withStyledAttributes(attrs, R.styleable.RadarLoader, defStyleAttr) {
+            color = getColor(R.styleable.RadarLoader_animColor, color)
+            creepMs = getInt(R.styleable.RadarLoader_loaderCreep, creepMs.toInt()).toLong()
+        }
+        setBackgroundColor(ContextCompat.getColor(context, R.color.anim_loader_scrim))
+        isClickable = true // nothing under it can be tapped
+        isFocusable = true
+        contentDescription = context.getString(R.string.anim_loader_loading)
+
+        val center = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            addView(chip, LinearLayout.LayoutParams(WRAP, WRAP))
+            addView(radar, LinearLayout.LayoutParams(dp(220f), dp(220f)).apply { topMargin = dp(24f) })
+            addView(caption, LinearLayout.LayoutParams(WRAP, WRAP).apply {
+                topMargin = dp(24f)
+                marginStart = dp(24f)
+                marginEnd = dp(24f)
+            })
+        }
+        addView(center, LayoutParams(MATCH, WRAP, Gravity.CENTER).apply { bottomMargin = dp(60f) })
+        bottom.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        addView(bottom, LayoutParams(dp(220f), WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = dp(96f)
+        })
+        paint()
+        setPercent(0)
+        if (!isInEditMode) visibility = GONE
+    }
+
+    /** Applies [color] to the radar, the chip and the bar. */
+    private fun paint() {
+        val accent = color // inside GradientDrawable.apply, `color` is the drawable's own
+        radar.color = accent
+        chip.setTextColor(accent)
+        chip.background = GradientDrawable().apply {
+            cornerRadius = dp(50f).toFloat()
+            setColor(ColorUtils.setAlphaComponent(accent, 40))
+            setStroke(dp(1f), ColorUtils.setAlphaComponent(accent, 90))
+        }
+        chip.setCompoundDrawablesRelativeWithIntrinsicBounds(GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(accent)
+            setSize(dp(6f), dp(6f))
+        }, null, null, null)
+        val track = GradientDrawable().apply {
+            cornerRadius = dp(2f).toFloat()
+            setColor(ColorUtils.setAlphaComponent(accent, 60))
+        }
+        val fill = ClipDrawable(GradientDrawable().apply {
+            cornerRadius = dp(2f).toFloat()
+            setColor(accent)
+        }, Gravity.START, ClipDrawable.HORIZONTAL)
+        bar.progressDrawable = LayerDrawable(arrayOf(track, fill)).apply {
+            setId(0, android.R.id.background)
+            setId(1, android.R.id.progress)
+        }
+        bar.progress = percent
+    }
+
+    // region ▶️ Show / hide
+    // ┌────────────────────────────┐
+    // │ ▶️ Show / hide             │
+    // └────────────────────────────┘
+    /** Fades in and starts the creep. Already showing: keeps going. While closing: the close is called off. */
+    fun show() {
+        Anim.safely("RadarLoader.show") { showNow() }
+    }
+
+    /**
+     * Closes it. [fast] = the wait ended well (e.g. the ad loaded): a quick run to 100% and a fade, seamless.
+     * Otherwise: to 100%, a pulse, a short hold, then a circle closing onto the radar.
+     * It keeps blocking touches until it is gone.
+     */
+    fun hide(fast: Boolean = false) {
+        Anim.safely("RadarLoader.hide") { hideNow(fast) } ?: finish()
+    }
+
+    private fun showNow() {
+        when (state) {
+            State.SHOWING -> return
+            State.HIDING -> cancelExit()
+            State.HIDDEN -> {
+                alpha = 0f
+                visibility = VISIBLE
+                requestFocus()
+                animate().alpha(1f).setDuration(ms(FADE_IN)).setInterpolator(Ease.DECELERATE).start()
+            }
+        }
+        state = State.SHOWING
+        captionStage = -1
+        setPercent(0)
+        runPercent(to = 95, duration = scaleMs(creepMs, Anim.speed)) // real time: it tells how long the wait is
+    }
+
+    private fun hideNow(fast: Boolean) {
+        when (state) {
+            State.HIDDEN -> return
+            State.HIDING -> if (!fast) return // a slow close already runs; a success cuts it short
+            State.SHOWING -> Unit
+        }
+        cancelExit()
+        state = State.HIDING
+        if (!isAttachedToWindow) return finish()
+        if (fast) {
+            runPercent(to = 100, duration = ms(FAST_FINISH)) {
+                animate().alpha(0f).setDuration(ms(FAST_FADE)).setInterpolator(Ease.DECELERATE)
+                    .withEndAction { if (state == State.HIDING) finish() }.start()
+            }
+        } else {
+            val left = 100 - percent
+            runPercent(to = 100, duration = ms((FINISH + left * 3L).coerceAtMost(FINISH_MAX))) {
+                radar.pulse(scale = 1.06f, duration = PULSE)
+                postDelayed(exitRunnable, ms(HOLD))
+            }
+        }
+    }
+    // endregion
+
+    // region 🔢 Percent + captions
+    /** Animates the percent to [to]; [then] runs only when it got there (not when cut short). */
+    private fun runPercent(to: Int, duration: Long, then: (() -> Unit)? = null) {
+        progressAnim?.cancel()
+        progressAnim = ValueAnimator.ofInt(percent, maxOf(percent, to)).apply {
+            this.duration = duration
+            interpolator = Ease.DECELERATE
+            addUpdateListener { setPercent(it.animatedValue as Int) }
+            if (then != null) addListener(object : AnimatorListenerAdapter() {
+                private var cancelled = false
+                override fun onAnimationCancel(animation: Animator) {
+                    cancelled = true
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    if (!cancelled && state == State.HIDING) then()
+                }
+            })
+            start()
+        }
+    }
+
+    private fun setPercent(value: Int) {
+        percent = value
+        radar.progress = value / 100f
+        bar.progress = value
+        percentText.text = context.getString(R.string.anim_loader_percent, value)
+        val stage = when {
+            value < 35 -> 0
+            value < 75 -> 1
+            value < 100 -> 2
+            else -> 3
+        }
+        if (stage == captionStage) return
+        val first = captionStage == -1
+        captionStage = stage
+        val text = captions.getOrNull(stage) ?: captions.lastOrNull() ?: return
+        if (first) caption.text = text else caption.swapText(text, CAPTION_FADE)
+    }
+    // endregion
+
+    // region 🎬 The slow exit
+    /** The circle closes onto the radar while the texts fade and the content behind zooms in; a fade when it can't. */
+    private fun startExit() {
+        if (!isAttachedToWindow) return finish()
+        if (!Anim.isOn(Category.VIEW) || width == 0 || height == 0) return fadeAway()
+        val cx = radar.centerIn(this, x = true)
+        val cy = radar.centerIn(this, x = false)
+        val from = hypot(maxOf(cx, width - cx).toDouble(), maxOf(cy, height - cy).toDouble()).toFloat()
+        val reveal = try {
+            ViewAnimationUtils.createCircularReveal(this, cx, cy, from, 0f)
+        } catch (e: Exception) {
+            Anim.error("RadarLoader.reveal", e)
+            return fadeAway()
+        }
+        val duration = ms(REVEAL)
+        revealAnim = reveal.apply {
+            this.duration = duration
+            interpolator = Ease.ACCELERATE
+            addListener(object : AnimatorListenerAdapter() {
+                private var cancelled = false
+                override fun onAnimationCancel(animation: Animator) {
+                    cancelled = true
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    if (revealAnim === animation) revealAnim = null
+                    if (!cancelled) finish()
+                }
+            })
+        }
+        radar.animate().scaleX(0.85f).scaleY(0.85f).setDuration(duration).setInterpolator(Ease.ACCELERATE).start()
+        fadeOnExit.forEach { it.animate().alpha(0f).setDuration(ms(FINISH)).start() }
+        zoomInBehind?.apply {
+            animate().cancel()
+            scaleX = 0.94f
+            scaleY = 0.94f
+            alpha = 0.6f
+            animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(duration).setInterpolator(Ease.DECELERATE).start()
+        }
+        reveal.start()
+    }
+
+    private fun fadeAway() {
+        animate().alpha(0f).setDuration(ms(FADE_OUT)).setInterpolator(Ease.DECELERATE)
+            .withEndAction { if (state == State.HIDING) finish() }.start()
+    }
+
+    /** Calls off a running close and puts every view back. */
+    private fun cancelExit() {
+        removeCallbacks(exitRunnable)
+        revealAnim?.cancel()
+        revealAnim = null
+        animate().cancel()
+        alpha = 1f
+        resetViews()
+    }
+
+    private fun resetViews() {
+        radar.animate().cancel()
+        radar.scaleX = 1f
+        radar.scaleY = 1f
+        fadeOnExit.forEach {
+            it.animate().cancel()
+            it.alpha = 1f
+        }
+        zoomInBehind?.apply {
+            animate().cancel()
+            scaleX = 1f
+            scaleY = 1f
+            alpha = 1f
+        }
+    }
+
+    /** Gone for good: everything stopped and put back, then [onHidden]. */
+    private fun finish() {
+        val wasShowing = state != State.HIDDEN
+        state = State.HIDDEN
+        removeCallbacks(exitRunnable)
+        progressAnim?.cancel()
+        progressAnim = null
+        revealAnim?.cancel()
+        revealAnim = null
+        visibility = GONE
+        alpha = 1f
+        resetViews()
+        if (wasShowing) Anim.safely("RadarLoader.onHidden") { onHidden?.invoke() }
+    }
+    // endregion
+
+    override fun onDetachedFromWindow() {
+        // the screen is going: no callbacks into it
+        onHidden = null
+        finish()
+        super.onDetachedFromWindow()
+    }
+
+    /** A duration under the VIEW switch and the speed (0 when motion is off). */
+    private fun ms(value: Long) = if (Anim.isOn(Category.VIEW)) scaleMs(value, Anim.speed) else 0L
+
+    /** This view's centre on one axis, in [parent]'s coordinates. */
+    private fun View.centerIn(parent: View, x: Boolean): Int {
+        val a = IntArray(2)
+        val b = IntArray(2)
+        parent.getLocationInWindow(a)
+        getLocationInWindow(b)
+        return if (x) b[0] - a[0] + width / 2 else b[1] - a[1] + height / 2
+    }
+
+    private companion object {
+        const val MATCH = LayoutParams.MATCH_PARENT
+        const val WRAP = LayoutParams.WRAP_CONTENT
+        const val FADE_IN = 200L
+        const val FADE_OUT = 250L
+        const val FAST_FINISH = 220L
+        const val FAST_FADE = 180L
+        const val FINISH = 150L
+        const val FINISH_MAX = 400L
+        const val PULSE = 110L
+        const val HOLD = 280L
+        const val CAPTION_FADE = 120L
+        const val REVEAL = 380L
+    }
+}

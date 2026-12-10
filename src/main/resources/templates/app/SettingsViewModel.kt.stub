@@ -1,0 +1,29 @@
+package {{APP}}.feature.settings
+
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.bundleOf
+import {{APP}}.base.BaseViewModel
+import {{APP}}.prefs.AppPrefs
+import {{APP}}.firebase.events.firebaseEvent
+import kotlinx.coroutines.flow.update
+
+/** The saved settings shown on the Settings screen: the theme (the language is AppLanguage's). */
+class SettingsViewModel : BaseViewModel<SettingsState, SettingsAction, Nothing>(
+    SettingsState(themeMode = AppPrefs.theme)
+) {
+
+    override fun onAction(action: SettingsAction) {
+        when (action) {
+            is SettingsAction.SetTheme -> if (action.mode != _state.value.themeMode) {
+                val name = when (action.mode) {
+                    AppCompatDelegate.MODE_NIGHT_NO -> "light"
+                    AppCompatDelegate.MODE_NIGHT_YES -> "dark"
+                    else -> "system"
+                }
+                firebaseEvent("settings_theme_set", bundleOf("theme" to name))
+                AppPrefs.theme = action.mode // applied by the screen (AppTheme.switchTo)
+                _state.update { it.copy(themeMode = action.mode) }
+            }
+        }
+    }
+}

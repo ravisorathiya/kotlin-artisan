@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- widget/: every looping widget (LoopView) reads these three -->
+    <attr name="animColor" format="color" />
+    <!-- one loop, in ms -->
+    <attr name="animPeriod" format="integer" />
+    <!-- runs on its own while on screen (default true); false = call start() / stop() -->
+    <attr name="animAutoStart" format="boolean" />
+
+    <declare-styleable name="LoopView">
+        <attr name="animColor" />
+        <attr name="animPeriod" />
+        <attr name="animAutoStart" />
+    </declare-styleable>
+
+    <declare-styleable name="RadarView">
+        <!-- 0..100, the outer arc (e.g. how long the wait has run) -->
+        <attr name="radarProgress" format="integer" />
+        <!-- a solid disc behind the radar that fades out at its edge (default none) -->
+        <attr name="radarBackdrop" format="color" />
+    </declare-styleable>
+
+    <declare-styleable name="PulseRingView">
+        <!-- rings out at once (default 3) -->
+        <attr name="pulseRings" format="integer" />
+        <!-- the dot in the middle (default true) -->
+        <attr name="pulseDot" format="boolean" />
+    </declare-styleable>
+
+    <declare-styleable name="RadarLoader">
+        <!-- the accent: radar, chip, progress (default anim_accent) -->
+        <attr name="animColor" />
+        <!-- how long the 0 → 95% creep takes, in ms (default 3000): match it to the longest wait -->
+        <attr name="loaderCreep" format="integer" />
+    </declare-styleable>
+</resources>

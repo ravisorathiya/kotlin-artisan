@@ -1,4 +1,5 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/ads_background" />
-    <corners android:radius="10dp" />
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFFFFFFF" /> <!-- placeholder: painted from Ads.init(colors) -->
+    <!-- square on purpose: only the exit sheet's card (ads_exit_card) is rounded -->
 </shape>

@@ -1,0 +1,118 @@
+# `:core:foundation:anim`: every animation of the app, one intuitive API
+
+Screens make one-line calls: `view.fadeIn()`, `pin.shake()`, `cta.pressBounce()`, `coins.countTo(1200)`,
+`list.animateItems()`, `finishWith(Screen.FADE)`, `guide("home_v1") { step(view) { ... } }.showOnce()`. It's View-based
+(no Compose, no Lottie), AndroidX only, and works over Java and RTL.
+
+It comes with `:core:platform:bootstrap` (`api`), so the app and feature modules already have it. Bootstrap also sets
+it up from `AppSwitches` (`✨ Animations` region), so **nothing has to be wired by hand**. A core module adds
+`implementation(project(":core:foundation:anim"))`.
+
+## Wiring (what an installer does, all of it)
+
+| Where | Line |
+|---|---|
+| `settings.gradle.kts` | `include(":core:foundation:anim")` |
+| `core/platform/bootstrap/build.gradle.kts` | `api(project(":core:foundation:anim"))` |
+| `Bootstrap.init` | `Anim.setEnabled(AppSwitches.ENABLE_ANIMATIONS)...setEvents { firebaseEvent(it) }.setLogger { t, e -> logging(t, e) }` (there already) |
+| `AppSwitches.kt` | the `✨ Animations` region: `ENABLE_ANIMATIONS`, `ANIM_LIST`, `ANIM_NAVIGATION`, `ANIM_GUIDE`, `ANIM_LOOPS`, `ANIM_SPEED` |
+| app theme (optional) | `<item name="android:windowAnimationStyle">@style/Animation.Anim.Screen</item>`: the app-wide screen transition (`:core:foundation:theme` sets it) |
+| `App.kt` (optional) | `Bootstrap.setAnim { setGuideStyle { ctx -> GuideStyle(...) } }`: the guide in the app's colours |
+| catalog | `androidx-recyclerview`, `androidx-lifecycle-runtime-ktx`, `androidx-core-ktx`, `androidx-activity-ktx` |
+
+The module carries its own defaults (colours in `values` / `values-night`, guide texts in the app's 12 languages,
+screen transitions in `res/anim`). An app re-skins by redefining an `anim_*` name in its own `res`.
+
+## Switches
+
+| `AppSwitches` | `Anim` | Off means |
+|---|---|---|
+| `ENABLE_ANIMATIONS` | `setEnabled` | no motion anywhere |
+| `ANIM_LIST` | `setCategory(LIST, …)` | lists and groups just appear, no item animator |
+| `ANIM_NAVIGATION` | `setCategory(NAVIGATION, …)` | `startWith` / `screenMotion` / `finishWith` leave the system default |
+| `ANIM_GUIDE` | `setCategory(GUIDE, …)` | the tour still shows, without motion |
+| `ANIM_LOOPS` | `setCategory(LOOP, …)` | loops and widgets stand still |
+| `ANIM_SPEED` | `setSpeed` | 1 = as designed, 2 = slow motion (check one), 0.5 = twice as fast |
+
+Developer options › "Remove animations" (animator scale 0) always wins.
+
+## Rules (what every call does, and every new one must)
+
+- **Off always lands on the end state.** A switched-off call sets the final values at once and still runs `onEnd`
+  (`fadeOut` → GONE, `countTo` → the number, `swapText` → the text).
+- **No stacking.** One animation per view and slot: a new one replaces the running one *from where it is*
+  (fadeOut half-way, then fadeIn: no jump). Replaced swaps still apply their change.
+- **Nothing outlives its view.** A view leaving the window lands every animation on it on its end state; loops
+  stop; `handle.bindTo(lifecycleOwner)` stops a loop with the screen.
+- **Never a half-done view.** Each effect puts back what it moved (scale, translation, rotation, alpha).
+- **No logging, no project dependency.** Errors go to `Anim.setLogger`, the guide's events to `Anim.setEvents`
+  (Bootstrap wires both to Firebase).
+
+## What's in it
+
+| Package | Call | Does |
+|---|---|---|
+| `anim` | `Duration.QUICK / SHORT / MEDIUM / LONG / STAGGER`, `Ease.STANDARD / EMPHASIZED / DECELERATE / ACCELERATE / OVERSHOOT / LINEAR` | the app's timing and easing, one place |
+| `anim` | `Anim.isOn(Category.X)` | is this area moving now |
+| `view` | `fadeIn()`, `fadeOut(gone = true)` | visibility with a fade |
+| `view` | `slideIn(Edge.BOTTOM)`, `slideOut(Edge.END)` | slide + fade; START / END follow RTL |
+| `view` | `popIn()`, `popOut()` | springy appear / shrink away (FABs, badges) |
+| `view` | `reveal()`, `conceal()` | circular reveal (fade before layout) |
+| `view` | `showAnimated(visible)` | the animated `visibleIf` |
+| `view` | `enter(Entrance.POP)` | a named entrance (`FADE`, `SLIDE_UP`, `SLIDE_START`, `POP`, `ZOOM`) |
+| `view` | `crossfade(a, b)`, `swapContent { }`, `textView.swapText("…")`, `imageView.swapImage(R.drawable.x)` | one thing becomes another |
+| `view` | `showState(loading, content, empty, State.EMPTY)` | crossfade between loading / content / empty / error |
+| `attention` | `pulse()`, `shake(haptic = true)`, `wiggle()`, `bounce()`, `heartbeat()`, `nudge(Edge.END)` | "look here", once (`times = n`) |
+| `loop` | `spin()`, `breathe()`, `float()`, `blink()` → `AnimHandle` | until `stop()`, detach or `bindTo(this)` |
+| `touch` | `pressScale()`, `pressBounce(haptic = true)`, `pressFeedback(a, b, c)`, `clearPress()` | answers the finger; clicks untouched |
+| `value` | `countTo(1200) { "%,d".format(it) }`, `typewriter("…")`, `progressBar.animateTo(80)` | numbers / text / progress step by step |
+| `list` | `recycler.animateItems()` → `ListMotion` (`replay()`, `fastScrolling`, `detach()`) | staggered first screenful, rows settle in on scroll, smooth item changes |
+| `list` | `recycler.smoothItemChanges()`, `group.staggerIn()` | the item animator alone; any group's children one by one |
+| `nav` | `screenMotion(Screen.RISE)` in onCreate | this screen's own in / out (finish, back, gesture) |
+| `nav` | `startWith<X>(Screen.FADE) { putExtra(..) }`, `startFrom<X>(rowView)`, `finishWith(Screen.FADE)`, `closeTransition(Screen.FADE)` | open / close with a style; grow out of a row |
+| `nav` | `@style/Animation.Anim.Screen` | the app-wide default (`Screen.SLIDE`) |
+| `guide` | `guide("key_v1") { step(view) { title(..); text(..); circle(); tapHint() }; onFinish { } }.showOnce()` | spotlight tour |
+| `guide` | `GuideStore.reset(ctx, key)` / `resetAll(ctx)` | show tours again |
+| `guide` | `class X(b) : HintLoop(b.root) { reset(); pass() }` + `start()` / `bindTo(this)` | looping "how to" hint in a card |
+| `widget` | `<…anim.widget.RadarView app:animColor app:animPeriod app:radarProgress app:radarBackdrop />` | radar sweep while something loads |
+| `loader` | `<…anim.loader.RadarLoader app:animColor app:loaderCreep />` · `show()` · `hide(fast = adLoaded)` | full-screen translucent wait (chip, radar, captions, percent + bar); fast = quick to 100% and fade, else pulse + circle close |
+| `widget` | `<…anim.widget.PulseRingView app:pulseRings app:pulseDot />` | rings rippling out (live, searching, behind an icon) |
+| `engine` | `view.play(effect, Spec(...))`, `view.tween { f -> }`, `effect(Category.X) { view, spec -> animator }` | run any recipe, or your own |
+
+### The guide in one look
+
+```kotlin
+guide("home_v1") {                                  // this = any ComponentActivity; fragments: requireActivity().guide
+    step(binding.search) { title(R.string.tour_search_title); text(R.string.tour_search_text) }
+    step(binding.fab) { circle(); tapHint(); title(R.string.tour_fab_title) }
+    step(binding.optionalBanner, R.string.t, R.string.d)  // null / hidden targets are skipped
+    onFinish { }
+    onSkip { at -> }
+}.showOnce()                                        // safe every onResume: a seen tour costs one prefs read
+```
+
+It waits 450 ms (`startDelay`), never starts on a paused screen or under a dialog / sheet / ad, scrolls a target
+below the fold into view, and ends with the screen. A tap off the card = Next, back = Skip. If no step can be shown,
+it isn't marked seen. Bump the key's suffix (`_v1` → `_v2`) to show a changed tour to everyone again. Events
+(through `Anim.setEvents`): `guide_<key>_show`, `guide_<key>_step_<n>`, `guide_<key>_skip`, `guide_<key>_done`.
+Keep keys short (`home_v1`): event names stay under 30 characters.
+
+## Add an animation (how it scales)
+
+Every animation is one **`Effect`** (a recipe: `prepare` → `animator(view, spec)` → `settle`) run by **`play`**, which
+adds the switch, the slot, the detach clean-up and the off path. So a new one is:
+
+1. **Pick its package** (= its `Category`): `view`, `attention`, `loop`, `touch`, `value`, `list`, `nav`, `guide`,
+   `widget`. A new kind of animation → a `Category` entry + a package + a switch in `AppSwitches` and Bootstrap.
+2. **Write the `Effect`** in that file's `// region 🧩 Effects`: start values in `prepare`, the motion in `animator`
+   (use `spec.on(...)` for duration / ease / repeat), the end state in `settle`. Most attention / loop motions are
+   one line: `Keyframes(View.ROTATION, 0f, -6f, 6f, 0f)` / `Loop(listOf(View.ALPHA), 1f, 0.3f, ...)`.
+3. **Add one extension** above it with `Duration` / `Ease` defaults: `fun View.tada(...) = play(Tada, Spec(...))`.
+4. **A row** in the table above and in `ai/src/main/java/ai/skill/bootstrap.md` (§5b).
+5. Pure maths → `engine/Steps.kt` with a test in `StepsTest`.
+
+A looping drawn widget extends **`LoopView`** and only draws one frame for a `phase` (0..1). A screen transition is
+one **`Screen`** entry plus its four `res/anim` files. A new entrance for lists and groups is one **`Entrance`** entry.
+
+App-only motion that isn't worth a module entry: `view.play(effect(Category.VIEW) { v, spec -> spec.on(...) })` or
+`view.tween(spec = Spec(Duration.LONG)) { f -> ... }`. Both get the switches and the clean-up for free.

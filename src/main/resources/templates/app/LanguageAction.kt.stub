@@ -1,0 +1,6 @@
+package {{APP}}.feature.language
+
+sealed interface LanguageAction {
+    /** A row tapped. */
+    data class Select(val code: String) : LanguageAction
+}

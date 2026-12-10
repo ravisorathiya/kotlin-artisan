@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?><!-- Settings: language and theme; share, rate, privacy policy; the version at the bottom. No ad on this screen. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/settings_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".feature.settings.SettingsActivity">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/settings_toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationContentDescription="@string/action_back"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:navigationIconTint="?attr/appIconTint"
+        app:title="@string/settings_title" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="12dp">
+
+            <!-- the app: language and theme -->
+            <TextView
+                style="@style/App.SettingsSection"
+                android:text="@string/settings_section_general" />
+
+            <LinearLayout style="@style/App.SettingsGroup">
+
+                <include
+                    android:id="@+id/settings_row_language"
+                    layout="@layout/item_setting_row" />
+
+                <View style="@style/App.SettingsDivider" />
+
+                <include
+                    android:id="@+id/settings_row_theme"
+                    layout="@layout/item_setting_row" />
+            </LinearLayout>
+
+            <!-- share, rate, privacy policy -->
+            <TextView
+                style="@style/App.SettingsSection"
+                android:text="@string/settings_section_support" />
+
+            <LinearLayout style="@style/App.SettingsGroup">
+
+                <include
+                    android:id="@+id/settings_row_share"
+                    layout="@layout/item_setting_row" />
+
+                <View style="@style/App.SettingsDivider" />
+
+                <include
+                    android:id="@+id/settings_row_rate"
+                    layout="@layout/item_setting_row" />
+
+                <View style="@style/App.SettingsDivider" />
+
+                <include
+                    android:id="@+id/settings_row_privacy"
+                    layout="@layout/item_setting_row" />
+
+                <View style="@style/App.SettingsDivider" />
+
+                <!-- GDPR privacy options: hidden where the form doesn't apply -->
+                <include
+                    android:id="@+id/settings_row_privacy_options"
+                    layout="@layout/item_setting_row" />
+            </LinearLayout>
+
+            <!-- pushes the version to the bottom of the screen (fillViewport); on a short screen it just scrolls -->
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/settings_version"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/appTextSecondary"
+                tools:text="App version 1.0" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

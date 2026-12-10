@@ -1,0 +1,56 @@
+package {{APP}}.anim
+
+import android.animation.TimeInterpolator
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
+import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ ⏱ MOTION · the app's timing and easing, one place            ║
+// ║ 🧩 Every animation here defaults to these: change one value, ║
+// ║    the whole app follows                                     ║
+// ║ ⏱ Duration.QUICK / SHORT / MEDIUM / LONG                     ║
+// ║ 🎢 Ease.STANDARD / EMPHASIZED / DECELERATE / ACCELERATE /    ║
+// ║    OVERSHOOT / LINEAR                                        ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** Durations in ms. Anim.speed multiplies them. */
+object Duration {
+    /** Press feedback, tiny changes. */
+    const val QUICK = 150L
+
+    /** Most enter / exit / swap. */
+    const val SHORT = 250L
+
+    /** Bigger moves: screens, the guide spotlight, the theme crossfade. */
+    const val MEDIUM = 350L
+
+    /** Counters, attention, slow reveals. */
+    const val LONG = 500L
+
+    /** Gap between items of a staggered group. */
+    const val STAGGER = 40L
+}
+
+/** Easing curves (Material motion). */
+object Ease {
+    /** Things that move on screen. */
+    val STANDARD: TimeInterpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+
+    /** Big, expressive moves (the theme crossfade, the guide spotlight). */
+    val EMPHASIZED: TimeInterpolator = PathInterpolator(0.4f, 0f, 0.2f, 1f)
+
+    /** Things coming in. */
+    val DECELERATE: TimeInterpolator = DecelerateInterpolator(1.5f)
+
+    /** Things going out. */
+    val ACCELERATE: TimeInterpolator = AccelerateInterpolator(1.5f)
+
+    /** A little past the end, then back: pops, press release. */
+    val OVERSHOOT: TimeInterpolator = OvershootInterpolator(1.6f)
+
+    /** Constant speed: spins, typewriter. */
+    val LINEAR: TimeInterpolator = LinearInterpolator()
+}

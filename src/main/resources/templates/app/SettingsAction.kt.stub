@@ -1,0 +1,6 @@
+package {{APP}}.feature.settings
+
+sealed interface SettingsAction {
+    /** A theme picked in the dialog: one of AppCompatDelegate.MODE_NIGHT_*. */
+    data class SetTheme(val mode: Int) : SettingsAction
+}

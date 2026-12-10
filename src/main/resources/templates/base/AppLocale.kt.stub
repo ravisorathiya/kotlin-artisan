@@ -1,0 +1,77 @@
+package {{APP}}.base
+
+import android.app.LocaleManager
+import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
+import android.os.LocaleList
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
+import {{APP}}.firebase.log.logging
+import {{APP}}.prefs.AppPrefs
+import java.util.Locale
+
+/**
+ * The language every screen opens in: the pick saved in [AppPrefs.language], applied by [BaseActivity] through [wrap].
+ * A new pick restarts nothing; screens created after [apply] are in it. The app's language list (names, flags) is the
+ * app's own (AppLanguage); this only knows codes.
+ */
+object AppLocale {
+    const val DEFAULT = "en"
+
+    /** The saved code, else [DEFAULT]. */
+    fun current(): String = AppPrefs.language ?: DEFAULT
+
+    /** Saves [code]; true when it changed, false when it was already in use. */
+    fun apply(code: String): Boolean {
+        if (code == current()) return false
+        AppPrefs.language = code
+        return true
+    }
+
+    /** [base] in the saved language, RTL included (BaseActivity.attachBaseContext). */
+    fun wrap(base: Context): Context {
+        // Android 13+: a pick made in "App languages" while the app runs reaches here on the screen's recreate
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) adoptRuntimePick(base)
+        val locale = Locale.forLanguageTag(current())
+        if (Locale.getDefault() != locale) Locale.setDefault(locale)
+        val config = Configuration(base.resources.configuration).apply {
+            setLocale(locale)
+            setLayoutDirection(locale)
+        }
+        return base.createConfigurationContext(config)
+    }
+
+    /**
+     * App.onCreate: takes over a language AppCompat holds (an older install, or a pick in Android 13+ "App languages")
+     * when [isSupported], and clears it there so AppCompat never overrides [wrap] or restarts the screens.
+     */
+    fun adoptSystemPick(isSupported: (String) -> Boolean) {
+        this.isSupported = isSupported
+        try {
+            val tag = AppCompatDelegate.getApplicationLocales()[0]?.language ?: return
+            if (isSupported(tag)) AppPrefs.language = tag
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+        } catch (e: Exception) {
+            logging("AppLocale.adoptSystemPick", e)
+        }
+    }
+
+    /** The app's language check, kept from [adoptSystemPick] for the picks made while the app runs. */
+    private var isSupported: (String) -> Boolean = { false }
+
+    /**
+     * Android 13+: takes a language picked in "App languages" while the app runs (the system recreates the screens,
+     * [wrap] runs again) and clears it there, as [adoptSystemPick] does at start.
+     */
+    private fun adoptRuntimePick(base: Context) {
+        try {
+            val manager = base.getSystemService(LocaleManager::class.java) ?: return
+            val tag = manager.applicationLocales[0]?.language ?: return
+            if (isSupported(tag)) AppPrefs.language = tag
+            manager.applicationLocales = LocaleList.getEmptyLocaleList()
+        } catch (e: Exception) {
+            logging("AppLocale.adoptRuntimePick", e)
+        }
+    }
+}

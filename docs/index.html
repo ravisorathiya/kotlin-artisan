@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>kotlin-artisan · an artisan-style CLI for Android projects</title>
-  <meta name="description" content="A code generator for Android in your terminal: Firebase and ads modules, every language at once, wired in with step-by-step guides. Plus phone switches for QA, project checks and an AI agent workspace.">
+  <title>kotlin-artisan · the Android app, already set up</title>
+  <meta name="description" content="A code generator for Android in your terminal. One command turns a new Studio project into a whole app: nine core modules in layers, a theme from one colour, Firebase, ads, update and review, twelve languages.">
   <meta property="og:title" content="kotlin-artisan">
   <meta property="og:description" content="An artisan-style command line for Android projects.">
   <meta property="og:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
@@ -15,7 +15,7 @@
     (function () {
       var t = localStorage.getItem('theme');
       if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
-    })();
+    })();/
   </script>
 
   <script src="https://cdn.tailwindcss.com/3.4.16?plugins=typography"></script>
@@ -25,7 +25,9 @@
       theme: {
         extend: {
           colors: {
-            brand: { 50: '#ecfdf7', 100: '#d1faec', 200: '#a7f3d9', 300: '#6ee7c0', 400: '#34d3a3', 500: '#10b981', 600: '#0d9379', 700: '#0b7563', 800: '#0b5d50', 900: '#0a4d43' },
+            brand: { 50: '#fff2f0', 100: '#ffe1dc', 200: '#ffc7bd', 300: '#ffa08f', 400: '#ff6a52', 500: '#ff2d20', 600: '#ea1f12', 700: '#c4170c', 800: '#a1170f', 900: '#851a13' },
+            ink: { DEFAULT: '#1b1b18', soft: '#706f6c' },
+            night: { DEFAULT: '#161615', card: '#1e1e1c', line: '#3e3e3a' },
           },
           fontFamily: {
             sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
@@ -42,11 +44,11 @@
   <link id="hljs-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github-dark.min.css" disabled>
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="bg-white text-slate-700 antialiased dark:bg-[#1b1b1f] dark:text-slate-300">
+<body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
   <div id="app" v-cloak>
     <div class="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-brand-500 transition-all duration-300" :style="{ transform: 'scaleX(' + progress + ')', opacity: progress > 0 && progress < 1 ? 1 : 0 }"></div>
     <!-- ============ top bar ============ -->
-    <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur dark:border-white/10 dark:bg-[#1b1b1f]/85">
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur dark:border-white/10 dark:bg-night/85">
       <div class="mx-auto flex h-16 max-w-[90rem] items-center gap-4 px-4 sm:px-6">
         <button class="-ml-1 rounded-md p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 lg:hidden" @click="menuOpen = !menuOpen" aria-label="Menu" v-if="!isHome">
           <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -83,7 +85,7 @@
     <main v-if="isHome" key="home">
       <section class="relative overflow-hidden">
         <div class="pointer-events-none absolute inset-x-0 -top-40 -z-10 flex justify-center blur-3xl">
-          <div class="h-[28rem] w-[56rem] rounded-full bg-gradient-to-tr from-brand-300/40 via-teal-200/30 to-sky-300/30 opacity-70 dark:from-brand-500/20 dark:via-teal-500/10 dark:to-sky-500/10"></div>
+          <div class="h-[28rem] w-[56rem] rounded-full bg-gradient-to-tr from-brand-300/40 via-orange-200/30 to-rose-200/30 opacity-70 dark:from-brand-500/20 dark:via-orange-500/10 dark:to-rose-500/10"></div>
         </div>
         <div class="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-16 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
           <div>
@@ -91,16 +93,16 @@
               <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span> Windows · macOS · Linux, Java 17+
             </p>
             <h1 class="text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-6xl">
-              <span class="bg-gradient-to-r from-brand-600 to-teal-400 bg-clip-text text-transparent">kotlin-artisan</span>
+              <span class="bg-gradient-to-r from-brand-600 to-orange-400 bg-clip-text text-transparent">kotlin-artisan</span>
             </h1>
-            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">One command sets it up. The guide wires it in.</p>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
             <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-              A code generator for Android in your terminal: a whole Firebase module, every ad format with a fallback, every language at once, wired into your app. Each one has a step-by-step guide. Plus phone switches for QA and project checks.
+              One command turns a new Android Studio project into a whole app: nine core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
             </p>
             <div class="mt-8 flex flex-wrap gap-3">
-              <a href="#/guide/introduction" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/20 transition hover:bg-brand-700">Get started</a>
+              <a href="#/guide/first-app" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/20 transition hover:bg-brand-700">Build your first app</a>
               <a href="#/guide/installation" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 hover:text-brand-700 dark:border-white/15 dark:text-slate-200 dark:hover:text-brand-300">Install</a>
-              <a href="#/commands/" class="rounded-full px-6 py-2.5 text-sm font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">All commands →</a>
+              <a href="#/architecture/lifecycle" class="rounded-full px-6 py-2.5 text-sm font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How it fits together →</a>
             </div>
           </div>
           <!-- terminal -->
@@ -132,10 +134,25 @@
         </div>
       </section>
 
+      <!-- layers -->
+      <section class="mx-auto max-w-6xl px-6 pt-20">
+        <h2 class="text-center text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Every piece has one place</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">A module depends only on its own layer or the ones below it. The app depends on one module, and <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">App.kt</code> starts them all with one chain.</p>
+        <div class="mt-10 space-y-3">
+          <a v-for="(l, i) in layers" :key="l.name" href="#/architecture/structure" class="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-brand-500/60 dark:border-night-line dark:bg-night-card sm:flex-row sm:items-center">
+            <span class="w-32 shrink-0 font-mono text-sm font-semibold uppercase tracking-wider" :class="i === 0 ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500'">{{ l.name }}</span>
+            <span class="flex flex-wrap gap-2">
+              <span v-for="m in l.modules" :key="m" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700 group-hover:border-brand-500/40 dark:border-night-line dark:bg-white/5 dark:text-slate-200">:{{ m }}</span>
+            </span>
+            <span class="text-sm text-slate-600 dark:text-slate-400 sm:ml-auto sm:max-w-sm sm:text-right">{{ l.text }}</span>
+          </a>
+        </div>
+      </section>
+
       <!-- features -->
       <section class="mx-auto max-w-6xl px-6 py-20">
-        <h2 class="text-center text-3xl font-bold tracking-tight text-slate-900 dark:text-white">The parts of Android work you repeat every day</h2>
-        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">It finds the project root, the modules, the app module, the applicationId, the version and the Firebase project on its own. There's nothing to set up.</p>
+        <h2 class="text-center text-3xl font-bold tracking-tight text-slate-900 dark:text-white">What you'd copy from your last app, generated</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">The same setup in every app, written once, kept up to date by artisan. Your files stay yours.</p>
         <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <a v-for="f in features" :key="f.title" :href="'#' + f.link" class="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-0.5 hover:border-brand-500/60 hover:shadow-xl hover:shadow-brand-600/5 dark:border-white/10 dark:bg-white/[0.02]">
             <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-xl dark:bg-brand-500/10">{{ f.icon }}</div>
@@ -161,9 +178,9 @@
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan</code> inside any Gradle project and type what you want. It searches every command as you type.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
         <div class="mt-8 flex justify-center gap-3">
-          <a href="#/guide/quick-start" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Take the 30-second tour</a>
+          <a href="#/guide/first-app" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
         </div>
       </section>
@@ -177,7 +194,7 @@
     <div v-else key="docs" class="mx-auto flex max-w-[90rem]">
       <!-- sidebar -->
       <div v-if="menuOpen" class="fixed inset-0 z-30 bg-black/30 backdrop-blur-sm lg:hidden" @click="menuOpen = false"></div>
-      <aside class="fixed bottom-0 top-16 z-30 w-72 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-6 pb-10 pt-6 transition-transform dark:border-white/10 dark:bg-[#1b1b1f] lg:sticky lg:block lg:translate-x-0 lg:bg-transparent dark:lg:bg-transparent"
+      <aside class="fixed bottom-0 top-16 z-30 w-72 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-6 pb-10 pt-6 transition-transform dark:border-white/10 dark:bg-night lg:sticky lg:block lg:translate-x-0 lg:bg-transparent dark:lg:bg-transparent"
              :class="menuOpen ? 'translate-x-0' : '-translate-x-full'">
         <nav>
           <div v-for="g in sidebar" :key="g.text" class="mb-7">
@@ -246,7 +263,7 @@
 
     <!-- ============ search ============ -->
     <div v-if="searchOpen" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-[12vh] backdrop-blur-sm" @click.self="searchOpen = false">
-      <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#222226]">
+      <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
           <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"

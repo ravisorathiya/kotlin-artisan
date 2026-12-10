@@ -1,0 +1,20 @@
+package {{APP}}.common.text
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class StringsTest {
+    @Test
+    fun maskNumber_keepsLastThreeDigits() {
+        assertEquals("•••••••123", maskNumber("98765-43123"))
+        assertEquals("•••", maskNumber("12"))
+        assertEquals("•••", maskNumber(null))
+    }
+
+    @Test
+    fun camelToSnake_splitsHumps() {
+        assertEquals("splash_on_create", "splashOnCreate".camelToSnake())
+        assertEquals("splash_act_on_create", "SplashAct_OnCreate".camelToSnake())
+        assertEquals("already_snake", "already_snake".camelToSnake())
+    }
+}

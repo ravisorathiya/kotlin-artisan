@@ -1,0 +1,47 @@
+package {{APP}}.ads.exit
+
+import android.view.ViewGroup
+import androidx.lifecycle.LifecycleOwner
+import {{APP}}.ads.AdPlacements
+import {{APP}}.ads.Ads
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🧾 EXIT AD · the native inside the exit sheet                ║
+// ║ 📍 AdPlacements.exit → an ordinary Ads.native slot           ║
+// ║ 💾 cached → survives the home screen's rotation / theme      ║
+// ║ 🔁 reloaded only when the last load showed nothing           ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📊 Events → exit_nat_* · exit_more_* (from the native slot)  ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal class ExitAd(private val owner: LifecycleOwner, private val container: ViewGroup) {
+
+    /** What the slot ended up showing; null while it loads. */
+    private var source: Ads.Source? = null
+
+    /** True when the exit placement would show something (Google or More Apps): off for premium or when switched off. */
+    val isOn: Boolean
+        get() {
+            val p = AdPlacements.exit
+            return Ads.decide(
+                show = p.show(),
+                moreAppFallback = p.moreApps.fallback(),
+                onlyMoreApp = p.moreApps.only(),
+            ) != Ads.Source.NONE
+        }
+
+    /** Loads the exit native into the sheet's slot. */
+    fun load() {
+        source = null
+        Ads.native(
+            owner = owner,
+            placement = AdPlacements.exit,
+            container = container,
+            cache = true,
+        ) { source = it }
+    }
+
+    /** Before the sheet opens: retry only when the last load showed nothing; a loaded ad stays. */
+    fun reloadIfEmpty() {
+        if (source == Ads.Source.NONE) load()
+    }
+}

@@ -9,6 +9,39 @@ import java.io.File
 internal val FIREBASE_MODULE_FILES = listOf("consumer-rules.pro", "debug_config.gradle")
 
 internal const val DEBUG_CONFIG_SCRIPT = "debug_config.gradle"
+
+/** The Firebase module's switches file (0.22 and older: DebugConfig.kt, object DebugConfig). */
+internal const val APP_SWITCHES = "AppSwitches.kt"
+
+/**
+ * DebugConfig (artisan 0.22 and older) renamed to AppSwitches, as today's module code reads it: the file and its object
+ * in the Firebase module, and every `DebugConfig` name in the project's Kotlin / Java code (not :ai). Values are kept.
+ * Writes the files; returns the project-relative paths it changed (empty when there was nothing to rename).
+ */
+internal fun renameDebugConfig(p: Project, fm: FirebaseModule): List<String> {
+    val src = fm.adsConstant.parentFile.parentFile
+    val old = File(src, "DebugConfig.kt")
+    if (!old.isFile || File(src, APP_SWITCHES).exists()) return emptyList()
+    val word = Regex("""\bDebugConfig\b""")
+    val changed = mutableListOf<String>()
+    val renamed = File(src, APP_SWITCHES)
+    renamed.writeText(word.replace(old.readText(), "AppSwitches").replace("🐞 DEBUG CONFIG · every switch", "🐞 APP SWITCHES · every switch"))
+    old.delete()
+    changed += p.rel(renamed)
+    for (m in p.codeModules.filter { it.name != ":ai" }) {
+        m.dir.walkTopDown().onEnter { it.name != "build" && !it.name.startsWith(".") }
+            .filter { it.isFile && (it.extension == "kt" || it.extension == "java") && it != renamed }
+            .forEach { f ->
+                val text = f.readText()
+                if (!word.containsMatchIn(text)) return@forEach
+                // artisan's own file, unedited: restamp it, so the rename doesn't count as your change
+                val (body, unedited) = managedCodeState(text)
+                f.writeText(if (unedited && body != text) managedSource(f.name, word.replace(body, "AppSwitches")) else word.replace(text, "AppSwitches"))
+                changed += p.rel(f)
+            }
+    }
+    return changed.distinct()
+}
 internal const val ADMOB_TEST_APP_ID = "ca-app-pub-3940256099942544~3347511713"
 private const val ADMOB_META = "com.google.android.gms.ads.APPLICATION_ID"
 
@@ -60,7 +93,7 @@ internal fun useAdmobPlaceholder(manifest: String, add: Boolean): String? {
     val nl = if ("\r\n" in manifest) "\r\n" else "\n"
     val indent = Regex("""(?m)^([ \t]*)<application\b""").find(manifest)?.groupValues?.get(1) ?: "    "
     val child = "$indent    "
-    val insert = "$nl$child<!-- AdMob app id: DebugConfig.ADMOB_APP_ID_TEST / _LIVE (debug_config.gradle) -->$nl" +
+    val insert = "$nl$child<!-- AdMob app id: AppSwitches.ADMOB_APP_ID_TEST / _LIVE (debug_config.gradle) -->$nl" +
         "$child<meta-data$nl$child    android:name=\"$ADMOB_META\"$nl$child    android:value=\"\${admobAppId}\" />$nl"
     return manifest.substring(0, app.range.last + 1) + insert + manifest.substring(app.range.last + 1)
 }
@@ -104,6 +137,17 @@ private fun debugConfigKeys(eventBox: String, liveAppId: String) = listOf(
         "LOG_CALLER_LOCATION" to "const val LOG_CALLER_LOCATION = true",
         "PRINT_CONFIG_ON_START" to "const val PRINT_CONFIG_ON_START = true",
         "FAIL_RELEASE_ON_RAW_LOGS" to "const val FAIL_RELEASE_ON_RAW_LOGS = true",
+    ),
+    "🚀 Splash and ads: how long the splash waits, the language ad preload, GDPR testing" to listOf(
+        "PRELOAD_LANGUAGE_AD" to "const val PRELOAD_LANGUAGE_AD = true    // 🌍 first launch: the splash starts loading the language screen's native",
+        "SPLASH_AD_WAIT_MILLIS" to "const val SPLASH_AD_WAIT_MILLIS = 3000L",
+        "SPLASH_LOAD_DURING_FETCH" to "const val SPLASH_LOAD_DURING_FETCH = true",
+        "SPLASH_OFFLINE_MILLIS" to "const val SPLASH_OFFLINE_MILLIS = 1000L",
+        "GDPR_DEBUG_GEOGRAPHY" to "const val GDPR_DEBUG_GEOGRAPHY = \"EEA\"",
+        "GDPR_RESET_ON_START" to "const val GDPR_RESET_ON_START = true",
+    ),
+    "📡 Remote Config: how long the first fetch may hold the splash" to listOf(
+        "AWAIT_REMOTE_FETCH_MILLIS" to "const val AWAIT_REMOTE_FETCH_MILLIS = 3000L",
     ),
     "💥 Crashlytics: non-fatals per tag, release breadcrumbs, the \"screen\" key" to listOf(
         "CRASH_RECORD_MAX_PER_TAG" to "const val CRASH_RECORD_MAX_PER_TAG = 3",
@@ -173,7 +217,7 @@ internal fun planDebugConfigWiring(p: Project, moduleDir: File, pending: Map<Str
     val manifest = pending[manifestPath] ?: manifestFile.readText()
     useAdmobPlaceholder(manifest, addMeta)?.let {
         changed[manifestPath] = it
-        notes += "$manifestPath: the AdMob app id comes from DebugConfig now (\${admobAppId})."
+        notes += "$manifestPath: the AdMob app id comes from AppSwitches now (\${admobAppId})."
     }
     return DebugConfigWiring(changed, notes)
 }
@@ -223,7 +267,7 @@ internal fun upgradeDebugConfig(p: Project, fm: FirebaseModule): DebugConfigUpgr
     val appManifest = p.appModule?.let { File(it.dir, "src/main/AndroidManifest.xml") }?.takeIf { it.isFile }?.readText()
     val oldAppId = Regex("""(?m)^\s*const\s+val\s+APP_ID\s*=\s*"([^"]*)"""").find(fm.adsConstant.readText())?.groupValues?.get(1)
     val live = liveAppIdOrEmpty(appManifest?.let { manifestAdmobAppId(it) }).ifEmpty { liveAppIdOrEmpty(oldAppId) }
-    File(src, "DebugConfig.kt").takeIf { it.isFile }?.let { f ->
+    (File(src, APP_SWITCHES).takeIf { it.isFile } ?: File(src, "DebugConfig.kt").takeIf { it.isFile })?.let { f ->
         addDebugConfigKeys(f.readText(), live)?.let {
             changed[p.rel(f)] = it
             what[p.rel(f)] = "keys added (ENABLE_LIVE_AD, LOGGING_VOLUME, ...); your values kept"
@@ -239,12 +283,12 @@ internal fun upgradeDebugConfig(p: Project, fm: FirebaseModule): DebugConfigUpgr
         val w = planDebugConfigWiring(p, module.dir, changed)
         for ((path, text) in w.changed) {
             changed[path] = text
-            what[path] = if (path.endsWith(".xml")) "AdMob app id from DebugConfig (\${admobAppId})" else "applies $DEBUG_CONFIG_SCRIPT (app id, release guards)"
+            what[path] = if (path.endsWith(".xml")) "AdMob app id from AppSwitches (\${admobAppId})" else "applies $DEBUG_CONFIG_SCRIPT (app id, release guards)"
         }
         notes += w.notes.filter { "AdMob app id comes from" !in it }
-        if (live.isNotEmpty() && changed.keys.any { it.endsWith("DebugConfig.kt") }) notes += "DebugConfig.ADMOB_APP_ID_LIVE = $live (your app id, kept)."
+        if (live.isNotEmpty() && changed.keys.any { it.endsWith(APP_SWITCHES) || it.endsWith("DebugConfig.kt") }) notes += "AppSwitches.ADMOB_APP_ID_LIVE = $live (your app id, kept)."
         val raw = countRawLogs(p, module.dir)
-        if (raw > 0) notes += "$raw line(s) of app code log around ${fm.name} (android.util.Log, printStackTrace, println): release builds fail until they use logDebug / logging(tag, e). ./gradlew checkLogging lists them; DebugConfig.FAIL_RELEASE_ON_RAW_LOGS = false only warns."
+        if (raw > 0) notes += "$raw line(s) of app code log around ${fm.name} (android.util.Log, printStackTrace, println): release builds fail until they use logDebug / logging(tag, e). ./gradlew checkLogging lists them; AppSwitches.FAIL_RELEASE_ON_RAW_LOGS = false only warns."
     }
     return DebugConfigUpgrade(changed, what, notes)
 }
@@ -270,7 +314,7 @@ internal fun admobAppIdOf(config: String): String {
     return resolveDebugConfig(config, "ADMOB_APP_ID_TEST") ?: ADMOB_TEST_APP_ID
 }
 
-private val ADDED_ADMOB_META = Regex("""\r?\n[ \t]*<!-- AdMob app id: DebugConfig\.ADMOB_APP_ID_TEST / _LIVE \(debug_config\.gradle\) -->\r?\n[ \t]*<meta-data\s[^>]*${Regex.escape(ADMOB_META)}[^>]*/>\r?\n""")
+private val ADDED_ADMOB_META = Regex("""\r?\n[ \t]*<!-- AdMob app id: (?:DebugConfig|AppSwitches)\.ADMOB_APP_ID_TEST / _LIVE \(debug_config\.gradle\) -->\r?\n[ \t]*<meta-data\s[^>]*${Regex.escape(ADMOB_META)}[^>]*/>\r?\n""")
 
 /** [manifest] without the AdMob meta-data make:ads added (its comment marks it). Null when it isn't there. */
 internal fun removeAddedAdmobMeta(manifest: String): String? =

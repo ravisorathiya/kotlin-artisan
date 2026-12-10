@@ -1,0 +1,78 @@
+package {{APP}}.ads.gdpr
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.provider.Settings
+import com.google.android.ump.ConsentDebugSettings
+import com.google.android.ump.ConsentInformation
+import com.google.android.ump.ConsentRequestParameters
+import {{APP}}.firebase.AppSwitches
+import {{APP}}.firebase.log.logging
+import java.security.MessageDigest
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🐞 GDPR DEBUG · test the form without being in the EEA       ║
+// ║ 🌍 AppSwitches.GDPR_DEBUG_GEOGRAPHY → EEA · NOT_EEA · OFF    ║
+// ║ 🔄 AppSwitches.GDPR_RESET_ON_START → ask again each launch   ║
+// ║ 🆔 test device id = MD5(ANDROID_ID), found automatically     ║
+// ║ 🔒 debuggable builds only · release uses the real location   ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal object GDPRDebug {
+    private var resetDone = false
+
+    // region 🔧 Request parameters
+    /** The consent request: real location, or the debug geography + this device as test device (debuggable only). */
+    fun params(activity: Activity): ConsentRequestParameters {
+        val builder = ConsentRequestParameters.Builder().setTagForUnderAgeOfConsent(false)
+        val geography = when (AppSwitches.GDPR_DEBUG_GEOGRAPHY.trim().uppercase()) {
+            "EEA" -> ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA
+            "NOT_EEA" -> ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_NOT_EEA
+            else -> null
+        }
+        if (geography != null && isDebuggable(activity)) {
+            try {
+                val debug = ConsentDebugSettings.Builder(activity).setDebugGeography(geography)
+                testDeviceId(activity)?.let {
+                    debug.addTestDeviceHashedId(it)
+                    logging("GDPR debug: geography ${AppSwitches.GDPR_DEBUG_GEOGRAPHY}, test device $it")
+                }
+                builder.setConsentDebugSettings(debug.build())
+            } catch (e: Exception) {
+                logging("GDPR.debugSettings", e)
+            }
+        }
+        return builder.build()
+    }
+    // endregion
+
+    // region 🔄 Reset on start
+    /** Forgets the answer once per process when GDPR_RESET_ON_START is on (debuggable only). */
+    fun resetOnStartIfAsked(context: Context, consent: ConsentInformation) {
+        if (!isDebuggable(context) || !AppSwitches.GDPR_RESET_ON_START || resetDone) return
+        resetDone = true
+        try {
+            consent.reset()
+        } catch (e: Exception) {
+            logging("GDPR.reset", e)
+        }
+    }
+    // endregion
+
+    // region 🆔 Device
+    /** The id UMP asks for in logcat ("addTestDeviceHashedId"): MD5 of ANDROID_ID, upper-case hex. */
+    @SuppressLint("HardwareIds")
+    private fun testDeviceId(context: Context): String? = try {
+        val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+        if (androidId.isNullOrBlank()) null
+        else MessageDigest.getInstance("MD5").digest(androidId.toByteArray()).joinToString("") { "%02X".format(it) }
+    } catch (e: Exception) {
+        logging("GDPR.testDeviceId", e)
+        null
+    }
+
+    private fun isDebuggable(context: Context) =
+        (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    // endregion
+}

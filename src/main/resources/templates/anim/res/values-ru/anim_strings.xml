@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="anim_guide_next">Далее</string>
+    <string name="anim_guide_done">Понятно</string>
+    <string name="anim_guide_skip">Пропустить</string>
+    <string name="anim_guide_step_of">Шаг %1$d из %2$d</string>
+    <string name="anim_loader_loading">Загрузка…</string>
+    <string name="anim_loader_preparing">Готовим всё для вас…</string>
+    <string name="anim_loader_setting_up">Настраиваем…</string>
+    <string name="anim_loader_almost_ready">Почти готово…</string>
+    <string name="anim_loader_ready">Всё готово!</string>
+</resources>

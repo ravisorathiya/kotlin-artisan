@@ -1,0 +1,375 @@
+package {{APP}}.anim.guide
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import {{APP}}.anim.Category
+import {{APP}}.anim.Duration
+import {{APP}}.anim.Ease
+import {{APP}}.anim.engine.Spec
+import {{APP}}.anim.engine.play
+import {{APP}}.anim.engine.tween
+import {{APP}}.anim.engine.under
+import {{APP}}.anim.view.Entrance
+import {{R}}.R
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * The full-window layer [Guide] adds: the scrim with an animated cut-out, a ring breathing around it, tap ripples
+ * for tapHint steps, and the card. Every motion goes through the engine (category GUIDE): off → it just jumps.
+ */
+@SuppressLint("ViewConstructor")
+internal class GuideOverlay(
+    context: Context,
+    private val look: GuideStyle,
+    private val onNext: () -> Unit,
+    private val onSkip: () -> Unit,
+) : FrameLayout(context) {
+
+    private val density = resources.displayMetrics.density
+    private fun dp(v: Float) = v * density
+
+    private val scrimPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(2f)
+        color = look.accent
+    }
+    private val tapPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.accent }
+    private val scrimPath = Path()
+
+    // the cut-out now, where it comes from and where it goes
+    private val hole = RectF()
+    private var holeCorner = 0f
+    private val from = RectF()
+    private var fromCorner = 0f
+    private val to = RectF()
+    private var toCorner = 0f
+    private val ring = RectF()
+
+    private var scrimAlpha = 0f
+    private var ringPhase = 0f
+    private var ringOn = false
+    private var moving = false
+    private var step: GuideStep? = null
+
+    private val card = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply {
+            setColor(look.card)
+            cornerRadius = dp(look.cornerDp)
+        }
+        elevation = dp(12f)
+        setPadding(dp(18f).toInt(), dp(16f).toInt(), dp(14f).toInt(), dp(12f).toInt())
+        isClickable = true // taps on the card don't fall through to "next"
+    }
+    private val titleView = text(17f, look.title, bold = true).apply { ViewCompat.setAccessibilityHeading(this, true) }
+    private val textView = text(14f, look.text).apply { setLineSpacing(0f, 1.15f) }
+    private val dots = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+    private val skipView = text(14f, look.text).apply {
+        setText(R.string.anim_guide_skip)
+        button()
+        setOnClickListener { onSkip() }
+    }
+    private val nextView = text(14f, look.onAccent, bold = true).apply {
+        button()
+        minWidth = dp(72f).toInt()
+        background = GradientDrawable().apply {
+            setColor(look.accent)
+            cornerRadius = dp(20f)
+        }
+        setOnClickListener { onNext() }
+    }
+
+    private var downX = 0f
+    private var downY = 0f
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+
+    init {
+        id = R.id.anim_guide_overlay
+        setWillNotDraw(false)
+        isClickable = true
+        isFocusable = true
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        card.addView(titleView)
+        card.addView(textView, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6f).toInt() })
+        card.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(dots, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(skipView, LinearLayout.LayoutParams(-2, dp(40f).toInt()))
+            addView(nextView, LinearLayout.LayoutParams(-2, dp(40f).toInt()).apply { marginStart = dp(4f).toInt() })
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14f).toInt() })
+        // absolute LEFT: x / y below are screen positions, RTL included
+        addView(card, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.LEFT))
+        card.visibility = INVISIBLE
+    }
+
+    // region 🔦 Steps
+    // ┌────────────────────────────┐
+    // │ 🔦 Steps                   │
+    // └────────────────────────────┘
+    /** Shows [next] as step [index] of [count]. The first one irises in from the whole screen. */
+    fun showStep(next: GuideStep, index: Int, count: Int) {
+        val first = step == null
+        step = next
+        titleView.text = next.title
+        textView.text = next.text
+        textView.visibility = if (next.text.isEmpty()) GONE else VISIBLE
+        val last = index == count - 1
+        nextView.setText(if (last) R.string.anim_guide_done else R.string.anim_guide_next)
+        skipView.visibility = if (last || count == 1) GONE else VISIBLE
+        bindDots(index, count)
+        ViewCompat.setStateDescription(card, context.getString(R.string.anim_guide_step_of, index + 1, count))
+
+        if (!target(next, to)) return
+        toCorner = corner(next, to)
+        if (first) {
+            val reach = hypot(width.toFloat(), height.toFloat())
+            from.set(to)
+            from.inset(-reach, -reach)
+            fromCorner = reach
+            tween(Category.GUIDE, Spec(Duration.SHORT + 30L, ease = Ease.DECELERATE), slot = "scrim") {
+                scrimAlpha = it
+                invalidate()
+            }
+            startRing()
+        } else {
+            from.set(hole)
+            fromCorner = holeCorner
+        }
+        moveHole(if (first) Spec(520L, ease = Ease.EMPHASIZED) else Spec(Duration.MEDIUM + 70L, ease = Ease.STANDARD))
+        placeCard(animate = true)
+        @Suppress("DEPRECATION") // still the one call that reads a changed overlay on every API level
+        announceForAccessibility("${next.title}. ${next.text}")
+    }
+
+    /** Fades everything out, then [gone]. */
+    fun dismiss(gone: () -> Unit) {
+        play(GuideFadeOut, Spec(Duration.SHORT - 30L, ease = Ease.ACCELERATE), onEnd = gone)
+    }
+    // endregion
+
+    // region 📐 Geometry
+    // ┌────────────────────────────┐
+    // │ 📐 Geometry                │
+    // └────────────────────────────┘
+    /** The target's bounds in this view, padded and shaped. False when it can't be measured. */
+    private fun target(s: GuideStep, out: RectF): Boolean {
+        if (!s.usable() || width == 0) return false
+        val me = IntArray(2).also { getLocationInWindow(it) }
+        val it = IntArray(2).also { s.target.getLocationInWindow(it) }
+        val l = (it[0] - me[0]).toFloat()
+        val t = (it[1] - me[1]).toFloat()
+        val w = s.target.width * s.target.scaleX
+        val h = s.target.height * s.target.scaleY
+        val pad = dp(s.paddingDp)
+        when (s.spot) {
+            Spot.Circle -> {
+                val r = max(w, h) / 2f + pad
+                out.set(l + w / 2f - r, t + h / 2f - r, l + w / 2f + r, t + h / 2f + r)
+            }
+
+            is Spot.Rounded -> out.set(l - pad, t - pad, l + w + pad, t + h + pad)
+        }
+        return true
+    }
+
+    private fun corner(s: GuideStep, r: RectF): Float = when (val spot = s.spot) {
+        Spot.Circle -> r.width() / 2f
+        is Spot.Rounded -> min(dp(spot.cornerDp), min(r.width(), r.height()) / 2f)
+    }
+
+    /** Under the target when it fits, else above; centred on it, kept on screen and off the system bars. */
+    private fun placeCard(animate: Boolean) {
+        val bars = ViewCompat.getRootWindowInsets(this)
+            ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val margin = dp(16f)
+        val gap = dp(14f)
+        val cardWidth = min(width - 2 * margin, dp(360f)).toInt().coerceAtLeast(0)
+        card.layoutParams = (card.layoutParams as LayoutParams).apply { width = cardWidth }
+        card.measure(
+            MeasureSpec.makeMeasureSpec(cardWidth, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+        )
+        val cardH = card.measuredHeight
+        val top = (bars?.top ?: 0) + margin
+        val bottom = height - (bars?.bottom ?: 0) - margin
+        val below = to.bottom + gap
+        val above = to.top - gap - cardH
+        val underIt = below + cardH <= bottom || (to.centerY() < height / 2f && above < top)
+        card.x = (to.centerX() - cardWidth / 2f).coerceIn(margin, max(margin, width - margin - cardWidth))
+        card.y = (if (underIt) below else above).coerceIn(top, max(top, bottom - cardH))
+        if (animate) {
+            card.visibility = INVISIBLE // the pop starts from hidden
+            card.play(Entrance.ZOOM.effect().under(Category.GUIDE), Spec(Duration.SHORT, 180L, Ease.STANDARD))
+        } else {
+            card.visibility = VISIBLE
+        }
+    }
+    // endregion
+
+    // region 🎞 Motion
+    // ┌────────────────────────────┐
+    // │ 🎞 Motion                  │
+    // └────────────────────────────┘
+    private fun moveHole(spec: Spec) {
+        moving = true
+        tween(Category.GUIDE, spec, slot = "hole", onEnd = { moving = false }) { f ->
+            hole.set(
+                lerp(from.left, to.left, f), lerp(from.top, to.top, f),
+                lerp(from.right, to.right, f), lerp(from.bottom, to.bottom, f),
+            )
+            holeCorner = max(0f, lerp(fromCorner, toCorner, f))
+            invalidate()
+        }
+    }
+
+    private fun startRing() {
+        ringOn = true
+        tween(
+            Category.GUIDE,
+            Spec(1400L, ease = Ease.LINEAR, repeat = android.animation.ValueAnimator.INFINITE),
+            slot = "ring",
+        ) {
+            ringPhase = it
+            invalidate()
+        }
+    }
+
+    private fun bindDots(index: Int, count: Int) {
+        dots.removeAllViews()
+        if (count <= 1) return
+        repeat(count) { i ->
+            val current = i == index
+            dots.addView(View(context).apply {
+                background = GradientDrawable().apply {
+                    setColor(if (current) look.accent else look.dotOff)
+                    cornerRadius = dp(3f)
+                }
+            }, LinearLayout.LayoutParams(dp(if (current) 16f else 6f).toInt(), dp(6f).toInt()).apply {
+                marginEnd = dp(5f).toInt()
+            })
+        }
+    }
+    // endregion
+
+    // region 🎨 Draw · 👆 Touch
+    // ┌────────────────────────────┐
+    // │ 🎨 Draw · 👆 Touch         │
+    // └────────────────────────────┘
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        scrimPaint.color = ColorUtils.setAlphaComponent(look.scrim, (Color.alpha(look.scrim) * scrimAlpha).toInt())
+        // the scrim with a hole: the full rect and the cut-out, even-odd
+        scrimPath.reset()
+        scrimPath.fillType = Path.FillType.EVEN_ODD
+        scrimPath.addRect(0f, 0f, width.toFloat(), height.toFloat(), Path.Direction.CW)
+        if (!hole.isEmpty) scrimPath.addRoundRect(hole, holeCorner, holeCorner, Path.Direction.CW)
+        canvas.drawPath(scrimPath, scrimPaint)
+        if (hole.isEmpty || moving) return
+
+        // the ring: grows out of the cut-out edge and fades
+        if (ringOn) {
+            val grow = dp(14f) * ringPhase
+            ringPaint.alpha = (200 * (1f - ringPhase)).toInt()
+            ring.set(hole)
+            ring.inset(-grow, -grow)
+            canvas.drawRoundRect(ring, holeCorner + grow, holeCorner + grow, ringPaint)
+        }
+        // tap ripples in the middle of the target: two rings, half a beat apart
+        if (step?.tapHint == true) {
+            val r = min(hole.width(), hole.height()) / 2f
+            for (offset in floatArrayOf(0f, 0.5f)) {
+                val p = (ringPhase + offset) % 1f
+                tapPaint.alpha = (110 * (1f - p)).toInt()
+                canvas.drawCircle(hole.centerX(), hole.centerY(), dp(8f) + (r - dp(8f)).coerceAtLeast(0f) * p, tapPaint)
+            }
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        // rotation / keyboard / multi-window: jump to the target's new place
+        val s = step ?: return
+        post {
+            if (!target(s, to)) return@post
+            toCorner = corner(s, to)
+            hole.set(to)
+            holeCorner = toCorner
+            moving = false
+            placeCard(animate = false)
+            invalidate()
+        }
+    }
+
+    /** A tap anywhere off the card = next; drags are swallowed. */
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+            }
+
+            MotionEvent.ACTION_UP ->
+                if (abs(event.x - downX) < slop && abs(event.y - downY) < slop) onNext()
+        }
+        return true
+    }
+    // endregion
+
+    private fun text(sizeSp: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+        setTextColor(color)
+        textAlignment = TEXT_ALIGNMENT_VIEW_START
+        if (bold) setTypeface(typeface, Typeface.BOLD)
+    }
+
+    private fun TextView.button() {
+        gravity = Gravity.CENTER
+        minWidth = dp(48f).toInt()
+        setPadding(dp(14f).toInt(), 0, dp(14f).toInt(), 0)
+        val ripple = TypedValue()
+        if (context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)) {
+            foreground = context.getDrawable(ripple.resourceId)
+        }
+    }
+
+    private companion object {
+        fun lerp(a: Float, b: Float, f: Float) = a + (b - a) * f
+    }
+}
+
+/** The overlay fading away; it's removed right after, so nothing to settle but the alpha. */
+private object GuideFadeOut : {{APP}}.anim.engine.Effect {
+    override val category = Category.GUIDE
+    override fun animator(view: View, spec: Spec) =
+        spec.on(android.animation.ObjectAnimator.ofFloat(view, View.ALPHA, 0f))
+
+    override fun settle(view: View) = Unit
+}

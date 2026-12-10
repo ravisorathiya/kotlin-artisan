@@ -1,0 +1,105 @@
+package {{APP}}.prefs
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import androidx.startup.Initializer
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 💾 PREF STORE · saved settings, one line each, any module    ║
+// ║ object FooPrefs : PrefStore("foo") {                         ║
+// ║     var seen by boolean("seen", false)                       ║
+// ║     private val countPref = int("count", 0)                  ║
+// ║     var count by countPref                                   ║
+// ║     val countFlow = countPref.flow   · redraw on change      ║
+// ║ }                                                            ║
+// ║ FooPrefs.seen = true · if (FooPrefs.count > 3) ...           ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ boolean · int · long · float · string · stringOrNull ·       ║
+// ║ stringSet                                                    ║
+// ║ 🚀 Ready before Application.onCreate (App Startup): no init  ║
+// ║ 🧭 Read by several modules → AppPrefs; by one → its own store║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * One SharedPreferences file ([name]) and its prefs, declared as one-line delegates. Every module declares its own
+ * store; settings several modules read live in [AppPrefs]. The file opens on the first read.
+ */
+abstract class PrefStore(private val name: String) {
+
+    private val prefs: SharedPreferences by lazy { opener(name) }
+
+    protected fun boolean(key: String, default: Boolean) =
+        Pref(key, default, { getBoolean(key, default) }, { putBoolean(key, it) })
+
+    protected fun int(key: String, default: Int) =
+        Pref(key, default, { getInt(key, default) }, { putInt(key, it) })
+
+    protected fun long(key: String, default: Long) =
+        Pref(key, default, { getLong(key, default) }, { putLong(key, it) })
+
+    protected fun float(key: String, default: Float) =
+        Pref(key, default, { getFloat(key, default) }, { putFloat(key, it) })
+
+    protected fun string(key: String, default: String) =
+        Pref(key, default, { getString(key, default) ?: default }, { putString(key, it) })
+
+    /** null until set; setting null removes it. */
+    protected fun stringOrNull(key: String) =
+        Pref<String?>(key, null, { getString(key, null) }, { if (it == null) remove(key) else putString(key, it) })
+
+    /** A copy: change it and assign it back. */
+    protected fun stringSet(key: String, default: Set<String> = emptySet()) =
+        Pref(key, default, { getStringSet(key, default).orEmpty().toSet() }, { putStringSet(key, it) })
+
+    /**
+     * One saved value: `var x by pref` reads and writes it; [flow] gives it as a StateFlow (screens collect it to
+     * redraw), pushed on every write through this pref.
+     */
+    inner class Pref<T> internal constructor(
+        private val key: String,
+        private val default: T,
+        private val read: SharedPreferences.() -> T,
+        private val write: SharedPreferences.Editor.(T) -> Unit,
+    ) : ReadWriteProperty<Any?, T> {
+
+        private val state by lazy { MutableStateFlow(get()) }
+
+        /** The value as it changes. */
+        val flow: StateFlow<T> by lazy { state.asStateFlow() }
+
+        fun get(): T = prefs.read()
+
+        fun set(value: T) {
+            prefs.edit { write(value) }
+            state.value = value
+        }
+
+        override fun getValue(thisRef: Any?, property: KProperty<*>): T = get()
+
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) = set(value)
+    }
+
+    internal companion object {
+        /** Set once by [PrefsInitializer] before Application.onCreate: opens a prefs file by name. */
+        lateinit var opener: (String) -> SharedPreferences
+    }
+}
+
+/**
+ * App Startup (core/foundation/prefs manifest): gives [PrefStore] its way to open files before Application.onCreate. Only the
+ * opener is kept: no Context is stored in a field.
+ */
+class PrefsInitializer : Initializer<Unit> {
+    override fun create(context: Context) {
+        val app = context.applicationContext
+        PrefStore.opener = { name -> app.getSharedPreferences(name, Context.MODE_PRIVATE) }
+    }
+
+    override fun dependencies(): List<Class<out Initializer<*>>> = emptyList()
+}

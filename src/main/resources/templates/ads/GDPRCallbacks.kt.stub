@@ -1,0 +1,54 @@
+package {{APP}}.ads.gdpr
+
+import com.google.android.ump.FormError
+import {{APP}}.ads.Ads
+import {{APP}}.ads.failParams
+import {{APP}}.firebase.log.logging
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🔁 GDPR CALLBACKS · every callback once, never throwing      ║
+// ║ 1️⃣ once → wraps a callback so it runs at most once           ║
+// ║ ⏳ GDPRWaitList → calls made while a load runs, run at end   ║
+// ║ 📊 formError → the gdpr_error event (stage, error)           ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+// region 1️⃣ Once
+/** [block] at most once, never throwing (common [{{APP}}.common.func.once] + GDPR logging). */
+internal fun <T> once(block: (T) -> Unit): (T) -> Unit = {{APP}}.common.func.once { value ->
+    try {
+        block(value)
+    } catch (e: Exception) {
+        logging("GDPR.callback", e)
+    }
+}
+// endregion
+
+// region ⏳ Wait list
+/** The load() / show() callbacks waiting for the running load to end. */
+internal class GDPRWaitList {
+    private val waiting = mutableListOf<() -> Unit>()
+
+    fun add(block: () -> Unit) {
+        waiting += block
+    }
+
+    /** Runs and forgets everyone waiting; one failing callback doesn't stop the rest. */
+    fun runAll() {
+        val run = waiting.toList()
+        waiting.clear()
+        run.forEach {
+            try {
+                it()
+            } catch (e: Exception) {
+                logging("GDPR.callback", e)
+            }
+        }
+    }
+}
+// endregion
+
+// region 📊 Events
+/** `gdpr_error` with [stage] (update / load / show / privacy_options) and "code: message". */
+internal fun formError(stage: String, error: FormError) =
+    Ads.event("gdpr_error", failParams(stage = stage, error = "${error.errorCode}: ${error.message}"))
+// endregion

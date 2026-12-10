@@ -1,0 +1,39 @@
+# `:core:foundation:common`: stateless helpers and extensions
+
+The small helpers every screen and module ends up writing, written once. **Pure functions and extensions only**:
+add the import and call it, no setup, no `init`, nothing to wire.
+
+It comes with `:core:platform:bootstrap` (`api`), so the app and feature modules already have it. A core module adds
+`implementation(project(":core:foundation:common"))`.
+
+## Rules (keep them when adding a helper)
+
+- **No global state**: no `object` with a `var`, no top-level `var`, no singleton, no cached `Context` / `Activity`.
+  State a helper needs lives in what it returns (`once`, `onClick`) or on its receiver.
+- **No project dependency**, so no logging: a call that can fail takes `onError: (Exception) -> Unit = {}` and the
+  caller logs (`isOnline { logging("Ads.isOnline", it) }`).
+- **AndroidX only** (`core-ktx`, `activity-ktx`). Don't re-add what core-ktx has (`isVisible`, `bundleOf`, `toUri`,
+  `doOnLayout`, `edit { }`...).
+- **Generic only**: anything about ads, analytics or one app's screens stays in its module (`AppActions` stays in
+  `:core:integration:ads`).
+- One file per topic, a box header listing what's in it, a KDoc line per function, a unit test when it's pure Kotlin.
+
+## What's in it
+
+| Package   | Helper                                                           | Use                                      |
+|-----------|------------------------------------------------------------------|------------------------------------------|
+| `ui`      | `edgeToEdge(binding.root)`                                       | edge-to-edge, system bars as padding     |
+| `ui`      | `view.visibleIf(x)` / `invisibleIf(x)`                           | VISIBLE or GONE / INVISIBLE              |
+| `ui`      | `view.onClick { }` (`debounceMs = 600`)                          | click that ignores double taps           |
+| `ui`      | `view.showKeyboard()` / `hideKeyboard()`                         | soft keyboard                            |
+| `ui`      | `16.dp`, `1.5f.dp`                                               | dp → px                                  |
+| `context` | `toast("Saved")`, `toast(R.string.saved, long = true)`           | toasts                                   |
+| `context` | `copyToClipboard(text)`                                          | clipboard (false without the service)    |
+| `context` | `start<SettingsActivity>()`, `start<X> { putExtra("id", id) }`   | open a screen                            |
+| `context` | `isDarkMode`                                                     | night mode in this configuration         |
+| `context` | `intent.parcelable<T>(key)`, `bundle.parcelable<T>(key)`         | typed Parcelable on every API level      |
+| `net`     | `isOnline(onError = { })`                                        | internet now; true when the check fails  |
+| `text`    | `maskNumber(phone)`                                              | "•••••••123" for logs                    |
+| `text`    | `"splashOnCreate".camelToSnake()`                                | "splash_on_create"                       |
+| `text`    | `size.toReadableSize()`, `millis.toClock()`, `millis.toDate()`   | "1.2 MB", "01:23", "08 Dec 2026"         |
+| `func`    | `once { value -> }`                                              | a callback that runs at most once        |

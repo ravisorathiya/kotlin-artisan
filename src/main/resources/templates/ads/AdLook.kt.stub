@@ -1,0 +1,130 @@
+package {{APP}}.ads
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.annotation.ColorInt
+import androidx.annotation.StringRes
+
+/**
+ * Every colour an ad uses. The module has no colours of its own: the app passes them to `Ads.setColors` (required),
+ * plain values pasted straight in:
+ *
+ *     Ads.setColors(AdColors(background = "#FFFFFF".toColorInt(), ...)).setDarkColors(AdColors(...))
+ */
+data class AdColors(
+    /** the ad card, the shimmer behind it and the exit sheet */
+    @ColorInt val background: Int,
+    /** the headline */
+    @ColorInt val title: Int,
+    /** the body text */
+    @ColorInt val body: Int,
+    /** the "Ad" badge, the CTA button and the loader spinner */
+    @ColorInt val accent: Int,
+    /** text on [accent] */
+    @ColorInt val accentText: Int,
+    /** the grey blocks of the loading shimmer */
+    @ColorInt val shimmer: Int,
+    /** the dim behind the "Loading ad" box before an interstitial */
+    @ColorInt val waitDim: Int,
+    /** the exit sheet's ad card, so it stands out from the sheet ([background]) */
+    @ColorInt val exitCard: Int,
+    /** the exit sheet's "Tap to exit" pill */
+    @ColorInt val exitButton: Int,
+    /** text on [exitButton] */
+    @ColorInt val exitButtonText: Int,
+)
+
+/**
+ * Every text an ad shows, as the app's own string ids: the app's `values-xx` folders translate them. The module has
+ * no texts of its own: the app passes them to `Ads.setTexts` (required).
+ *
+ *     Ads.setTexts(AdTexts(badge = R.string.ad_badge, install = R.string.ad_install, ...))
+ */
+data class AdTexts(
+    /** the "Ad" badge on every native and More Apps card */
+    @StringRes val badge: Int,
+    /** the More Apps button (a Google ad brings its own button text) */
+    @StringRes val install: Int,
+    /** "Loading ad…" before an interstitial */
+    @StringRes val loading: Int,
+    /** the exit sheet's button */
+    @StringRes val tapToExit: Int,
+    /** the toast when no app can open a share / rate / link (AppActions) */
+    @StringRes val noAppFound: Int,
+)
+
+/**
+ * Paints the module's layouts with [Ads.texts] and with [Ads.colors] / [Ads.darkColors]. Every coloured view in res/layout carries an
+ * `android:tag` naming its role; [apply] walks a freshly inflated tree once and colours each one. The texts
+ * ([Ads.texts]) are set by each layout's caller through its binding.
+ */
+internal object AdStyle {
+    const val CARD = "ads_card"                 // fill = background (card drawable)
+    const val BACKGROUND = "ads_bg"             // fill = background (plain)
+    const val TITLE = "ads_title"               // text = title
+    const val BODY = "ads_body"                 // text = body
+    const val ACCENT = "ads_accent"             // fill = accent, text = accentText
+    const val SHIMMER = "ads_shimmer"           // fill = shimmer
+    const val WAIT_DIM = "ads_wait_dim"         // fill = waitDim
+    const val LOADER = "ads_loader"             // spinner = accent
+    const val EXIT_CARD = "ads_exit_card"       // fill = exitCard
+    const val EXIT_BUTTON = "ads_exit_button"   // fill = exitButton, text = exitButtonText
+
+    /** The colours for [context]: [Ads.darkColors] in night mode when given, else [Ads.colors]. */
+    fun colors(context: Context): AdColors {
+        val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        return (if (night) Ads.darkColors else null) ?: Ads.colors
+    }
+
+    /** Colours every tagged view under (and including) [root]. Returns [root]. */
+    fun <V : View> apply(root: V): V {
+        val c = colors(root.context)
+        paint(root, c)
+        return root
+    }
+
+    private fun paint(view: View, c: AdColors) {
+        when (view.tag) {
+            CARD, BACKGROUND -> fill(view, c.background)
+            TITLE -> (view as? TextView)?.setTextColor(c.title)
+            BODY -> (view as? TextView)?.setTextColor(c.body)
+            ACCENT -> {
+                fill(view, c.accent)
+                (view as? TextView)?.setTextColor(c.accentText)
+            }
+
+            SHIMMER -> fill(view, c.shimmer)
+            WAIT_DIM -> fill(view, c.waitDim)
+            LOADER -> (view as? ProgressBar)?.indeterminateTintList =
+                ColorStateList.valueOf(c.accent)
+
+            EXIT_CARD -> fill(view, c.exitCard)
+            EXIT_BUTTON -> {
+                fill(view, c.exitButton)
+                (view as? TextView)?.setTextColor(c.exitButtonText)
+            }
+        }
+        if (view is ViewGroup) for (i in 0 until view.childCount) paint(view.getChildAt(i), c)
+    }
+
+    /** Sets the fill of the view's background shape (keeping its corners), or a plain colour when it has none. */
+    private fun fill(view: View, @ColorInt color: Int) {
+        when (val bg = view.background?.mutate()) {
+            is GradientDrawable -> bg.setColor(color)
+            is RippleDrawable -> (bg.getDrawable(0) as? GradientDrawable)?.setColor(color)
+                ?: view.setBackgroundColor(color)
+
+            is ColorDrawable, null -> view.setBackgroundColor(color)
+            else -> view.backgroundTintList = ColorStateList.valueOf(color)
+        }
+    }
+}

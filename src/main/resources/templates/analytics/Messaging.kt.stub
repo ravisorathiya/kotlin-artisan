@@ -1,8 +1,8 @@
-package {{PACKAGE}}.messaging
+package {{APP}}.firebase.messaging
 
 import com.google.firebase.messaging.FirebaseMessaging
+import {{APP}}.firebase.log.logging
 import kotlinx.coroutines.tasks.await
-import {{PACKAGE}}.log.logging
 
 // ╔═════════════════════════════════════════════════════════════════════════════╗
 // ║ 🔔 MESSAGING · Firebase Cloud Messaging (push)                              ║

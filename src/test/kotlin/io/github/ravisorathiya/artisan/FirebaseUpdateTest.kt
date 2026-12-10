@@ -113,8 +113,10 @@ class FirebaseUpdateTest {
         assertEquals(listOf("$src/Analytics.kt"), r.patched)
         assertTrue(listOf("fun setIcon(resId: Int): Analytics", "fun setBubbleBackgroundColor(color: Int): Analytics", "fun setRemoteHolders(", "import android.widget.ImageView").all { it in analytics }, analytics)
         assertTrue("            OGEventBoxLog.setBubbleStyle {\n                if (bubbleIcon != 0) iconRes(bubbleIcon)\n" in analytics, analytics)
-        assertTrue(".setStartState(startExpanded, startPinned, deltaTimeShown)\n                .install(app)" in analytics && "fun init(app: Application, vararg remoteHolders: Any) {" in analytics, analytics)
+        assertTrue(".setStartState(startExpanded, startPinned, deltaTimeShown)\n                .setShakeEnabled(shakeEnabled, shakeHides, shakeEndsSession, shakeSensitivity.lib)\n                .install(app)" in analytics &&"fun init(app: Application, vararg remoteHolders: Any) {" in analytics, analytics)
         assertTrue("setDebugModeEnabled" !in analytics && "import com.ogmediaapps.eventbox.model.OGEventBoxAvailability" in analytics, "on Event Box 1.5.0")
+        // Event Box 1.6.0: the shake setting, its enum and import come with the setup
+        assertTrue("fun setShake(" in analytics && "enum class ShakeSensitivity(" in analytics && "import com.ogmediaapps.eventbox.model.OGEventBoxShakeSensitivity" in analytics, analytics)
         assertTrue("OGEventBoxLog.setAvailability(OGEventBoxAvailability.DEBUG_AND_RELEASE)" in analytics && "private fun eventBoxAvailability()" in analytics, analytics)
         assertTrue("RemoteConfig.start(*(if (remoteHolders.isNotEmpty()) remoteHolders else holders))" in analytics)
         assertTrue(analytics.indexOf("// ---------- Builder") < analytics.indexOf("     * Once, from Application.onCreate()"))
@@ -127,7 +129,7 @@ class FirebaseUpdateTest {
         assertTrue("$src/DebugConfig.kt" !in r.added && !File(tmp, "$src/DebugConfig.kt").exists())
         assertTrue("$src/crash/Crash.kt" in r.added && managedCodeState(read("$src/crash/Crash.kt")).second)
         val readme = read("core/firebase/README.md")
-        assertTrue("core/firebase/README.md" in r.added && "{{" !in readme && "34.17.0" in readme && ":core:firebase" in readme, readme.take(300))
+        assertTrue("core/firebase/README.md" in r.added && "{{" !in readme && ":core:firebase" in readme, readme.take(300))
 
         // a second run: what artisan wrote is current, an unedited older managed file is replaced
         write("$src/crash/Crash.kt", managedSource("Crash.kt", "package com.demo.firebase.crash\n// older\n"))
@@ -173,6 +175,15 @@ class FirebaseUpdateTest {
         val w = planAppWiring(assertNotNull(Project.find(tmp)), "com.demo.firebase")
         val out = assertNotNull(w.changed["app/src/main/java/com/demo/core/MyApp.kt"], "${w.todo}")
         assertTrue("import com.demo.R\n" in out && "            .setIcon(R.mipmap.my_logo)\n" in out && w.created.isEmpty(), out)
+    }
+
+    @Test
+    fun `a make app App kt is left alone, Bootstrap starts Analytics`() {
+        oldProject()
+        write("app/src/main/AndroidManifest.xml", assertNotNull(addManifestAppName(manifest, ".App")))
+        write("app/src/main/java/com/demo/App.kt", "package com.demo\n\nimport android.app.Application\n\nclass App : Application() {\n    override fun onCreate() {\n        super.onCreate()\n        Bootstrap\n            .setAnalytics { }\n            .init(this)\n    }\n}\n")
+        val w = planAppWiring(assertNotNull(Project.find(tmp)), "com.demo.firebase")
+        assertTrue(w.changed.isEmpty() && w.created.isEmpty() && "Bootstrap.init" in w.done.orEmpty(), "${w.changed} ${w.done}")
     }
 
     private val template get() = resource("/templates/analytics/Analytics.kt.stub").replace("{{PACKAGE}}", "com.demo.firebase")

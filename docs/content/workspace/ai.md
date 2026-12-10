@@ -8,6 +8,9 @@ artisan make:ai 1.0 alpha       # start at workflow/v_1_0_alpha/
 artisan make:ai --refresh-skills
 ```
 
+It asks only for the version folder (Enter keeps the suggestion). No Firebase yet? It says so in one line:
+`artisan make:firebase` adds it. `make:app` writes the workspace too.
+
 ## What's inside
 
 | Where | What goes there |

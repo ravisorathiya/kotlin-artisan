@@ -1,0 +1,36 @@
+<!-- The short "Loading ad" screen before an interstitial (AdsConstant.interWaitLoader = true). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:tag="ads_wait_dim"
+    tools:background="#99000000">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/ads_loader_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="20dp"
+        android:tag="ads_card"
+        tools:backgroundTint="#FFF4F4F5">
+
+        <ProgressBar
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:tag="ads_loader"
+            tools:indeterminateTint="#FFD32F2F" />
+
+        <TextView
+            android:id="@+id/ads_loading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:tag="ads_title"
+            tools:textColor="#FF18181B"
+            android:textSize="15sp"
+            tools:text="Loading ad…" />
+    </LinearLayout>
+</FrameLayout>

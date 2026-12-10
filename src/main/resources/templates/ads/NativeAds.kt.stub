@@ -1,101 +1,39 @@
-package {{PACKAGE}}.nativead
+package {{APP}}.ads.nativead
 
 import android.app.Activity
-import android.graphics.Color
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.TextView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
-import com.google.android.libraries.ads.mobile.sdk.common.AdValue
-import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
-import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdEventCallback
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
-import kotlinx.coroutines.launch
-import {{R}}.R
-import {{PACKAGE}}.Ads
-import {{PACKAGE}}.Ads.isYes
-import {{PACKAGE}}.moreapps.MoreApps
-import {{PACKAGE}}.moreapps.MoreAppsViews
-import {{FIREBASE}}.log.logging
-import {{FIREBASE}}.remote.AdsConstant
+import {{APP}}.ads.Ads
+import {{APP}}.ads.cache.AdCache
+import {{APP}}.ads.moreapps.MoreApps
 
-/**
- * The size of a native placement; it picks the layout (res/layout in this module):
- * - [SMALL]: icon, title, text and button in one row (a native banner): `ads_native_small`;
- * - [MEDIUM]: the head row, a 120dp media view, a button: `ads_native_medium`;
- * - [BIG]: the same with a 180dp media view: `ads_native_big`;
- * - [FULL]: fills its container, the media takes the space left (a full-screen native: give the container
- *   match_parent height): `ads_native_full`.
- * Each has a `_shimmer` (while it loads) and a More Apps twin (`ads_more_<size>`).
- */
-enum class NativeSize { SMALL, MEDIUM, BIG, FULL }
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🧾 NATIVE ADS · entry for Ads.native(...)                    ║
+// ║ 🔀 decide: Google · More Apps (forced or fallback) · none    ║
+// ║ 💾 cache = true → reuse the Activity's shown ad (AdCache)    ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📐 NativeSize.kt  → sizes + event bundle                     ║
+// ║ 🎨 NativeViews.kt → layouts (render, shimmer) via binding    ║
+// ║ 🎰 NativeSlot.kt  → load · show · More Apps · done           ║
+// ╚══════════════════════════════════════════════════════════════╝
 
 /**
  * Native placements. The app calls `Ads.native(this, AdPlacements.exit, binding.flNative)`; the work is here: the
  * Google ad in the size's layout, the More Apps fallback or forced, the shimmer while it loads, the events, the paid
  * hook, and the ad destroyed with its screen.
  *
+ * `cache = true`: the shown native (or More Apps card) is kept in the Activity's [AdCache] and is drawn again after a
+ * configuration change without a new request; it is destroyed when the Activity finishes.
+ *
  * Restyle: the colors `ads_*` in the app's res/values win, or copy a layout with the same name into the app (keep
- * the ids). Events: `<placement>_nat_load / _show / _fail / _click` (bundle "size" = small / medium / big / full),
- * More Apps `<placement>_more_show / _more_click`.
+ * the ids). Events: `<placement>_nat_load / _show / _fail / _click` (bundle "size" = small / medium / big / full;
+ * `_show` with `source` = cache when it came from the cache), More Apps `<placement>_more_show / _more_click`.
  */
-object NativeAds {
+internal object NativeAds {
 
-    @Deprecated("Restyle with the colors ads_* in the app's res/values, or copy the layout ads_native_<size>.xml into the app")
-    object Style {
-        var background: Int = Color.WHITE
-        var title: Int = Color.BLACK
-        var body: Int = Color.DKGRAY
-        var button: Int = Color.parseColor("#1A73E8")
-        var buttonText: Int = Color.WHITE
-        var adBadge: String = "Ad"
-    }
-
-    @Deprecated(
-        "One call per placement: declare it in AdPlacements.kt, then Ads.native(this, AdPlacements.<name>, container)",
-        ReplaceWith("Ads.native(activity as androidx.lifecycle.LifecycleOwner, Placement.native(placement, size, { adUnit }, { show }), container, onResult)", "{{PACKAGE}}.Placement"),
-    )
-    fun show(
+    fun load(
         activity: Activity,
-        placement: String,
-        container: ViewGroup,
-        adUnit: String,
-        show: String = "yes",
-        size: NativeSize = NativeSize.SMALL,
-        moreAppFallback: String = AdsConstant.showMoreAppNativeBanner,
-        onlyMoreApp: String = AdsConstant.onlyShowMoreAppNativeBanner,
-        loadingView: View? = null,
-        onResult: ((Ads.Source) -> Unit)? = null,
-    ) = load(activity, activity as? LifecycleOwner, placement, container, adUnit, show, size, moreAppFallback, onlyMoreApp, loadingView, loadingView == null, onResult)
-
-    @Deprecated("Pass a NativeSize", ReplaceWith("show(activity, placement, container, adUnit, show, if (big) NativeSize.BIG else NativeSize.SMALL, moreAppFallback, onlyMoreApp, loadingView, onResult)"))
-    fun show(
-        activity: Activity,
-        placement: String,
-        container: ViewGroup,
-        adUnit: String,
-        show: String = "yes",
-        big: Boolean,
-        moreAppFallback: String = AdsConstant.showMoreAppNativeBanner,
-        onlyMoreApp: String = AdsConstant.onlyShowMoreAppNativeBanner,
-        loadingView: View? = null,
-        onResult: ((Ads.Source) -> Unit)? = null,
-    ) = load(activity, activity as? LifecycleOwner, placement, container, adUnit, show, if (big) NativeSize.BIG else NativeSize.SMALL,
-        moreAppFallback, onlyMoreApp, loadingView, loadingView == null, onResult)
-
-    internal fun load(
-        activity: Activity,
-        owner: LifecycleOwner?,
+        owner: LifecycleOwner,
         placement: String,
         container: ViewGroup,
         adUnit: String,
@@ -103,121 +41,46 @@ object NativeAds {
         size: NativeSize,
         moreAppFallback: String,
         onlyMoreApp: String,
-        loadingView: View?,
-        shimmer: Boolean,
+        cache: Boolean,
         onResult: ((Ads.Source) -> Unit)?,
     ) {
-        when (Ads.decide(show, moreAppFallback, onlyMoreApp)) {
-            Ads.Source.MORE_APPS -> showMoreApps(activity, placement, container, size, loadingView, onResult)
-            Ads.Source.NONE -> done(container, loadingView, Ads.Source.NONE, onResult)
-            Ads.Source.GOOGLE -> loadGoogle(activity, owner, placement, container, adUnit, size, moreAppFallback, loadingView, shimmer, onResult)
+        val store = if (cache) AdCache.of(activity) else null
+        val key = AdCache.key(placement, container)
+        val slot = NativeSlot(
+            activity = activity,
+            owner = owner,
+            placement = placement,
+            container = container,
+            size = size,
+            store = store,
+            key = key,
+            onResult = onResult,
+        )
+
+        // region 🔀 Decide
+        val decision = Ads.decide(show = show, moreAppFallback = moreAppFallback, onlyMoreApp = onlyMoreApp)
+        if (decision == Ads.Source.NONE) {
+            store?.remove(key)
+            return slot.done(Ads.Source.NONE)
         }
-    }
+        // endregion
 
-    private fun loadGoogle(
-        activity: Activity, owner: LifecycleOwner?, placement: String, container: ViewGroup, adUnit: String, size: NativeSize,
-        moreAppFallback: String, loadingView: View?, shimmer: Boolean, onResult: ((Ads.Source) -> Unit)?,
-    ) {
-        val sizeParam = Bundle().apply { putString("size", size.name.lowercase()) }
-        Ads.event("${placement}_nat_load", sizeParam)
-        loadingView?.visibility = View.VISIBLE
-        container.visibility = View.VISIBLE
-        if (shimmer) {
-            container.removeAllViews()
-            container.addView(LayoutInflater.from(activity).inflate(shimmerLayout(size), container, false))
+        // region 💾 Cache hit
+        when (val cached = store?.get(key)) {
+            is AdCache.Native -> if (decision == Ads.Source.GOOGLE && cached.size == size) {
+                return slot.showGoogle(ad = cached.ad, fromCache = true)
+            }
+
+            is AdCache.MoreApps -> return slot.showMoreApps(cached.app)
+            else -> Unit
         }
-        val lifecycle = (owner ?: activity as? LifecycleOwner)?.lifecycle
-        fun alive() = !activity.isFinishing && !activity.isDestroyed && lifecycle?.currentState != Lifecycle.State.DESTROYED
-        try {
-            val request = NativeAdRequest.Builder(adUnit, listOf(NativeAd.NativeAdType.NATIVE)).build()
-            NativeAdLoader.load(request, object : NativeAdLoaderCallback {
-                override fun onNativeAdLoaded(nativeAd: NativeAd) {
-                    nativeAd.adEventCallback = object : NativeAdEventCallback {
-                        override fun onAdPaid(value: AdValue) = Ads.paid(value)
-                        override fun onAdClicked() {
-                            Ads.event("${placement}_nat_click", Bundle(sizeParam))
-                            Ads.suppressAppOpen()
-                        }
-                    }
-                    Ads.scope.launch {
-                        if (!alive()) {
-                            nativeAd.destroy()
-                            return@launch
-                        }
-                        container.removeAllViews()
-                        container.addView(render(activity, container, nativeAd, size))
-                        lifecycle?.addObserver(LifecycleEventObserver { _, event ->
-                            if (event == Lifecycle.Event.ON_DESTROY) nativeAd.destroy()
-                        })
-                        Ads.event("${placement}_nat_show", Bundle(sizeParam))
-                        done(container, loadingView, Ads.Source.GOOGLE, onResult)
-                    }
-                }
+        // endregion
 
-                override fun onAdFailedToLoad(adError: LoadAdError) {
-                    Ads.event("${placement}_nat_fail", Bundle(sizeParam).apply { putString("error", adError.message.take(100)) })
-                    Ads.scope.launch {
-                        if (!alive()) return@launch
-                        if (moreAppFallback.isYes() && MoreApps.hasApps) showMoreApps(activity, placement, container, size, loadingView, onResult)
-                        else done(container, loadingView, Ads.Source.NONE, onResult)
-                    }
-                }
-            })
-        } catch (e: Exception) {
-            logging("NativeAds.$placement", e)
-            done(container, loadingView, Ads.Source.NONE, onResult)
+        // region 🌐 Fresh load
+        when (decision) {
+            Ads.Source.MORE_APPS -> slot.showMoreApps(MoreApps.next())
+            else -> slot.loadGoogle(adUnit = adUnit, moreAppFallback = moreAppFallback)
         }
-    }
-
-    /** The size's layout, filled with [ad] and registered with the SDK. */
-    private fun render(activity: Activity, container: ViewGroup, ad: NativeAd, size: NativeSize): NativeAdView {
-        val adView = LayoutInflater.from(activity).inflate(layout(size), container, false) as NativeAdView
-        val title = adView.findViewById<TextView?>(R.id.ads_headline)
-        val body = adView.findViewById<TextView?>(R.id.ads_body)
-        val icon = adView.findViewById<ImageView?>(R.id.ads_icon)
-        val cta = adView.findViewById<TextView?>(R.id.ads_cta)
-        val media = adView.findViewById<MediaView?>(R.id.ads_media)
-        title?.text = ad.headline
-        body?.let { if (ad.body.isNullOrBlank()) it.visibility = View.GONE else it.text = ad.body }
-        icon?.let { v -> ad.icon?.drawable?.let { v.setImageDrawable(it) } ?: run { v.visibility = View.GONE } }
-        cta?.let { if (ad.callToAction.isNullOrBlank()) it.visibility = View.INVISIBLE else it.text = ad.callToAction }
-        adView.headlineView = title
-        adView.bodyView = body
-        adView.iconView = icon
-        adView.callToActionView = cta
-        adView.registerNativeAd(ad, media)
-        return adView
-    }
-
-    private fun showMoreApps(activity: Activity, placement: String, container: ViewGroup, size: NativeSize, loadingView: View?, onResult: ((Ads.Source) -> Unit)?) {
-        val app = MoreApps.next() ?: return done(container, loadingView, Ads.Source.NONE, onResult)
-        container.removeAllViews()
-        container.addView(MoreAppsViews.card(activity, container, app, placement, size))
-        done(container, loadingView, Ads.Source.MORE_APPS, onResult)
-    }
-
-    private fun done(container: ViewGroup, loadingView: View?, source: Ads.Source, onResult: ((Ads.Source) -> Unit)?) {
-        loadingView?.visibility = View.GONE
-        if (source == Ads.Source.NONE) container.removeAllViews()
-        container.visibility = if (source == Ads.Source.NONE) View.GONE else View.VISIBLE
-        try {
-            onResult?.invoke(source)
-        } catch (e: Exception) {
-            logging("NativeAds.onResult", e)
-        }
-    }
-
-    private fun layout(size: NativeSize) = when (size) {
-        NativeSize.SMALL -> R.layout.ads_native_small
-        NativeSize.MEDIUM -> R.layout.ads_native_medium
-        NativeSize.BIG -> R.layout.ads_native_big
-        NativeSize.FULL -> R.layout.ads_native_full
-    }
-
-    private fun shimmerLayout(size: NativeSize) = when (size) {
-        NativeSize.SMALL -> R.layout.ads_native_small_shimmer
-        NativeSize.MEDIUM -> R.layout.ads_native_medium_shimmer
-        NativeSize.BIG -> R.layout.ads_native_big_shimmer
-        NativeSize.FULL -> R.layout.ads_native_full_shimmer
+        // endregion
     }
 }

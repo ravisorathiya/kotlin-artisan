@@ -1,0 +1,20 @@
+package {{APP}}.common.text
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class FormatsTest {
+    @Test
+    fun toReadableSize() {
+        assertEquals("512 B", 512L.toReadableSize())
+        assertEquals("1.0 KB", 1024L.toReadableSize())
+        assertEquals("1.2 MB", 1_234_567L.toReadableSize())
+    }
+
+    @Test
+    fun toClock() {
+        assertEquals("00:00", 0L.toClock())
+        assertEquals("01:23", 83_000L.toClock())
+        assertEquals("1:02:03", 3_723_000L.toClock())
+    }
+}

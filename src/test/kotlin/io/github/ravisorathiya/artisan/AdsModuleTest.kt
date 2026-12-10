@@ -6,10 +6,13 @@ import io.github.ravisorathiya.artisan.commands.ModuleKind
 import io.github.ravisorathiya.artisan.commands.aarMetadataProblem
 import io.github.ravisorathiya.artisan.commands.addAdsKeys
 import io.github.ravisorathiya.artisan.commands.ADS_RES
+import io.github.ravisorathiya.artisan.commands.managedXml
 import io.github.ravisorathiya.artisan.commands.adPlacementsSource
 import io.github.ravisorathiya.artisan.commands.adsSources
 import io.github.ravisorathiya.artisan.commands.badPlacementNames
 import io.github.ravisorathiya.artisan.commands.documentPlacementEvents
+import io.github.ravisorathiya.artisan.commands.ensureCommonModule
+import io.github.ravisorathiya.artisan.commands.ensureCoreModule
 import io.github.ravisorathiya.artisan.commands.parsePlacements
 import io.github.ravisorathiya.artisan.commands.placementEvents
 import io.github.ravisorathiya.artisan.commands.refreshAdsModule
@@ -45,6 +48,7 @@ class AdsModuleTest {
 
     private fun write(path: String, text: String) = File(tmp, path).apply { parentFile.mkdirs(); writeText(text) }
     private fun read(path: String) = File(tmp, path).readText()
+    private fun created(plan: io.github.ravisorathiya.artisan.commands.AnalyticsModulePlan) = plan.created.keys.filter { it.endsWith(".kt") }.map { read(it) }
 
     private val latest: (String) -> String? = { url ->
         when {
@@ -82,13 +86,15 @@ class AdsModuleTest {
         )
         write("feature/build.gradle.kts", "plugins {\n    alias(libs.plugins.android.library)\n}\nandroid { namespace = \"com.demo.fx.feature\" }\n\ndependencies {\n    implementation(libs.androidx.lifecycle.viewmodel)\n}\n")
         write("domain/build.gradle.kts", "plugins {\n    alias(libs.plugins.jetbrains.kotlin.jvm)\n}\n")
+        ensureCommonModule(assertNotNull(Project.find(tmp)), latest)
+        ensureCoreModule(assertNotNull(Project.find(tmp)), ModuleKind.THEME, latest)
         val p = assertNotNull(Project.find(tmp))
         applyAnalyticsModule(p, planAnalyticsModule(p, latest = latest))
         return assertNotNull(Project.find(tmp))
     }
 
     @Test
-    fun `the ads module sits on the Firebase module, is wired everywhere but there, and has Compose when the app does`() {
+    fun `the ads module sits on the Firebase and common modules and is wired everywhere but there`() {
         val p = project()
         val fb = assertNotNull(findFirebaseModule(p))
         assertEquals(":core:firebase", fb.name)
@@ -96,9 +102,10 @@ class AdsModuleTest {
 
         val plan = planAnalyticsModule(p, ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS)
         applyAnalyticsModule(p, plan)
-        val build = read("core/ads/build.gradle.kts")
+        val build = read("core/integration/ads/build.gradle.kts")
         assertTrue("    api(project(\":core:firebase\"))\n" in build && "    api(libs.ads.mobile.sdk)\n" in build && "    implementation(libs.androidx.lifecycle.process)\n" in build, build)
-        assertTrue("    alias(libs.plugins.kotlin.compose)\n" in build && "        compose = true\n" in build && "    implementation(platform(libs.androidx.compose.bom))\n" in build && "implementation(libs.androidx.compose.ui)" in build, build)
+        assertTrue("    implementation(project(\":core:foundation:common\"))\n" in build && "    implementation(project(\":core:foundation:theme\"))\n" in build &&"implementation(libs.ump)" in build && "        viewBinding = true\n" in build, build)
+        assertTrue("compose" !in build, "views only: no Compose wrappers")
         assertTrue("event-box" !in build && "firebase-bom" !in build, "Firebase things stay in the Firebase module")
 
         // wired into the app and the feature, never back into the Firebase module (a cycle)
@@ -110,33 +117,30 @@ class AdsModuleTest {
         assertTrue("ads-mobile-sdk = { module = \"com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk\", version = \"1.6.0\" }" in toml, toml)
         assertTrue("androidx-lifecycle-process = { module = \"androidx.lifecycle:lifecycle-process\", version = \"2.11.0\" }" in toml, toml)
         assertTrue("lifecycle = \"2.9.0\"" in toml, "the shared ref (the viewmodel's) didn't move")
-        assertTrue("androidx-compose-bom = { module = \"androidx.compose:compose-bom\", version = \"2024.12.01\" }" in toml, "the app's Compose BOM isn't moved")
         assertEquals("2.11.0", plan.pinned["androidx.lifecycle:lifecycle-process"])
         assertEquals("gradle/libs.versions.toml", plan.pinFile)
 
         // the code: <app>.ads, its folders, imports from the Firebase module
-        val base = "core/ads/src/main/java/com/demo/fx/ads"
-        for (f in adsSources(compose = true)) {
+        val base = "core/integration/ads/src/main/java/com/demo/fx/ads"
+        for (f in adsSources().filter { it !in ModuleKind.ADS.owned }) {
             val pkg = "com.demo.fx.ads" + f.substringBeforeLast('/', "").let { if (it.isEmpty()) "" else ".$it" }
             assertTrue(read("$base/$f").startsWith("// artisan:managed ") && "\npackage $pkg\n" in read("$base/$f"), f)
             assertTrue("{{" !in read("$base/$f"), f)
         }
-        assertTrue("import com.demo.fx.firebase.remote.AdsConstant" in read("$base/banner/BannerAds.kt"))
-        assertTrue("# `:core:ads`" in read("core/ads/README.md") && "{{" !in read("core/ads/README.md"))
+        assertTrue(created(plan).any { "import com.demo.fx.firebase.remote.AdsConstant" in it }, "the ads read the Firebase module's AdsConstant")
+        assertTrue("{{" !in read("core/integration/ads/README.md") && "ravi" !in read("core/integration/ads/README.md"))
 
         // once only
         assertFailsWith<CliError> { planAnalyticsModule(assertNotNull(Project.find(tmp)), ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS) }
     }
 
     @Test
-    fun `no Compose in the app means no Compose wrappers, unless asked`() {
-        val p = project(compose = false)
-        val views = planAnalyticsModule(p, ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS)
-        assertTrue(views.created.keys.none { it.endsWith("AdsCompose.kt") } && "compose" !in views.created.getValue("core/ads/build.gradle.kts"))
-        val both = planAnalyticsModule(p, ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS, ui = "both")
-        assertTrue(both.created.keys.any { it.endsWith("compose/AdsCompose.kt") })
-        assertTrue(both.notes.any { "doesn't use Compose" in it })
-        assertFailsWith<CliError> { planAnalyticsModule(p, ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS, ui = "xml") }
+    fun `the ads module needs the common module`() {
+        project(compose = false)
+        File(tmp, "core/foundation/common").deleteRecursively()
+        write("settings.gradle.kts", read("settings.gradle.kts").replace("include(\":core:foundation:common\")\n", ""))
+        val e = assertFailsWith<CliError> { planAnalyticsModule(assertNotNull(Project.find(tmp)), ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS) }
+        assertTrue(":core:foundation:common" in e.message.orEmpty(), e.message)
     }
 
     @Test
@@ -155,7 +159,8 @@ class AdsModuleTest {
         val updated = assertNotNull(addAdsKeys(old))
         assertTrue("var splashAppOpenAd by remoteAdUnit(\"a\")" in updated, "kept as it was")
         assertEquals(1, Regex("var splashAppOpenAd ").findAll(updated).count())
-        for ((key, _) in ADS_KEYS) assertTrue(Regex("var $key by remote").containsMatchIn(updated), key)
+        for ((key, line) in ADS_KEYS) assertTrue(line in updated || Regex("""\b(var|val) $key\b""").containsMatchIn(updated), key)
+        assertEquals(1, Regex("""\bval APP_ID\b""").findAll(updated).count(), "the app's own APP_ID kept, no second one")
         assertTrue(updated.trimEnd().endsWith("}") && "// region ➕ Added by make:ads" in updated && "    // endregion\n}" in updated.replace("\r\n", "\n"))
         assertNull(addAdsKeys(updated), "nothing missing the second time")
     }
@@ -163,7 +168,7 @@ class AdsModuleTest {
     @Test
     fun `the module's own events are valid, match the code, and go in event md`() {
         val stubs = File("src/main/resources/templates/ads").listFiles()!!.filter { it.name.endsWith(".kt.stub") }.joinToString("\n") { it.readText() }
-        val fired = Regex("""(?:firebaseEvent|\bevent)\("([a-z][a-z0-9_]*)"""").findAll(stubs).map { it.groupValues[1] }.toSet()
+        val fired = Regex("""(?:firebaseEvent|\bevent)\(\s*"([a-z][a-z0-9_]*)"""").findAll(stubs).map { it.groupValues[1] }.toSet()
         val documented = ADS_EVENTS.flatMap { it.third }.map { it.first }.toSet()
         assertEquals(fired, documented, "every fixed event the module fires is documented, and only those")
         documented.forEach { checkEventName(it) }
@@ -177,7 +182,7 @@ class AdsModuleTest {
         assertEquals(documented.size, documentModuleEvents(q, plan))
         val doc = parseEventDoc(read("ai/src/main/java/ai/event/event.md"))
         assertEquals(listOf("inter_load", "inter_show", "inter_fail", "inter_click", "inter_skip"), doc.getValue("Interstitial").map { it.first })
-        assertTrue(listOf("Ads", "AppOpenAds", "SplashAd", "MoreApps").all { it in doc })
+        assertTrue(listOf("Ads", "AppOpenAds", "SplashAd", "MoreApps", "ExitAdDialog", "GDPR").all { it in doc })
         assertTrue(p.root.isDirectory)
     }
 
@@ -185,19 +190,16 @@ class AdsModuleTest {
     fun `v2 the module has its layouts, the shimmer, and AdPlacements from the keys AdsConstant has`() {
         val p = project(compose = false)
         applyAnalyticsModule(p, planAnalyticsModule(p, ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS))
-        for (r in ADS_RES) assertTrue(read("core/ads/src/main/res/$r").startsWith("<!-- artisan:managed "), r)
-        assertTrue("implementation(libs.facebook.shimmer)" in read("core/ads/build.gradle.kts"))
+        for (r in ADS_RES) assertTrue(read("core/integration/ads/src/main/res/$r").startsWith("<!-- artisan:managed "), r)
+        assertTrue("implementation(libs.facebook.shimmer)" in read("core/integration/ads/build.gradle.kts"))
         assertTrue("facebook-shimmer = { module = \"com.facebook.shimmer:shimmer\"" in read("gradle/libs.versions.toml"))
-        val base = "core/ads/src/main/java/com/demo/fx/ads"
-        assertTrue("import com.demo.fx.core.ads.R" in read("$base/nativead/NativeAds.kt"), "R comes from the module's namespace")
+        val base = "core/integration/ads/src/main/java/com/demo/fx/ads"
+        assertTrue("import com.demo.fx.core.ads.R" in read("$base/exit/ExitAdDialog.kt"), "R comes from the module's namespace")
         val placements = read("$base/AdPlacements.kt")
         assertTrue(placements.startsWith("package com.demo.fx.ads\n"), "the app's file: no managed marker")
         assertEquals(listOf("main" to "BANNER", "lang" to "NATIVE", "lang_big" to "NATIVE", "exit" to "NATIVE"), parsePlacements(placements))
-        assertTrue("moreApps = MoreAppsKeys.native" in placements && "NativeSize.MEDIUM" in placements, "the exit dialog: medium, the Native pair")
-
-        // an AdsConstant without the language keys: no language sample
-        val trimmed = adPlacementsSource("x.ads", "x.firebase", "object AdsConstant {\n    var mainBannerAd by remoteAdUnit(\"a\")\n    var showMainBannerAd by remoteString(\"yes\")\n}")
-        assertEquals(listOf("main"), parsePlacements(trimmed).map { it.first })
+        assertTrue("moreApps = MoreAppsKeys.native" in placements && "settings" !in placements, "the exit sheet's pair; no settings slot")
+        assertTrue("{{" !in adPlacementsSource("x", "x.firebase") && "package x.ads" in adPlacementsSource("x", "x.firebase"))
     }
 
     @Test
@@ -219,28 +221,33 @@ class AdsModuleTest {
         write("ai/src/main/java/ai/event/event.md", "# Events\n")
         val q = assertNotNull(Project.find(tmp))
         applyAnalyticsModule(q, planAnalyticsModule(q, ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS))
-        val base = "core/ads/src/main/java/com/demo/fx/ads"
+        val base = "core/integration/ads/src/main/java/com/demo/fx/ads"
         // the app adds a placement, edits Interstitial.kt, restyles a layout, and a file goes missing
         val placements = read("$base/AdPlacements.kt").replace("object AdPlacements {\n", "object AdPlacements {\n    val home = Placement.banner(\"home\", unit = { AdsConstant.mainBannerAd })\n")
         write("$base/AdPlacements.kt", placements)
         write("$base/inter/Interstitial.kt", read("$base/inter/Interstitial.kt").replace("Preloaded by", "Our change. Preloaded by"))
-        write("core/ads/src/main/res/layout/ads_native_small.xml", read("core/ads/src/main/res/layout/ads_native_small.xml").replace("44dp", "48dp"))
+        write("core/integration/ads/src/main/res/layout/native_small.xml", read("core/integration/ads/src/main/res/layout/native_small.xml") + "<!-- restyled -->")
+        // a 0.21 module: the old layout names, one restyled
+        write("core/integration/ads/src/main/res/layout/ads_native_medium.xml", managedXml("<LinearLayout />"))
+        write("core/integration/ads/src/main/res/layout/ads_native_big.xml", "<LinearLayout android:padding=\"4dp\" />")
         File(tmp, "$base/Placement.kt").delete()
         // a 0.21 module: no shimmer yet
-        write("core/ads/build.gradle.kts", read("core/ads/build.gradle.kts").replace("\n    // the shimmer each slot shows while its ad loads\n    implementation(libs.facebook.shimmer)\n", ""))
-        assertTrue("shimmer" !in read("core/ads/build.gradle.kts"))
+        write("core/integration/ads/build.gradle.kts", read("core/integration/ads/build.gradle.kts").replace("\n    // the shimmer each slot shows while its ad loads\n    implementation(libs.facebook.shimmer)\n", ""))
+        assertTrue("shimmer" !in read("core/integration/ads/build.gradle.kts"))
         val bannerBefore = read("$base/banner/BannerAds.kt")
 
         val q2 = assertNotNull(Project.find(tmp))
-        val r = refreshAdsModule(q2, Module(":core:ads", File(tmp, "core/ads")), "com.demo.fx.ads", assertNotNull(findFirebaseModule(q2)), latest)
+        val r = refreshAdsModule(q2, Module(":core:integration:ads", File(tmp, "core/integration/ads")), "com.demo.fx.ads", assertNotNull(findFirebaseModule(q2)), latest)
         assertEquals(placements, read("$base/AdPlacements.kt"), "AdPlacements.kt is never touched")
         assertTrue(File(tmp, "$base/Placement.kt").isFile, "a missing file comes back")
         assertTrue("Our change" in read("$base/inter/Interstitial.kt") && File(tmp, "$base/inter/Interstitial.kt.new").isFile, "an edited file is kept, the new one next to it")
-        assertTrue("48dp" in read("core/ads/src/main/res/layout/ads_native_small.xml"), "a restyled layout is kept")
-        assertTrue(!File(tmp, "core/ads/src/main/res/layout/ads_native_small.xml.new").exists(), "never a .new in res")
+        assertTrue("<!-- restyled -->" in read("core/integration/ads/src/main/res/layout/native_small.xml"), "a restyled layout is kept")
+        assertTrue(!File(tmp, "core/integration/ads/src/main/res/layout/native_small.xml.new").exists(), "never a .new in res")
+        assertTrue(!File(tmp, "core/integration/ads/src/main/res/layout/ads_native_medium.xml").exists(), "an unedited 0.21 layout goes")
+        assertTrue(File(tmp, "core/integration/ads/src/main/res/layout/ads_native_big.xml").isFile && r.notes.any { "native_big.xml" in it }, "a restyled 0.21 layout stays, with a note")
         assertEquals(bannerBefore, read("$base/banner/BannerAds.kt"), "an unchanged file stays")
         assertTrue(r.rows.any { "already current" in it.cells[1] })
-        val build = read("core/ads/build.gradle.kts")
+        val build = read("core/integration/ads/build.gradle.kts")
         assertTrue("    implementation(libs.androidx.lifecycle.process)\n\n    // the shimmer each slot shows while its ad loads\n    implementation(libs.facebook.shimmer)\n" in build, build)
 
         // every placement's events go into event.md, once (5 placements x 6 events)

@@ -11,7 +11,7 @@ Console stack trace, a "make this safe" request, or a crash-fix list in `workflo
 
 ## Step 0: the project's own conventions
 
-- **With the `:core:firebase` module** (`core/firebase/`), the logger is `logging("Class.method", e)`
+- **With the `:core:integration:firebase` module** (`core/integration/firebase/`), the logger is `logging("Class.method", e)`
   (`import <app>.firebase.log.logging`). It logs through Timber and, in release builds, records a Crashlytics
   non-fatal. For a breadcrumb before a risky call, use `Crash.log("...")`. See firebase_module.md.
 - Otherwise, find the error logger (`logging(tag, e)`, `Timber.e`, `recordException`) and use it. If there is none:

@@ -1,0 +1,155 @@
+package {{APP}}.anim.engine
+
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.view.View
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import {{APP}}.anim.Anim
+import {{APP}}.anim.Category
+import {{R}}.R
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ ▶️ PLAYER · runs an Effect on a view                         ║
+// ║ 🚦 Off (Anim / category / system) → settle + onEnd, instant  ║
+// ║ 🔀 Same view + slot → the running one is replaced            ║
+// ║ 🧹 View detached → every animation on it lands on its end    ║
+// ║ 🎛 AnimHandle → cancel() (stop here) · end() (jump to end)   ║
+// ║    · bindTo(lifecycleOwner) (ends on stop / destroy)         ║
+// ║ 〰️ tween { f -> } → any value 0..1, same rules               ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** Runs [effect] on this view with [spec]; [onEnd] runs once it lands (also when off), not after [AnimHandle.cancel]. */
+fun View.play(effect: Effect, spec: Spec = Spec(), onEnd: () -> Unit = {}): AnimHandle {
+    Tracker.cancel(this, effect.slot)
+    if (effect.skip(this) || !Anim.isOn(effect.category)) return settleNow(effect, onEnd)
+    val scaled = spec.scaled(Anim.speed)
+    val animator = try {
+        effect.prepare(this)
+        effect.animator(this, scaled)
+    } catch (e: RuntimeException) {
+        // e.g. a circular reveal on a detached view: no motion, still the right end state
+        return settleNow(effect, onEnd)
+    }
+    animator.startDelay = scaled.delay
+    val handle = AnimHandle(animator)
+    animator.addListener(object : AnimatorListenerAdapter() {
+        override fun onAnimationEnd(animation: Animator) {
+            animation.removeListener(this)
+            Tracker.remove(this@play, effect.slot, handle)
+            if (handle.silent) return effect.interrupted(this@play)
+            effect.settle(this@play)
+            onEnd()
+        }
+    })
+    Tracker.put(this, effect.slot, handle)
+    animator.start()
+    return handle
+}
+
+/** Animates a value from 0 to 1 on this view's clock, then lands on 1 (also when [category] is off). */
+fun View.tween(
+    category: Category = Category.VIEW,
+    spec: Spec = Spec(),
+    slot: String = "tween",
+    onEnd: () -> Unit = {},
+    update: (fraction: Float) -> Unit,
+): AnimHandle = play(Tween(category, slot, update), spec, onEnd)
+
+private fun View.settleNow(effect: Effect, onEnd: () -> Unit): AnimHandle {
+    effect.settle(this)
+    onEnd()
+    return AnimHandle(null)
+}
+
+/** A running animation. A finished, skipped or switched-off one is a handle that does nothing. */
+class AnimHandle internal constructor(private val animator: Animator?) {
+    internal var silent = false
+        private set
+
+    /** True while it moves (or waits for its delay). */
+    val isRunning: Boolean get() = animator?.isStarted == true
+
+    /** Stops where it is: no end state, no onEnd. */
+    fun cancel() {
+        silent = true
+        animator?.cancel()
+    }
+
+    /** Jumps to the end state now and runs onEnd. The way to stop a loop. */
+    fun end() {
+        animator?.end()
+    }
+
+    /** Same as [end]: reads better on loops (`spin.stop()`). */
+    fun stop() = end()
+
+    /** Stops (lands on its end state) when [owner] stops or is destroyed: `view.breathe().bindTo(this)`. */
+    fun bindTo(owner: LifecycleOwner): AnimHandle = apply {
+        if (animator == null || !isRunning) return@apply
+        val observer = object : DefaultLifecycleObserver {
+            override fun onStop(owner: LifecycleOwner) = done(owner)
+            override fun onDestroy(owner: LifecycleOwner) = done(owner)
+            private fun done(owner: LifecycleOwner) {
+                owner.lifecycle.removeObserver(this)
+                end()
+            }
+        }
+        owner.lifecycle.addObserver(observer)
+    }
+}
+
+/** The value 0..1 behind [tween]. */
+private class Tween(
+    override val category: Category,
+    override val slot: String,
+    private val update: (Float) -> Unit,
+) : Effect {
+    override fun animator(view: View, spec: Spec): Animator =
+        spec.on(ValueAnimator.ofFloat(0f, 1f)).apply { addUpdateListener { update(it.animatedValue as Float) } }
+
+    override fun settle(view: View) = update(1f)
+}
+
+/** The animations running on each view (a view tag, so nothing outlives the view). */
+internal object Tracker {
+
+    @Suppress("UNCHECKED_CAST")
+    private fun running(view: View, create: Boolean): MutableMap<String, AnimHandle>? {
+        (view.getTag(R.id.anim_running) as? MutableMap<String, AnimHandle>)?.let { return it }
+        if (!create) return null
+        val map = mutableMapOf<String, AnimHandle>()
+        view.setTag(R.id.anim_running, map)
+        if (view.getTag(R.id.anim_detach) == null) {
+            val listener = object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = Unit
+                override fun onViewDetachedFromWindow(v: View) = endAll(v)
+            }
+            view.addOnAttachStateChangeListener(listener)
+            view.setTag(R.id.anim_detach, listener)
+        }
+        return map
+    }
+
+    fun put(view: View, slot: String, handle: AnimHandle) {
+        running(view, create = true)?.put(slot, handle)
+    }
+
+    fun remove(view: View, slot: String, handle: AnimHandle) {
+        val map = running(view, create = false) ?: return
+        if (map[slot] === handle) map.remove(slot)
+    }
+
+    /** The one in [slot] stops where it is: the next animation starts from there. */
+    fun cancel(view: View, slot: String) {
+        running(view, create = false)?.remove(slot)?.cancel()
+    }
+
+    /** Every animation on [view] lands on its end state (the view left the screen). */
+    fun endAll(view: View) {
+        val map = running(view, create = false) ?: return
+        map.values.toList().forEach { it.end() }
+        map.clear()
+    }
+}

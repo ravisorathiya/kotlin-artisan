@@ -15,21 +15,12 @@ internal const val SHIMMER = "com.facebook.shimmer:shimmer"
 internal const val MAVEN_SHIMMER = "https://repo1.maven.org/maven2/com/facebook/shimmer/shimmer/maven-metadata.xml"
 internal const val SHIMMER_FALLBACK = "0.5.0"
 
-private val NATIVE_SIZES = listOf("small", "medium", "big", "full")
-
-/** The module's resources (src/main/res), from templates/ads/res: layouts, shimmers, colors, strings. */
-internal val ADS_RES: List<String> = listOf("values/ads_colors.xml", "values/ads_strings.xml") +
-    listOf("ads_card", "ads_button", "ads_badge", "ads_shimmer_block").map { "drawable/$it.xml" } +
-    NATIVE_SIZES.flatMap { listOf("layout/ads_native_$it.xml", "layout/ads_native_${it}_shimmer.xml", "layout/ads_more_$it.xml") } +
-    listOf("layout/ads_more_banner.xml", "layout/ads_banner_shimmer.xml", "layout/ads_wait_loader.xml")
-
 /** The app's own placements file: written once, never refreshed. */
 internal const val AD_PLACEMENTS = "AdPlacements.kt"
 
 /** Hashes of the ads files older make:ads versions wrote (before the managed marker): such a file wasn't edited. */
 private val OLD_ADS_TEMPLATES = setOf(
     "7982c742de04", "8a117b500ab2", // Ads.kt
-    "c00ab36b48f9", // AdsCompose.kt
     "4e87990c96da", // AppOpenAds.kt
     "6e02686fd77c", "72613e02a531", "49d8f212f741", // BannerAds.kt
     "15956a4851e7", // Interstitial.kt
@@ -41,67 +32,21 @@ private val OLD_ADS_TEMPLATES = setOf(
 )
 
 /** An ads resource as written into the module: the managed marker, then the template. */
-internal fun managedXml(text: String) = "<!-- artisan:managed ${hash12(text)} -->\n$text"
+/** [text] without its `<?xml ... ?>` line: Android doesn't need it, and the managed marker has to come first. */
+internal fun xmlBody(text: String): String = text.replaceFirst(Regex("""^﻿?<\?xml[^>]*\?>[ \t]*(\r?\n)?"""), "")
 
-internal fun adsResource(path: String): String =
-    object {}.javaClass.getResource("/templates/ads/res/$path")?.readText()?.replace("\r\n", "\n")
-        ?: throw io.github.ravisorathiya.artisan.core.CliError("Template res/$path missing from the artisan install.")
+/** An XML resource artisan owns: the marker comment on the first line (no `<?xml ?>` line, it may only come first). */
+internal fun managedXml(text: String): String = xmlBody(text).let { "<!-- artisan:managed ${hash12(it)} -->\n$it" }
 
-/** One placement of the sample AdPlacements.kt: its line, and the AdsConstant keys it needs. */
-private class SamplePlacement(val comment: String?, val code: String, val keys: List<String>)
+internal fun adsResource(path: String): String = coreStub("ads", CoreFile("res", path))
 
-private val SAMPLE_PLACEMENTS = listOf(
-    SamplePlacement(
-        "// 📏 a banner: the Banner More Apps pair by default",
-        "val main = Placement.banner(\"main\", unit = { AdsConstant.mainBannerAd }, show = { AdsConstant.showMainBannerAd })",
-        listOf("mainBannerAd", "showMainBannerAd"),
-    ),
-    SamplePlacement(
-        "// 🌍 the language screen: natives with its own More Apps pair",
-        "val lang = Placement.native(\n        \"lang\", NativeSize.SMALL, unit = { AdsConstant.languageSmallNativeAd }, show = { AdsConstant.showLanguageNativeAd },\n        moreApps = MoreAppsKeys.language,\n    )",
-        listOf("languageSmallNativeAd", "showLanguageNativeAd"),
-    ),
-    SamplePlacement(
-        null,
-        "val langBig = Placement.native(\n        \"lang_big\", NativeSize.BIG, unit = { AdsConstant.langBigNativeBanner }, show = { AdsConstant.showBigNativeLanguage },\n        moreApps = MoreAppsKeys.language,\n    )",
-        listOf("langBigNativeBanner", "showBigNativeLanguage"),
-    ),
-    SamplePlacement(
-        "// 🚪 the exit dialog: a medium native with the Native More Apps pair",
-        "val exit = Placement.native(\n        \"exit\", NativeSize.MEDIUM, unit = { AdsConstant.nativeExitDialogAds }, show = { AdsConstant.showAdsExitDialog },\n        moreApps = MoreAppsKeys.native,\n    )",
-        listOf("nativeExitDialogAds", "showAdsExitDialog"),
-    ),
-)
-
-/** The first AdPlacements.kt: the sample placements whose keys [adsConstant] has. */
-internal fun adPlacementsSource(pkg: String, firebasePkg: String, adsConstant: String): String {
-    val have = SAMPLE_PLACEMENTS.filter { s -> s.keys.all { Regex("""\b(var|val)\s+$it\b""").containsMatchIn(adsConstant) } }
-    val body = if (have.isEmpty()) "    // val main = Placement.banner(\"main\", unit = { AdsConstant.mainBannerAd }, show = { AdsConstant.showMainBannerAd })\n"
-    else have.joinToString("") { s -> (s.comment?.let { "\n    $it\n" } ?: "") + "    ${s.code}\n" }.removePrefix("\n")
-    return """package $pkg
-
-import $pkg.nativead.NativeSize
-import $firebasePkg.remote.AdsConstant
-
-/**
- * Every ad slot of the app, one line each. This file is yours: artisan wrote it once and never changes it.
- *
- * Add a placement: its keys in AdsConstant (a unit and a switch), a line here, then one call in the screen:
- *
- *     val home = Placement.banner("home", unit = { AdsConstant.homeBannerAd }, show = { AdsConstant.showHomeBannerAd })
- *     Ads.banner(this, AdPlacements.home, binding.flBanner)
- *
- * The name is short and snake_case (16 characters at most): every event starts with it (`home_banner_show`).
- * `artisan make:ads` adds the events of a new placement to event.md.
- */
-object AdPlacements {
-$body}
-"""
-}
+/** The sample AdPlacements.kt for an app whose package is [app] (its Firebase package [firebasePkg]). */
+internal fun adPlacementsSource(app: String, firebasePkg: String): String =
+    fillCore(coreStub("ads", AD_PLACEMENTS).replace("{{APP}}.firebase", firebasePkg), app, "$app.core.ads")
 
 /** The placements declared in an AdPlacements.kt: (name, BANNER / NATIVE). */
 internal fun parsePlacements(text: String): List<Pair<String, String>> =
-    Regex("""Placement\.(banner|native)\(\s*"([A-Za-z0-9_]+)"""")
+    Regex("""Placement\.(banner|native)\(\s*(?:name\s*=\s*)?"([A-Za-z0-9_]+)"""")
         .findAll(text.replace(Regex("""/\*[\s\S]*?\*/"""), "").replace(Regex("""//[^\n]*"""), ""))
         .map { it.groupValues[2] to it.groupValues[1].uppercase() }.distinctBy { it.first }.toList()
 
@@ -174,17 +119,17 @@ private fun moduleNamespace(module: Module, fallback: String): String =
 internal fun refreshAdsModule(p: Project, module: Module, pkg: String, fm: FirebaseModule, latest: (String) -> String? = ::fetchLatestVersion): AdsRefresh {
     val src = adsSourceDir(module, pkg)
     val ns = moduleNamespace(module, pkg)
-    val compose = File(src, "compose/AdsCompose.kt").isFile
-    fun tpl(name: String) = (object {}.javaClass.getResource("/templates/ads/$name.stub")?.readText()?.replace("\r\n", "\n") ?: "")
-        .replace("{{PACKAGE}}", pkg).replace("{{R}}", ns).replace("{{FIREBASE}}", fm.pkg)
-        .replace("{{MODULE}}", module.name).replace("{{FIREBASE_MODULE}}", fm.name)
+    val app = appOf(pkg)
+    fun tpl(name: String) = fillCore(coreStub("ads", name).replace("{{APP}}.firebase", fm.pkg).replace(ModuleKind.FIREBASE.defaultPath, fm.name), app, ns)
+    // older versions' hashes were taken over their own placeholders
     fun normalized(text: String) = text.replace("\r\n", "\n").replace(pkg, "{{PACKAGE}}").replace(fm.pkg, "{{FIREBASE}}")
         .replace(fm.name, "{{FIREBASE_MODULE}}").replace(module.name, "{{MODULE}}")
     val rows = mutableListOf<Row>()
     val notes = mutableListOf<String>()
     fun row(f: File, what: String, tone: TextStyle) = rows.add(Row(listOf(p.rel(f), what), colors = listOf(null, tone)))
 
-    val code = adsSources(compose).map { File(src, it) to tpl(it.substringAfterLast('/')) } + (File(module.dir, "README.md") to tpl("README.md"))
+    val code = adsSources().filter { it !in ModuleKind.ADS.owned }.map { File(src, it) to tpl(it.substringAfterLast('/')) } +
+        (File(module.dir, "README.md") to tpl("README.md"))
     for ((f, t) in code) {
         val written = managedSource(f.name, t)
         if (!f.exists()) { f.parentFile.mkdirs(); f.writeText(written); row(f, "added", Tone.OK); continue }
@@ -199,7 +144,7 @@ internal fun refreshAdsModule(p: Project, module: Module, pkg: String, fm: Fireb
     val res = File(module.dir, "src/main/res")
     for (path in ADS_RES) {
         val f = File(res, path)
-        val t = adsResource(path)
+        val t = xmlBody(adsResource(path))
         if (!f.exists()) { f.parentFile.mkdirs(); f.writeText(managedXml(t)); row(f, "added", Tone.OK); continue }
         val (body, unedited) = managedCodeState(f.readText())
         when {
@@ -208,15 +153,32 @@ internal fun refreshAdsModule(p: Project, module: Module, pkg: String, fm: Fireb
             else -> row(f, "your version (restyled), kept", Tone.DIM)
         }
     }
+    // 0.21's layout names: an unedited one goes (the new name replaces it), an edited one stays with a note
+    for ((old, new) in RENAMED_ADS_LAYOUTS) {
+        val f = File(res, "layout/$old.xml")
+        if (f.isFile) {
+            if (managedCodeState(f.readText()).second) { f.delete(); row(f, "removed: now layout/$new.xml", Tone.OK) }
+            else notes += "${p.rel(f)}: you restyled it. The module reads layout/$new.xml now: move your changes there, then delete it."
+        }
+        p.appModule?.let { File(it.dir, "src/main/res/layout/$old.xml") }?.takeIf { it.isFile }?.let {
+            notes += "${p.rel(it)} overrides an old name: rename it to $new.xml so it still wins."
+        }
+    }
     val placements = File(src, AD_PLACEMENTS)
     if (!placements.exists()) {
-        placements.writeText(adPlacementsSource(pkg, fm.pkg, fm.adsConstant.readText()))
+        placements.writeText(adPlacementsSource(app, fm.pkg))
         row(placements, "created: your placements, one line each (never changed again)", Tone.OK)
     } else row(placements, "yours, left as is", Tone.DIM)
 
     addAdsKeys(fm.adsConstant.readText())?.let { fm.adsConstant.writeText(it); row(fm.adsConstant, "the ad keys it lacked, added at the end", Tone.WARN) }
     module.buildFile?.let { b -> addShimmer(p, b, latest)?.let { (file, text) -> file.writeText(text); row(file, "the shimmer library added", Tone.WARN) } }
-    if (!compose) notes += "No Compose wrappers in this module (made for views): run artisan purge ads, then make:ads --ui both, to add them."
+    // the helpers the newer code expects that are the app's (written once, never refreshed)
+    for (owned in ModuleKind.ADS.owned - AD_PLACEMENTS) {
+        val f = File(src, owned)
+        if (!f.exists()) { f.parentFile.mkdirs(); f.writeText(tpl(owned.substringAfterLast('/'))); row(f, "added (yours from now on)", Tone.OK) }
+    }
+    module.buildFile?.let { b -> upgradeAdsBuild(p, b, latest)?.let { text -> b.writeText(text); row(b, "what the newer module needs: common, theme, UMP, material, activity, view binding", Tone.WARN) } }
+    if (File(src, "compose/AdsCompose.kt").isFile) notes += "compose/AdsCompose.kt is from an older make:ads: the module is views only now. Delete it, or keep it as your own code."
     badPlacementNames(placements.readText()).forEach { notes += "AdPlacements.kt: $it" }
     return AdsRefresh(rows, notes, placements)
 }
@@ -246,11 +208,57 @@ internal fun addShimmer(p: Project, buildFile: File, latest: (String) -> String?
     return buildFile to build.substring(0, at).trimEnd('\r', '\n') + nl + nl + indent + "// the shimmer each slot shows while its ad loads" + nl + indent + line + nl + build.substring(at).trimStart('\r', '\n').let { if (it.startsWith("}")) it else nl + it }
 }
 
+/**
+ * An older ads module's build file with what today's code needs: :core:common, UMP, material, activity-ktx (from the
+ * catalog when the module uses it) and view binding. Null when it has them all.
+ */
+internal fun upgradeAdsBuild(p: Project, buildFile: File, latest: (String) -> String? = ::fetchLatestVersion): String? {
+    var build = buildFile.readText()
+    val start = build
+    val kts = buildFile.name.endsWith(".kts")
+    val tomlFile = File(p.root, "gradle/libs.versions.toml")
+    val catalog = tomlFile.isFile && Regex("""\blibs\.(?!plugins\.)[\w.]+""").containsMatchIn(build)
+    var toml = if (catalog) tomlFile.readText() else ""
+    for (kind in listOf(ModuleKind.COMMON, ModuleKind.THEME)) {
+        val path = kind.pathIn(p) ?: continue
+        if (!Regex("""project\(\s*["']${Regex.escape(path)}["']\s*\)""").containsMatchIn(build)) {
+            build = addDependencyLine(build, "implementation(project(${if (kts) "\"$path\"" else "'$path'"}))")
+        }
+    }
+    for ((lib, key) in listOf(
+        "com.google.android.ump:user-messaging-platform" to "ump",
+        "com.google.android.material:material" to "material",
+        "androidx.activity:activity-ktx" to "androidx-activity-ktx",
+    )) {
+        if (lib in build || (catalog && libraryKey(toml, lib)?.let { "libs.${catalogAccessor(it)}" in build } == true)) continue
+        val version = latest(mavenMetadata(lib)) ?: CORE_FALLBACKS.getValue(lib)
+        val line = if (catalog) {
+            val k = libraryKey(toml, lib) ?: key.also { toml = addTomlEntry(toml, "libraries", "$key = { module = \"$lib\", version = \"$version\" }") }
+            "implementation(libs.${catalogAccessor(k)})"
+        } else if (kts) "implementation(\"$lib:$version\")" else "implementation '$lib:$version'"
+        build = addDependencyLine(build, line)
+    }
+    if (!Regex("""viewBinding\s*(=\s*)?true""").containsMatchIn(build)) {
+        val android = Regex("""(?m)^android\s*\{[ \t]*\r?\n""").find(build)
+        if (android != null) {
+            val nl = if ("\r\n" in build) "\r\n" else "\n"
+            val at = android.range.last + 1
+            build = build.substring(0, at) + "    buildFeatures {$nl        viewBinding ${if (kts) "= " else ""}true$nl    }$nl$nl" + build.substring(at)
+        }
+    }
+    if (catalog && toml != tomlFile.readText()) tomlFile.writeText(toml)
+    return build.takeIf { it != start }
+}
+
 /** make:ads when the module is there: refresh it, then the event rows and the agents' skill. */
 internal fun updateAdsModule(ctx: Ctx, p: Project, module: Module, pkg: String) {
     val fm = findFirebaseModule(p) ?: throw io.github.ravisorathiya.artisan.core.CliError("No Firebase module: the ads module reads its keys from it.")
     Ui.say("${module.name} is already here: bringing it up to this artisan (AdPlacements.kt and AdsConstant stay yours).", Tone.DIM)
-    val r = refreshAdsModule(p, module, pkg, fm)
+    // today's Ads.kt reads the app's theme (setColors { }): the theme module comes first when it's missing
+    val theme = ensureCommonModule(p) + ensureCoreModule(Project.find(p.root) ?: p, ModuleKind.THEME)
+    theme.forEach { Ui.say("  $it: created (a core module today's ads code uses)", Tone.OK) }
+    refreshCoreCode(Project.find(p.root) ?: p, ModuleKind.COMMON).forEach { (f, what) -> Ui.say("  $f: $what (the common module today's code uses)", Tone.OK) }
+    val r = refreshAdsModule(Project.find(p.root) ?: p, module, pkg, fm)
     p.notes?.dir?.takeIf { File(it, "skill").isDirectory }?.let { ws ->
         val a = refreshAiTemplates(ws, listOf("skill/ads.md", "skill/README.md"))
         (a.added + a.updated).forEach { Ui.say("  ${p.rel(it)}: ${if (it in a.added) "added" else "updated"} (the ads skill for agents)", Tone.DIM) }

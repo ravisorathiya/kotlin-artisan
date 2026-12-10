@@ -1,0 +1,14 @@
+package {{APP}}.base
+
+/**
+ * Per-screen switches, read by [BaseActivity]. A screen changes only what it needs:
+ *
+ *     override val screenConfig get() = super.screenConfig.copy(showAppOpenAd = false)
+ */
+data class ScreenConfig(
+    val hideNavigationBar: Boolean = false,
+    /** false: no app-open ad when the app comes back to this screen. */
+    val showAppOpenAd: Boolean = true,
+    /** Light icons on the bars whatever the theme (screens with a dark picture behind them). */
+    val forceDarkStatusAndNavBar: Boolean = false,
+)

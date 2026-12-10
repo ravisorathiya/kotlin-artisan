@@ -1,0 +1,23 @@
+<resources>
+    <!-- Dark scheme: same attrs, dark palette. Base (Material mapping) is only in values/themes.xml. -->
+    <style name="AppTheme" parent="Base.AppTheme">
+        <item name="appPrimary">@color/primary</item>
+        <item name="appOnPrimary">@color/on_primary</item>
+        <item name="appPrimaryContainer">@color/dark_primary_container</item>
+        <item name="appOnPrimaryContainer">@color/dark_on_primary_container</item>
+        <item name="appAccent">@color/accent</item>
+        <item name="appOnAccent">@color/on_accent</item>
+        <item name="appBackground">@color/dark_background</item>
+        <item name="appCard">@color/dark_card</item>
+        <item name="appAdCard">@color/dark_ad_card</item>
+        <item name="appCardHigh">@color/dark_card_high</item>
+        <item name="appCardHighest">@color/dark_card_highest</item>
+        <item name="appTextPrimary">@color/dark_text_primary</item>
+        <item name="appTextSecondary">@color/dark_text_secondary</item>
+        <item name="appIconTint">@color/dark_icon_tint</item>
+        <item name="appOutline">@color/dark_outline</item>
+        <item name="appDivider">@color/dark_divider</item>
+        <item name="appOnImage">@color/on_image</item>
+        <item name="appScrim">@color/scrim</item>
+    </style>
+</resources>

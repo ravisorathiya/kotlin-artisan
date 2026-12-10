@@ -3,40 +3,46 @@ const { createApp, nextTick } = Vue;
 
 const REPO = 'https://github.com/ravisorathiya/kotlin-artisan';
 const RAW = 'https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/';
-const FALLBACK_VERSION = 'v0.16.2';
+const FALLBACK_VERSION = 'v0.24.0';
 
 /* The sidebar: one entry per page. `file` is under content/, `remote` is a file of the repo (always current). */
 const SIDEBAR = [
   { text: 'Getting started', section: 'guide', items: [
     { text: 'Introduction', path: '/guide/introduction', file: 'guide/introduction.md' },
     { text: 'Installation', path: '/guide/installation', file: 'guide/installation.md' },
-    { text: 'Quick start', path: '/guide/quick-start', file: 'guide/quick-start.md' },
+    { text: 'Your first app', path: '/guide/first-app', file: 'guide/first-app.md' },
     { text: 'Configuration', path: '/guide/configuration', file: 'guide/configuration.md' },
     { text: 'In your terminal', path: '/guide/terminal', file: 'guide/terminal.md' },
   ] },
-  { text: 'Generators', section: 'generators', items: [
-    { text: 'Firebase: the full guide', path: '/generators/firebase', file: 'generators/firebase.md' },
-    { text: 'Ads: the full guide', path: '/generators/ads', file: 'generators/ads.md' },
-    { text: 'Languages: the full guide', path: '/generators/languages', file: 'generators/languages.md' },
+  { text: 'Architecture', section: 'architecture', items: [
+    { text: 'The lifecycle', path: '/architecture/lifecycle', file: 'architecture/lifecycle.md' },
+    { text: 'The structure', path: '/architecture/structure', file: 'architecture/structure.md' },
+    { text: 'Conventions', path: '/architecture/conventions', file: 'architecture/conventions.md' },
+  ] },
+  { text: 'The basics', section: 'basics', items: [
+    { text: 'Screens', path: '/basics/screens', file: 'basics/screens.md' },
+    { text: 'Theme', path: '/basics/theme', file: 'basics/theme.md' },
+    { text: 'Animation', path: '/basics/animation', file: 'basics/animation.md' },
+    { text: 'Preferences', path: '/basics/preferences', file: 'basics/preferences.md' },
+    { text: 'Helpers', path: '/basics/helpers', file: 'basics/helpers.md' },
+    { text: 'Languages', path: '/basics/languages', file: 'basics/languages.md' },
+  ] },
+  { text: 'Integrations', section: 'integrations', items: [
+    { text: 'Firebase', path: '/integrations/firebase', file: 'integrations/firebase.md' },
+    { text: 'Ads', path: '/integrations/ads', file: 'integrations/ads.md' },
+    { text: 'Play Store', path: '/integrations/playstore', file: 'integrations/playstore.md' },
   ] },
   { text: 'Recipes', section: 'recipes', items: [
-    { text: 'Set up a new project', path: '/recipes/new-project', file: 'recipes/new-project.md' },
-    { text: 'Track a new screen', path: '/recipes/events', file: 'recipes/events.md' },
-    { text: 'QA on a phone', path: '/recipes/qa', file: 'recipes/qa.md' },
     { text: 'Ship a release', path: '/recipes/release', file: 'recipes/release.md' },
+    { text: 'QA on a phone', path: '/recipes/qa', file: 'recipes/qa.md' },
     { text: 'Keep a project up to date', path: '/recipes/update', file: 'recipes/update.md' },
   ] },
   { text: 'Commands', section: 'commands', items: [
     { text: 'All commands', path: '/commands/', file: 'commands/index.md' },
-    { text: 'Phone (app:)', path: '/commands/phone', file: 'commands/phone.md' },
     { text: 'Generators (make:)', path: '/commands/generators', file: 'commands/generators.md' },
+    { text: 'Phone (app:)', path: '/commands/phone', file: 'commands/phone.md' },
     { text: 'Checks and lists', path: '/commands/checks', file: 'commands/checks.md' },
     { text: 'Open, build, tools', path: '/commands/tools', file: 'commands/tools.md' },
-  ] },
-  { text: 'Modules', section: 'modules', items: [
-    { text: 'Firebase module', path: '/modules/firebase', file: 'modules/firebase.md' },
-    { text: 'Ads module', path: '/modules/ads', file: 'modules/ads.md' },
-    { text: 'Analytics events', path: '/modules/events', file: 'modules/events.md' },
   ] },
   { text: 'Workspaces', section: 'workspace', items: [
     { text: 'AI agent workspace', path: '/workspace/ai', file: 'workspace/ai.md' },
@@ -51,11 +57,10 @@ const SIDEBAR = [
 const PAGES = SIDEBAR.flatMap(g => g.items.map(i => ({ ...i, group: g.text, section: g.section })));
 
 const TOP_NAV = [
-  { text: 'Guide', path: '/guide/introduction', section: 'guide' },
-  { text: 'Generators', path: '/generators/firebase', section: 'generators' },
-  { text: 'Recipes', path: '/recipes/new-project', section: 'recipes' },
+  { text: 'Docs', path: '/guide/introduction', section: 'guide' },
+  { text: 'Architecture', path: '/architecture/lifecycle', section: 'architecture' },
+  { text: 'Modules', path: '/basics/screens', section: 'basics' },
   { text: 'Commands', path: '/commands/', section: 'commands' },
-  { text: 'Modules', path: '/modules/firebase', section: 'modules' },
   { text: 'Changelog', path: '/changelog', section: 'project' },
 ];
 
@@ -220,21 +225,26 @@ createApp({
       'macOS / Linux': 'curl -fsSL https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/install.sh | sh',
     },
     terminal: [
-      { cmd: 'artisan app:dark on', note: '      # dark theme on the phone' },
-      { cmd: 'artisan app:shot', note: '         # screenshot into your notes' },
-      { cmd: 'artisan check:strings', note: '    # missing translations' },
-      { cmd: 'artisan make:firebase', note: '    # a whole Firebase module' },
-      { c: '  ✓ :core:firebase created, wired into 4 modules' },
-      { c: '  ✓ App.kt: Analytics builder + init(this)' },
-      { cmd: 'artisan bump minor', note: '       # 1.7 → 1.8, versionCode +1' },
+      { cmd: 'artisan make:app --color red', note: '  # a new Studio project' },
+      { c: '  ✓ 9 core modules: foundation · integration · platform' },
+      { c: '  ✓ App.kt: Bootstrap.setTheme().setAnalytics{}.setAds{}.init(this)' },
+      { c: '  ✓ Splash → Language → Main ↔ Settings, 12 languages' },
+      { c: '  ✓ :app:assembleDebug OK' },
+      { cmd: 'artisan app:install', note: '            # run it on the phone' },
+      { cmd: 'artisan check:events', note: '           # code vs event.md' },
+    ],
+    layers: [
+      { name: 'platform', modules: ['base', 'bootstrap'], text: 'What every screen plugs into: BaseActivity, BaseViewModel, the one init chain.' },
+      { name: 'integration', modules: ['firebase', 'ads', 'playstore'], text: 'One SDK each, wrapped: events, logs, Remote Config, every ad format, update and review.' },
+      { name: 'foundation', modules: ['common', 'prefs', 'anim', 'theme'], text: 'No SDKs: helpers, saved settings, every animation, the colour scheme.' },
     ],
     features: [
-      { icon: '📱', title: 'Phone switches for QA', text: 'Dark mode, font scale, rotation, per-app language, screenshots, recordings, logcat, deep links, permissions, a clean status bar.', link: '/commands/phone' },
-      { icon: '🏭', title: 'Generators for whole setups', text: 'Firebase, ads, every language at once: one command sets it up and wires it in, and each page shows the calls to add, step by step.', link: '/commands/generators' },
-      { icon: '🔥', title: 'A Firebase module in one command', text: 'Analytics, Crashlytics, Remote Config from one-line keys, Messaging, Timber and the event box, all on the latest versions.', link: '/generators/firebase' },
-      { icon: '💰', title: 'Ads with a fallback', text: 'Banner, native, interstitial, app open and splash. When the Google ad fails, your own More Apps ad shows instead.', link: '/generators/ads' },
-      { icon: '🩺', title: 'Project health', text: 'Missing translations per module and language, events out of sync, TODOs, lines of code, and a doctor for your tools.', link: '/commands/checks' },
-      { icon: '🤖', title: 'Made for AI agents too', text: 'An :ai workspace with skills, plans and event docs, and output that switches to compact rows in a pipe.', link: '/workspace/ai' },
+      { icon: '🏗️', title: 'A whole app in one command', text: 'Splash, Language, Main and Settings, wired to Firebase, ads, in-app update and review, in 12 languages. It builds before it says done.', link: '/guide/first-app' },
+      { icon: '🧱', title: 'Modules in layers', text: 'Nine core modules, each one job. The app depends on one of them, and App.kt starts them all with one chain.', link: '/architecture/structure' },
+      { icon: '🎨', title: 'One colour, both modes', text: 'Pick a vibrant brand colour. It stays the same in light and dark; only the surfaces change. Rebrand in one file.', link: '/basics/theme' },
+      { icon: '💰', title: 'Ads in one line', text: 'A line in AdPlacements, one call in the screen. Shimmer, More Apps fallback, events and the console switch come with it.', link: '/integrations/ads' },
+      { icon: '🔥', title: 'Firebase, kept in sync', text: 'Events checked against event.md, Remote Config from one-line keys, the event box for QA, release guards.', link: '/integrations/firebase' },
+      { icon: '🤖', title: 'Agents know the map', text: 'The :ai workspace explains how the app fits together, so an agent adds a screen the way you would.', link: '/workspace/ai' },
     ],
     shots: [
       { src: 'assets/app.svg', alt: 'artisan app: a numbered picker of every phone command', cap: '$ artisan app' },

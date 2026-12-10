@@ -1,0 +1,8 @@
+<!-- The ad icon's rounded corners (native and More Apps). Override it by name in the app. -->
+<resources>
+
+    <style name="Ads.IconShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">15%</item>
+    </style>
+</resources>

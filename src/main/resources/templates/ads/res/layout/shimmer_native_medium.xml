@@ -1,0 +1,70 @@
+<!-- Shown in the slot while the NativeSize.MEDIUM native loads. To change it, copy it into the app with the same name. -->
+<com.facebook.shimmer.ShimmerFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layoutDirection="ltr"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/ads_card"
+        android:orientation="vertical"
+        android:padding="10dp"
+        android:tag="ads_card"
+        tools:backgroundTint="#FFA1A1AA">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/ads_shimmer_block"
+                android:tag="ads_shimmer"
+                tools:backgroundTint="#FF52525B" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:background="@drawable/ads_shimmer_block"
+                    android:tag="ads_shimmer"
+                    tools:backgroundTint="#FF52525B" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="10dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/ads_shimmer_block"
+                    android:tag="ads_shimmer"
+                    tools:backgroundTint="#FF52525B" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="120dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/ads_shimmer_block"
+            android:tag="ads_shimmer"
+            tools:backgroundTint="#FF52525B" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/ads_shimmer_block"
+            android:tag="ads_shimmer"
+            tools:backgroundTint="#FF52525B" />
+    </LinearLayout>
+</com.facebook.shimmer.ShimmerFrameLayout>

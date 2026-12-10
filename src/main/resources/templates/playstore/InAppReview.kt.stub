@@ -1,0 +1,73 @@
+package {{APP}}.playstore.review
+
+import android.app.Activity
+import android.os.Bundle
+import com.google.android.play.core.review.ReviewManagerFactory
+import {{APP}}.firebase.events.firebaseEvent
+import {{APP}}.firebase.log.logging
+import {{APP}}.playstore.PlayStore
+
+/**
+ * The Play in-app review card. Call it after a happy moment, never from a button (Play limits how often it shows,
+ * and may show nothing; the Settings "Rate" button stays AppActions.rateApp, the store page):
+ *
+ *     InAppReview.request(this)
+ *     InAppReview.request(this) { goToNextScreen() }   // [onDone] runs either way, shown or not
+ *
+ * Asked only after [minLaunches] app starts and [gapDays] since the last ask. Set them once if the defaults don't fit:
+ *
+ *     InAppReview.minLaunches = 5; InAppReview.gapDays = 60
+ *
+ * Events: review_request, review_skip (reason), review_done, review_fail.
+ */
+object InAppReview {
+    private const val DAY_MILLIS = 24 * 60 * 60 * 1000L
+
+    /** App starts since install before the first ask. */
+    var minLaunches = 3
+
+    /** Days between two asks. */
+    var gapDays = 30
+
+    /** [force] skips the launch and gap gate (a debug screen, say). */
+    fun request(activity: Activity, force: Boolean = false, onDone: () -> Unit = {}) {
+        val skip = skipReason(force)
+        if (skip != null) {
+            firebaseEvent("review_skip", Bundle().apply { putString("reason", skip) })
+            return onDone()
+        }
+        firebaseEvent("review_request")
+        val manager = try {
+            ReviewManagerFactory.create(activity)
+        } catch (e: Exception) {
+            logging("InAppReview.create", e)
+            return onDone()
+        }
+        manager.requestReviewFlow().addOnCompleteListener { request ->
+            if (!request.isSuccessful || activity.isFinishing || activity.isDestroyed) {
+                request.exception?.let { logging("InAppReview.request", it) }
+                firebaseEvent("review_fail")
+                return@addOnCompleteListener onDone()
+            }
+            try {
+                PlayStore.lastReviewAt =
+                    System.currentTimeMillis() // Play doesn't say if it showed: count the ask
+                PlayStore.externalFlow()
+                manager.launchReviewFlow(activity, request.result).addOnCompleteListener {
+                    firebaseEvent("review_done")
+                    onDone()
+                }
+            } catch (e: Exception) {
+                logging("InAppReview.launch", e)
+                onDone()
+            }
+        }
+    }
+
+    private fun skipReason(force: Boolean): String? = when {
+        force -> null
+        PlayStore.launches < minLaunches -> "launches"
+        System.currentTimeMillis() - PlayStore.lastReviewAt < gapDays * DAY_MILLIS -> "gap"
+        else -> null
+    }
+}

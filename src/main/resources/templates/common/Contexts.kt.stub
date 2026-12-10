@@ -1,0 +1,68 @@
+package {{APP}}.common.context
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.util.TypedValue
+import android.view.ContextThemeWrapper
+import android.widget.Toast
+import androidx.annotation.AttrRes
+import androidx.annotation.ColorInt
+import androidx.annotation.StringRes
+import androidx.annotation.StyleRes
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📱 CONTEXT · toasts, clipboard, opening screens, dark mode   ║
+// ║ toast("Saved") · toast(R.string.saved, long = true)          ║
+// ║ copyToClipboard(token) · start<SettingsActivity>()           ║
+// ║ start<PreviewActivity> { putExtra("id", id) } · isDarkMode    ║
+// ║ themeColor(R.attr.appPrimary) · themed(R.style.X, night)     ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** A short (or [long]) toast with [text]. */
+fun Context.toast(text: CharSequence, long: Boolean = false) {
+    Toast.makeText(this, text, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+}
+
+/** A short (or [long]) toast with the string [res]. */
+fun Context.toast(@StringRes res: Int, long: Boolean = false) {
+    Toast.makeText(this, res, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+}
+
+/** Puts [text] on the clipboard; false when there is no clipboard service. */
+fun Context.copyToClipboard(text: CharSequence, label: CharSequence = ""): Boolean {
+    val clipboard = getSystemService(ClipboardManager::class.java) ?: return false
+    clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+    return true
+}
+
+/** Opens [T]; [extras] fills the intent (putExtra, flags). From a non-Activity context it adds NEW_TASK. */
+inline fun <reified T : Activity> Context.start(extras: Intent.() -> Unit = {}) {
+    val intent = Intent(this, T::class.java).apply(extras)
+    if (this !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    startActivity(intent)
+}
+
+/** True when this context's configuration is in night mode (AppCompat's choice is already in an Activity's). */
+val Context.isDarkMode: Boolean
+    get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+/** This context with [theme] in light or dark ([night]), whatever the device or app mode is. */
+fun Context.themed(@StyleRes theme: Int, night: Boolean): Context {
+    val config = Configuration(resources.configuration).apply {
+        uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+    }
+    return ContextThemeWrapper(createConfigurationContext(config), theme)
+}
+
+/** The colour the theme gives [attr] (e.g. R.attr.appPrimary); 0 when the theme doesn't set it. */
+@ColorInt
+fun Context.themeColor(@AttrRes attr: Int): Int {
+    val value = TypedValue()
+    if (!theme.resolveAttribute(attr, value, true)) return 0
+    return if (value.resourceId != 0) getColor(value.resourceId) else value.data
+}

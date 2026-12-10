@@ -55,8 +55,9 @@ More in [Phone](#/commands/phone).
 | Command | What it does |
 |---|---|
 | `make:lang [codes...] [--module :x]` | Add languages: each values-xx/strings.xml gets every string, in English to translate, + the Android 13 locale config |
-| `make:firebase [--path :core:firebase] [--build] [--no-verify]` | A :core:firebase module for all of Firebase, Timber and the Event Box, wired into every Android module (alias `make:analytics`) |
-| `make:ads [--path :core:ads] [--ui views\|compose\|both] [--no-verify]` | A :core:ads module: banner, native, interstitial, app open, splash, More Apps fallback |
+| `make:firebase [--path :core:integration:firebase] [--build] [--no-verify]` | A :core:integration:firebase module for all of Firebase, Timber and the Event Box, wired into every Android module (alias `make:analytics`) |
+| `make:ads [--path :core:integration:ads] [--no-verify]` | A :core:integration:ads module: banner, native, interstitial, app open, splash, the exit sheet, GDPR consent, More Apps fallback |
+| `make:app [--color <name\|#RRGGBB>] [--no-verify]` | A new Studio project becomes the whole app: 9 core modules by layer, a theme from one colour, Splash, Language, Main, Settings, the update dialog and the `:ai` workspace, wired |
 | `make:bundle [feature] --since <tag\|commit>` | Snapshot what changed into a plan/&lt;feature&gt;/ re-apply bundle with its apply_bundle.ps1 |
 | `make:ai [x.y] [stage] [--refresh-skills]` | Add the :ai agent-workspace module; on an existing one, add what's missing |
 | `make:plan [name]` | New plan file: plans/&lt;name&gt;.md (plan/&lt;name&gt;.md in the :ai workspace) |

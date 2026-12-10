@@ -1,0 +1,79 @@
+package {{APP}}.ads.banner
+
+import android.app.Activity
+import android.os.Bundle
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
+import {{APP}}.ads.AdStyle
+import {{R}}.databinding.BannerShimmerRectBinding
+import {{R}}.databinding.BannerShimmerBinding
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📏 BANNER VIEWS · sizes and views around a banner slot       ║
+// ║ 📐 adSize → the SDK size for the slot's width                ║
+// ║ ⏳ placeholder → banner_shimmer / banner_shimmer_rect        ║
+// ║ 🎯 adViewParams → full width, or a fixed size centred        ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal object BannerLayouts {
+
+    // region 📐 Size
+    /** The SDK size of [bannerSize] for a slot as wide as the container (or the screen, before layout). */
+    fun adSize(activity: Activity, container: ViewGroup, bannerSize: BannerSize): AdSize {
+        val density = activity.resources.displayMetrics.density
+        val widthPx = container.width.takeIf { it > 0 } ?: activity.resources.displayMetrics.widthPixels
+        return bannerSize.toAdSize(activity, (widthPx / density).toInt())
+    }
+    // endregion
+
+    // region ⏳ Placeholder
+    /**
+     * The loading shimmer, [heightPx] tall: the banner row for the short sizes, one block for the tall ones (MREC,
+     * inline). A fixed size gets its own width, centred.
+     */
+    fun placeholder(activity: Activity, container: ViewGroup, bannerSize: BannerSize, heightPx: Int): View {
+        val tall = bannerSize is BannerSize.MediumRectangle || bannerSize is BannerSize.Inline
+        val inflater = LayoutInflater.from(activity)
+        val view = AdStyle.apply(
+            if (tall) BannerShimmerRectBinding.inflate(inflater, container, false).root
+            else BannerShimmerBinding.inflate(inflater, container, false).root
+        )
+        val widthPx = if (bannerSize.isFixed) {
+            (bannerSize.toAdSize(activity, 0).width * activity.resources.displayMetrics.density).toInt()
+        } else {
+            ViewGroup.LayoutParams.MATCH_PARENT
+        }
+        view.layoutParams = centred(
+            container = container,
+            width = widthPx,
+            height = heightPx,
+            centre = bannerSize.isFixed,
+        )
+        (view as? ViewGroup)?.getChildAt(0)?.let { row ->
+            row.minimumHeight = 0
+            row.layoutParams = row.layoutParams.apply { height = ViewGroup.LayoutParams.MATCH_PARENT }
+        }
+        return view
+    }
+    // endregion
+
+    // region 🎯 AdView layout
+    /** The AdView fills the slot's width for adaptive sizes; a fixed size wraps and sits centred. */
+    fun adViewParams(container: ViewGroup, bannerSize: BannerSize): ViewGroup.LayoutParams = centred(
+        container = container,
+        width = if (bannerSize.isFixed) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
+        height = ViewGroup.LayoutParams.WRAP_CONTENT,
+        centre = bannerSize.isFixed,
+    )
+
+    private fun centred(container: ViewGroup, width: Int, height: Int, centre: Boolean): ViewGroup.LayoutParams =
+        if (centre && container is FrameLayout) FrameLayout.LayoutParams(width, height, Gravity.CENTER_HORIZONTAL)
+        else ViewGroup.LayoutParams(width, height)
+    // endregion
+}
+
+/** The bundle `<placement>_banner_load / _show` carry: "size" = the [BannerSize.key]. A new one each call. */
+internal fun BannerSize.eventParams(): Bundle = Bundle().apply { putString("size", key) }

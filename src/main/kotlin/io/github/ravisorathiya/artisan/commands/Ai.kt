@@ -15,7 +15,7 @@ fun registerAi() {
 
 /** Files every workspace gets from templates/ai/ (also added to an existing workspace when missing). */
 internal val AI_TEMPLATE_FILES = listOf(
-    "skill/README.md", "skill/firebase_module.md", "skill/ads.md", "skill/logging.md", "skill/permission.md", "skill/analytics_events.md", "skill/crash_hardening.md",
+    "skill/README.md", "skill/app_map.md", "skill/firebase_module.md", "skill/ads.md", "skill/bootstrap.md", "skill/wire_ad.md", "skill/theme.md", "skill/logging.md", "skill/permission.md", "skill/analytics_events.md", "skill/crash_hardening.md",
     "scripts/README.md", "scripts/recolor.py",
 )
 
@@ -134,14 +134,12 @@ private fun makeAi(ctx: Ctx) {
             empty = "Nothing to add")
         if (added.any { it.parentFile.name == "skill" }) Ui.say("  Mention skill/ and scripts/ in the workspace README (see artisan's template) so agents find them.", Tone.DIM)
         if (p.modules.none { it.name == ":ai" }) Ui.say("  :ai isn't in ${p.settingsFile.name}; add include(\":ai\") to see it in Android Studio.", Tone.WARN)
-        offerAnalytics(ctx)
+        analyticsHint(p)
         return
     }
     if (p.modules.any { it.name == ":ai" }) throw CliError(":ai is already included in ${p.settingsFile.name}.")
 
-    val suggest = (p.versionName?.let { Regex("""^(\d+)\.(\d+)""").find(it)?.value } ?: "1.0") + " alpha"
-    val ver = ctx.args.joinToString(" ").ifEmpty { Ui.ask("Version folder", suggest) }
-    val version = versionFolderName(ver) ?: throw CliError("Version must look like 1.2 or 1.2 alpha (got '$ver').")
+    val version = askVersionFolder(p, ctx.args.joinToString(" "))
 
     val events = firebaseEvents(p)
     val files = scaffoldAi(p, version, events)
@@ -158,7 +156,7 @@ private fun makeAi(ctx: Ctx) {
         Ui.say("  artisan still uses ${p.rel(notes.dir)} for notes. To switch: \"notes\": {\"dir\": \"${Project.AI_WORKSPACE}\"} in artisan.json", Tone.WARN)
     }
     Ui.say("  No production module may depend on :ai. Sync Gradle in Android Studio.", Tone.WARN)
-    offerAnalytics(ctx)
+    analyticsHint(p)
     // Agents drive the phone through artisan (app:shot, app:logcat, ...), so make sure adb and JAVA_HOME are there.
     if (!toolsReady()) {
         Ui.head("Tools")
@@ -166,20 +164,16 @@ private fun makeAi(ctx: Ctx) {
     }
 }
 
-/** Every project needs the firebaseEvent setup: when the app has none, offer make:firebase (Enter = yes, -y = yes). */
-private fun offerAnalytics(ctx: Ctx) {
-    val p = ctx.project
-    if (findFirebaseEvent(p) != null) return
-    Ui.head("Analytics")
-    if (!Ui.offer("No firebaseEvent in the app yet. Add it with the Event Box library now (artisan make:firebase)?")) {
-        Ui.say("  Later: artisan make:firebase (firebaseEvent, bypass rules, the Event Box library and JitPack)", Tone.DIM)
-        return
-    }
-    try {
-        makeAnalytics(ctx)
-    } catch (e: CliError) {
-        Ui.say("  make:firebase: ${e.message}", Tone.WARN)
-    }
+/** make:ai asks only for the version folder: without firebaseEvent in the app, one line says how to add it. */
+private fun analyticsHint(p: Project) {
+    if (findFirebaseEvent(p) == null) Ui.say("  No firebaseEvent yet: artisan make:firebase adds it.", Tone.DIM)
+}
+
+/** The workspace's version folder: [given] (e.g. "1.2 alpha"), else asked with the app's version as the suggestion. */
+internal fun askVersionFolder(p: Project, given: String = ""): String {
+    val suggest = (p.versionName?.let { Regex("""^(\d+)\.(\d+)""").find(it)?.value } ?: "1.0") + " alpha"
+    val ver = given.ifEmpty { if (Ui.canAsk) Ui.ask("Version folder", suggest) else suggest }
+    return versionFolderName(ver) ?: throw CliError("Version must look like 1.2 or 1.2 alpha (got '$ver').")
 }
 
 /** Writes the :ai module and its include. Returns the files created (settings file not included). */
@@ -247,17 +241,22 @@ internal fun aiBuildFile(kts: Boolean, kotlinJvm: Boolean): String {
 
 /** Event names per source file (class name) from `firebaseEvent("Name"`, or null when the app doesn't use firebaseEvent. */
 internal fun firebaseEvents(p: Project): Map<String, List<String>>? {
-    val call = Regex("""firebaseEvent\(\s*"([^"$]+)"""")
+    // firebaseEvent("x") in the app; event("x") / Ads.event("x") inside the generated modules (the name may sit on the next line)
+    val call = Regex("""(?:firebaseEvent|\bevent)\(\s*"([^"$]+)"""")
     val found = p.codeModules.filter { it.name != ":ai" }.flatMap { m -> sourceFiles(m, listOf(glob("*.kt"), glob("*.java"))) }
         .mapNotNull { f ->
             val text = f.readText()
-            if ("firebaseEvent(" !in text) return@mapNotNull null
+            if ("firebaseEvent(" !in text && "event(" !in text) return@mapNotNull null
             // skip commented-out calls
             val active = text.lines().filterNot { Regex("""^\s*(//|\*)""").containsMatchIn(it) }.joinToString("\n")
             f.nameWithoutExtension to call.findAll(active).map { it.groupValues[1] }.distinct().toList()
         }
-    if (found.isEmpty()) return null
-    return found.filter { it.second.isNotEmpty() }.groupBy({ it.first }, { it.second }).mapValues { (_, v) -> v.flatten().distinct() }.toSortedMap()
+    // the ads module's placements: their events get their names at run time, from AdPlacements.kt
+    val placements = p.codeModules.flatMap { m -> sourceFiles(m, listOf(Regex("""^AdPlacements\.kt$"""))) }
+        .map { f -> f.nameWithoutExtension to parsePlacements(f.readText()).flatMap { (n, k) -> placementEvents(n, k).map { it.first } } }
+    val all = found + placements
+    if (all.isEmpty()) return null
+    return all.filter { it.second.isNotEmpty() }.groupBy({ it.first }, { it.second }).mapValues { (_, v) -> v.flatten().distinct() }.toSortedMap()
 }
 
 private fun crashlyticsUrl(p: Project): String? {
@@ -283,9 +282,9 @@ internal fun eventDoc(p: Project, events: Map<String, List<String>>): String {
         |  in debug builds, and shows the name in the event box when that's on.
         |- **Event box** (${box?.let { "`$it`" } ?: "the [Event Box](https://github.com/JpOriginDev/event-box) library, from `artisan make:firebase`"}): a floating
         |  bubble that lists events as they fire (with their parameters, and a warning when one breaks a Firebase limit), on every
-        |  screen. For testing, set `ENABLE_EVENT_BOX = true` in `DebugConfig.kt`; `Analytics.init(this)` in
+        |  screen. For testing, set `ENABLE_EVENT_BOX = true` in `AppSwitches.kt`; `Analytics.init(this)` in
         |  `Application.onCreate()` sets it up. **Set it back to `false` before a release.**
-        |- **Bypass** (the `📦 Event box` region of `DebugConfig`) controls what the box shows. Hidden events still go to Firebase and
+        |- **Bypass** (the `📦 Event box` region of `AppSwitches`) controls what the box shows. Hidden events still go to Firebase and
         |  logcat. `EVENT_BOX_BYPASS = false` shows everything. Otherwise `BYPASS_SUFFIXES` (lifecycle by default:
         |  `_on_create`, `_on_resume`, ...), `BYPASS_PREFIXES` and `BYPASS_NAMES` hide events, and `ALWAYS_SHOW` wins over them.
         |  The rules are snake_case like the names. The module's README.md has the rest (Crashlytics, Remote Config, Messaging).

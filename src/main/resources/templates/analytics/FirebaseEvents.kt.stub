@@ -1,16 +1,17 @@
-package {{PACKAGE}}.events
+package {{APP}}.firebase.events
 
 import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import com.ogmediaapps.eventbox.OGEventBoxLog
+import {{APP}}.common.text.camelToSnake
+import {{APP}}.firebase.Analytics
+import {{APP}}.firebase.AppSwitches
+import {{APP}}.firebase.log.isLoggable
+import {{APP}}.firebase.log.logging
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import {{PACKAGE}}.Analytics
-import {{PACKAGE}}.DebugConfig
-import {{PACKAGE}}.log.isLoggable
-import {{PACKAGE}}.log.logging
 
 // ╔═════════════════════════════════════════════════════════════════════╗
 // ║ 📊 FIREBASE EVENTS · every analytics event of the app               ║
@@ -19,8 +20,8 @@ import {{PACKAGE}}.log.logging
 // ║ 🐍 Names: snake_case, under 30 chars, <screen>_<thing>_<action>     ║
 // ║ 📝 Listed in ai/.../event/event.md (artisan check:events)           ║
 // ╟─────────────────────────────────────────────────────────────────────╢
-// ║ 📊 Logcat tag → DebugConfig.TAG_EVENT                               ║
-// ║ 🙈 Left out of the box → DebugConfig (Event box region)             ║
+// ║ 📊 Logcat tag → AppSwitches.TAG_EVENT                               ║
+// ║ 🙈 Left out of the box → AppSwitches (Event box region)             ║
 // ╚═════════════════════════════════════════════════════════════════════╝
 
 // region 🎯 Log an event
@@ -42,13 +43,17 @@ private fun logEvent(name: String, bundle: Bundle) {
         Analytics.firebaseAnalytics?.logEvent(name, bundle)
         if (Analytics.debuggable) {
             // MEDIUM leaves lifecycle events (the bypass suffixes) out of logcat; LOW and NONE follow isLoggable
-            val lifecycle = DebugConfig.LOGGING_VOLUME == DebugConfig.AppLoggingVolumeEnum.MEDIUM && isLifecycle(name)
-            if (isLoggable(Log.INFO) && !lifecycle) Timber.tag(DebugConfig.TAG_EVENT).i(name)
+            val lifecycle =
+                AppSwitches.LOGGING_VOLUME == AppSwitches.AppLoggingVolumeEnum.MEDIUM && isLifecycle(
+                    name
+                )
+            if (isLoggable(Log.INFO) && !lifecycle) Timber.tag(AppSwitches.TAG_EVENT).i(name)
             if (!EVENT_NAME.matches(name) || name.length >= 30) {
-                Timber.tag(DebugConfig.TAG_EVENT).w("'%s' breaks the naming rule: snake_case, under 30 characters", name)
+                Timber.tag(AppSwitches.TAG_EVENT)
+                    .w("'%s' breaks the naming rule: snake_case, under 30 characters", name)
             }
         }
-        if (DebugConfig.ENABLE_EVENT_BOX && !isBypassed(name)) showInEventBox(name, bundle)
+        if (AppSwitches.ENABLE_EVENT_BOX && !isBypassed(name)) showInEventBox(name, bundle)
     } catch (e: Exception) {
         logging("firebaseEvent", e)
     }
@@ -64,20 +69,22 @@ private fun logEvent(name: String, bundle: Bundle) {
 /** The naming rule: snake_case, starting with a letter. */
 private val EVENT_NAME = Regex("^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 
-/** True when [name] stays out of the box (DebugConfig's bypass rules). */
-internal fun isBypassed(name: String): Boolean = with(DebugConfig) {
+/** True when [name] stays out of the box (AppSwitches's bypass rules). */
+internal fun isBypassed(name: String): Boolean = with(AppSwitches) {
     if (!EVENT_BOX_BYPASS || name in ALWAYS_SHOW) return false
     if (name in BYPASS_NAMES) return true
     // splash_on_create, and older SplashAct_OnCreate / splash_onCreate names, all end in "_on_create"
-    val plain = plain(name)
-    BYPASS_PREFIXES.any { plain.startsWith(it.lowercase()) } || BYPASS_SUFFIXES.any { plain.endsWith(it.lowercase()) }
+    val plain = name.camelToSnake()
+    BYPASS_PREFIXES.any { plain.startsWith(it.lowercase()) } || BYPASS_SUFFIXES.any {
+        plain.endsWith(
+            it.lowercase()
+        )
+    }
 }
 
-/** A lifecycle event: its name ends in one of DebugConfig.BYPASS_SUFFIXES. */
-private fun isLifecycle(name: String): Boolean = plain(name).let { p -> DebugConfig.BYPASS_SUFFIXES.any { p.endsWith(it.lowercase()) } }
-
-/** splash_on_create, and older SplashAct_OnCreate / splash_onCreate names, all become "..._on_create". */
-private fun plain(name: String) = name.replace(Regex("([a-z0-9])([A-Z])"), "$1_$2").lowercase()
+/** A lifecycle event: its name ends in one of AppSwitches.BYPASS_SUFFIXES. */
+private fun isLifecycle(name: String): Boolean =
+    name.camelToSnake().let { p -> AppSwitches.BYPASS_SUFFIXES.any { p.endsWith(it.lowercase()) } }
 
 /** The box is a view: post to the main thread (ad SDK callbacks arrive on background threads). */
 private fun showInEventBox(name: String, bundle: Bundle) {

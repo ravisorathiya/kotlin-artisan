@@ -1,11 +1,11 @@
-package {{PACKAGE}}.log
+package {{APP}}.firebase.log
 
 import android.util.Log
+import {{APP}}.firebase.Analytics
+import {{APP}}.firebase.AppSwitches
+import {{APP}}.firebase.AppSwitches.AppLoggingVolumeEnum
+import {{APP}}.firebase.crash.Crash
 import timber.log.Timber
-import {{PACKAGE}}.Analytics
-import {{PACKAGE}}.DebugConfig
-import {{PACKAGE}}.DebugConfig.AppLoggingVolumeEnum
-import {{PACKAGE}}.crash.Crash
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -15,8 +15,8 @@ import java.util.concurrent.atomic.AtomicInteger
 // ║ 🧯 logging("Splash_AdLoad_Error", e) → release: a non-fatal      ║
 // ║ ⛔ Never e.stackTraceToString(): pass the throwable              ║
 // ╟──────────────────────────────────────────────────────────────────╢
-// ║ 🐞 Logcat tag → DebugConfig.TAG_DEBUG (debug builds only)        ║
-// ║ 🔉 How much → DebugConfig.LOGGING_VOLUME                         ║
+// ║ 🐞 Logcat tag → AppSwitches.TAG_DEBUG (debug builds only)        ║
+// ║ 🔉 How much → AppSwitches.LOGGING_VOLUME                         ║
 // ║ 📚 More → logDebug (AppLogger.kt) · AppLog · logFlow · README.md ║
 // ╚══════════════════════════════════════════════════════════════════╝
 
@@ -24,21 +24,21 @@ import java.util.concurrent.atomic.AtomicInteger
 // ┌────────────────────────────┐
 // │ 🔉 Volume                  │
 // └────────────────────────────┘
-/** LOW only: true once DebugConfig.LOW_FULL_UNTIL_SCREEN has opened (set by Analytics). */
+/** LOW only: true once AppSwitches.LOW_FULL_UNTIL_SCREEN has opened (set by Analytics). */
 @Volatile
 internal var pastOnboarding = false
 
-/** True when a line of [priority] (Log.DEBUG, Log.WARN, ...) passes DebugConfig.LOGGING_VOLUME. Every log function checks it. */
-internal fun isLoggable(priority: Int): Boolean = when (DebugConfig.LOGGING_VOLUME) {
+/** True when a line of [priority] (Log.DEBUG, Log.WARN, ...) passes AppSwitches.LOGGING_VOLUME. Every log function checks it. */
+internal fun isLoggable(priority: Int): Boolean = when (AppSwitches.LOGGING_VOLUME) {
     AppLoggingVolumeEnum.FULL -> true
     AppLoggingVolumeEnum.MEDIUM -> priority >= Log.INFO
     AppLoggingVolumeEnum.LOW -> !pastOnboarding || priority >= Log.WARN
     AppLoggingVolumeEnum.NONE -> false
 }
 
-/** Release build with Crashlytics breadcrumbs on (DebugConfig.CRASHLYTICS_BREADCRUMBS). */
+/** Release build with Crashlytics breadcrumbs on (AppSwitches.CRASHLYTICS_BREADCRUMBS). */
 internal val breadcrumbsOn: Boolean
-    get() = DebugConfig.CRASHLYTICS_BREADCRUMBS && !Analytics.debuggable
+    get() = AppSwitches.CRASHLYTICS_BREADCRUMBS && !Analytics.debuggable
 
 // endregion
 
@@ -46,28 +46,28 @@ internal val breadcrumbsOn: Boolean
 // ┌────────────────────────────┐
 // │ 📝 logging                 │
 // └────────────────────────────┘
-/** A debug log line (logcat tag DebugConfig.TAG_DEBUG). In release builds a Crashlytics breadcrumb. */
+/** A debug log line (logcat tag AppSwitches.TAG_DEBUG). In release builds a Crashlytics breadcrumb. */
 fun logging(message: String) {
-    if (isLoggable(Log.DEBUG)) Timber.tag(DebugConfig.TAG_DEBUG).d(message)
+    if (isLoggable(Log.DEBUG)) Timber.tag(AppSwitches.TAG_DEBUG).d(message)
     if (breadcrumbsOn) Crash.log(message)
 }
 
 private val recordedPerTag = ConcurrentHashMap<String, AtomicInteger>()
 
 /**
- * A caught error: logged, and in release builds sent to Crashlytics as a non-fatal (DebugConfig.RECORD_CAUGHT_ERRORS),
- * at most DebugConfig.CRASH_RECORD_MAX_PER_TAG times per [tag] per app start. The active logFlow steps go with it.
+ * A caught error: logged, and in release builds sent to Crashlytics as a non-fatal (AppSwitches.RECORD_CAUGHT_ERRORS),
+ * at most AppSwitches.CRASH_RECORD_MAX_PER_TAG times per [tag] per app start. The active logFlow steps go with it.
  */
 fun logging(tag: String, throwable: Throwable) {
     // The volume only quiets logcat: Crashlytics still gets the error below.
     if (isLoggable(Log.ERROR)) {
         val flows = LogFlow.activeSummary()
-        if (flows == null) Timber.tag(DebugConfig.TAG_DEBUG).e(throwable, "[%s]", tag)
-        else Timber.tag(DebugConfig.TAG_DEBUG).e(throwable, "[%s] in %s", tag, flows)
+        if (flows == null) Timber.tag(AppSwitches.TAG_DEBUG).e(throwable, "[%s]", tag)
+        else Timber.tag(AppSwitches.TAG_DEBUG).e(throwable, "[%s] in %s", tag, flows)
     }
-    if (!DebugConfig.RECORD_CAUGHT_ERRORS || Analytics.debuggable) return
+    if (!AppSwitches.RECORD_CAUGHT_ERRORS || Analytics.debuggable) return
     val count = recordedPerTag.getOrPut(tag) { AtomicInteger() }.incrementAndGet()
-    if (count > DebugConfig.CRASH_RECORD_MAX_PER_TAG) return
+    if (count > AppSwitches.CRASH_RECORD_MAX_PER_TAG) return
     LogFlow.activeSummary()?.let { Crash.log("active flows: $it") }
     Crash.record(throwable, tag)
 }

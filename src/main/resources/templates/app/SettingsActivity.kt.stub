@@ -1,0 +1,147 @@
+package {{APP}}.feature.settings
+
+import android.os.Bundle
+import android.view.ViewGroup
+import androidx.activity.viewModels
+import androidx.core.view.isVisible
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.flowWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import {{APP}}.R
+import {{APP}}.ads.actions.AppActions
+import {{APP}}.common.ui.onClick
+import {{APP}}.common.ui.visibleIf
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.ScreenConfig
+import {{APP}}.common.ui.edgeToEdge
+import {{APP}}.databinding.ActivitySettingsBinding
+import {{APP}}.feature.language.LanguageActivity
+import {{APP}}.firebase.events.firebaseEvent
+import {{APP}}.theme.AppTheme
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+
+/**
+ * Settings, opened from the main toolbar's top right: language and theme; share, rate and the privacy policy; the
+ * version at the bottom. No ad on this screen. Share, rate and privacy are [AppActions] calls: they skip the next
+ * app-open ad and show a toast when no app can open them.
+ */
+class SettingsActivity : BaseActivity() {
+
+    override val screenConfig: ScreenConfig
+        get() = super.screenConfig.copy(
+            showAppOpenAd = false
+        )
+
+    private lateinit var binding: ActivitySettingsBinding
+    private val viewModel: SettingsViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivitySettingsBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        edgeToEdge(binding.root)
+
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onCreate(owner: LifecycleOwner) {
+                super.onCreate(owner)
+                firebaseEvent("settings_on_create")
+            }
+
+            override fun onResume(owner: LifecycleOwner) {
+                super.onResume(owner)
+                firebaseEvent("settings_on_resume")
+            }
+
+            override fun onPause(owner: LifecycleOwner) {
+                super.onPause(owner)
+                firebaseEvent("settings_on_pause")
+            }
+
+            override fun onDestroy(owner: LifecycleOwner) {
+                super.onDestroy(owner)
+                firebaseEvent("settings_on_destroy")
+            }
+        })
+
+
+        binding.settingsToolbar.setNavigationOnClickListener { finish() }
+
+        // clip each group to its rounded card, so the first/last row's ripple stays inside the corners
+        // (in code: the android:clipToOutline XML attribute only works from API 31)
+        listOf(binding.settingsRowLanguage.root, binding.settingsRowShare.root).forEach { row ->
+            (row.parent as ViewGroup).clipToOutline = true
+        }
+
+        binding.settingsRowLanguage.rowIcon.setImageResource(R.drawable.ic_demo_language)
+        binding.settingsRowLanguage.rowTitle.setText(R.string.settings_language)
+        binding.settingsRowLanguage.root.onClick {
+            firebaseEvent("settings_lang_click")
+            startActivity(LanguageActivity.intent(this))
+        }
+
+        binding.settingsRowTheme.rowIcon.setImageResource(R.drawable.ic_theme)
+        binding.settingsRowTheme.rowTitle.setText(R.string.settings_theme)
+        binding.settingsRowTheme.root.onClick {
+            firebaseEvent("settings_theme_click")
+            ThemeSheet.show(this, current = viewModel.state.value.themeMode) { mode ->
+                viewModel.onAction(SettingsAction.SetTheme(mode)) // saves it
+                AppTheme.switchTo(this, mode) // the screens restart in it, this one crossfading in
+            }
+        }
+
+        binding.settingsRowShare.rowIcon.setImageResource(R.drawable.ic_share)
+        binding.settingsRowShare.rowTitle.setText(R.string.settings_share_app)
+        binding.settingsRowShare.root.onClick {
+            firebaseEvent("settings_share_click")
+            AppActions.shareApp(
+                this,
+                getString(
+                    R.string.share_app_message,
+                    getString(R.string.app_name),
+                    AppActions.storeLink(this)
+                )
+            )
+        }
+
+        binding.settingsRowRate.rowIcon.setImageResource(R.drawable.ic_star)
+        binding.settingsRowRate.rowTitle.setText(R.string.settings_rate_us)
+        binding.settingsRowRate.root.onClick {
+            firebaseEvent("settings_rate_click")
+            AppActions.rateApp(this)
+        }
+
+        binding.settingsRowPrivacy.rowIcon.setImageResource(R.drawable.ic_privacy)
+        binding.settingsRowPrivacy.rowTitle.setText(R.string.settings_privacy_policy)
+        binding.settingsRowPrivacy.root.onClick {
+            firebaseEvent("settings_privacy_click")
+            AppActions.openPrivacyPolicy(this)
+        }
+
+        binding.settingsRowPrivacyOptions.rowIcon.setImageResource(R.drawable.ic_shield)
+        binding.settingsRowPrivacyOptions.rowTitle.setText(R.string.settings_privacy_options)
+        binding.settingsRowPrivacyOptions.root.onClick {
+            firebaseEvent("settings_privacy_opt_click")
+            AppActions.privacyOptions(this)
+        }
+
+        // the GDPR form only where it applies: the row and the line above it
+        if (!AppActions.isPrivacyOptionsRequired) {
+            val row = binding.settingsRowPrivacyOptions.root
+            val group = row.parent as ViewGroup
+            group.getChildAt(group.indexOfChild(row) - 1)?.visibleIf(false)
+            row.visibleIf(false)
+        }
+
+        // the version: plain text at the bottom, it never changes while the app runs
+        binding.settingsVersion.text = getString(R.string.settings_app_version, AppActions.versionName(this))
+
+        viewModel.state.flowWithLifecycle(lifecycle).onEach { state ->
+            binding.settingsRowTheme.rowSubtitle.setText(state.themeLabel)
+            binding.settingsRowTheme.rowSubtitle.isVisible = true
+            binding.settingsRowLanguage.rowSubtitle.text = state.languageName
+            binding.settingsRowLanguage.rowSubtitle.isVisible = true
+        }.launchIn(lifecycleScope)
+    }
+}

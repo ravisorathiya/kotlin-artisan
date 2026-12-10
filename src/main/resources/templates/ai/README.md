@@ -16,8 +16,8 @@ Written by agents for agents: it doesn't need polish, but it must be accurate, s
 | [`workflow/<version>/`](#workflow) | Bug lists, feature requests, crash fixes, QA/manager feedback — one folder per release | `make:version`, `make:phase`, `make:bug`, `list:verify`, `status` |
 | [`plan/`](#plan) | One file per plan; re-apply bundles for porting a shipped feature | `make:plan`, `list:plans`, `make:bundle` |
 | [`event/`](#event) | `event.md`: every active `firebaseEvent`, one table per screen · `event_sheet.xlsx`: the same as a sheet (generated) | `check:events`, `event:sheet` |
-| `core/firebase/` (a Gradle module) | All of Firebase: `firebaseEvent`, remote keys in `AdsConstant`, Crashlytics, push, Timber. Not part of `:ai` | `make:firebase`, `event:box`, `app:logcat RemoteConfigAudit` |
-| `core/ads/` (a Gradle module) | Every ad: banner, native, interstitial, app open, splash, More Apps fallback. Not part of `:ai` | `make:ads` |
+| `core/integration/firebase/` (a Gradle module) | All of Firebase: `firebaseEvent`, remote keys in `AdsConstant`, Crashlytics, push, Timber. Not part of `:ai` | `make:firebase`, `event:box`, `app:logcat RemoteConfigAudit` |
+| `core/integration/ads/` (a Gradle module) | Every ad: banner, native, interstitial, app open, splash, More Apps fallback. Not part of `:ai` | `make:ads` |
 | [`skill/`](#skill) | Reusable how-tos: logging, permission flow, analytics events, crash hardening | `make:firebase`, `make:ads` |
 | [`scripts/`](#scripts) | Helper scripts agents run (resource variants, bulk edits, checks) | |
 | [`assets/`](#assets) | Screenshots, mockups, screen recordings | `app:shot`, `app:record`, `make:bug --shot` |
@@ -34,7 +34,11 @@ Before changing production code:
 3. Open the newest `workflow/v_*` folder: its `overview.md`, then the relevant `phase_N.md`. Read the whole task entry.
 4. Open any screenshots it references, then the actual production code, earlier notes and pending verification.
    If the task is a kind `skill/` covers, read that skill too:
+   - how the app fits together, a new screen, where a thing goes (`make:app` apps): `skill/app_map.md`;
    - Firebase, a remote key, push: `skill/firebase_module.md`;
+   - anything the core modules do (`make:app`: events, logs, ads, share / rate, update / review, helpers): `skill/bootstrap.md`;
+   - placing an ad in a screen: `skill/wire_ad.md`;
+   - a colour, light / dark, a rebrand (`?attr/app*`): `skill/theme.md`;
    - an ad (placement, More Apps fallback, interstitial, app open, splash): `skill/ads.md`;
    - any code you write or change (how and where to log): `skill/logging.md`;
    - analytics events: `skill/analytics_events.md`;
@@ -107,8 +111,11 @@ create folders ahead of time. The developer may rename, move, add or remove fold
 - `permission.md`: runtime permissions (ask → 1st deny → 2nd deny → back → Settings) with events, by hand.
 - `analytics_events.md`: `firebaseEvent` wiring, naming, and keeping event.md and the sheet in sync.
 - `crash_hardening.md`: fixing a stack trace without changing behaviour (guard, narrow catch, log, fallback).
-- `firebase_module.md`: the `:core:firebase` module. Covers adding a remote key in one `AdsConstant` line, the audit
+- `firebase_module.md`: the `:core:integration:firebase` module. Covers adding a remote key in one `AdsConstant` line, the audit
   table, a new Firebase product or feature folder, and versions.
+- `bootstrap.md`: the core modules `make:app` writes (`:core:foundation:common`, `:core:integration:firebase`, `:core:integration:ads`, `:core:integration:playstore`,
+  `:core:platform:bootstrap`): which call to use for what, and the one `Bootstrap` chain in `App.kt`.
+- `wire_ad.md`: placing an ad in a screen, step by step (keys, the `AdPlacements` line, the slot, the call).
 - Add a skill when the same kind of task comes up a second time. Update it when the code it describes changes.
 
 ### scripts
@@ -222,7 +229,7 @@ Full table and samples are in `event.md` ("How to name an event").
 ### Wiring and testing
 
 Every event goes through the app's `firebaseEvent(...)` (`event.md` says where; `artisan make:firebase` adds it).
-To watch events: the event box, the [Event Box](https://github.com/JpOriginDev/event-box) library (`ENABLE_EVENT_BOX = true` in `DebugConfig.kt`, set up by `Analytics.init(this)` in `Application.onCreate()`) or
+To watch events: the event box, the [Event Box](https://github.com/JpOriginDev/event-box) library (`ENABLE_EVENT_BOX = true` in `AppSwitches.kt`, set up by `Analytics.init(this)` in `Application.onCreate()`) or
 `artisan app:logcat GlobalFirebaseEventNameTag`. **The event box must be `false` in any release build** — note it if
 you turned it on.
 

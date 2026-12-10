@@ -1,0 +1,92 @@
+package {{APP}}.feature.update
+
+import android.app.Activity
+import android.app.Dialog
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.InsetDrawable
+import android.view.ViewGroup
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import {{APP}}.ads.actions.AppActions
+import {{APP}}.common.ui.dp
+import {{APP}}.common.ui.onClick
+import {{APP}}.databinding.DialogUpdateBinding
+import {{APP}}.firebase.events.firebaseEvent
+import {{APP}}.firebase.log.logging
+import {{APP}}.firebase.remote.AdsConstant
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
+
+/**
+ * The force-update dialog: app icon, app name, "Looks like you're using an
+ * older version…", Update Now. Shown while Remote Config `updateNow` is "yes"; it can't be closed (no back, no tap
+ * outside) and Update Now opens the Play Store page, so the only way past it is to update.
+ *
+ * Wired once in App.kt, nothing per screen:
+ *
+ *     UpdateDialog.onResumed(activity)                     // every BaseActivity's onResume
+ *     RemoteConfig.onApplied { UpdateDialog.showOnCurrent() } // the flag turned on while the app is open
+ *
+ * The splash checks [isForced] and stays put behind it instead of opening the next screen.
+ *
+ * Events: update_dlg_show, update_dlg_now_click.
+ */
+object UpdateDialog {
+
+    /** Remote Config asks every user to update now. */
+    val isForced: Boolean
+        get() = AdsConstant.updateNow.trim().let {
+            it.equals("yes", ignoreCase = true) || it.equals("true", ignoreCase = true)
+        }
+
+    private val shown = WeakHashMap<Activity, Dialog>()
+    private var current = WeakReference<Activity>(null)
+
+    /** A screen came to the front: remember it for [showOnCurrent] and show the dialog on it if needed. */
+    fun onResumed(activity: Activity) {
+        current = WeakReference(activity)
+        showIfNeeded(activity)
+    }
+
+    /** After a Remote Config apply: show on the screen in front, if any. */
+    fun showOnCurrent() {
+        current.get()?.let(::showIfNeeded)
+    }
+
+    /** Shows it on [activity] when [isForced], once per screen. */
+    fun showIfNeeded(activity: Activity) {
+        if (!isForced) return
+        if (activity.isFinishing || activity.isDestroyed) return
+        if (shown[activity]?.isShowing == true) return
+        try {
+            val binding = DialogUpdateBinding.inflate(activity.layoutInflater)
+            val dialog = Dialog(activity)
+            dialog.setContentView(binding.root)
+            dialog.setCancelable(false)
+            dialog.setCanceledOnTouchOutside(false)
+            dialog.window?.apply {
+                setBackgroundDrawable(InsetDrawable(ColorDrawable(Color.TRANSPARENT), 20.dp))
+                setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+
+            // stays open: back from the Play Store without updating = the dialog again
+            binding.updateNow.onClick {
+                firebaseEvent("update_dlg_now_click")
+                AppActions.openStorePage(activity) // skips the app-open ad on the way back
+            }
+
+            (activity as? LifecycleOwner)?.lifecycle?.addObserver(object : DefaultLifecycleObserver {
+                override fun onDestroy(owner: LifecycleOwner) {
+                    shown.remove(activity)?.let { runCatching { it.dismiss() } }
+                }
+            })
+
+            shown[activity] = dialog
+            dialog.show()
+            firebaseEvent("update_dlg_show")
+        } catch (e: Exception) {
+            logging("UpdateDialog.show", e)
+        }
+    }
+}

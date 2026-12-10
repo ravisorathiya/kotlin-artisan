@@ -1,0 +1,99 @@
+package {{APP}}.theme
+
+import android.app.Activity
+import android.app.Application
+import android.content.Context
+import android.content.res.Configuration
+import android.os.Bundle
+import androidx.annotation.AttrRes
+import androidx.annotation.ColorInt
+import androidx.annotation.StyleRes
+import androidx.appcompat.app.AppCompatDelegate
+import {{APP}}.common.context.themeColor
+import {{APP}}.common.context.themed
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🎨 APP THEME · the app's theme, from any module              ║
+// ║ 📌 Bootstrap.setTheme(R.style.AppTheme, mode) → init         ║
+// ║ AppTheme.color(context, R.attr.appPrimary) · current mode    ║
+// ║ AppTheme.light(ctx) / dark(ctx) / current(ctx) · themed      ║
+// ║ AppTheme.isDark(ctx) · AppTheme.mode · AppTheme.style        ║
+// ║ AppTheme.switchTo(activity, mode)   · crossfaded switch      ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 🧩 Modules take plain colours from it, e.g. Ads.setColors {} ║
+// ║ 💾 Saving the mode is the app's job (AppPrefs.theme)         ║
+// ║ 🔒 Holds no Context: the caller passes one, nothing is kept  ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * The app's theme for every module. The app owns the style and its `?attr/app*` colours; modules only read them here
+ * (an attr id comes from the app, as with the texts), never their own copy. It keeps only the style id and the mode,
+ * never a Context: each call takes the caller's.
+ *
+ *     // App.onCreate, through Bootstrap (first in the chain)
+ *     Bootstrap.setTheme(R.style.AppTheme, mode = AppPrefs.theme)
+ *
+ *     AppTheme.color(context, R.attr.appPrimary)          // the colour in the mode in use
+ *     AppTheme.dark(context).themeColor(R.attr.appCard)   // the colour in a given mode
+ *     AppTheme.switchTo(activity, MODE_NIGHT_YES)         // Settings › Theme: screens crossfade into it
+ */
+object AppTheme {
+
+    /** The app's theme style (R.style.AppTheme). */
+    @StyleRes
+    var style: Int = 0
+        private set
+
+    /** [AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM], _NO or _YES: the mode in use. */
+    var mode: Int = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        private set
+
+    /** Whether the app is dark now: the mode, or [context]'s device setting when it follows the system. */
+    fun isDark(context: Context): Boolean = when (mode) {
+        AppCompatDelegate.MODE_NIGHT_YES -> true
+        AppCompatDelegate.MODE_NIGHT_NO -> false
+        else -> (context.applicationContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+    }
+
+    /** [context] in [style], light. */
+    fun light(context: Context): Context = context.themed(style, night = false)
+
+    /** [context] in [style], dark. */
+    fun dark(context: Context): Context = context.themed(style, night = true)
+
+    /** [context] in [style], in the mode in use. */
+    fun current(context: Context): Context = if (isDark(context)) dark(context) else light(context)
+
+    /** The colour [style] gives [attr] in the mode in use (0 when it doesn't set it). */
+    @ColorInt
+    fun color(context: Context, @AttrRes attr: Int): Int = current(context).themeColor(attr)
+
+    /** Bootstrap, first: the style for every module, and the saved [mode] applied before any screen. */
+    fun init(app: Application, @StyleRes style: Int, mode: Int) {
+        this.style = style
+        this.mode = mode
+        app.setTheme(style)
+        AppCompatDelegate.setDefaultNightMode(mode)
+        // a screen restarted by switchTo crossfades in from the photo of its old look
+        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) = ThemeSwap.consume(activity)
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+    }
+
+    /**
+     * Switches to [mode] (AppCompatDelegate.MODE_NIGHT_*): the open screens restart in it, the visible one crossfading
+     * from its old look instead of popping. Nothing when [mode] is already in use. Saving it is the caller's job.
+     */
+    fun switchTo(activity: Activity, mode: Int) {
+        if (mode == this.mode) return
+        this.mode = mode
+        ThemeSwap.capture(activity) { AppCompatDelegate.setDefaultNightMode(mode) }
+    }
+}

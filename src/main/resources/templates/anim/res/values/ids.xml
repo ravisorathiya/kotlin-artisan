@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- engine/Tracker: the animations running on a view, by slot, and its one detach listener -->
+    <item name="anim_running" type="id" />
+    <item name="anim_detach" type="id" />
+    <!-- touch/Press: the press listener installed on a view -->
+    <item name="anim_press" type="id" />
+    <!-- list/ListMotion: the controller of a RecyclerView -->
+    <item name="anim_list" type="id" />
+    <!-- guide/Guide: the overlay on a screen (one tour at a time) -->
+    <item name="anim_guide_overlay" type="id" />
+</resources>

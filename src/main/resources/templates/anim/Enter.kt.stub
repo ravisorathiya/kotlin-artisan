@@ -1,0 +1,279 @@
+package {{APP}}.anim.view
+
+import android.animation.Animator
+import android.view.View
+import android.view.ViewAnimationUtils
+import {{APP}}.anim.Category
+import {{APP}}.anim.Duration
+import {{APP}}.anim.Ease
+import {{APP}}.anim.engine.AnimHandle
+import {{APP}}.anim.engine.Effect
+import {{APP}}.anim.engine.Spec
+import {{APP}}.anim.engine.dpf
+import {{APP}}.anim.engine.play
+import {{APP}}.anim.engine.prop
+import {{APP}}.anim.engine.together
+import kotlin.math.hypot
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 👋 ENTER / EXIT · a view comes in or goes away               ║
+// ║ 🌫 fadeIn · fadeOut                                          ║
+// ║ ➡️ slideIn(Edge) · slideOut(Edge)   (START / END follow RTL) ║
+// ║ 🎈 popIn · popOut                                            ║
+// ║ ⭕ reveal · conceal   (circular, from the centre or a point)  ║
+// ║ 👁 showAnimated(visible) → the animated visibleIf            ║
+// ║ 🎭 enter(Entrance.X) → any entrance by name (lists, groups)  ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📌 In → VISIBLE first · Out → GONE (or INVISIBLE) at the end ║
+// ║ 🔀 Same view: a new one replaces the running one, from where ║
+// ║    it is (fadeOut half-way, then fadeIn → no jump)           ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** Which side a view slides from / to. START and END follow the layout direction. */
+enum class Edge { TOP, BOTTOM, START, END }
+
+/** A named entrance, for one-word choices (lists, groups, the guide card). New one → one entry + its effect. */
+enum class Entrance {
+    FADE, SLIDE_UP, SLIDE_START, POP, ZOOM;
+
+    internal fun effect(distanceDp: Float = 16f): Effect = when (this) {
+        FADE -> FadeIn
+        SLIDE_UP -> SlideIn(Edge.BOTTOM, distanceDp)
+        SLIDE_START -> SlideIn(Edge.END, distanceDp)
+        POP -> PopIn(0.85f)
+        ZOOM -> PopIn(0.96f)
+    }
+}
+
+/** Fades in (VISIBLE first). */
+fun View.fadeIn(duration: Long = Duration.SHORT, delay: Long = 0L, onEnd: () -> Unit = {}): AnimHandle =
+    play(FadeIn, Spec(duration, delay, Ease.DECELERATE), onEnd)
+
+/** Fades out, then GONE ([gone] = false: INVISIBLE, keeps its space). */
+fun View.fadeOut(
+    duration: Long = Duration.SHORT,
+    delay: Long = 0L,
+    gone: Boolean = true,
+    onEnd: () -> Unit = {},
+): AnimHandle = play(FadeOut(gone), Spec(duration, delay, Ease.ACCELERATE), onEnd)
+
+/** Slides in from [from] while fading in, [distanceDp] away. */
+fun View.slideIn(
+    from: Edge = Edge.BOTTOM,
+    distanceDp: Float = 24f,
+    duration: Long = Duration.SHORT,
+    delay: Long = 0L,
+    onEnd: () -> Unit = {},
+): AnimHandle = play(SlideIn(from, distanceDp), Spec(duration, delay, Ease.STANDARD), onEnd)
+
+/** Slides out to [to] while fading out, then GONE / INVISIBLE. */
+fun View.slideOut(
+    to: Edge = Edge.BOTTOM,
+    distanceDp: Float = 24f,
+    duration: Long = Duration.SHORT,
+    delay: Long = 0L,
+    gone: Boolean = true,
+    onEnd: () -> Unit = {},
+): AnimHandle = play(SlideOut(to, distanceDp, gone), Spec(duration, delay, Ease.ACCELERATE), onEnd)
+
+/** Grows in from [fromScale] with a little overshoot: badges, FABs, chips. */
+fun View.popIn(
+    fromScale: Float = 0.6f,
+    duration: Long = Duration.MEDIUM,
+    delay: Long = 0L,
+    onEnd: () -> Unit = {},
+): AnimHandle = play(PopIn(fromScale), Spec(duration, delay, Ease.OVERSHOOT), onEnd)
+
+/** Shrinks away, then GONE / INVISIBLE. */
+fun View.popOut(
+    duration: Long = Duration.SHORT,
+    delay: Long = 0L,
+    gone: Boolean = true,
+    onEnd: () -> Unit = {},
+): AnimHandle = play(PopOut(gone), Spec(duration, delay, Ease.ACCELERATE), onEnd)
+
+/** Circular reveal from ([x], [y]) in this view (default the centre). Falls back to a fade before layout. */
+fun View.reveal(
+    x: Int? = null,
+    y: Int? = null,
+    duration: Long = Duration.MEDIUM,
+    delay: Long = 0L,
+    onEnd: () -> Unit = {},
+): AnimHandle = play(Circular(show = true, x, y, gone = true), Spec(duration, delay, Ease.EMPHASIZED), onEnd)
+
+/** Circular hide into ([x], [y]), then GONE / INVISIBLE. */
+fun View.conceal(
+    x: Int? = null,
+    y: Int? = null,
+    duration: Long = Duration.MEDIUM,
+    gone: Boolean = true,
+    onEnd: () -> Unit = {},
+): AnimHandle = play(Circular(show = false, x, y, gone), Spec(duration, 0L, Ease.EMPHASIZED), onEnd)
+
+/** The animated `visibleIf`: fades in when [visible], else fades out to GONE. Nothing when already there. */
+fun View.showAnimated(visible: Boolean, duration: Long = Duration.SHORT, onEnd: () -> Unit = {}): AnimHandle =
+    if (visible) fadeIn(duration, onEnd = onEnd) else fadeOut(duration, onEnd = onEnd)
+
+/** Plays a named [entrance] (what lists and groups use). */
+fun View.enter(
+    entrance: Entrance,
+    duration: Long = Duration.SHORT,
+    delay: Long = 0L,
+    onEnd: () -> Unit = {},
+): AnimHandle = play(entrance.effect(), Spec(duration, delay, Ease.STANDARD), onEnd)
+
+// region 🧩 Effects
+// ┌────────────────────────────┐
+// │ 🧩 Effects                 │
+// └────────────────────────────┘
+// ➕ a new entrance / exit = one Effect here + one extension above (+ an Entrance entry if lists should use it)
+
+internal object FadeIn : Effect {
+    override val category = Category.VIEW
+    override fun skip(view: View) = view.visibility == View.VISIBLE && view.alpha == 1f
+    override fun prepare(view: View) {
+        if (view.visibility != View.VISIBLE) {
+            view.alpha = 0f
+            view.visibility = View.VISIBLE
+        }
+    }
+
+    override fun animator(view: View, spec: Spec): Animator = spec.on(view.prop(View.ALPHA, 1f))
+    override fun settle(view: View) {
+        view.visibility = View.VISIBLE
+        view.alpha = 1f
+    }
+}
+
+internal class FadeOut(private val gone: Boolean) : Effect {
+    override val category = Category.VIEW
+    override fun skip(view: View) = view.visibility != View.VISIBLE
+    override fun animator(view: View, spec: Spec): Animator = spec.on(view.prop(View.ALPHA, 0f))
+    override fun settle(view: View) {
+        view.visibility = if (gone) View.GONE else View.INVISIBLE
+        view.alpha = 1f
+    }
+}
+
+/** x / y offset of [edge] at [distance] px, mirrored in RTL. */
+private fun View.offset(edge: Edge, distance: Float): Pair<Float, Float> {
+    val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+    return when (edge) {
+        Edge.TOP -> 0f to -distance
+        Edge.BOTTOM -> 0f to distance
+        Edge.START -> (if (rtl) distance else -distance) to 0f
+        Edge.END -> (if (rtl) -distance else distance) to 0f
+    }
+}
+
+internal class SlideIn(private val from: Edge, private val distanceDp: Float) : Effect {
+    override val category = Category.VIEW
+    override fun skip(view: View) =
+        view.visibility == View.VISIBLE && view.alpha == 1f && view.translationX == 0f && view.translationY == 0f
+
+    override fun prepare(view: View) {
+        if (view.visibility == View.VISIBLE) return
+        val (x, y) = view.offset(from, view.dpf(distanceDp))
+        view.translationX = x
+        view.translationY = y
+        view.alpha = 0f
+        view.visibility = View.VISIBLE
+    }
+
+    override fun animator(view: View, spec: Spec): Animator = spec.on(
+        together(view.prop(View.ALPHA, 1f), view.prop(View.TRANSLATION_X, 0f), view.prop(View.TRANSLATION_Y, 0f))
+    )
+
+    override fun settle(view: View) {
+        view.visibility = View.VISIBLE
+        view.alpha = 1f
+        view.translationX = 0f
+        view.translationY = 0f
+    }
+}
+
+internal class SlideOut(private val to: Edge, private val distanceDp: Float, private val gone: Boolean) : Effect {
+    override val category = Category.VIEW
+    override fun skip(view: View) = view.visibility != View.VISIBLE
+    override fun animator(view: View, spec: Spec): Animator {
+        val (x, y) = view.offset(to, view.dpf(distanceDp))
+        return spec.on(
+            together(view.prop(View.ALPHA, 0f), view.prop(View.TRANSLATION_X, x), view.prop(View.TRANSLATION_Y, y))
+        )
+    }
+
+    override fun settle(view: View) {
+        view.visibility = if (gone) View.GONE else View.INVISIBLE
+        view.alpha = 1f
+        view.translationX = 0f
+        view.translationY = 0f
+    }
+}
+
+internal class PopIn(private val fromScale: Float) : Effect {
+    override val category = Category.VIEW
+    override fun skip(view: View) = view.visibility == View.VISIBLE && view.alpha == 1f && view.scaleX == 1f
+    override fun prepare(view: View) {
+        if (view.visibility == View.VISIBLE) return
+        view.scaleX = fromScale
+        view.scaleY = fromScale
+        view.alpha = 0f
+        view.visibility = View.VISIBLE
+    }
+
+    override fun animator(view: View, spec: Spec): Animator = spec.on(
+        together(view.prop(View.ALPHA, 1f), view.prop(View.SCALE_X, 1f), view.prop(View.SCALE_Y, 1f))
+    )
+
+    override fun settle(view: View) {
+        view.visibility = View.VISIBLE
+        view.alpha = 1f
+        view.scaleX = 1f
+        view.scaleY = 1f
+    }
+}
+
+internal class PopOut(private val gone: Boolean) : Effect {
+    override val category = Category.VIEW
+    override fun skip(view: View) = view.visibility != View.VISIBLE
+    override fun animator(view: View, spec: Spec): Animator = spec.on(
+        together(view.prop(View.ALPHA, 0f), view.prop(View.SCALE_X, 0.6f), view.prop(View.SCALE_Y, 0.6f))
+    )
+
+    override fun settle(view: View) {
+        view.visibility = if (gone) View.GONE else View.INVISIBLE
+        view.alpha = 1f
+        view.scaleX = 1f
+        view.scaleY = 1f
+    }
+}
+
+internal class Circular(
+    private val show: Boolean,
+    private val x: Int?,
+    private val y: Int?,
+    private val gone: Boolean,
+) : Effect {
+    override val category = Category.VIEW
+    override fun skip(view: View) = if (show) view.visibility == View.VISIBLE else view.visibility != View.VISIBLE
+
+    override fun animator(view: View, spec: Spec): Animator {
+        // not laid out / detached: a reveal can't run, the player settles instead
+        check(view.isAttachedToWindow && view.width > 0 && view.height > 0) { "reveal before layout" }
+        val cx = x ?: (view.width / 2)
+        val cy = y ?: (view.height / 2)
+        val radius = hypot(
+            maxOf(cx, view.width - cx).toDouble(),
+            maxOf(cy, view.height - cy).toDouble(),
+        ).toFloat()
+        if (show) view.visibility = View.VISIBLE
+        val from = if (show) 0f else radius
+        val to = if (show) radius else 0f
+        return spec.on(ViewAnimationUtils.createCircularReveal(view, cx, cy, from, to))
+    }
+
+    override fun settle(view: View) {
+        view.visibility = if (show) View.VISIBLE else if (gone) View.GONE else View.INVISIBLE
+    }
+}
+// endregion

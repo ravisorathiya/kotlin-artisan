@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="anim_guide_next">次へ</string>
+    <string name="anim_guide_done">OK</string>
+    <string name="anim_guide_skip">スキップ</string>
+    <string name="anim_guide_step_of">ステップ %1$d/%2$d</string>
+    <string name="anim_loader_loading">読み込み中…</string>
+    <string name="anim_loader_preparing">準備しています…</string>
+    <string name="anim_loader_setting_up">設定しています…</string>
+    <string name="anim_loader_almost_ready">もう少しです…</string>
+    <string name="anim_loader_ready">準備完了！</string>
+</resources>

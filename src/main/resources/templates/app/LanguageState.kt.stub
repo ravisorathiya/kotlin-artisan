@@ -1,0 +1,6 @@
+package {{APP}}.feature.language
+
+data class LanguageState(
+    val languages: List<AppLanguage> = AppLanguage.all,
+    val selected: String = AppLanguage.DEFAULT,
+)

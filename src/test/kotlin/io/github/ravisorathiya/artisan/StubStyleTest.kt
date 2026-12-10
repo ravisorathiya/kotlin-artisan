@@ -15,7 +15,7 @@ class StubStyleTest {
     private fun stub(name: String) = assertNotNull(javaClass.getResource("/templates/analytics/$name.stub"), name).readText().replace("\r\n", "\n")
 
     private val kotlinStubs = listOf(
-        "AdsConstant.kt", "Analytics.kt", "AppLog.kt", "AppLogger.kt", "Crash.kt", "DebugConfig.kt", "FirebaseEvents.kt",
+        "AdsConstant.kt", "Analytics.kt", "AppLog.kt", "AppLogger.kt", "AppSwitches.kt", "Crash.kt", "FirebaseEvents.kt",
         "LogFlow.kt", "Logging.kt", "Messaging.kt", "RemoteConfig.kt", "RemoteValue.kt",
     )
 
@@ -34,7 +34,7 @@ class StubStyleTest {
 
     @Test
     fun `DebugConfig keeps one-line switches the Gradle script can read`() {
-        val config = stub("DebugConfig.kt")
+        val config = stub("AppSwitches.kt")
         for (key in listOf("ENABLE_EVENT_BOX", "ENABLE_LIVE_AD", "ADMOB_APP_ID_TEST", "ADMOB_APP_ID_LIVE", "REMOTE_CONFIG_AUDIT_IN_RELEASE")) {
             assertNotNull(debugConfigValue(config, key), key)
         }

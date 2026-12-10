@@ -1,4 +1,5 @@
-# `{{MODULE}}`: Firebase for every module
+
+# `:core:integration:firebase`: Firebase for every module
 
 The app's single place for Firebase:
 
@@ -7,12 +8,13 @@ The app's single place for Firebase:
 - logging, through Timber.
 
 Every Android module depends on it, so this all works from anywhere.
-Created by `artisan make:firebase`. The code is under package `{{PACKAGE}}`, one folder (subpackage) per feature:
+Created by `artisan make:firebase`. The code is under package `{{APP}}.firebase`, one
+folder (subpackage) per feature:
 
 ```text
-{{PACKAGE}}
+{{APP}}.firebase
 ├── Analytics.kt          Analytics.init(app), setIcon, setRemoteHolders, setUserId, setUserProperty
-├── DebugConfig.kt        settings only: ENABLE_EVENT_BOX + ENABLE_LIVE_AD, the app id, logging volume, Crashlytics, Remote Config, bypass
+├── AppSwitches.kt        settings only: ENABLE_EVENT_BOX + ENABLE_LIVE_AD, the app id, logging volume, Crashlytics, Remote Config, bypass
 ├── events/
 │   └── FirebaseEvents.kt firebaseEvent(name, bundle)
 ├── remote/
@@ -30,47 +32,51 @@ Created by `artisan make:firebase`. The code is under package `{{PACKAGE}}`, one
     └── LogFlow.kt        logFlow("Name").step() / .fail() / .end(), maskNumber()
 ```
 
-Next to the code: `consumer-rules.pro` (R8 strips logDebug / Timber from release builds) and `debug_config.gradle`
-(applied by the app: the AdMob app id from DebugConfig, the release guards). See [Debug config and release](#debug-config-and-release).
+Next to the code: `consumer-rules.pro` (R8 strips logDebug / Timber from release builds) and
+`debug_config.gradle`
+(applied by the app: the AdMob app id from AppSwitches, the release guards).
+See [Debug config and release](#debug-config-and-release).
 
 Imports (Android Studio adds them on its own):
 
 ```kotlin
-import {{PACKAGE}}.Analytics
-import {{PACKAGE}}.events.firebaseEvent
-import {{PACKAGE}}.remote.AdsConstant
-import {{PACKAGE}}.remote.RemoteConfig
-import {{PACKAGE}}.crash.Crash
-import {{PACKAGE}}.messaging.Messaging
-import {{PACKAGE}}.log.logging
+import {{APP}}.firebase.Analytics
+import {{APP}}.firebase.events.firebaseEvent
+import {{APP}}.firebase.remote.AdsConstant
+import {{APP}}.firebase.remote.RemoteConfig
+import {{APP}}.firebase.crash.Crash
+import {{APP}}.firebase.messaging.Messaging
+import {{APP}}.firebase.log.logging
 ```
 
 A new feature goes in its own folder (e.g. `ads/`, `billing/`) with a matching package.
 
 ## Dependencies
 
-Everything Firebase comes from **one BOM** (`firebase-bom` {{BOM}}), declared here as `api`. Every module that
+Everything Firebase comes from **one BOM** (`firebase-bom` 35.2.0), declared here as `api`. Every
+module that
 depends on this one gets the same versions:
 
-| Library | Use |
-|---|---|
-| `firebase-analytics` | events |
-| `firebase-crashlytics` | crash and non-fatal reports |
-| `firebase-messaging` | push |
-| `firebase-config` | Remote Config |
-| `timber` | logging (`api`, so every module can call `Timber` too) |
-| `kotlinx-coroutines-android` + `-play-services` | background work, `await()` on Firebase tasks |
-| `com.github.JpOriginDev:event-box` | the floating event box (JitPack) |
+| Library                                         | Use                                                    |
+|-------------------------------------------------|--------------------------------------------------------|
+| `firebase-analytics`                            | events                                                 |
+| `firebase-crashlytics`                          | crash and non-fatal reports                            |
+| `firebase-messaging`                            | push                                                   |
+| `firebase-config`                               | Remote Config                                          |
+| `timber`                                        | logging (`api`, so every module can call `Timber` too) |
+| `kotlinx-coroutines-android` + `-play-services` | background work, `await()` on Firebase tasks           |
+| `com.github.JpOriginDev:event-box`              | the floating event box (JitPack)                       |
 
 - **Update Firebase:** change the BOM version in one place. All four libraries follow.
 - **Update Event Box:** `artisan event:box` moves it to the latest version.
 - **Gradle plugins in the app module:**
-  - `com.google.gms.google-services` and `google-services.json` are required;
-  - `com.google.firebase.crashlytics` is needed for crash reports with readable stack traces.
+    - `com.google.gms.google-services` and `google-services.json` are required;
+    - `com.google.firebase.crashlytics` is needed for crash reports with readable stack traces.
 
 ## Set up (once)
 
-`artisan make:firebase` wires this into your Application (or creates `App.kt` and names it in the manifest):
+`artisan make:firebase` wires this into your Application (or creates `App.kt` and names it in the
+manifest):
 
 ```kotlin
 class App : Application() {
@@ -88,18 +94,28 @@ class App : Application() {
 }
 ```
 
-- The builder calls go before `init`. Each one is optional: one left out keeps the default shown above (the icon:
+- The builder calls go before `init`. Each one is optional: one left out keeps the default shown
+  above (the icon:
   the library's own).
-- `setDeltaTime(buttonVisible = true, shown = true)`: the clock button and the `+1.2s` times between events (off by
-  default since Event Box 1.5.0). `setStartState(expanded = true, pinned = true)`: how the box opens.
-- `setRemoteHolders(AdsConstant, FeatureFlags)` does the same as `Analytics.init(this, AdsConstant, FeatureFlags)`.
-- The switches (event box on/off, session hours, Crashlytics in debug) stay in `DebugConfig`.
-- After `artisan self:update`, run `artisan make:firebase` again: files you haven't changed move to the new version, an
-  edited one gets the new version next to it as `.new`, and `DebugConfig` / `AdsConstant` are never touched.
-  - An edited `Analytics.kt` on the old Event Box calls is moved to `setAvailability` / `setBubbleStyle` in place,
-    and Event Box goes up to 1.5.0 or later.
+- `setDeltaTime(buttonVisible = true, shown = true)`: the clock button and the `+1.2s` times between
+  events (off by
+  default since Event Box 1.5.0). `setStartState(expanded = true, pinned = true)`: how the box
+  opens.
+- `setShake(enabled = true, canShakeDisabled = true)`: shake the phone to bring the box back (a shake button in its
+  header); `canShakeDisabled` also hides it on a shake, `canShakeEndSession` ends the session and clears the log.
+  `sensitivity = Analytics.ShakeSensitivity.LIGHT / MEDIUM / HARD`. Off by default (Event Box 1.6.0).
+- `setRemoteHolders(AdsConstant, FeatureFlags)` does the same as
+  `Analytics.init(this, AdsConstant, FeatureFlags)`.
+- The switches (event box on/off, session hours, Crashlytics in debug) stay in `AppSwitches`.
+- After `artisan self:update`, run `artisan make:firebase` again: files you haven't changed move to
+  the new version, an
+  edited one gets the new version next to it as `.new`, and `AppSwitches` / `AdsConstant` are never
+  touched.
+    - An edited `Analytics.kt` on the old Event Box calls is moved to `setAvailability` /
+      `setBubbleStyle` in place,
+      and Event Box goes up to 1.5.0 or later.
 
-A new module that should log events or use Firebase: `implementation(project("{{MODULE}}"))`.
+A new module that should log events or use Firebase: `implementation(project(":core:integration:firebase"))`.
 
 ## Analytics events
 
@@ -108,28 +124,31 @@ firebaseEvent("home_search_click")
 firebaseEvent("home_contact_click", bundleOf("source" to "list"))
 ```
 
-- Names: snake_case, under 30 characters, `<screen>_<thing>_<action>`. Debug builds warn in logcat when a name breaks
+- Names: snake_case, under 30 characters, `<screen>_<thing>_<action>`. Debug builds warn in logcat
+  when a name breaks
   the rule.
 - Every event is listed in `ai/.../event/event.md`:
-  - add a row under the screen's heading when you add a call;
-  - `artisan check:events` compares the code with event.md;
-  - the event sheet is generated from event.md.
-- It works from any thread. The event box part runs on the main thread by itself, through a coroutine.
+    - add a row under the screen's heading when you add a call;
+    - `artisan check:events` compares the code with event.md;
+    - the event sheet is generated from event.md.
+- It works from any thread. The event box part runs on the main thread by itself, through a
+  coroutine.
 - To watch events:
-  - the event box: on while `DebugConfig.ENABLE_EVENT_BOX = true` (the default), off when it is `false` for the release;
-  - or logcat: `artisan app:logcat GlobalFirebaseEventNameTag`.
+    - the event box: on while `AppSwitches.ENABLE_EVENT_BOX = true` (the default), off when it is
+      `false` for the release;
+    - or logcat: `artisan app:logcat GlobalFirebaseEventNameTag`.
 
 ### What the event box shows (bypass)
 
-Edit the **`📦 Event box`** region of `DebugConfig`. Left-out events still go to Firebase and logcat.
+Edit the **`📦 Event box`** region of `AppSwitches`. Left-out events still go to Firebase and logcat.
 
-| Setting | Default | Effect |
-|---|---|---|
-| `EVENT_BOX_BYPASS` | `true` | `false` shows every event |
-| `BYPASS_SUFFIXES` | lifecycle: `_on_create`, `_on_resume`, `_on_pause`, `_on_destroy`, `_on_backpress`, ... | name endings left out |
-| `BYPASS_PREFIXES` | none | name starts left out, e.g. `appopen_` |
-| `BYPASS_NAMES` | none | exact names left out |
-| `ALWAYS_SHOW` | none | exact names always shown, even when a rule above leaves them out |
+| Setting            | Default                                                                                 | Effect                                                           |
+|--------------------|-----------------------------------------------------------------------------------------|------------------------------------------------------------------|
+| `EVENT_BOX_BYPASS` | `true`                                                                                  | `false` shows every event                                        |
+| `BYPASS_SUFFIXES`  | lifecycle: `_on_create`, `_on_resume`, `_on_pause`, `_on_destroy`, `_on_backpress`, ... | name endings left out                                            |
+| `BYPASS_PREFIXES`  | none                                                                                    | name starts left out, e.g. `appopen_`                            |
+| `BYPASS_NAMES`     | none                                                                                    | exact names left out                                             |
+| `ALWAYS_SHOW`      | none                                                                                    | exact names always shown, even when a rule above leaves them out |
 
 ## Crashlytics
 
@@ -140,8 +159,9 @@ try { load() } catch (e: IOException) { Crash.record(e, "PlayerActivity.load") }
 Analytics.setUserId(user.id)                 // your own id, never an email or phone number
 ```
 
-- Debug builds don't send reports (`DebugConfig.CRASHLYTICS_IN_DEBUG`).
-- `logging(tag, throwable)` also records a non-fatal in release builds (`DebugConfig.RECORD_CAUGHT_ERRORS`).
+- Debug builds don't send reports (`AppSwitches.CRASHLYTICS_IN_DEBUG`).
+- `logging(tag, throwable)` also records a non-fatal in release builds
+  (`AppSwitches.RECORD_CAUGHT_ERRORS`).
 
 ## Remote Config
 
@@ -156,7 +176,8 @@ object AdsConstant {
 }
 ```
 
-Then add the same key in the Firebase console (Remote Config) when you want to change it remotely. Read it anywhere,
+Then add the same key in the Firebase console (Remote Config) when you want to change it remotely.
+Read it anywhere,
 like a normal property:
 
 ```kotlin
@@ -166,9 +187,11 @@ if (AdsConstant.showHomeNativeAd == "yes") loadNative(AdsConstant.homeNativeAd)
 What happens:
 
 1. Until Remote Config answers, every property has its default (the value in the code).
-2. `Analytics.init` fetches. Each registered key then takes its Firebase value, and an empty value keeps the
+2. `Analytics.init` fetches. Each registered key then takes its Firebase value, and an empty value
+   keeps the
    default. Text that isn't a number becomes `invalidFallback`.
-3. With **live updates** on (`DebugConfig.REMOTE_CONFIG_LIVE_UPDATES`), a change published in the console applies
+3. With **live updates** on (`AppSwitches.REMOTE_CONFIG_LIVE_UPDATES`), a change published in the
+   console applies
    while the app is open.
 4. Debug builds log the **audit table** (logcat tag `RemoteConfigAudit`), most important first:
 
@@ -182,41 +205,45 @@ MISSING       | showHomeNativeAd | "yes"         | -             | "yes"
 MATCH         | homeNativeAd     | "ca-app-..."  | "ca-app-..."  | "ca-app-..."
 ```
 
-| Status | Means | Do |
-|---|---|---|
-| `LOCAL MISSING` | a key in Firebase with no property | add the property, or delete the key in the console |
-| `OVERRIDE` | Firebase differs from the default | expected: the Firebase value is in use |
-| `MISSING` | a property not set in Firebase | fine, the default is in use; add it in the console to control it remotely |
-| `MATCH` | Firebase equals the default | nothing |
+| Status          | Means                              | Do                                                                        |
+|-----------------|------------------------------------|---------------------------------------------------------------------------|
+| `LOCAL MISSING` | a key in Firebase with no property | add the property, or delete the key in the console                        |
+| `OVERRIDE`      | Firebase differs from the default  | expected: the Firebase value is in use                                    |
+| `MISSING`       | a property not set in Firebase     | fine, the default is in use; add it in the console to control it remotely |
+| `MATCH`         | Firebase equals the default        | nothing                                                                   |
 
-| Delegate | Type | Empty Firebase value | Bad value |
-|---|---|---|---|
-| `remoteString(default, keepCurrentWhenEmpty = true, legacyKeys = [])` | `String` | keeps the current value (`false`: becomes `""`) | n/a |
-| `remoteAdUnit(default)` | `String` | keeps the current id | n/a |
-| `remoteInt(default, invalidFallback)` / `remoteLong` / `remoteDouble` | number | keeps the current value | `invalidFallback` |
-| `remoteBoolean(default)` | `Boolean` (`true/false`, `yes/no`, `1/0`) | keeps the current value | keeps the current value |
+| Delegate                                                              | Type                                      | Empty Firebase value                            | Bad value               |
+|-----------------------------------------------------------------------|-------------------------------------------|-------------------------------------------------|-------------------------|
+| `remoteString(default, keepCurrentWhenEmpty = true, legacyKeys = [])` | `String`                                  | keeps the current value (`false`: becomes `""`) | n/a                     |
+| `remoteAdUnit(default)`                                               | `String`                                  | keeps the current id                            | n/a                     |
+| `remoteAdUnit(test, live)` / `remoteString(test, live, legacyKeys)`   | `String`, by `ENABLE_LIVE_AD`             | test build: Firebase ignored · live: keeps current | n/a                  |
+| `remoteInt(default, invalidFallback)` / `remoteLong` / `remoteDouble` | number                                    | keeps the current value                         | `invalidFallback`       |
+| `remoteBoolean(default)`                                              | `Boolean` (`true/false`, `yes/no`, `1/0`) | keeps the current value                         | keeps the current value |
 
 ### Keys every app has
 
-`AdsConstant` starts with the keys every app uses. Keep their names, because the Firebase console uses the same ones:
+`AdsConstant` starts with the keys every app uses. Keep their names, because the Firebase console
+uses the same ones:
 
-| Section | Keys |
-|---|---|
-| Splash | `splashAppOpenAd`, `showSplashAppOpenAd`, `onlineSplashAppOpen` |
-| App open (on resume) | `googleAppOpen` |
-| Interstitial | `interstitialAds`, `googleInterMaxInterAdsShow`, `googleInterGapBetweenTwoInter`, `googleInterCountDownTimer`, `interWaitLoader`, `interWaitMillis` |
-| Language screen | `langBigNativeBanner`, `languageSmallNativeAd`, `showBigNativeLanguage`, `showLanguageNativeAd`, `showMoreAppLanguage`, `onlyShowMoreAppLanguage` |
-| Exit dialog | `nativeExitDialogAds`, `showAdsExitDialog`, `showMoreAppNative`, `onlyShowMoreAppNative` |
-| Banner (sample) | `mainBannerAd`, `showMainBannerAd`: copy per screen |
-| More Apps for banners | `showMoreAppBanner`, `onlyShowMoreAppBanner` |
-| More Apps for natives | `showMoreAppNativeBanner`, `onlyShowMoreAppNativeBanner` |
-| More Apps feed, update, store | `moreAppUrl`, `moreAccountName` (legacy `moreAppAccountName`), `updateNow`, `playStoreLink` |
-| Flags | `firstTime` |
+| Section                       | Keys                                                                                                                                                |
+|-------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
+| Splash                        | `splashAppOpenAd`, `showSplashAppOpenAd`, `onlineSplashAppOpen`                                                                                     |
+| App open (on resume)          | `googleAppOpen`                                                                                                                                     |
+| Interstitial                  | `interstitialAds`, `googleInterMaxInterAdsShow`, `googleInterGapBetweenTwoInter`, `googleInterCountDownTimer`, `interWaitLoader`, `interWaitMillis` |
+| Language screen               | `langBigNativeBanner`, `languageSmallNativeAd`, `showBigNativeLanguage`, `showLanguageNativeAd`, `showMoreAppLanguage`, `onlyShowMoreAppLanguage`   |
+| Exit dialog                   | `nativeExitDialogAds`, `showAdsExitDialog`, `showMoreAppNative`, `onlyShowMoreAppNative`                                                            |
+| Banner (sample)               | `mainBannerAd`, `showMainBannerAd`: copy per screen                                                                                                 |
+| More Apps for banners         | `showMoreAppBanner`, `onlyShowMoreAppBanner`                                                                                                        |
+| More Apps for natives         | `showMoreAppNativeBanner`, `onlyShowMoreAppNativeBanner`                                                                                            |
+| More Apps feed, update, store | `moreAppUrl` (legacy `moreAppsUrl`), `moreAccountName` (legacy `moreAppAccountName`), `updateNow`, `playStoreLink`                                                         |
+| Flags                         | `firstTime`                                                                                                                                         |
 
 **More Apps** (your own cross-promotion ad), per placement:
 
-- `showMoreApp...` = `"yes"`: when the Google ad **fails**, a More Apps ad shows there instead (fallback).
-- `onlyShowMoreApp...` = `"yes"`: the More Apps ad **always** shows there, never the Google one (forced).
+- `showMoreApp...` = `"yes"`: when the Google ad **fails**, a More Apps ad shows there instead
+  (fallback).
+- `onlyShowMoreApp...` = `"yes"`: the More Apps ad **always** shows there, never the Google one
+  (forced).
 
 ```kotlin
 when {
@@ -227,20 +254,27 @@ when {
 }
 ```
 
-`moreAppUrl` is `http://` by default. Android blocks plain HTTP unless the app's network security config allows that
+`moreAppUrl` is `http://` by default. Android blocks plain HTTP unless the app's network security
+config allows that
 host, so use `https://`, or allow the host in the config.
 
-- **Renamed a key in the console?** Use `legacyKeys = listOf("oldName")`: the old key is read while the new one is empty.
-- **Splash screen:** wait for the first fetch, at most `DebugConfig.REMOTE_CONFIG_TIMEOUT_MILLIS`:
+- **Renamed a key in the console?** Use `legacyKeys = listOf("oldName")`: the old key is read while
+  the new one is empty.
+- **Splash screen:** wait for the first fetch, at most `AppSwitches.AWAIT_REMOTE_FETCH_MILLIS`:
   ```kotlin
   lifecycleScope.launch { RemoteConfig.awaitFetch(); if (AdsConstant.showSplashAppOpenAd == "yes") showAppOpen() }
   ```
-- **React to changes:** `RemoteConfig.onApplied { refreshAds() }` runs on the main thread after each fetch and live update.
-- **Your own holder object:** `Analytics.init(this, AdsConstant, FeatureFlags)`. Every key must be unique across holders.
-- **A one-off key without a property:** `RemoteConfig.string("welcome_text", "Hi")`, plus `bool`, `long`, `double`.
-- **Events** (already in event.md): `remote_cfg_load_start`, `_load_success`, `_load_failed`, `_timeout`,
+- **React to changes:** `RemoteConfig.onApplied { refreshAds() }` runs on the main thread after each
+  fetch and live update.
+- **Your own holder object:** `Analytics.init(this, AdsConstant, FeatureFlags)`. Every key must be
+  unique across holders.
+- **A one-off key without a property:** `RemoteConfig.string("welcome_text", "Hi")`, plus `bool`,
+  `long`, `double`.
+- **Events** (already in event.md): `remote_cfg_load_start`, `_load_success`, `_load_failed`,
+  `_timeout`,
   `_live_applied`, `_live_failed`.
-- The ids in `AdsConstant` are Google's **test ids**. Replace them, or set them in the console, before a release.
+- The ids in `AdsConstant` are Google's **test ids**. Replace them, or set them in the console,
+  before a release.
 
 ## Cloud Messaging
 
@@ -251,7 +285,8 @@ lifecycleScope.launch {
 }
 ```
 
-To show pushes while the app is open, add your own service to the app module and declare it in its manifest:
+To show pushes while the app is open, add your own service to the app module and declare it in its
+manifest:
 
 ```kotlin
 class PushService : FirebaseMessagingService() {
@@ -266,7 +301,8 @@ class PushService : FirebaseMessagingService() {
 </service>
 ```
 
-Android 13+ needs `POST_NOTIFICATIONS`: ask for it first (the `:ai` workspace's `skill/permission.md` has the flow).
+Android 13+ needs `POST_NOTIFICATIONS`: ask for it first (the `:ai` workspace's
+`skill/permission.md` has the flow).
 
 ## Logging
 
@@ -283,12 +319,15 @@ val flow = logFlow("Upload")                 // one id on every line: filter log
 flow.step("picked 3 files"); flow.end("ok")  // flow.fail("api", e) on errors; release: breadcrumbs + key flow_Upload
 ```
 
-- Debug builds print, release builds don't: R8 strips `logDebug` and Timber there (`consumer-rules.pro`). Only
+- Debug builds print, release builds don't: R8 strips `logDebug` and Timber there
+  (`consumer-rules.pro`). Only
   `logging(...)` and `logFlow` reach release, as Crashlytics breadcrumbs and non-fatals (at most
   `CRASH_RECORD_MAX_PER_TAG` per tag).
-- How much prints: `DebugConfig.LOGGING_VOLUME`, which is `FULL`, `MEDIUM` (info and up, no lifecycle events), `LOW` (full
+- How much prints: `AppSwitches.LOGGING_VOLUME`, which is `FULL`, `MEDIUM` (info and up, no
+  lifecycle events), `LOW` (full
   until `LOW_FULL_UNTIL_SCREEN` opens, then warnings and errors) or `NONE`.
-- Logcat tags: `GlobTag <Class>` (logDebug ...), `GlobalAppDebugLogger` (logging), `Flow`, `GlobalFirebaseEventNameTag`
+- Logcat tags: `GlobTag <Class>` (logDebug ...), `GlobalAppDebugLogger` (logging), `Flow`,
+  `GlobalFirebaseEventNameTag`
   (events), `RemoteConfigAudit`. `artisan app:logcat <tag>`.
 - Never in a log: phone numbers, emails, names, tokens. Use ids, counts, `maskNumber(n)`.
 
@@ -296,38 +335,81 @@ Not for analytics: use `firebaseEvent` for events.
 
 ## Debug config and release
 
-`DebugConfig.kt` holds every switch. **Two are flipped for a release**, in its `🚦 Main` region:
+`AppSwitches.kt` holds every switch. **Two are flipped for a release**, in its `🚦 Main` region:
 
-| | QA (the default) | Play Store |
-|---|---|---|
-| `ENABLE_EVENT_BOX` | `true`: the event box on every screen | `false` |
-| `ENABLE_LIVE_AD` | `false`: Google's test units and app id; the console can't change them | `true`: the `live =` units and `ADMOB_APP_ID_LIVE`; the console can |
+|                    | QA (the default)                                                       | Play Store                                                          |
+|--------------------|------------------------------------------------------------------------|---------------------------------------------------------------------|
+| `ENABLE_EVENT_BOX` | `true`: the event box on every screen                                  | `false`                                                             |
+| `ENABLE_LIVE_AD`   | `false`: Google's test units and app id; the console can't change them | `true`: the `live =` units and `ADMOB_APP_ID_LIVE`; the console can |
 
-Values marked `🔗 auto` follow those two (`ENABLE_TIMBER`, `LOGGING_VOLUME`, `ADMOB_APP_ID`): give one its own value to
+Values marked `🔗 auto` follow those two (`ENABLE_TIMBER`, `LOGGING_VOLUME`, `ADMOB_APP_ID`): give
+one its own value to
 break away. At start-up a debug build logs its mode in one line (`PRINT_CONFIG_ON_START`), e.g.
 `QA build · ads TEST · logging FULL · event box ON`.
 
-Every file of this module opens with a box saying what it is, how to use it and where to look in logcat, and is
-split into `// region` blocks (Android Studio folds them: Ctrl+Shift+- / Ctrl+Shift++). In `DebugConfig` and
+`PRELOAD_LANGUAGE_AD` (`🌍 Language` region) is fixed at build time, not a Remote Config key. With `true`,
+the splash
+preloads the language screen's native on first launch (`Ads.preload`). With `false`, the language
+screen loads its own.
+
+`LANG_RADAR_SHOW` covers that first-launch language screen with the radar loader (`anim.loader.RadarLoader`)
+while its native loads. It waits at most `LANG_RADAR_DURATION_MAX` ms (the progress creeps to 95% over that
+time). The ad answers sooner → the progress runs quickly to 100% and the loader fades away; the time runs out →
+it finishes to 100% and closes as a circle onto the radar. `false` = the list shows at once.
+
+The splash timing has its own region, `🚀 Splash`. One timer runs from the moment the splash starts:
+
+| Const                       | Default | What it does                                                                                                                                                                                                                                                               |
+|-----------------------------|---------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `SPLASH_AD_WAIT_MILLIS`     | 3000    | The splash timer. With `onlineSplashAppOpen` = "yes", the ad shows at this mark if it loaded. With "no", it shows as soon as it loads, within this time. If there's no ad, the app goes straight on. The Remote Config wait fits inside it.                                |
+| `SPLASH_LOAD_DURING_FETCH`  | true    | `true`: the ad loads alongside the Remote Config wait. `false`: it loads after it.                                                                                                                                                                                         |
+| `SPLASH_OFFLINE_MILLIS`     | 1000    | No network: the splash lasts this long, with no Remote Config wait and no ad.                                                                                                                                                                                              |
+| `SKIP_ONBOARDING`           | true    | First launch goes splash → language → main, without the onboarding screens. `false` = splash → onboarding → language → main.                                                                                                                                               |
+| `AWAIT_REMOTE_FETCH_MILLIS` | 3000    | In the Remote Config region. It is how long a waiter holds for the server config to update the local values. After that the local values are used, but the fetch carries on and updates `AdsConstant` when it lands. On the splash it fits inside `SPLASH_AD_WAIT_MILLIS`. |
+
+The `✨ Animations` region switches `:core:foundation:anim` (Bootstrap reads it once, at start-up):
+
+| Const               | Default | What it does                                                                                       |
+|---------------------|---------|----------------------------------------------------------------------------------------------------|
+| `ENABLE_ANIMATIONS` | true    | Master switch. `false`: no motion anywhere; every call lands on its end state at once.            |
+| `ANIM_LIST`         | true    | Lists and groups arrive (stagger, rows settling in on scroll, smooth item changes).               |
+| `ANIM_NAVIGATION`   | true    | `screenMotion` / `startWith` / `finishWith` transitions. `false`: the system default.             |
+| `ANIM_GUIDE`        | true    | The spotlight tour's motion (the tour itself still shows).                                         |
+| `ANIM_LOOPS`        | true    | Loops (`spin`, `breathe`...) and the radar / pulse widgets. `false`: they stand still.            |
+| `ANIM_SPEED`        | 1.0f    | Multiplies every duration: 2.0 = slow motion to check one, 0.5 = twice as fast.                   |
+
+Every file of this module opens with a box saying what it is, how to use it and where to look in
+logcat, and is
+split into `// region` blocks (Android Studio folds them: Ctrl+Shift+- / Ctrl+Shift++). In
+`AppSwitches` and
 `AdsConstant` add a key in the region it belongs to.
 
-`debug_config.gradle` (in this folder) is applied by the app's build file. It reads `DebugConfig.kt` as text, so keep
+`debug_config.gradle` (in this folder) is applied by the app's build file. It reads `AppSwitches.kt`
+as text, so keep
 each switch a one-line `const val`:
 
-- **The AdMob app id:** the manifest's `com.google.android.gms.ads.APPLICATION_ID` reads `${admobAppId}`, which
-  is the test or live id from DebugConfig. Don't put a literal id back in the manifest.
-- **`checkReleaseSwitches`** runs before every release build and warns when DebugConfig isn't ready: the event
-  box on, test ads, an empty `ADMOB_APP_ID_LIVE`, or the audit on in release. It never fails the build.
-- **`checkLogging`** finds app code that logs around this module: `android.util.Log`, `printStackTrace()`,
-  `println()`, or `stackTraceToString()` in a log call. Release builds fail on it, debug builds warn.
-  `DebugConfig.FAIL_RELEASE_ON_RAW_LOGS = false` makes it a warning everywhere. Run it any time: `./gradlew checkLogging`.
+- **The AdMob app id:** the manifest's `com.google.android.gms.ads.APPLICATION_ID` reads
+  `${admobAppId}`, which
+  is the test or live id from AppSwitches. Don't put a literal id back in the manifest.
+- **`checkReleaseSwitches`** runs before every release build and warns when AppSwitches isn't ready:
+  the event
+  box on, test ads, an empty `ADMOB_APP_ID_LIVE`, or the audit on in release. It never fails the
+  build.
+- **`checkLogging`** finds app code that logs around this module: `android.util.Log`,
+  `printStackTrace()`,
+  `println()`, or `stackTraceToString()` in a log call. Release builds fail on it, debug builds
+  warn.
+  `AppSwitches.FAIL_RELEASE_ON_RAW_LOGS = false` makes it a warning everywhere. Run it any time:
+  `./gradlew checkLogging`.
 
-Before a release: your ids in `ADMOB_APP_ID_LIVE` and each `live = ""` in `AdsConstant` (or the console), then
-`ENABLE_EVENT_BOX = false` and `ENABLE_LIVE_AD = true`, then build. The `Release guard:` line says when it's ready.
+Before a release: your ids in `ADMOB_APP_ID_LIVE` and each `live = ""` in `AdsConstant` (or the
+console), then
+`ENABLE_EVENT_BOX = false` and `ENABLE_LIVE_AD = true`, then build. The `Release guard:` line says
+when it's ready.
 
 ## Rules
 
 - Keep app logic out of this module: it's Firebase and logging only.
 - Only one place calls `Analytics.init`: `Application.onCreate()`.
-- `DebugConfig.ENABLE_EVENT_BOX = false` and `ENABLE_LIVE_AD = true` in every Play Store build.
+- `AppSwitches.ENABLE_EVENT_BOX = false` and `ENABLE_LIVE_AD = true` in every Play Store build.
 - App code logs through this module only (`checkLogging`).

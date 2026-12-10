@@ -1,0 +1,270 @@
+package {{APP}}.ads.preload
+
+import android.app.Activity
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewGroup
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import com.google.android.libraries.ads.mobile.sdk.common.AdValue
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdEventCallback
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
+import {{APP}}.ads.Ads
+import {{APP}}.ads.Placement
+import {{APP}}.ads.cache.AdCache
+import {{APP}}.ads.nativead.NativeLayouts
+import {{APP}}.ads.nativead.NativeSize
+import {{APP}}.ads.nativead.eventParams
+import {{APP}}.firebase.log.logging
+import {{APP}}.firebase.remote.RemoteConfig
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+
+/*
+ * Native preload: load a placement's native before its screen opens, then show it there with no wait.
+ * Not an artisan-managed file: it only uses the module's public and internal API (Ads.decide, Ads.event, Placement).
+ *
+ *     // splash: start it (waits for Remote Config, then reads the placement)
+ *     if (AppSwitches.PRELOAD_LANGUAGE_AD) Ads.preload { AdPlacements.language }
+ *     // the screen: the preloaded ad, the one still loading, or a normal load on screen
+ *     Ads.nativePreloaded(this, AdPlacements.language, binding.adSlot)
+ *
+ * Rules
+ * - Same decision as every slot (Ads.decide): premium, show switch, onlyShowMoreApp... all still apply, read at call time.
+ * - One request per placement: the screen joins a preload that is still running (no second request).
+ * - One-shot: a preloaded ad shows once and is destroyed with the screen. Older than 1 hour → dropped (Google's rule).
+ * - No preload, it failed, or the unit changed (Remote Config) → the normal on-screen load ([Ads.native]),
+ *   with its More Apps fallback.
+ * - Events (Firebase + event box + Ads.setEvents): <name>_nat_preload, _nat_preload_ok, _nat_preload_fail,
+ *   _nat_cached (ready when the screen asked), _nat_joined (still loading), _nat_show (source=preload), _nat_click.
+ * - Main thread only (Ads.scope is Main.immediate), so the state needs no lock.
+ */
+
+private const val MAX_AGE_MS = 60 * 60 * 1000L
+
+private class Entry(
+    val unit: String,
+    val size: NativeSize,
+    val request: Deferred<NativeAd?>,
+    val startedAt: Long
+) {
+    val expired get() = SystemClock.elapsedRealtime() - startedAt > MAX_AGE_MS
+}
+
+private val entries = HashMap<String, Entry>()
+
+/**
+ * Starts loading a native ahead of its screen. Waits for Remote Config's first answer, then reads [enabled]
+ * (optional, "yes"/"no", e.g. an AdsConstant switch) and [placement] (so a placement picked by a key gets the right unit and size).
+ * Runs on the module's scope: closing the calling screen does not stop it. Nothing happens when the switch is off,
+ * the placement would not show a Google ad, or a fresh preload for the same unit is already there.
+ *
+ *     Ads.preload { AdPlacements.language }
+ *     Ads.preload(enabled = { AdsConstant.someSwitch }) { AdPlacements.home }   // optional Remote Config switch
+ */
+fun Ads.preload(enabled: () -> String = { "yes" }, placement: () -> Placement) {
+    scope.launch {
+        RemoteConfig.awaitFetch()
+        val on = try {
+            enabled().isYes()
+        } catch (e: Exception) {
+            logging("NativePreload.enabled", e)
+            false
+        }
+        if (on) startPreload(placement())
+    }
+}
+
+/** [preload] for a fixed placement, now (no Remote Config wait, no switch). */
+fun Ads.preload(placement: Placement) {
+    scope.launch { startPreload(placement) }
+}
+
+private fun Ads.startPreload(placement: Placement) {
+    if (placement.format != Placement.Format.NATIVE) return
+    run {
+        try {
+            if (decide(
+                show = placement.show(),
+                moreAppFallback = placement.moreApps.fallback(),
+                onlyMoreApp = placement.moreApps.only(),
+            ) != Ads.Source.GOOGLE
+            ) return@run
+            val unit = placement.unit()
+            entries[placement.name]?.let { old ->
+                if (old.unit == unit && !old.expired && !old.failed()) return@run
+                discard(old)
+            }
+            event("${placement.name}_nat_preload", placement.size.eventParams())
+            entries[placement.name] = Entry(
+                unit = unit,
+                size = placement.size,
+                request = request(name = placement.name, unit = unit, size = placement.size),
+                startedAt = SystemClock.elapsedRealtime(),
+            )
+        } catch (e: Exception) {
+            logging("NativePreload.${placement.name}", e)
+        }
+    }
+}
+
+/**
+ * Fills [container] with [placement]'s preloaded native: ready → shows at once; still loading → shimmer, then the ad;
+ * none / failed / stale → the normal [Ads.native] load. [owner]: the Activity (or a Fragment's viewLifecycleOwner);
+ * the ad is destroyed with it. [onResult] tells what ended up there.
+ * [cache]: as in [Ads.native]: the shown ad is kept across configuration changes (the preload is used once, the
+ * cache brings the same ad back after a rotation / theme / language change).
+ */
+fun Ads.nativePreloaded(
+    owner: LifecycleOwner,
+    placement: Placement,
+    container: ViewGroup,
+    cache: Boolean = false,
+    onResult: ((Ads.Source) -> Unit)? = null,
+) {
+    val activity = container.context.findActivity() ?: return
+    val store = if (cache) AdCache.of(activity) else null
+    val key = AdCache.key(placement.name, container)
+    // already shown once on this screen (before a configuration change): the cached ad, no preload needed
+    if (store?.get(key) != null) {
+        native(owner, placement, container, cache = true, onResult = onResult)
+        return
+    }
+    val entry = entries.remove(placement.name)
+    val usable =
+        entry != null && entry.unit == placement.unit() && entry.size == placement.size && !entry.expired && !entry.failed() &&
+                decide(
+                    show = placement.show(),
+                    moreAppFallback = placement.moreApps.fallback(),
+                    onlyMoreApp = placement.moreApps.only(),
+                ) == Ads.Source.GOOGLE
+    if (entry == null || !usable) {
+        entry?.let { discard(it) }
+        native(
+            owner = owner,
+            placement = placement,
+            container = container,
+            cache = cache,
+            onResult = onResult,
+        )
+        return
+    }
+
+    val sizeParam = placement.size.eventParams()
+    event(
+        if (entry.request.isCompleted) "${placement.name}_nat_cached" else "${placement.name}_nat_joined",
+        Bundle(sizeParam)
+    )
+    val lifecycle = owner.lifecycle
+    fun alive() =
+        !activity.isFinishing && !activity.isDestroyed && lifecycle.currentState != Lifecycle.State.DESTROYED
+
+    if (!entry.request.isCompleted) {
+        container.visibility = View.VISIBLE
+        container.removeAllViews()
+        container.addView(
+            NativeLayouts.shimmer(context = activity, container = container, size = placement.size)
+        )
+    }
+    scope.launch {
+        val ad = entry.request.await()
+        when {
+            ad == null -> if (alive()) native(
+                owner = owner,
+                placement = placement,
+                container = container,
+                cache = cache,
+                onResult = onResult,
+            )   // preload failed while we waited
+            !alive() -> ad.destroy()
+            else -> try {
+                container.removeAllViews()
+                container.addView(
+                    NativeLayouts.render(
+                        context = activity,
+                        container = container,
+                        ad = ad,
+                        size = placement.size,
+                    )
+                )
+                container.visibility = View.VISIBLE
+                // cached: the cache owns the ad (destroyed when the Activity finishes); else it goes with the screen
+                if (store != null) store.put(key, AdCache.Native(ad, placement.size))
+                else lifecycle.addObserver(LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_DESTROY) ad.destroy() })
+                event(
+                    "${placement.name}_nat_show",
+                    Bundle(sizeParam).apply { putString("source", "preload") })
+                onResult?.invoke(Ads.Source.GOOGLE)
+            } catch (e: Exception) {
+                logging("NativePreload.show.${placement.name}", e)
+                ad.destroy()
+            }
+        }
+    }
+}
+
+/** Drops [placement]'s preload (destroying its ad). */
+fun Ads.clearPreload(placement: Placement) {
+    scope.launch { entries.remove(placement.name)?.let { discard(it) } }
+}
+
+/** True while a preload for [placement] is there (loaded or loading). */
+fun Ads.isPreloaded(placement: Placement): Boolean =
+    entries[placement.name]?.let { !it.expired && !it.failed() } == true
+
+// region internals
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun Entry.failed() = request.isCompleted && request.getCompleted() == null
+
+@OptIn(ExperimentalCoroutinesApi::class)
+private fun discard(entry: Entry) {
+    if (entry.request.isCompleted) entry.request.getCompleted()?.destroy()
+    else entry.request.invokeOnCompletion {
+        if (it == null) entry.request.getCompleted()?.destroy()
+    }
+}
+
+private fun request(name: String, unit: String, size: NativeSize): Deferred<NativeAd?> {
+    val result = CompletableDeferred<NativeAd?>()
+    try {
+        val request = NativeAdRequest.Builder(unit, listOf(NativeAd.NativeAdType.NATIVE)).build()
+        NativeAdLoader.load(request, object : NativeAdLoaderCallback {
+            override fun onNativeAdLoaded(nativeAd: NativeAd) {
+                nativeAd.adEventCallback = object : NativeAdEventCallback {
+                    override fun onAdPaid(value: AdValue) = Ads.paid(value)
+                    override fun onAdClicked() {
+                        Ads.event("${name}_nat_click", size.eventParams())
+                        Ads.noAppOpen()
+                    }
+                }
+                Ads.scope.launch {
+                    Ads.event("${name}_nat_preload_ok", size.eventParams())
+                    if (!result.complete(nativeAd)) nativeAd.destroy()
+                }
+            }
+
+            override fun onAdFailedToLoad(adError: LoadAdError) {
+                Ads.scope.launch {
+                    Ads.event(
+                        "${name}_nat_preload_fail",
+                        size.eventParams().apply { putString("error", adError.message.take(100)) })
+                    result.complete(null)
+                }
+            }
+        })
+    } catch (e: Exception) {
+        logging("NativePreload.request.$name", e)
+        result.complete(null)
+    }
+    return result
+}
+
+// endregion

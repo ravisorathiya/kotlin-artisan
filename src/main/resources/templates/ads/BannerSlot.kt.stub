@@ -1,0 +1,170 @@
+package {{APP}}.ads.banner
+
+import android.app.Activity
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import com.google.android.libraries.ads.mobile.sdk.banner.AdView
+import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
+import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdEventCallback
+import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
+import com.google.android.libraries.ads.mobile.sdk.common.AdValue
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import {{APP}}.ads.Ads
+import {{APP}}.ads.Ads.isYes
+import {{APP}}.ads.cache.AdCache
+import {{APP}}.ads.moreapps.MoreApp
+import {{APP}}.ads.moreapps.MoreApps
+import {{APP}}.ads.moreapps.MoreAppsViews
+import {{APP}}.firebase.log.logging
+import kotlinx.coroutines.launch
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🎰 BANNER SLOT · one banner load into one container          ║
+// ║ 📦 holds what every step needs: screen, placement, size,     ║
+// ║    cache entry, the shimmer placeholder and onResult         ║
+// ║ 🔄 loadGoogle → showGoogle | showMoreApps → done             ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📊 Events → <placement>_banner_load · _show · _fail · _click ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal class BannerSlot(
+    private val activity: Activity,
+    private val owner: LifecycleOwner,
+    private val placement: String,
+    private val container: ViewGroup,
+    private val bannerSize: BannerSize,
+    /** the Activity's AdCache when the placement is cached, else null */
+    private val store: AdCache?,
+    private val key: String,
+    private val onResult: ((Ads.Source) -> Unit)?,
+) {
+
+    /** The loading shimmer while [loadGoogle] waits; [done] takes it out. */
+    private var placeholder: View? = null
+
+    // region 🌐 Google load
+    /** Shimmer as tall as the coming ad, then the Google ad; on failure More Apps when [moreAppFallback] is on. */
+    fun loadGoogle(adUnit: String, moreAppFallback: String) {
+        Ads.event("${placement}_banner_load", bannerSize.eventParams())
+        container.visibility = View.VISIBLE
+        container.removeAllViews()
+        val size = BannerLayouts.adSize(activity = activity, container = container, bannerSize = bannerSize)
+        val placeholderPx = (bannerSize.placeholderHeightDp(size) * activity.resources.displayMetrics.density).toInt()
+        placeholder = BannerLayouts.placeholder(
+            activity = activity,
+            container = container,
+            bannerSize = bannerSize,
+            heightPx = placeholderPx,
+        ).also { container.addView(it) }
+        container.minimumHeight = placeholderPx
+        try {
+            val request = BannerAdRequest.Builder(adUnit, size)
+                .apply { bannerSize.extras()?.let { setGoogleExtrasBundle(it) } }.build()
+            BannerAd.load(request, object : AdLoadCallback<BannerAd> {
+                override fun onAdLoaded(ad: BannerAd) {
+                    ad.adEventCallback = object : BannerAdEventCallback {
+                        override fun onAdPaid(value: AdValue) = Ads.paid(value)
+                        override fun onAdClicked() {
+                            Ads.event("${placement}_banner_click")
+                            Ads.noAppOpen()
+                        }
+                    }
+                    Ads.scope.launch {
+                        if (!alive()) {
+                            runCatching { ad.destroy() }
+                            return@launch
+                        }
+                        store?.put(key, AdCache.Banner(ad, bannerSize.key))
+                        showGoogle(ad = ad, fromCache = false)
+                    }
+                }
+
+                override fun onAdFailedToLoad(adError: LoadAdError) {
+                    Ads.event(
+                        "${placement}_banner_fail",
+                        Bundle().apply { putString("error", adError.message.take(100)) })
+                    Ads.scope.launch {
+                        if (!alive()) return@launch
+                        if (moreAppFallback.isYes() && MoreApps.hasApps) showMoreApps(MoreApps.next())
+                        else done(Ads.Source.NONE)
+                    }
+                }
+            })
+        } catch (e: Exception) {
+            logging("BannerAds.$placement", e)
+            done(Ads.Source.NONE)
+        }
+    }
+    // endregion
+
+    // region 🖼️ Show
+    /**
+     * [ad] in a new AdView in the container. When the screen goes: a cached ad is only taken off the view (the cache
+     * owns it), an uncached one is destroyed with it.
+     */
+    fun showGoogle(ad: BannerAd, fromCache: Boolean) {
+        try {
+            container.visibility = View.VISIBLE
+            container.removeAllViews()
+            val adView = AdView(activity)
+            adView.layoutDirection = View.LAYOUT_DIRECTION_LTR   // ads stay LTR in RTL locales
+            container.addView(adView, BannerLayouts.adViewParams(container = container, bannerSize = bannerSize))
+            container.minimumHeight = 0   // the loaded banner sizes the slot
+            adView.registerBannerAd(ad, activity)
+            owner.lifecycle.addObserver(LifecycleEventObserver { _, event ->
+                if (event != Lifecycle.Event.ON_DESTROY) return@LifecycleEventObserver
+                runCatching { if (store != null) adView.unregisterBannerAd() else adView.destroy() }
+            })
+            Ads.event(
+                "${placement}_banner_show",
+                bannerSize.eventParams().apply { if (fromCache) putString("source", "cache") })
+            done(Ads.Source.GOOGLE)
+        } catch (e: Exception) {
+            logging("BannerAds.show.$placement", e)
+            done(Ads.Source.NONE)
+        }
+    }
+
+    /** The More Apps banner, kept in the cache when there is one; nothing when [app] is null. */
+    fun showMoreApps(app: MoreApp?) {
+        if (app == null) return done(Ads.Source.NONE)
+        store?.put(key, AdCache.MoreApps(app))
+        container.removeAllViews()
+        container.minimumHeight = 0
+        container.addView(
+            MoreAppsViews.banner(
+                context = activity,
+                parent = container,
+                app = app,
+                placement = placement,
+            )
+        )
+        done(Ads.Source.MORE_APPS)
+    }
+    // endregion
+
+    // region ✅ Finish
+    /** Takes the shimmer out, hides an empty slot and tells the caller what ended up there. */
+    fun done(source: Ads.Source) {
+        placeholder?.let { container.removeView(it) }
+        placeholder = null
+        if (source == Ads.Source.NONE) {
+            container.removeAllViews()
+            container.minimumHeight = 0
+        }
+        container.visibility = if (source == Ads.Source.NONE) View.GONE else View.VISIBLE
+        try {
+            onResult?.invoke(source)
+        } catch (e: Exception) {
+            logging("BannerAds.onResult", e)
+        }
+    }
+
+    private fun alive() = !activity.isFinishing && !activity.isDestroyed &&
+            owner.lifecycle.currentState != Lifecycle.State.DESTROYED
+    // endregion
+}

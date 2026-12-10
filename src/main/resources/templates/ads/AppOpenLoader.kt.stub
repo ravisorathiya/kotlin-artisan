@@ -1,0 +1,69 @@
+package {{APP}}.ads.appopen
+
+import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAd
+import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
+import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import {{APP}}.ads.Ads
+import {{APP}}.ads.failParams
+import {{APP}}.firebase.log.logging
+import {{APP}}.firebase.remote.AdsConstant
+import kotlinx.coroutines.launch
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📥 APP OPEN LOADER · the one resume ad kept ready            ║
+// ║ 🔑 unit → AdsConstant.googleAppOpen                          ║
+// ║ ⌛ older than 4 h → stale, reloaded instead of shown         ║
+// ║ 🎟️ fresh() → the ready ad · clear() once it was shown        ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📊 Events → appopen_load · appopen_fail (stage = load)       ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal object AppOpenLoader {
+    private const val MAX_AGE_MILLIS = 4 * 60 * 60 * 1000L
+    private var ad: AppOpenAd? = null
+    private var loadedAt = 0L
+    private var loading = false
+
+    private val isFresh: Boolean get() = ad != null && System.currentTimeMillis() - loadedAt < MAX_AGE_MILLIS
+
+    /** Loads one ad unless one is loading or a fresh one is ready (or ads are off). */
+    fun load() {
+        if (loading || isFresh || !Ads.isEnabled) return
+        loading = true
+        Ads.event("appopen_load")
+        try {
+            AppOpenAd.load(
+                AdRequest.Builder(AdsConstant.googleAppOpen).build(),
+                object : AdLoadCallback<AppOpenAd> {
+                    override fun onAdLoaded(ad: AppOpenAd) {
+                        Ads.scope.launch {
+                            loading = false
+                            this@AppOpenLoader.ad = ad
+                            loadedAt = System.currentTimeMillis()
+                        }
+                    }
+
+                    override fun onAdFailedToLoad(adError: LoadAdError) {
+                        Ads.scope.launch {
+                            loading = false
+                            Ads.event("appopen_fail", failParams(stage = "load", error = adError.message))
+                        }
+                    }
+                })
+        } catch (e: Exception) {
+            loading = false
+            logging("AppOpenAds.load", e)
+        }
+    }
+
+    /** The ready ad when fresh, else null and a load starts. It stays here until the caller [clear]s it after showing. */
+    fun fresh(): AppOpenAd? = ad?.takeIf { isFresh } ?: run {
+        load()
+        null
+    }
+
+    /** The ad closed or failed to show: it is used up. */
+    fun clear() {
+        ad = null
+    }
+}

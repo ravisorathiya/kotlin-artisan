@@ -1,0 +1,89 @@
+package {{APP}}.ads.banner
+
+import android.content.Context
+import android.os.Bundle
+import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
+
+/**
+ * The kind of banner a placement loads. Pick one in AdPlacements.kt:
+ *
+ *     val main = Placement.banner("main", unit = { AdsConstant.mainBannerAd }, size = BannerSize.Collapsible())
+ *
+ * | Size              | What it loads                                             | Height            |
+ * |-------------------|-----------------------------------------------------------|-------------------|
+ * | [LargeAnchored]   | large anchored adaptive, as wide as the slot (default)    | ~ 60–100dp        |
+ * | [Anchored]        | anchored adaptive for the current orientation             | ~ 50–90dp         |
+ * | [Inline]          | inline adaptive, for scrolling content; [Inline.maxHeightDp] caps it | up to the max / screen |
+ * | [Collapsible]     | anchored adaptive that opens big and collapses, top or bottom | ~ 50–90dp      |
+ * | [Banner]          | 320x50                                                    | 50dp              |
+ * | [LargeBanner]     | 320x100                                                   | 100dp             |
+ * | [MediumRectangle] | 300x250                                                   | 250dp             |
+ * | [FullBanner]      | 468x60 (tablets)                                          | 60dp              |
+ * | [Leaderboard]     | 728x90 (tablets)                                          | 90dp              |
+ */
+sealed class BannerSize(
+    /** Short id, sent as `size` in the events and used to match a cached ad. */
+    val key: String,
+) {
+    data object LargeAnchored : BannerSize("large_anchored")
+    data object Anchored : BannerSize("anchored")
+
+    /** Inline adaptive. [maxHeightDp] (≥ 32) caps the height; null lets Google pick up to the screen's height. */
+    data class Inline(val maxHeightDp: Int? = null) :
+        BannerSize("inline${maxHeightDp?.let { "_$it" } ?: ""}")
+
+    /** A collapsible banner: put the slot at the screen's [position] edge. */
+    data class Collapsible(val position: Position = Position.BOTTOM) :
+        BannerSize("collapsible_${position.value}") {
+        enum class Position(internal val value: String) { TOP("top"), BOTTOM("bottom") }
+    }
+
+    data object Banner : BannerSize("banner")
+    data object LargeBanner : BannerSize("large_banner")
+    data object MediumRectangle : BannerSize("mrec")
+    data object FullBanner : BannerSize("full_banner")
+    data object Leaderboard : BannerSize("leaderboard")
+
+    /** Fixed sizes are centred in the slot; the adaptive ones fill its width. */
+    internal val isFixed: Boolean
+        get() = this is Banner || this is LargeBanner || this is MediumRectangle || this is FullBanner || this is Leaderboard
+
+    /** The SDK size for a slot [widthDp] wide. */
+    internal fun toAdSize(context: Context, widthDp: Int): AdSize = when (this) {
+        LargeAnchored -> AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp)
+        Anchored, is Collapsible -> AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+            context,
+            widthDp
+        )
+
+        is Inline -> maxHeightDp?.let {
+            AdSize.getInlineAdaptiveBannerAdSize(
+                widthDp,
+                it.coerceAtLeast(32)
+            )
+        }
+            ?: AdSize.getCurrentOrientationInlineAdaptiveBannerAdSize(context, widthDp)
+
+        Banner -> AdSize.BANNER
+        LargeBanner -> AdSize.LARGE_BANNER
+        MediumRectangle -> AdSize.MEDIUM_RECTANGLE
+        FullBanner -> AdSize.FULL_BANNER
+        Leaderboard -> AdSize.LEADERBOARD
+    }
+
+    /** The request's Google extras: the `collapsible` position for [Collapsible], else none. */
+    internal fun extras(): Bundle? = (this as? Collapsible)?.let {
+        Bundle().apply {
+            putString(
+                "collapsible",
+                it.position.value
+            )
+        }
+    }
+
+    /** The placeholder's height while loading. Inline sizes report 0 (or a huge value) before the ad: use their cap, or 250dp. */
+    internal fun placeholderHeightDp(size: AdSize): Int = when (this) {
+        is Inline -> maxHeightDp ?: 250
+        else -> size.height.takeIf { it > 0 } ?: 56
+    }
+}

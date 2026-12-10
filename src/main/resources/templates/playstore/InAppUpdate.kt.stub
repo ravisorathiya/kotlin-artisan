@@ -1,0 +1,161 @@
+package {{APP}}.playstore.update
+
+import android.app.Activity
+import android.os.Bundle
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import com.google.android.material.snackbar.Snackbar
+import com.google.android.play.core.appupdate.AppUpdateInfo
+import com.google.android.play.core.appupdate.AppUpdateManager
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.InstallStateUpdatedListener
+import com.google.android.play.core.install.model.ActivityResult
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.InstallStatus
+import com.google.android.play.core.install.model.UpdateAvailability
+import {{APP}}.firebase.events.firebaseEvent
+import {{APP}}.firebase.log.logging
+import {{APP}}.playstore.PlayStore
+
+/**
+ * Play in-app update. One call from the home screen's onCreate (it registers an activity result, so not later):
+ *
+ *     InAppUpdate.check(this)                    // FLEXIBLE: a download in the background
+ *     InAppUpdate.check(this, immediate = true)  // IMMEDIATE: the full-screen update (falls back to FLEXIBLE)
+ *
+ * Whether to ask, and which flow, is the caller's choice: this module reads no config.
+ * FLEXIBLE: once downloaded, [onDownloaded] runs; the default is a "Restart" Snackbar that installs it.
+ * IMMEDIATE: if the user leaves mid-update, it resumes on the next onResume. Declined = asked again next launch.
+ *
+ * Events: update_available (type), update_accepted, update_declined, update_failed, update_downloaded, update_installed.
+ */
+object InAppUpdate {
+    /**
+     * A flexible update is downloaded: call `complete()` to install and restart. Default: a "Restart" Snackbar on the
+     * activity's content view. Set it to show your own UI, e.g. `InAppUpdate.onDownloaded = { activity, complete -> ... }`.
+     */
+    var onDownloaded: (activity: Activity, complete: () -> Unit) -> Unit = ::restartSnackbar
+
+    fun check(activity: ComponentActivity, immediate: Boolean = false) {
+        if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            logging("InAppUpdate.check must run in onCreate (it registers an activity result)")
+            return
+        }
+        val manager = try {
+            AppUpdateManagerFactory.create(activity)
+        } catch (e: Exception) {
+            logging("InAppUpdate.create", e)
+            return
+        }
+        val launcher =
+            activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+                when (result.resultCode) {
+                    Activity.RESULT_OK -> firebaseEvent("update_accepted")
+                    Activity.RESULT_CANCELED -> firebaseEvent("update_declined")
+                    ActivityResult.RESULT_IN_APP_UPDATE_FAILED -> firebaseEvent("update_failed")
+                }
+            }
+        val listener = InstallStateUpdatedListener { state ->
+            when (state.installStatus()) {
+                InstallStatus.DOWNLOADED -> downloaded(activity, manager)
+                InstallStatus.INSTALLED -> firebaseEvent("update_installed")
+                InstallStatus.FAILED -> firebaseEvent(
+                    "update_failed",
+                    Bundle().apply { putInt("error", state.installErrorCode()) })
+            }
+        }
+        manager.registerListener(listener)
+
+        activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
+            // back from the background: finish what's pending
+            override fun onResume(owner: LifecycleOwner) {
+                manager.appUpdateInfo.addOnSuccessListener { info ->
+                    when {
+                        info.installStatus() == InstallStatus.DOWNLOADED -> downloaded(
+                            activity,
+                            manager
+                        )
+
+                        info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS ->
+                            start(manager, info, AppUpdateType.IMMEDIATE, launcher)
+                    }
+                }
+            }
+
+            override fun onDestroy(owner: LifecycleOwner) {
+                manager.unregisterListener(listener)
+            }
+        })
+
+        manager.appUpdateInfo
+            .addOnSuccessListener { info ->
+                if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE) return@addOnSuccessListener
+                val type = typeFor(info, immediate) ?: return@addOnSuccessListener
+                firebaseEvent(
+                    "update_available",
+                    Bundle().apply {
+                        putString(
+                            "type",
+                            if (type == AppUpdateType.IMMEDIATE) "immediate" else "flexible"
+                        )
+                    })
+                start(manager, info, type, launcher)
+            }
+            .addOnFailureListener {
+                logging(
+                    "InAppUpdate.info",
+                    it
+                )
+            } // not from Play (debug / sideload): normal
+    }
+
+    /** The asked type when Play allows it, else FLEXIBLE; null = Play allows neither. */
+    private fun typeFor(info: AppUpdateInfo, immediate: Boolean): Int? = when {
+        immediate && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) -> AppUpdateType.IMMEDIATE
+        info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE) -> AppUpdateType.FLEXIBLE
+        else -> null
+    }
+
+    private fun start(
+        manager: AppUpdateManager,
+        info: AppUpdateInfo,
+        type: Int,
+        launcher: ActivityResultLauncher<IntentSenderRequest>
+    ) {
+        try {
+            PlayStore.externalFlow()
+            manager.startUpdateFlowForResult(
+                info,
+                launcher,
+                AppUpdateOptions.newBuilder(type).build()
+            )
+        } catch (e: Exception) {
+            logging("InAppUpdate.start", e)
+        }
+    }
+
+    private fun downloaded(activity: Activity, manager: AppUpdateManager) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        firebaseEvent("update_downloaded")
+        try {
+            onDownloaded(activity) { manager.completeUpdate() }
+        } catch (e: Exception) {
+            logging("InAppUpdate.onDownloaded", e)
+        }
+    }
+
+    private fun restartSnackbar(activity: Activity, complete: () -> Unit) {
+        val root = activity.findViewById<View>(android.R.id.content) ?: return
+        Snackbar.make(root, PlayStore.texts.updateDownloaded, Snackbar.LENGTH_INDEFINITE)
+            .setAction(PlayStore.texts.restart) { complete() }
+            .show()
+    }
+
+}

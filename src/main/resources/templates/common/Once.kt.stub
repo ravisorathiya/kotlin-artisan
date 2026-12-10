@@ -1,0 +1,17 @@
+package {{APP}}.common.func
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 1️⃣ ONCE · a callback that runs at most once                   ║
+// ║ The "called" flag lives in the returned lambda, nowhere else. ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** [block] at most once; later calls do nothing. Exceptions from [block] propagate: wrap it if it may throw. */
+fun <T> once(block: (T) -> Unit): (T) -> Unit {
+    var called = false
+    return { value ->
+        if (!called) {
+            called = true
+            block(value)
+        }
+    }
+}

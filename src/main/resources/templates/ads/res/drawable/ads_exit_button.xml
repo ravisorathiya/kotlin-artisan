@@ -1,0 +1,10 @@
+<!-- The exit sheet's "Tap to exit" pill: a soft neutral fill, so it doesn't compete with the ad's CTA. The same name in the app's res/drawable wins. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#1F000000">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFFFF" /> <!-- placeholder: painted from Ads.init(colors) -->
+            <corners android:radius="30dp" />
+        </shape>
+    </item>
+</ripple>

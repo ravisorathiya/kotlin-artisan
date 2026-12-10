@@ -1,0 +1,113 @@
+package {{APP}}.anim.value
+
+import android.animation.Animator
+import android.animation.ValueAnimator
+import android.view.View
+import android.widget.ProgressBar
+import android.widget.TextView
+import {{APP}}.anim.Category
+import {{APP}}.anim.Duration
+import {{APP}}.anim.Ease
+import {{APP}}.anim.engine.AnimHandle
+import {{APP}}.anim.engine.Effect
+import {{APP}}.anim.engine.Spec
+import {{APP}}.anim.engine.countAt
+import {{APP}}.anim.engine.play
+import {{APP}}.anim.engine.typedLength
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🔢 VALUES · a number or text that gets there step by step    ║
+// ║ 🔢 text.countTo(1200) { "%,d".format(it) } → rolls up        ║
+// ║ ⌨️ text.typewriter("Hello") → types it in                    ║
+// ║ 📊 progressBar.animateTo(80) → fills smoothly                ║
+// ║ 🛑 Off → the final number / text / progress at once          ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** Counts from [from] (default: the number shown now, else 0) to [to]; [format] turns each value into text. */
+fun TextView.countTo(
+    to: Long,
+    from: Long? = null,
+    duration: Long = Duration.LONG * 2,
+    format: (Long) -> CharSequence = { it.toString() },
+): AnimHandle {
+    val start = from ?: text?.toString()?.filter { it.isDigit() || it == '-' }?.toLongOrNull() ?: 0L
+    return play(CountTo(start, to, format), Spec(duration, ease = Ease.DECELERATE))
+}
+
+/** [countTo] for an Int. */
+fun TextView.countTo(
+    to: Int,
+    from: Int? = null,
+    duration: Long = Duration.LONG * 2,
+    format: (Long) -> CharSequence = { it.toString() },
+): AnimHandle = countTo(to.toLong(), from?.toLong(), duration, format)
+
+/** Types [text] in, [perCharMs] per character; [onEnd] when it's all there. */
+fun TextView.typewriter(text: CharSequence, perCharMs: Long = 35L, onEnd: () -> Unit = {}): AnimHandle =
+    play(Typewriter(text), Spec(perCharMs * text.length, ease = Ease.LINEAR), onEnd)
+
+/** Fills to [progress] smoothly (any ProgressBar / SeekBar). */
+fun ProgressBar.animateTo(progress: Int, duration: Long = Duration.MEDIUM): AnimHandle =
+    play(ProgressTo(progress.coerceIn(min, max)), Spec(duration, ease = Ease.STANDARD))
+
+// region 🧩 Effects
+// ┌────────────────────────────┐
+// │ 🧩 Effects                 │
+// └────────────────────────────┘
+private class CountTo(
+    private val from: Long,
+    private val to: Long,
+    private val format: (Long) -> CharSequence,
+) : Effect {
+    override val category = Category.VALUE
+    override fun skip(view: View) = from == to
+
+    override fun animator(view: View, spec: Spec): Animator = spec.on(ValueAnimator.ofFloat(0f, 1f)).apply {
+        addUpdateListener { (view as TextView).text = format(countAt(from, to, it.animatedValue as Float)) }
+    }
+
+    override fun settle(view: View) {
+        (view as TextView).text = format(to)
+    }
+}
+
+private class Typewriter(private val text: CharSequence) : Effect {
+    override val category = Category.VALUE
+    override fun prepare(view: View) {
+        (view as TextView).text = ""
+    }
+
+    override fun animator(view: View, spec: Spec): Animator = spec.on(ValueAnimator.ofFloat(0f, 1f)).apply {
+        var shown = -1
+        addUpdateListener {
+            val n = typedLength(text, it.animatedValue as Float)
+            if (n != shown) {
+                shown = n
+                (view as TextView).text = text.subSequence(0, n)
+            }
+        }
+    }
+
+    override fun settle(view: View) {
+        (view as TextView).text = text
+    }
+
+    override fun interrupted(view: View) = settle(view)
+}
+
+private class ProgressTo(private val target: Int) : Effect {
+    override val category = Category.VALUE
+    override fun skip(view: View) = (view as ProgressBar).progress == target
+
+    override fun animator(view: View, spec: Spec): Animator {
+        val bar = view as ProgressBar
+        return spec.on(ValueAnimator.ofInt(bar.progress, target)).apply {
+            addUpdateListener { bar.progress = it.animatedValue as Int }
+        }
+    }
+
+    override fun settle(view: View) {
+        (view as ProgressBar).progress = target
+    }
+}
+// endregion

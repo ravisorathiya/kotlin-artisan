@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+    App-side restyle of :core:integration:ads shapes (same names here win).
+    Ad colours are not here: they're passed in App.kt, Ads.init(colors = AdColors(...), darkColors = ...).
+-->
+<resources>
+
+    <!-- rounded ad icon -->
+    <style name="Ads.IconShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">15%</item>
+    </style>
+
+    <!-- More Apps banner image -->
+    <style name="Ads.MediaShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">8dp</item>
+    </style>
+</resources>

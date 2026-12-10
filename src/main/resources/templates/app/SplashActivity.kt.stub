@@ -1,0 +1,100 @@
+package {{APP}}.feature.splash
+
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.addCallback
+import androidx.activity.viewModels
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import {{APP}}.ads.AdPlacements
+import {{APP}}.ads.Ads
+import {{APP}}.ads.app.ActivityStack
+import {{APP}}.ads.preload.preload
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.ScreenConfig
+import {{APP}}.common.ui.edgeToEdge
+import {{APP}}.databinding.ActivitySplashBinding
+import {{APP}}.feature.language.LanguageActivity
+import {{APP}}.feature.main.MainActivity
+import {{APP}}.feature.update.UpdateDialog
+import {{APP}}.firebase.events.firebaseEvent
+
+/**
+ * Launcher. Shows the splash app-open ad (switch `showSplashAppOpenAd`, unit `splashAppOpenAd`), then goes to
+ * [SplashState.destination]. No app-open-on-resume here.
+ */
+@SuppressLint("CustomSplashScreen")
+class SplashActivity : BaseActivity() {
+
+    override val screenConfig: ScreenConfig
+        get() = super.screenConfig.copy(showAppOpenAd = false)
+
+    private lateinit var binding: ActivitySplashBinding
+    private val viewModel: SplashViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // system splash (AppTheme.Splash) until the first frame, then this loading screen while the ad step runs
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
+        binding = ActivitySplashBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        edgeToEdge(binding.root)
+        onBackPressedDispatcher.addCallback(this) { firebaseEvent("splash_on_backpress") }
+
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onCreate(owner: LifecycleOwner) {
+                super.onCreate(owner)
+                firebaseEvent("splash_on_create")
+            }
+
+            override fun onResume(owner: LifecycleOwner) {
+                super.onResume(owner)
+                firebaseEvent("splash_on_resume")
+            }
+
+            override fun onPause(owner: LifecycleOwner) {
+                super.onPause(owner)
+                firebaseEvent("splash_on_pause")
+            }
+
+            override fun onDestroy(owner: LifecycleOwner) {
+                super.onDestroy(owner)
+                firebaseEvent("splash_on_destroy")
+            }
+        })
+
+        // keeps loading after the splash closes (the ads module's scope); waits for Remote Config itself
+        if (viewModel.state.value.preloadLanguageAd) Ads.preload { AdPlacements.language }
+        Ads.splash(this) {
+            if (isFinishing || isDestroyed) return@splash
+            // force update on (AdsConstant.updateNow): stay on the splash behind the update dialog
+            if (UpdateDialog.isForced) {
+                UpdateDialog.showIfNeeded(this)
+                return@splash
+            }
+            val destination = viewModel.state.value.destination
+            when (destination) {
+                SplashDestination.LANGUAGE -> firebaseEvent("splash_to_lang")
+                SplashDestination.MAIN -> firebaseEvent("splash_to_main")
+            }
+            // Main already running (the splash opened again, e.g. from a notification): back to it, no second copy
+            if (destination == SplashDestination.MAIN && ActivityStack.isOpen(MainActivity::class.java)) {
+                ActivityStack.finishAllExcept(MainActivity::class.java)
+                return@splash
+            }
+            val target = when (destination) {
+                SplashDestination.LANGUAGE -> LanguageActivity::class.java
+                SplashDestination.MAIN -> MainActivity::class.java
+            }
+            startActivity(
+                Intent(this, target).putExtra(
+                    LanguageActivity.EXTRA_FROM_SPLASH,
+                    destination != SplashDestination.MAIN
+                )
+            )
+            ActivityStack.finish(SplashActivity::class.java)
+        }
+    }
+}

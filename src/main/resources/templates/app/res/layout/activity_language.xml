@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?><!-- Language picker: header (back from settings / title / Done), the list, the language native at the bottom.
+     On first launch the radar loader covers it while the ad loads (AppSwitches.LANG_RADAR_SHOW). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/lang_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".feature.language.LanguageActivity">
+
+    <LinearLayout
+        android:id="@+id/lang_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="16dp">
+
+            <ImageButton
+                android:id="@+id/lang_back"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/action_back"
+                android:src="@drawable/ic_arrow_back"
+                android:visibility="gone"
+                app:tint="?attr/appIconTint"
+                tools:visibility="visible" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/lang_title"
+                android:textAlignment="viewStart"
+                android:textAppearance="?attr/textAppearanceTitleLarge"
+                android:textColor="?attr/appPrimary"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/lang_done"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/lang_done" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/lang_list"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp"
+            android:layout_marginBottom="8dp"
+            android:paddingBottom="45dp"
+            tools:itemCount="8"
+            tools:listitem="@layout/item_language" />
+
+        <!-- AdPlacements.language: preloaded on first launch (Ads.nativePreloaded), none when opened from settings -->
+        <FrameLayout
+            android:id="@+id/lang_native"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <!-- preview only (showBigNativeLanguage = "yes": the big layout): hidden in the app and replaced as soon as the
+                 slot loads (shimmer, ad or More Apps) -->
+            <include
+                layout="@layout/native_big"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- 📡 radar loader: first launch only, while the native loads (at most AppSwitches.LANG_RADAR_DURATION_MAX).
+         Full screen over the bars (the insets pad lang_content only); blocks touches while it shows. -->
+    <{{APP}}.anim.loader.RadarLoader
+        android:id="@+id/lang_loader"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:animColor="?attr/appPrimary" />
+</FrameLayout>

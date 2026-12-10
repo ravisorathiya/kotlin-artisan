@@ -1,0 +1,60 @@
+package {{APP}}.base
+
+import android.content.Context
+import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import {{APP}}.ads.Ads
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Every screen's base: only its [screenConfig] (app-open ad, navigation bar, bar icons) and [hasFocus].
+ * The screen writes its own `onCreate` as a normal Activity:
+ *
+ *     class FooActivity : BaseActivity() {
+ *         override val screenConfig get() = super.screenConfig.copy(showAppOpenAd = false)
+ *         private lateinit var binding: ActivityFooBinding
+ *         private val viewModel: FooViewModel by viewModels()
+ *
+ *         override fun onCreate(savedInstanceState: Bundle?) {
+ *             super.onCreate(savedInstanceState)
+ *             binding = ActivityFooBinding.inflate(layoutInflater)
+ *             setContentView(binding.root)
+ *             edgeToEdge(binding.root)
+ *             binding.item.onClick { viewModel.onAction(FooAction.Select(1)) }
+ *             viewModel.state.flowWithLifecycle(lifecycle).onEach { state ->
+ *                 binding.title.text = state.title
+ *             }.launchIn(lifecycleScope)
+ *         }
+ *     }
+ */
+abstract class BaseActivity : AppCompatActivity() {
+
+    open val screenConfig = ScreenConfig(
+        hideNavigationBar = false,
+        showAppOpenAd = true,
+    )
+
+    /** Whether this window has focus (e.g. no dialog or ad over it). */
+    val hasFocus = AtomicBoolean(false)
+
+    /** Every screen opens in the saved language ([AppLocale]): a new pick needs no recreate, only the next screen. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // the ads module checks this list each time an app-open ad would show
+        if (!screenConfig.showAppOpenAd) Ads.setNoAppOpenOn(javaClass)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateSystemUI(hideNavigation = screenConfig.hideNavigationBar)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        this.hasFocus.set(hasFocus)
+    }
+}

@@ -1,0 +1,18 @@
+package {{APP}}.common.text
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🔤 STRINGS · pure text helpers                               ║
+// ║ 🙈 maskNumber   → "•••••••123" for logs                       ║
+// ║ 🐍 camelToSnake → "SplashAct_OnCreate" → "splash_act_on_create" ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+private val CAMEL_HUMP = Regex("([a-z0-9])([A-Z])")
+
+/** "•••••••123": enough to tell numbers apart in a log, never the number itself. */
+fun maskNumber(number: String?): String {
+    val digits = number?.filter { it.isDigit() }.orEmpty()
+    return if (digits.length <= 3) "•••" else "•".repeat(digits.length - 3) + digits.takeLast(3)
+}
+
+/** "splashOnCreate" / "SplashAct_OnCreate" → "splash_on_create" / "splash_act_on_create". */
+fun String.camelToSnake(): String = replace(CAMEL_HUMP, "$1_$2").lowercase()

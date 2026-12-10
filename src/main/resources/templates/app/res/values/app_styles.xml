@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?><!-- The settings list's look (artisan make:app). Colours come from the ?attr/app* scheme (:core:foundation:theme). Yours to restyle. -->
+<resources>
+
+    <style name="App" />
+
+    <!-- A section title over a settings group: accent bar, then the title in the primary colour. -->
+    <style name="App.SettingsSection">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:drawableStart">@drawable/bg_section_bar</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textAppearance">?attr/textAppearanceTitleSmall</item>
+        <item name="android:textColor">?attr/appPrimary</item>
+    </style>
+
+    <!-- The rounded box around a settings group. -->
+    <style name="App.SettingsGroup">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_settings_group</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <!-- The line between two settings rows. -->
+    <style name="App.SettingsDivider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginStart">56dp</item>
+        <item name="android:background">?attr/appDivider</item>
+    </style>
+</resources>

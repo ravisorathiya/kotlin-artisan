@@ -1,0 +1,160 @@
+package {{APP}}.ads.gdpr
+
+import android.app.Activity
+import android.content.Context
+import com.google.android.ump.ConsentInformation
+import com.google.android.ump.FormError
+import com.google.android.ump.UserMessagingPlatform
+import {{APP}}.ads.Ads
+import {{APP}}.firebase.log.logging
+import java.lang.ref.WeakReference
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🛡️ GDPR CONSENT · entry for Ads.consent(...) (Google UMP)    ║
+// ║ 📥 load → consent status + the form if one is needed         ║
+// ║ 👁️ show → the form if the user still has to answer           ║
+// ║ 🚀 loadAndShow → both, one call for the splash               ║
+// ║ ⚙️ showPrivacyOptions → the settings row "Privacy options"   ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📝 GDPRForm.kt      → the consent + privacy options forms    ║
+// ║ 🐞 GDPRDebug.kt     → debug geography, test device, reset    ║
+// ║ 🔁 GDPRCallbacks.kt → once · wait list · gdpr_error event    ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * The GDPR consent form (Google UMP). Callable from any screen; every callback runs once, on the main thread,
+ * and nothing here throws.
+ *
+ *     // splash: ask, then go on (the form only appears where the law needs it)
+ *     GDPRConsentManager.loadAndShow(this) { canRequestAds -> Ads.splash(this) { goNext() } }
+ *     // or Ads.consent(this) { ... }, the same call
+ *
+ *     // split: load early, show later (a show before the load ends waits for it)
+ *     GDPRConsentManager.load(this)
+ *     GDPRConsentManager.show(this) { canRequestAds -> goNext() }
+ *
+ *     // settings row "Privacy options" (or AppActions.privacyOptions(this))
+ *     row.isVisible = GDPRConsentManager.isPrivacyOptionsRequired
+ *     GDPRConsentManager.showPrivacyOptions(this)
+ *
+ * Debuggable builds: AppSwitches.GDPR_DEBUG_GEOGRAPHY ("EEA" = always show · "NOT_EEA" = never · "OFF" = real
+ * location) and GDPR_RESET_ON_START. This device's test id is the MD5 of its ANDROID_ID, found automatically.
+ * Release builds use the real location and never reset.
+ * Events: gdpr_load, gdpr_form_ready, gdpr_not_required, gdpr_show, gdpr_dismiss, gdpr_error (stage, error).
+ */
+object GDPRConsentManager {
+
+    private var info: ConsentInformation? = null
+    private var loading = false
+
+    /** Waiting for the load to end: the callbacks of load() and show() calls made meanwhile. */
+    private val waiting = GDPRWaitList()
+
+    // region 📋 Status
+    /** Ads may be requested: consent given, or not needed. False before the first [load] on a fresh install. */
+    val canRequestAds: Boolean
+        get() = try {
+            info?.canRequestAds() == true
+        } catch (e: Exception) {
+            logging("GDPR.canRequestAds", e)
+            false
+        }
+
+    /** The settings screen should offer "Privacy options" (the user is where the form applies). */
+    val isPrivacyOptionsRequired: Boolean
+        get() = try {
+            info?.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+        } catch (e: Exception) {
+            logging("GDPR.isPrivacyOptionsRequired", e)
+            false
+        }
+
+    /** A form is loaded and ready for [show]. */
+    val isFormReady: Boolean get() = GDPRForm.isReady
+    // endregion
+
+    // region 📥 Load
+    /**
+     * Updates the consent status and preloads the form if one is needed. [onLoaded]: true = a form is ready to show.
+     * A second call while one runs just waits for it.
+     */
+    fun load(activity: Activity, onLoaded: (formReady: Boolean) -> Unit = {}) {
+        val callback = once(onLoaded)
+        if (GDPRForm.isReady) return callback(true)
+        waiting.add { callback(GDPRForm.isReady) }
+        if (loading) return
+        loading = true
+        Ads.event("gdpr_load")
+
+        val consent = consentInfo(activity) ?: return settle()
+        GDPRDebug.resetOnStartIfAsked(context = activity, consent = consent)
+        try {
+            consent.requestConsentInfoUpdate(activity, GDPRDebug.params(activity), {
+                GDPRForm.loadIfNeeded(activity = activity, consent = consent, onEnd = ::settle)
+            }, { error ->
+                formError(stage = "update", error = error)
+                settle()
+            })
+        } catch (e: Exception) {
+            logging("GDPR.load", e)
+            settle()
+        }
+    }
+
+    /** The load ended (form or not): runs everyone waiting. */
+    private fun settle() {
+        loading = false
+        waiting.runAll()
+    }
+    // endregion
+
+    // region 👁️ Show
+    /**
+     * Shows the loaded form if the user still has to answer, then [onDone] with [canRequestAds]. Called while [load]
+     * runs, it waits for it; with no form (not needed, failed, never loaded) [onDone] runs at once. If the screen
+     * is gone by then, the form is skipped.
+     */
+    fun show(activity: Activity, onDone: (canRequestAds: Boolean) -> Unit) {
+        val done = once(onDone)
+        if (!loading) return GDPRForm.show(activity) { done(canRequestAds) }
+        val ref = WeakReference(activity)
+        waiting.add {
+            val a = ref.get()
+            if (a == null || a.isFinishing || a.isDestroyed) done(canRequestAds)
+            else GDPRForm.show(a) { done(canRequestAds) }
+        }
+    }
+
+    /** [load] then [show]: one call for the splash. */
+    fun loadAndShow(activity: Activity, onDone: (canRequestAds: Boolean) -> Unit) {
+        val ref = WeakReference(activity)
+        load(activity) {
+            val a = ref.get()
+            if (a == null || a.isFinishing || a.isDestroyed) onDone(canRequestAds) else show(a, onDone)
+        }
+    }
+
+    /** The "Privacy options" form, so the user can change their answer (settings screen). */
+    fun showPrivacyOptions(activity: Activity, onDone: (FormError?) -> Unit = {}) =
+        GDPRForm.showPrivacyOptions(activity, once(onDone))
+    // endregion
+
+    // region 🔄 Reset
+    /** Forgets the user's answer: the next [load] asks again. */
+    fun reset(context: Context) {
+        GDPRForm.clear()
+        try {
+            consentInfo(context)?.reset()
+        } catch (e: Exception) {
+            logging("GDPR.reset", e)
+        }
+    }
+
+    private fun consentInfo(context: Context): ConsentInformation? = info ?: try {
+        UserMessagingPlatform.getConsentInformation(context.applicationContext).also { info = it }
+    } catch (e: Exception) {
+        logging("GDPR.consentInfo", e)
+        null
+    }
+    // endregion
+}

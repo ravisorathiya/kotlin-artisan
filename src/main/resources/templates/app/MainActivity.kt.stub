@@ -1,0 +1,102 @@
+package {{APP}}.feature.main
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import {{APP}}.R
+import {{APP}}.ads.AdPlacements
+import {{APP}}.ads.Ads
+import {{APP}}.ads.exit.ExitAdDialog
+import {{APP}}.common.context.start
+import {{APP}}.common.ui.edgeToEdge
+import {{APP}}.base.BaseActivity
+import {{APP}}.databinding.ActivityMainBinding
+import {{APP}}.feature.settings.SettingsActivity
+import {{APP}}.firebase.events.firebaseEvent
+import {{APP}}.playstore.update.InAppUpdate
+import {{APP}}.prefs.AppPrefs
+
+/**
+ * The main screen, an empty shell to build on:
+ * - the toolbar's top right opens Settings (no ad on the way);
+ * - the collapsible banner at the bottom ([AdPlacements.main]);
+ * - back opens the exit sheet with the exit native ([AdPlacements.exit]).
+ * An interstitial before a screen: `Ads.inter(this, "main_open_x") { start<XActivity>() }`.
+ * Also: the Play in-app update check, and the notification permission asked once (Android 13+).
+ */
+class MainActivity : BaseActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+
+    /** Android 13+: pushes (Firebase Messaging) show only once this is granted. */
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) firebaseEvent("main_notifications_granted") else firebaseEvent("main_notifications_denied")
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        edgeToEdge(binding.root)
+
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onCreate(owner: LifecycleOwner) {
+                super.onCreate(owner)
+                firebaseEvent("main_on_create")
+            }
+
+            override fun onResume(owner: LifecycleOwner) {
+                super.onResume(owner)
+                firebaseEvent("main_on_resume")
+            }
+
+            override fun onPause(owner: LifecycleOwner) {
+                super.onPause(owner)
+                firebaseEvent("main_on_pause")
+            }
+
+            override fun onDestroy(owner: LifecycleOwner) {
+                super.onDestroy(owner)
+                firebaseEvent("main_on_destroy")
+            }
+        })
+
+        binding.mainToolbar.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.menu_settings -> {
+                    firebaseEvent("main_settings_click")
+                    start<SettingsActivity>()
+                    true
+                }
+
+                else -> false
+            }
+        }
+
+        // back: the exit sheet with its native, "tap again to exit"
+        ExitAdDialog.attach(this)
+
+        // cache: the same banner comes back when a new language recreates Main, with no new request
+        Ads.banner(this, AdPlacements.main, binding.mainBanner, cache = true)
+
+        // Play in-app update: flexible (immediate = true for the full-screen one)
+        InAppUpdate.check(this)
+
+        if (savedInstanceState == null) askNotificationsOnce()
+    }
+
+    /** Android 13+: asks for the notification permission once, on the first Main after install. */
+    private fun askNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || AppPrefs.notificationsAsked) return
+        AppPrefs.notificationsAsked = true
+        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!granted) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}

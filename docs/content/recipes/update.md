@@ -19,8 +19,8 @@ artisan make:firebase
 On a project that already has the module, it doesn't stop. It brings the module to this version:
 
 ```text
-:core:firebase is already here: bringing it up to this artisan (your DebugConfig and AdsConstant stay as they are).
-== make:firebase: update :core:firebase ==
+:core:integration:firebase is already here: bringing it up to this artisan (your AppSwitches and AdsConstant stay as they are).
+== make:firebase: update :core:integration:firebase ==
 File                                      What
 .../crash/Crash.kt                        updated (you hadn't changed it)
 .../Analytics.kt                          builder added (setIcon, bubble style, setRemoteHolders); the rest kept
@@ -34,7 +34,7 @@ app/src/main/java/com/demo/App.kt         changed
 | Missing | Added |
 | Written by artisan and not changed since | Replaced with the new version |
 | Changed by you | Kept. The new version goes next to it as `.new` |
-| `DebugConfig.kt`, `AdsConstant.kt` | Never touched: they're your settings |
+| `AppSwitches.kt`, `AdsConstant.kt` | Never touched: they're your settings |
 
 ### Merge any .new files
 

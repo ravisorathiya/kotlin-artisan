@@ -1,0 +1,69 @@
+package {{APP}}.ads.cache
+
+import android.app.Activity
+import android.view.ViewGroup
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStoreOwner
+import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
+import {{APP}}.ads.moreapps.MoreApp
+import {{APP}}.ads.nativead.NativeSize
+import {{APP}}.firebase.log.logging
+
+/**
+ * What `Ads.banner(..., cache = true)` / `Ads.native(..., cache = true)` showed, kept like a ViewModel: it lives in the
+ * Activity's ViewModelStore, so it survives a configuration change (rotation, dark mode, language, resize) and the
+ * same ad (or More Apps card) comes back without a new request. It is destroyed when the Activity really finishes.
+ *
+ * One entry per slot: the placement name + the container's id. A Fragment's slots live in its Activity's store.
+ */
+internal class AdCache : ViewModel() {
+
+    sealed interface Entry
+    class Native(val ad: NativeAd, val size: NativeSize) : Entry
+
+    /** [sizeKey]: the [{{APP}}.ads.banner.BannerSize.key] it was loaded at; reused only for the same size. */
+    class Banner(val ad: BannerAd, val sizeKey: String) : Entry
+    class MoreApps(val app: MoreApp) : Entry
+
+    private val entries = HashMap<String, Entry>()
+
+    operator fun get(key: String): Entry? = entries[key]
+
+    fun put(key: String, entry: Entry) {
+        val old = entries.put(key, entry)
+        if (old != null && old !== entry) destroy(old)
+    }
+
+    fun remove(key: String) {
+        entries.remove(key)?.let(::destroy)
+    }
+
+    override fun onCleared() {
+        entries.values.forEach(::destroy)
+        entries.clear()
+    }
+
+    private fun destroy(entry: Entry) = try {
+        when (entry) {
+            is Native -> entry.ad.destroy()
+            is Banner -> entry.ad.destroy()
+            is MoreApps -> Unit
+        }
+    } catch (e: Exception) {
+        logging("AdCache.destroy", e)
+    }
+
+    companion object {
+        /** The Activity's cache; null when it has no ViewModelStore (then the slot just isn't cached). */
+        fun of(activity: Activity): AdCache? = try {
+            (activity as? ViewModelStoreOwner)?.let { ViewModelProvider(it)[AdCache::class.java] }
+        } catch (e: Exception) {
+            logging("AdCache.of", e)
+            null
+        }
+
+        fun key(placement: String, container: ViewGroup) = "$placement#${container.id}"
+    }
+}

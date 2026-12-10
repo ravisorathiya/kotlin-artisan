@@ -1,0 +1,91 @@
+package {{APP}}.ads.app
+
+import android.app.Activity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
+import {{APP}}.firebase.log.logging
+import java.lang.ref.WeakReference
+
+/**
+ * The app's open screens, oldest first: find one, close some, restart the rest. Fed by the lifecycle callbacks
+ * `Ads.init` registers, so it works once `Ads.init(this)` ran in Application.onCreate. Main thread only.
+ *
+ *     ActivityStack.top                                         // the newest screen
+ *     ActivityStack.get(MainActivity::class.java)               // that screen, if open
+ *     ActivityStack.finish(DetailActivity::class.java)          // close these
+ *     ActivityStack.finishAllExcept(MainActivity::class.java)   // back to Main, close the rest
+ *     ActivityStack.recreateAllExcept(SettingsActivity::class.java)
+ *     ActivityStack.isInBackground                              // no screen of the app is started
+ *
+ * Holds weak references: a destroyed screen is never kept alive here.
+ *
+ * Ported from PDFReaderOrigin's `Tracker` (its activity-stack half). Its app-open half maps to `Ads`:
+ * `preventAppOpenAd()` → `Ads.noAppOpen()`, `allowOpenAdToShow()` → `Ads.noAppOpen(0)`,
+ * `screenConfig.showAppOpenAd = false` → `Ads.setNoAppOpenOn(...)` in App.kt.
+ */
+object ActivityStack {
+
+    private val activities = mutableListOf<WeakReference<Activity>>()
+
+    internal fun onCreated(activity: Activity) {
+        prune()
+        activities += WeakReference(activity)
+    }
+
+    internal fun onDestroyed(activity: Activity) {
+        activities.removeAll { it.get() == null || it.get() === activity }
+    }
+
+    /** Every open screen, oldest first. */
+    val all: List<Activity> get() = activities.mapNotNull { it.get() }
+
+    /** The newest open screen. */
+    val top: Activity? get() = all.lastOrNull()
+
+    /** The oldest open screen (usually the home screen). */
+    val first: Activity? get() = all.firstOrNull()
+
+    /** The open screen of [type] (the newest one if several). */
+    fun get(type: Class<out Activity>): Activity? = all.lastOrNull { it.javaClass == type }
+
+    /** Whether a screen of [type] is open. */
+    fun isOpen(type: Class<out Activity>): Boolean = get(type) != null
+
+    /** Closes every open screen of [types]. */
+    fun finish(vararg types: Class<out Activity>) =
+        each("finish") { if (it.javaClass in types) it.finish() }
+
+    /** Closes every open screen but [types]. */
+    fun finishAllExcept(vararg types: Class<out Activity>) =
+        each("finishAllExcept") { if (it.javaClass !in types) it.finish() }
+
+    /** Restarts every open screen but [types] (e.g. after a change the screens must redraw for). */
+    fun recreateAllExcept(vararg types: Class<out Activity>) =
+        each("recreateAllExcept") { if (it.javaClass !in types) it.recreate() }
+
+    /**
+     * No screen of the app is started: the user is in another app (a share sheet, the browser, the home screen).
+     * Same as PDFReader's `isBackgroundDueToExternalActivity()` without the per-activity check.
+     */
+    val isInBackground: Boolean
+        get() = try {
+            !ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        } catch (e: Exception) {
+            logging("ActivityStack.isInBackground", e)
+            false
+        }
+
+    private fun each(tag: String, block: (Activity) -> Unit) {
+        all.filterNot { it.isFinishing || it.isDestroyed }.forEach {
+            try {
+                block(it)
+            } catch (e: Exception) {
+                logging("ActivityStack.$tag", e)
+            }
+        }
+    }
+
+    private fun prune() {
+        activities.removeAll { it.get() == null }
+    }
+}

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?><!-- App override of :core:integration:ads shimmer_native_medium (same name and ids win over the managed module file). -->
+<com.facebook.shimmer.ShimmerFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layoutDirection="ltr"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    tools:viewBindingIgnore="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="130dp"
+        android:background="@drawable/ads_card"
+        android:orientation="vertical"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="5dp"
+        android:tag="ads_card"
+        tools:backgroundTint="#FFA1A1AA">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:background="@drawable/ads_shimmer_block"
+                android:tag="ads_shimmer"
+                tools:backgroundTint="#FF52525B" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="22dp"
+                        android:layout_height="13dp"
+                        android:background="@drawable/ads_shimmer_block"
+                        android:tag="ads_shimmer"
+                        tools:backgroundTint="#FF52525B" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="14dp"
+                        android:layout_marginStart="5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/ads_shimmer_block"
+                        android:tag="ads_shimmer"
+                        tools:backgroundTint="#FF52525B" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="5dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/ads_shimmer_block"
+                    android:tag="ads_shimmer"
+                    tools:backgroundTint="#FF52525B" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/ads_button"
+            android:tag="ads_shimmer"
+            tools:backgroundTint="#FF52525B" />
+    </LinearLayout>
+</com.facebook.shimmer.ShimmerFrameLayout>

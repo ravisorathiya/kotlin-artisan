@@ -1,0 +1,25 @@
+package {{APP}}.feature.settings
+
+import androidx.appcompat.app.AppCompatDelegate
+import {{APP}}.R
+import {{APP}}.feature.language.AppLanguage
+
+data class SettingsState(
+    /** [AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM], _NO or _YES. */
+    val themeMode: Int = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
+) {
+    val themeLabel: Int
+        get() = THEMES.firstOrNull { it.first == themeMode }?.second ?: R.string.theme_system
+
+    /** Read on every redraw: the language's name the next time Settings opens. */
+    val languageName: String get() = AppLanguage.of(AppLanguage.current()).nativeName
+
+    companion object {
+        /** The theme picker's choices: mode to its label. */
+        val THEMES = listOf(
+            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM to R.string.theme_system,
+            AppCompatDelegate.MODE_NIGHT_NO to R.string.theme_light,
+            AppCompatDelegate.MODE_NIGHT_YES to R.string.theme_dark,
+        )
+    }
+}

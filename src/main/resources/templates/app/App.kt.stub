@@ -1,0 +1,112 @@
+package {{APP}}
+
+import android.app.Activity
+import android.app.Application
+import android.os.Bundle
+import android.widget.ImageView
+import {{APP}}.ads.AdColors
+import {{APP}}.ads.AdTexts
+import {{APP}}.base.BaseActivity
+import {{APP}}.bootstrap.Bootstrap
+import {{APP}}.common.context.themeColor
+import {{APP}}.feature.language.AppLanguage
+import {{APP}}.feature.update.UpdateDialog
+import {{APP}}.firebase.Analytics
+import {{APP}}.firebase.log.logDebug
+import {{APP}}.firebase.remote.RemoteConfig
+import {{APP}}.playstore.PlayTexts
+import {{APP}}.prefs.AppPrefs
+import {{APP}}.theme.AppTheme
+import {{APP}}.core.theme.R as ThemeR // the scheme's attrs and AppTheme (:core:foundation:theme)
+
+/**
+ * The app's start: every core module in one chain (artisan make:app). The app's own part is here (texts, the event
+ * box look, when ads are off); the shared wiring is in :core:platform:bootstrap. Colours come from the theme: change
+ * them in core/foundation/theme/src/main/res/values/app_colors.xml.
+ */
+class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        // AppPrefs and every PrefStore are ready already (App Startup, :core:foundation:prefs): no init
+        // the language is applied per screen by BaseActivity.attachBaseContext
+        AppLanguage.adoptSystemPick()
+
+        // every core module, one chain: the app's own part here, the shared wiring in :core:platform:bootstrap
+        // (Theme first, so every module reads AppTheme; then Analytics, Ads with its app id / Firebase events /
+        // logging / Remote Config wait, then PlayStore)
+        Bootstrap
+            .setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme) // the saved light / dark / system, before any screen
+            .setAnalytics {
+                setIcon(R.drawable.ic_event_box) // events glyph, not the app icon
+                    .setBubbleIconScaleType(ImageView.ScaleType.CENTER_INSIDE)
+                    .setBubbleBackgroundColor(AppTheme.color(this@App, ThemeR.attr.appPrimary))
+                    .setBubbleBorderColor(AppTheme.color(this@App, ThemeR.attr.appAccent))
+                    .setBubbleBorderWidthDp(1.5f)
+                    .setBubbleCornerRadiusDp(-1f) // -1 = fully round
+                    .setStartState(pinned = true)
+                    .setShake(
+                        enabled = true,             // shake the phone: the box comes back, a shake button in its header
+                        canShakeDisabled = true,    // a shake also hides it (the session and the log stay)
+                        canShakeEndSession = false, // true: a shake ends the session and clears the log, no undo
+                        sensitivity = Analytics.ShakeSensitivity.MEDIUM, // LIGHT (emulators) / MEDIUM / HARD
+                    )
+            }
+            .setAds {
+                // run on AppTheme once in light and once in dark: the ads follow the app's scheme in both
+                setColors {
+                    AdColors(
+                        background = themeColor(ThemeR.attr.appAdCard),
+                        title = themeColor(ThemeR.attr.appTextPrimary),
+                        body = themeColor(ThemeR.attr.appTextSecondary),
+                        accent = themeColor(ThemeR.attr.appPrimary),
+                        accentText = themeColor(ThemeR.attr.appOnPrimary),
+                        shimmer = themeColor(ThemeR.attr.appCardHigh),
+                        waitDim = themeColor(ThemeR.attr.appScrim),
+                        exitCard = themeColor(ThemeR.attr.appCardHigh),
+                        exitButton = themeColor(ThemeR.attr.appCardHighest),
+                        exitButtonText = themeColor(ThemeR.attr.appTextPrimary),
+                    )
+                }
+                    .setTexts(
+                        AdTexts(
+                            badge = R.string.ads_badge,
+                            install = R.string.ads_install,
+                            loading = R.string.ads_loading,
+                            tapToExit = R.string.ads_tap_to_exit,
+                            noAppFound = R.string.ads_no_app_found, // share / rate / links toast
+                        )
+                    )
+                    .setEnabled { true } // no ad anywhere when this is false: a premium flag (artisan make:billing) goes here
+                    .setEvents { name, params -> logDebug("ad event $name $params") } // every ad event also in logcat
+            }
+            .setPlayStore { // in-app update / review, no app-open ad over the Play screens
+                setTexts(
+                    PlayTexts(
+                        updateDownloaded = R.string.play_update_downloaded,
+                        restart = R.string.play_update_restart,
+                    )
+                )
+            }
+            .init(this)
+
+        // force-update dialog (AdsConstant.updateNow = yes): on every screen as it comes to the front, and on the
+        // one in front as soon as a Remote Config apply turns the flag on
+        registerActivityLifecycleCallbacks(object : SimpleActivityCallbacks {
+            override fun onActivityResumed(activity: Activity) {
+                if (activity is BaseActivity) UpdateDialog.onResumed(activity)
+            }
+        })
+        RemoteConfig.onApplied { UpdateDialog.showOnCurrent() }
+    }
+
+    /** Only the callbacks you need. */
+    private interface SimpleActivityCallbacks : ActivityLifecycleCallbacks {
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+        override fun onActivityStarted(activity: Activity) = Unit
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    }
+}

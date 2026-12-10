@@ -1,0 +1,126 @@
+package {{APP}}.ads.nativead
+
+import android.content.Context
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
+import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
+import {{APP}}.ads.AdStyle
+import {{APP}}.ads.Ads
+import {{R}}.databinding.NativeBigBinding
+import {{R}}.databinding.ShimmerNativeBigBinding
+import {{R}}.databinding.NativeFullBinding
+import {{R}}.databinding.ShimmerNativeFullBinding
+import {{R}}.databinding.NativeMediumBinding
+import {{R}}.databinding.ShimmerNativeMediumBinding
+import {{R}}.databinding.NativeSmallBinding
+import {{R}}.databinding.ShimmerNativeSmallBinding
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🎨 NATIVE VIEWS · a NativeAd drawn in its size's layout      ║
+// ║ 🧩 render → native_<size> filled + registered with SDK       ║
+// ║ ⏳ shimmer → shimmer_native_<size>, painted                  ║
+// ║ 🔗 every view comes from the layout's ViewBinding            ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 🖌️ Restyle: copy a layout into the app with the same name   ║
+// ║    and keep every id (the binding needs them)                ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal object NativeLayouts {
+
+    // region 🧩 Render
+    /** The size's layout, filled with [ad] and registered with the SDK. Used by NativeSlot and NativePreload. */
+    fun render(context: Context, container: ViewGroup, ad: NativeAd, size: NativeSize): NativeAdView {
+        val inflater = LayoutInflater.from(context)
+        val v = when (size) {
+            NativeSize.SMALL -> NativeSmallBinding.inflate(inflater, container, false).views()
+            NativeSize.MEDIUM -> NativeMediumBinding.inflate(inflater, container, false).views()
+            NativeSize.BIG -> NativeBigBinding.inflate(inflater, container, false).views()
+            NativeSize.FULL -> NativeFullBinding.inflate(inflater, container, false).views()
+        }
+        AdStyle.apply(v.root)
+        v.badge.setText(Ads.texts.badge)
+        v.headline.text = ad.headline
+        if (ad.body.isNullOrBlank()) v.body.visibility = View.GONE else v.body.text = ad.body
+        ad.icon?.drawable?.let { v.icon.setImageDrawable(it) } ?: run { v.icon.visibility = View.GONE }
+        if (ad.callToAction.isNullOrBlank()) v.cta.visibility = View.INVISIBLE else v.cta.text = ad.callToAction
+        v.root.headlineView = v.headline
+        v.root.bodyView = v.body
+        v.root.iconView = v.icon
+        v.root.callToActionView = v.cta
+        v.root.registerNativeAd(ad, v.media)
+        return v.root
+    }
+    // endregion
+
+    // region ⏳ Shimmer
+    /** The size's loading shimmer, painted. Used by NativeSlot and NativePreload. */
+    fun shimmer(context: Context, container: ViewGroup, size: NativeSize): View {
+        val inflater = LayoutInflater.from(context)
+        return AdStyle.apply(
+            when (size) {
+                NativeSize.SMALL -> ShimmerNativeSmallBinding.inflate(inflater, container, false).root
+                NativeSize.MEDIUM -> ShimmerNativeMediumBinding.inflate(inflater, container, false).root
+                NativeSize.BIG -> ShimmerNativeBigBinding.inflate(inflater, container, false).root
+                NativeSize.FULL -> ShimmerNativeFullBinding.inflate(inflater, container, false).root
+            }
+        )
+    }
+    // endregion
+}
+
+// region 🔗 Bindings → NativeViews
+/** The views of one native layout, the same for every size (SMALL has no media). */
+private class NativeViews(
+    val root: NativeAdView,
+    val headline: TextView,
+    val body: TextView,
+    val icon: ImageView,
+    val cta: TextView,
+    val badge: TextView,
+    val media: MediaView?,
+)
+
+private fun NativeSmallBinding.views() = NativeViews(
+    root = root,
+    headline = adsHeadline,
+    body = adsBody,
+    icon = adsIcon,
+    cta = adsCta,
+    badge = adsBadge,
+    media = null,
+)
+
+private fun NativeMediumBinding.views() = NativeViews(
+    root = root,
+    headline = adsHeadline,
+    body = adsBody,
+    icon = adsIcon,
+    cta = adsCta,
+    badge = adsBadge,
+    media = adsMedia,
+)
+
+private fun NativeBigBinding.views() = NativeViews(
+    root = root,
+    headline = adsHeadline,
+    body = adsBody,
+    icon = adsIcon,
+    cta = adsCta,
+    badge = adsBadge,
+    media = adsMedia,
+)
+
+private fun NativeFullBinding.views() = NativeViews(
+    root = root,
+    headline = adsHeadline,
+    body = adsBody,
+    icon = adsIcon,
+    cta = adsCta,
+    badge = adsBadge,
+    media = adsMedia,
+)
+// endregion

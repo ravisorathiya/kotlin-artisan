@@ -1,0 +1,17 @@
+package {{APP}}.common.ui
+
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+
+/** Edge-to-edge with the system bars and the display cutout (notch, in landscape) as padding on [root] (a binding's root). */
+fun ComponentActivity.edgeToEdge(root: View) {
+    enableEdgeToEdge()
+    ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        insets
+    }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the screen underneath stays put while another rises over it -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:interpolator/fast_out_slow_in" android:shareInterpolator="true">
+    <alpha android:duration="320" android:fromAlpha="1" android:toAlpha="1" />
+</set>

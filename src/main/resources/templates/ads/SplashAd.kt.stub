@@ -1,108 +1,118 @@
-package {{PACKAGE}}.appopen
+package {{APP}}.ads.appopen
 
 import android.app.Activity
 import android.os.Bundle
 import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAd
-import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAdEventCallback
-import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
-import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
-import com.google.android.libraries.ads.mobile.sdk.common.AdValue
-import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
-import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import {{APP}}.ads.Ads
+import {{APP}}.ads.Ads.isYes
+import {{APP}}.ads.isOnline
+import {{APP}}.firebase.AppSwitches
+import {{APP}}.firebase.remote.AdsConstant
+import {{APP}}.firebase.remote.RemoteConfig
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
-import {{PACKAGE}}.Ads
-import {{PACKAGE}}.Ads.isYes
-import {{FIREBASE}}.log.logging
-import {{FIREBASE}}.remote.AdsConstant
-import {{FIREBASE}}.remote.RemoteConfig
-import kotlin.coroutines.resume
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🚀 SPLASH AD · entry for Ads.splash(...)                     ║
+// ║ 📶 offline → short splash, no ad · 💎 premium → straight on  ║
+// ║ 1️⃣ ad load starts (during or after the Remote Config fetch)  ║
+// ║ 2️⃣ console values: fetched in time, else the defaults        ║
+// ║ 3️⃣ the ad within the timer → show, else straight on          ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 🚀 SplashRun.kt → timer · done once · show                   ║
+// ║ 📥 SplashLoader.kt → the suspend load                        ║
+// ╚══════════════════════════════════════════════════════════════╝
 
 /**
- * The splash app-open ad (AdsConstant.splashAppOpenAd, switch showSplashAppOpenAd). Call from the splash screen; [next]
- * (open the next screen) always runs, once: after the ad, or right away when there's none in [timeoutMillis].
+ * The splash app-open ad. Call from the splash screen; [next] (open the next screen) always runs, once.
  *
  *     Ads.splash(this) { startActivity(Intent(this, MainActivity::class.java)); finish() }
  *
- * onlineSplashAppOpen = "yes": wait for Remote Config first (inside the same timeout), so the unit id and the switch
- * come from the console, not the defaults. Add the splash to Ads.init's excluded activities, so the resume app-open ad
- * doesn't show over it. Events: splash_ad_load, splash_ad_show, splash_ad_fail, splash_ad_timeout.
+ * One timer from splash start: AppSwitches.SPLASH_AD_WAIT_MILLIS (🚀 Splash region).
+ * - The Remote Config fetch starts at app start; the splash waits for it at most AWAIT_REMOTE_FETCH_MILLIS (inside the
+ *   timer), else the local values. The fetch carries on and updates AdsConstant when it lands.
+ * - SPLASH_LOAD_DURING_FETCH = true: the ad loads at once, alongside that wait · false: after it.
+ * - showSplashAppOpenAd: "yes" = a splash ad · "no" = none, straight on
+ * - updateNow: "yes" = no splash ad (the app's force-update dialog shows on the splash instead)
+ * - onlineSplashAppOpen: "yes" = the ad shows at SPLASH_AD_WAIT_MILLIS if it loaded by then
+ *                        "no" = the ad shows as soon as it loads, within SPLASH_AD_WAIT_MILLIS
+ * - splashAppOpenAd: the ad unit
+ * - No ad (off, failed, not in time): straight on. No network: on after SPLASH_OFFLINE_MILLIS, nothing else.
+ * Add the splash to Ads.setNoAppOpenOn(...), so the resume app-open ad doesn't show over it.
+ * Events: splash_offline, splash_ad_load (phase), splash_ad_show (millis), splash_ad_fail, splash_ad_timeout;
+ * the last three with mode = fixed / asap and rc = fetched / defaults.
  */
 object SplashAd {
 
-    @Deprecated("Ads.splash(activity) { next() }", ReplaceWith("Ads.splash(activity, timeoutMillis, next)", "{{PACKAGE}}.Ads"))
-    fun show(activity: Activity, timeoutMillis: Long = 8_000L, next: () -> Unit) = showAd(activity, timeoutMillis, next)
-
+    /** [timeoutMillis]: the splash timer (AppSwitches.SPLASH_AD_WAIT_MILLIS). */
     internal fun showAd(activity: Activity, timeoutMillis: Long, next: () -> Unit) {
-        var finished = false
-        val done = {
-            if (!finished) {
-                finished = true
-                Ads.isFullScreenShowing = false
-                try { next() } catch (e: Exception) { logging("SplashAd.next", e) }
-            }
-        }
-        // premium: no splash ad, straight on
-        if (!Ads.isEnabled) return done()
+        val run = SplashRun(activity = activity, waitMillis = timeoutMillis, next = next)
+
         Ads.scope.launch {
-            val ad = withTimeoutOrNull(timeoutMillis) {
-                if (AdsConstant.onlineSplashAppOpen.isYes()) RemoteConfig.awaitFetch(timeoutMillis)
-                if (!AdsConstant.showSplashAppOpenAd.isYes()) return@withTimeoutOrNull null
-                load(AdsConstant.splashAppOpenAd)
+            // region 📶 Offline / 💎 premium
+            if (!activity.isOnline()) {
+                Ads.event(
+                    "splash_offline",
+                    Bundle().apply { putLong("millis", AppSwitches.SPLASH_OFFLINE_MILLIS) })
+                delay(AppSwitches.SPLASH_OFFLINE_MILLIS)
+                return@launch run.done()
             }
+            if (!Ads.isEnabled) return@launch run.done()
+            // endregion
+
+            // region 1️⃣ Start the load (alongside the fetch when SPLASH_LOAD_DURING_FETCH)
+            val startLoad = { phase: String ->
+                async {
+                    SplashLoader.load(
+                        adUnit = AdsConstant.splashAppOpenAd,
+                        params = Bundle().apply { putString("phase", phase) },
+                    )
+                }
+            }
+            var request: Deferred<AppOpenAd?>? =
+                if (AppSwitches.SPLASH_LOAD_DURING_FETCH && wantsAd()) {
+                    startLoad("during_fetch")
+                } else {
+                    null
+                }
+            // endregion
+
+            // region 2️⃣ Console values (fetched in time, else the defaults)
+            val fetched = RemoteConfig.awaitFetch(
+                AppSwitches.AWAIT_REMOTE_FETCH_MILLIS.coerceAtMost(run.remaining()).coerceAtLeast(1L)
+            )
+            val fixed = AdsConstant.onlineSplashAppOpen.isYes()
+            val mode = Bundle().apply {
+                putString("mode", if (fixed) "fixed" else "asap")
+                putString("rc", if (fetched) "fetched" else "defaults")
+            }
+            if (!wantsAd()) {
+                request?.cancel()
+                return@launch run.done()
+            }
+            // endregion
+
+            // region 3️⃣ The ad, within the timer
+            val load = request ?: startLoad("after_fetch").also { request = it }
+            val ad = withTimeoutOrNull(run.remaining()) { load.await() }
             if (ad == null) {
-                if (AdsConstant.showSplashAppOpenAd.isYes()) Ads.event("splash_ad_timeout", Bundle().apply { putLong("millis", timeoutMillis) })
-                return@launch done()
+                load.cancel()
+                if (run.elapsed() >= run.waitMillis) Ads.event(
+                    "splash_ad_timeout",
+                    Bundle(mode).apply { putLong("millis", run.waitMillis) })
+                return@launch run.done()
             }
-            if (activity.isFinishing || activity.isDestroyed) return@launch done()
-            ad.adEventCallback = object : AppOpenAdEventCallback {
-                override fun onAdShowedFullScreenContent() {
-                    Ads.isFullScreenShowing = true
-                    Ads.event("splash_ad_show")
-                }
-
-                override fun onAdDismissedFullScreenContent() {
-                    Ads.scope.launch { done() }
-                }
-
-                override fun onAdFailedToShowFullScreenContent(fullScreenContentError: FullScreenContentError) {
-                    Ads.scope.launch {
-                        Ads.event("splash_ad_fail", Bundle().apply { putString("stage", "show"); putString("error", fullScreenContentError.message.take(100)) })
-                        done()
-                    }
-                }
-
-                override fun onAdClicked() = Ads.suppressAppOpen()
-
-                override fun onAdPaid(value: AdValue) = Ads.paid(value)
-            }
-            try {
-                ad.show(activity)
-            } catch (e: Exception) {
-                logging("SplashAd.show", e)
-                done()
-            }
+            if (fixed) delay(run.waitMillis - run.elapsed())   // fixed wait: hold the loaded ad until the mark
+            if (run.isGone) return@launch run.done()
+            run.show(ad = ad, mode = mode)
+            // endregion
         }
     }
 
-    /** One app-open ad for the splash, or null when it fails. */
-    private suspend fun load(adUnit: String): AppOpenAd? = suspendCancellableCoroutine { cont ->
-        Ads.event("splash_ad_load")
-        try {
-            AppOpenAd.load(AdRequest.Builder(adUnit).build(), object : AdLoadCallback<AppOpenAd> {
-                override fun onAdLoaded(ad: AppOpenAd) {
-                    if (cont.isActive) cont.resume(ad)
-                }
-
-                override fun onAdFailedToLoad(adError: LoadAdError) {
-                    Ads.event("splash_ad_fail", Bundle().apply { putString("stage", "load"); putString("error", adError.message.take(100)) })
-                    if (cont.isActive) cont.resume(null)
-                }
-            })
-        } catch (e: Exception) {
-            logging("SplashAd.load", e)
-            if (cont.isActive) cont.resume(null)
-        }
-    }
+    /** A splash ad is on, and no force update (updateNow = yes: the update dialog waits on the splash, no ad first). */
+    private fun wantsAd(): Boolean =
+        AdsConstant.showSplashAppOpenAd.isYes() && !AdsConstant.updateNow.isYes()
 }

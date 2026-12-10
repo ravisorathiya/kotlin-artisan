@@ -1,0 +1,44 @@
+package {{APP}}.ads.inter
+
+import android.app.Activity
+import android.app.Dialog
+import android.view.LayoutInflater
+import {{APP}}.ads.AdStyle
+import {{APP}}.ads.Ads
+import {{R}}.databinding.InterLoaderBinding
+import {{APP}}.firebase.log.logging
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ ⏳ INTER WAIT LOADER · "Loading ad…" before an interstitial  ║
+// ║ 🎚️ on with AdsConstant.interWaitLoader · interWaitMillis long║
+// ║ 🖼️ layout inter_loader (binding) · max 5 s                   ║
+// ║ 🚫 no other full-screen ad starts while it is up             ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal object InterWaitLoader {
+
+    /** The loader over the screen for [millis], then [present]; when the screen closes meanwhile, [cancel]. */
+    fun show(activity: Activity, millis: Long, present: () -> Unit, cancel: () -> Unit) {
+        Ads.isFullScreenShowing = true
+        val dialog = try {
+            Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar).also {
+                val loader = InterLoaderBinding.inflate(LayoutInflater.from(it.context))
+                AdStyle.apply(loader.root)
+                loader.adsLoading.setText(Ads.texts.loading)
+                it.setContentView(loader.root)
+                it.setCancelable(false)
+                it.show()
+            }
+        } catch (e: Exception) {
+            logging("Interstitial.waitLoader", e)
+            null
+        }
+        Ads.scope.launch {
+            delay(millis.coerceIn(0L, 5_000L))
+            runCatching { dialog?.dismiss() }
+            Ads.isFullScreenShowing = false
+            if (activity.isFinishing || activity.isDestroyed) cancel() else present()
+        }
+    }
+}

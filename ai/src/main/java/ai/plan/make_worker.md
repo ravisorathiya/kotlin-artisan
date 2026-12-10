@@ -1,4 +1,4 @@
-# make:worker — `[ ]` 0.26.0
+# make:worker — `[ ]` 0.27.0
 
 `artisan make:worker [Name] [--periodic 15m|1h|1d] [--network] [--module :x]`: a WorkManager worker and the code
 that schedules it. Asked 2026-11-06.

@@ -1,0 +1,121 @@
+package {{APP}}.anim
+
+import android.animation.ValueAnimator
+import android.content.Context
+import {{APP}}.anim.guide.GuideStyle
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ ✨ ANIM · the master switch of every animation               ║
+// ║ 📌 Set once by Bootstrap from AppSwitches:                   ║
+// ║    ENABLE_ANIMATIONS · ANIM_SPEED · ANIM_LIST · ANIM_NAVIGATION ║
+// ║    ANIM_GUIDE · ANIM_LOOPS                                   ║
+// ║ 🎨 The app's part → Bootstrap.setAnim { setGuideStyle { } }  ║
+// ║ 🔌 Bootstrap glue → setEvents (firebaseEvent) · setLogger    ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 🛑 Off (switch, category or system "remove animations"):     ║
+// ║    every call still lands on its end state, instantly        ║
+// ║    (fadeOut → GONE, countTo → the number, onEnd runs)        ║
+// ║ 📚 More → README.md in this module                           ║
+// ╚══════════════════════════════════════════════════════════════╝
+object Anim {
+
+    // region 🚦 Switches
+    // ┌────────────────────────────┐
+    // │ 🚦 Switches                │
+    // └────────────────────────────┘
+    /** false = no motion anywhere: every call jumps to its end state. */
+    var enabled = true
+        private set
+
+    /** Multiplies every duration: 1 = as designed, 0.5 = twice as fast, 2 = slow motion (handy to check one). */
+    var speed = 1f
+        private set
+
+    private val off = mutableSetOf<Category>()
+
+    /** Turns all motion on or off (`AppSwitches.ENABLE_ANIMATIONS`). */
+    fun setEnabled(on: Boolean): Anim = apply { enabled = on }
+
+    /** Duration multiplier, clamped to 0.1–5 (`AppSwitches.ANIM_SPEED`). */
+    fun setSpeed(multiplier: Float): Anim = apply { speed = multiplier.coerceIn(0.1f, 5f) }
+
+    /** Turns one [category] on or off, the others stay as they are. */
+    fun setCategory(category: Category, on: Boolean): Anim = apply { if (on) off -= category else off += category }
+
+    /** True when [category] moves: master switch on, category on, and the system's animator scale isn't 0. */
+    fun isOn(category: Category): Boolean =
+        enabled && category !in off && ValueAnimator.areAnimatorsEnabled()
+    // endregion
+
+    // region 🔌 Glue
+    // ┌────────────────────────────┐
+    // │ 🔌 Glue                    │
+    // └────────────────────────────┘
+    // 📌 Bootstrap wires both: events → firebaseEvent, errors → logging (this module logs nothing itself)
+    private var events: (String) -> Unit = {}
+    private var logger: (String, Throwable) -> Unit = { _, _ -> }
+
+    /** Where the guide's events go (guide_<key>_show / _step_<n> / _skip / _done). */
+    fun setEvents(sink: (name: String) -> Unit): Anim = apply { events = sink }
+
+    /** Where caught errors go (a guide that couldn't start, a widget that couldn't draw). */
+    fun setLogger(sink: (tag: String, error: Throwable) -> Unit): Anim = apply { logger = sink }
+
+    internal fun event(name: String) {
+        runCatching { events(name) }
+    }
+
+    internal fun error(tag: String, e: Throwable) {
+        runCatching { logger(tag, e) }
+    }
+
+    /** Runs [block]; a throw goes to the logger under [tag] instead of crashing the screen. */
+    internal inline fun <T> safely(tag: String, block: () -> T): T? = try {
+        block()
+    } catch (e: Exception) {
+        error(tag, e)
+        null
+    }
+    // endregion
+
+    // region 🎨 Look
+    // ┌────────────────────────────┐
+    // │ 🎨 Look                    │
+    // └────────────────────────────┘
+    internal var guideStyle: (Context) -> GuideStyle = { GuideStyle.fallback(it) }
+        private set
+
+    /** The guide overlay's colours and texts, built per screen (so it follows light / dark). */
+    fun setGuideStyle(style: (Context) -> GuideStyle): Anim = apply { guideStyle = style }
+    // endregion
+}
+
+/**
+ * What an animation is for. Each category is one switch ([Anim.setCategory]) and one package of this module.
+ * A new kind of animation → one entry here + its package.
+ */
+enum class Category {
+    /** 👋 view/: enter, exit, swap. */
+    VIEW,
+
+    /** 👀 attention/: pulse, shake, wiggle, bounce, heartbeat, nudge. */
+    ATTENTION,
+
+    /** 🔁 loop/ and widget/: spin, breathe, float, blink, radar, pulse rings. */
+    LOOP,
+
+    /** 👆 touch/: press feedback. */
+    TOUCH,
+
+    /** 🔢 value/: counters, typewriter, progress. */
+    VALUE,
+
+    /** 📜 list/: items in, item changes, staggered groups. */
+    LIST,
+
+    /** 🚪 nav/: screen open / close transitions. */
+    NAVIGATION,
+
+    /** 🧭 guide/: the overlay tour's motion (the tour itself always shows). */
+    GUIDE,
+}

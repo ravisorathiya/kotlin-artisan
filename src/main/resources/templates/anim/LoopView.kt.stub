@@ -1,0 +1,140 @@
+package {{APP}}.anim.widget
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Canvas
+import android.util.AttributeSet
+import android.view.View
+import androidx.annotation.ColorInt
+import androidx.core.content.ContextCompat
+import androidx.core.content.withStyledAttributes
+import {{APP}}.anim.Anim
+import {{APP}}.anim.Category
+import {{APP}}.anim.Ease
+import {{R}}.R
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🎡 LOOP VIEW · the base of every self-drawn looping widget   ║
+// ║ 🕐 phase 0..1 per period → draw(canvas, phase), nothing else ║
+// ║ ▶️ Runs on its own while attached and visible (animAutoStart)║
+// ║    or start() / stop() by hand                               ║
+// ║ 🛑 Loops off → one still frame (stillPhase)                  ║
+// ║ 🧩 XML: app:animColor · app:animPeriod · app:animAutoStart   ║
+// ║ ➕ New widget → extend LoopView, override draw (RadarView,   ║
+// ║    PulseRingView are the examples)                           ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** A view that redraws itself on a loop. Subclasses only draw one frame for a phase. */
+abstract class LoopView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0,
+) : View(context, attrs, defStyleAttr) {
+
+    // set in init without the setter: a subclass's paints don't exist yet while this constructor runs
+    @ColorInt
+    private var colorValue: Int = ContextCompat.getColor(context, R.color.anim_accent)
+
+    /** The main colour (default: the module's anim_accent). Subclasses read it in [onColorChanged]. */
+    @get:ColorInt
+    var color: Int
+        get() = colorValue
+        set(@ColorInt value) {
+            colorValue = value
+            onColorChanged(value)
+            invalidate()
+        }
+
+    /** One loop, in ms. */
+    var periodMs: Long = 1600L
+        set(value) {
+            field = value.coerceAtLeast(100L)
+            if (looper != null) restart()
+        }
+
+    /** Runs by itself while attached and visible. */
+    var autoStart = true
+
+    /** Where the loop is, 0..1. */
+    protected var phase = 0f
+        private set
+
+    /** The frame shown when loops are off. */
+    protected open val stillPhase = 0.8f
+
+    private var looper: ValueAnimator? = null
+
+    init {
+        context.withStyledAttributes(attrs, R.styleable.LoopView, defStyleAttr) {
+            colorValue = getColor(R.styleable.LoopView_animColor, colorValue)
+            periodMs = getInt(R.styleable.LoopView_animPeriod, periodMs.toInt()).toLong()
+            autoStart = getBoolean(R.styleable.LoopView_animAutoStart, true)
+        }
+    }
+
+    /** One frame at [phase] (0..1). */
+    protected abstract fun draw(canvas: Canvas, phase: Float)
+
+    /** The colour changed: rebuild paints / shaders here. Call it once at the end of the subclass's init too. */
+    protected open fun onColorChanged(@ColorInt color: Int) = Unit
+
+    /** True while it loops. */
+    val isRunning: Boolean get() = looper?.isRunning == true
+
+    /** Starts looping (a still frame when loops are off). */
+    fun start() {
+        if (isRunning) return
+        if (!Anim.isOn(Category.LOOP)) {
+            phase = stillPhase
+            invalidate()
+            return
+        }
+        looper = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = (periodMs * Anim.speed).toLong().coerceAtLeast(100L)
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = Ease.LINEAR
+            addUpdateListener {
+                phase = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    /** Stops on the current frame. */
+    fun stop() {
+        looper?.cancel()
+        looper = null
+    }
+
+    private fun restart() {
+        stop()
+        start()
+    }
+
+    final override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        if (width == 0 || height == 0) return
+        Anim.safely("${javaClass.simpleName}.draw") { draw(canvas, phase) }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (autoStart && isShown) start()
+    }
+
+    override fun onDetachedFromWindow() {
+        stop()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        if (!isAttachedToWindow) return
+        if (isShown) {
+            if (autoStart) start()
+        } else {
+            stop() // nobody sees it: no frames
+        }
+    }
+}

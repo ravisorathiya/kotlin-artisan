@@ -1,0 +1,11 @@
+<resources>
+    <!-- AppTheme (dark) lives in :core:foundation:theme; only the app's own styles here. -->
+
+    <!-- Launch splash (Splash Screen API, all API levels via core-splashscreen): drawn before AppTheme exists,
+         so plain colours, not ?attr/app*. installSplashScreen() in SplashActivity switches to postSplashScreenTheme. -->
+    <style name="AppTheme.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/dark_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/AppTheme</item>
+    </style>
+</resources>

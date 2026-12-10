@@ -1,4 +1,4 @@
-package {{PACKAGE}}.remote
+package {{APP}}.firebase.remote
 
 import android.os.Bundle
 import com.google.firebase.remoteconfig.ConfigUpdate
@@ -7,6 +7,10 @@ import com.google.firebase.remoteconfig.ConfigUpdateListenerRegistration
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigException
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
+import {{APP}}.firebase.Analytics
+import {{APP}}.firebase.AppSwitches
+import {{APP}}.firebase.events.firebaseEvent
+import {{APP}}.firebase.log.logging
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -14,10 +18,6 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
-import {{PACKAGE}}.Analytics
-import {{PACKAGE}}.DebugConfig
-import {{PACKAGE}}.events.firebaseEvent
-import {{PACKAGE}}.log.logging
 
 // ╔════════════════════════════════════════════════════════════════════════════════════════╗
 // ║ 🌐 REMOTE CONFIG · fetch, apply, live updates                                          ║
@@ -40,12 +40,13 @@ object RemoteConfig {
     // └────────────────────────────┘
     private const val TAG = "RemoteConfigAudit"
 
-    private val config: FirebaseRemoteConfig? get() = try {
-        FirebaseRemoteConfig.getInstance()
-    } catch (e: Exception) {
-        logging("RemoteConfig", e)
-        null
-    }
+    private val config: FirebaseRemoteConfig?
+        get() = try {
+            FirebaseRemoteConfig.getInstance()
+        } catch (e: Exception) {
+            logging("RemoteConfig", e)
+            null
+        }
 
     private var started = false
     private val firstFetch = CompletableDeferred<Boolean>()
@@ -57,7 +58,7 @@ object RemoteConfig {
     // ┌────────────────────────────┐
     // │ 🚀 Start & fetch           │
     // └────────────────────────────┘
-    // ⏳ awaitFetch() waits DebugConfig.REMOTE_CONFIG_TIMEOUT_MILLIS at most
+    // ⏳ awaitFetch() waits AppSwitches.AWAIT_REMOTE_FETCH_MILLIS at most
     /** True once the first fetch has finished (successfully or not). */
     val isFetched: Boolean get() = firstFetch.isCompleted
 
@@ -68,16 +69,27 @@ object RemoteConfig {
     fun start(vararg holders: Any) {
         if (started) return
         started = true
-        Timber.tag(TAG).d("holders: %s, %d keys", holders.joinToString { it::class.simpleName.orEmpty() }, RemoteRegistry.all.size)
+        Timber.tag(TAG).d(
+            "holders: %s, %d keys",
+            holders.joinToString { it::class.simpleName.orEmpty() },
+            RemoteRegistry.all.size
+        )
         RemoteRegistry.emptyLive.takeIf { it.isNotEmpty() }?.let {
-            Timber.tag(TAG).w("ENABLE_LIVE_AD is on but these have no live id, so they use the test one: %s", it.joinToString())
+            Timber.tag(TAG).w(
+                "ENABLE_LIVE_AD is on but these have no live id, so they use the test one: %s",
+                it.joinToString()
+            )
         }
         val c = config ?: run { firstFetch.complete(false); return }
         firebaseEvent("remote_cfg_load_start")
         Analytics.scope.launch {
             val ok = try {
-                val interval = if (Analytics.debuggable) 0L else DebugConfig.REMOTE_CONFIG_FETCH_INTERVAL_SECONDS
-                c.setConfigSettingsAsync(FirebaseRemoteConfigSettings.Builder().setMinimumFetchIntervalInSeconds(interval).build()).await()
+                val interval =
+                    if (Analytics.debuggable) 0L else AppSwitches.REMOTE_CONFIG_FETCH_INTERVAL_SECONDS
+                c.setConfigSettingsAsync(
+                    FirebaseRemoteConfigSettings.Builder()
+                        .setMinimumFetchIntervalInSeconds(interval).build()
+                ).await()
                 c.fetchAndActivate().await()
                 applyAll(c)
                 firebaseEvent("remote_cfg_load_success")
@@ -89,16 +101,18 @@ object RemoteConfig {
             }
             firstFetch.complete(ok)
         }
-        if (DebugConfig.REMOTE_CONFIG_LIVE_UPDATES) startLiveUpdates(c)
+        if (AppSwitches.REMOTE_CONFIG_LIVE_UPDATES) startLiveUpdates(c)
     }
 
     /**
      * Waits for the first fetch, at most [timeoutMillis]. True when it finished in time and worked. On a timeout the
      * defaults (or the last fetched values) stay; the fetch carries on and applies when it lands.
      */
-    suspend fun awaitFetch(timeoutMillis: Long = DebugConfig.REMOTE_CONFIG_TIMEOUT_MILLIS): Boolean {
+    suspend fun awaitFetch(timeoutMillis: Long = AppSwitches.AWAIT_REMOTE_FETCH_MILLIS): Boolean {
         val result = withTimeoutOrNull(timeoutMillis) { firstFetch.await() }
-        if (result == null) firebaseEvent("remote_cfg_timeout", Bundle().apply { putLong("millis", timeoutMillis) })
+        if (result == null) firebaseEvent(
+            "remote_cfg_timeout",
+            Bundle().apply { putLong("millis", timeoutMillis) })
         return result == true
     }
 
@@ -133,7 +147,8 @@ object RemoteConfig {
     // └────────────────────────────┘
     // 🔑 a key without a property: the Firebase value, else the default
     /** Ad-hoc keys without a property: the Firebase value, else [default]. */
-    fun string(key: String, default: String = ""): String = config?.getString(key)?.trim()?.takeIf { it.isNotEmpty() } ?: default
+    fun string(key: String, default: String = ""): String =
+        config?.getString(key)?.trim()?.takeIf { it.isNotEmpty() } ?: default
 
     fun bool(key: String, default: Boolean = false): Boolean = when (string(key).lowercase()) {
         "true", "yes", "1", "on" -> true
@@ -177,7 +192,7 @@ object RemoteConfig {
 
     private suspend fun applyAll(c: FirebaseRemoteConfig) {
         RemoteRegistry.apply { key -> c.getString(key).trim() }
-        if (Analytics.debuggable || DebugConfig.REMOTE_CONFIG_AUDIT_IN_RELEASE) audit(c)
+        if (Analytics.debuggable || AppSwitches.REMOTE_CONFIG_AUDIT_IN_RELEASE) audit(c)
         val all = synchronized(listeners) { listeners.toList() }
         withContext(Dispatchers.Main) {
             all.forEach { runCatching(it).onFailure { e -> logging("RemoteConfig.onApplied", e) } }
@@ -195,7 +210,9 @@ object RemoteConfig {
         val applied = RemoteRegistry.snapshot()
         val known = RemoteRegistry.all.flatMap { (key, v) -> listOf(key) + v.legacyKeys }.toSet()
         val rows = RemoteRegistry.all.map { (key, v) ->
-            val used = (listOf(key) + v.legacyKeys).firstOrNull { c.getString(it).trim().isNotEmpty() } ?: key
+            val used =
+                (listOf(key) + v.legacyKeys).firstOrNull { c.getString(it).trim().isNotEmpty() }
+                    ?: key
             val fv = c.getValue(used)
             val remote = fv.source == FirebaseRemoteConfig.VALUE_SOURCE_REMOTE
             val firebase = fv.asString().trim()
@@ -205,17 +222,45 @@ object RemoteConfig {
                 firebase != local -> 2 to "OVERRIDE"
                 else -> 0 to "MATCH"
             }
-            Row(rank, status, if (used == key) key else "$key <- $used", local.quoted(), if (remote) firebase.quoted() else "-", applied[key].toString().quoted())
-        } + c.all.filter { (key, v) -> key !in known && v.source == FirebaseRemoteConfig.VALUE_SOURCE_REMOTE }.map { (key, v) ->
-            Row(3, "LOCAL MISSING", key, "<no property>", v.asString().trim().quoted(), "<not used>")
-        }
+            Row(
+                rank,
+                status,
+                if (used == key) key else "$key <- $used",
+                local.quoted(),
+                if (remote) firebase.quoted() else "-",
+                applied[key].toString().quoted()
+            )
+        } + c.all.filter { (key, v) -> key !in known && v.source == FirebaseRemoteConfig.VALUE_SOURCE_REMOTE }
+            .map { (key, v) ->
+                Row(
+                    3,
+                    "LOCAL MISSING",
+                    key,
+                    "<no property>",
+                    v.asString().trim().quoted(),
+                    "<not used>"
+                )
+            }
         val sorted = rows.sortedByDescending { it.rank }
         val header = Row(-1, "STATUS", "KEY", "LOCAL", "FIREBASE", "APPLIED")
-        val w = listOf(Row::status, Row::key, Row::local, Row::firebase).map { f -> (sorted + header).maxOf { f(it).length } }
-        fun line(r: Row) = "${r.status.padEnd(w[0])} | ${r.key.padEnd(w[1])} | ${r.local.padEnd(w[2])} | ${r.firebase.padEnd(w[3])} | ${r.applied}"
+        val w = listOf(
+            Row::status,
+            Row::key,
+            Row::local,
+            Row::firebase
+        ).map { f -> (sorted + header).maxOf { f(it).length } }
+
+        fun line(r: Row) =
+            "${r.status.padEnd(w[0])} | ${r.key.padEnd(w[1])} | ${r.local.padEnd(w[2])} | ${
+                r.firebase.padEnd(w[3])
+            } | ${r.applied}"
         Timber.tag(TAG).i(
             "REMOTE CONFIG: %d keys, %d local missing, %d override, %d missing, %d match",
-            sorted.size, sorted.count { it.rank == 3 }, sorted.count { it.rank == 2 }, sorted.count { it.rank == 1 }, sorted.count { it.rank == 0 },
+            sorted.size,
+            sorted.count { it.rank == 3 },
+            sorted.count { it.rank == 2 },
+            sorted.count { it.rank == 1 },
+            sorted.count { it.rank == 0 },
         )
         Timber.tag(TAG).i(line(header))
         Timber.tag(TAG).i(w.joinToString("-+-") { "-".repeat(it) } + "-+--------")
@@ -228,8 +273,16 @@ object RemoteConfig {
         }
     }
 
-    private class Row(val rank: Int, val status: String, val key: String, val local: String, val firebase: String, val applied: String)
+    private class Row(
+        val rank: Int,
+        val status: String,
+        val key: String,
+        val local: String,
+        val firebase: String,
+        val applied: String
+    )
 
-    private fun String.quoted() = "\"" + replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r") + "\""
+    private fun String.quoted() =
+        "\"" + replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r") + "\""
     // endregion
 }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- :core:foundation:anim's own colours (dark: values-night). An app re-skins by redefining these names in its own
+         res, or at runtime: Bootstrap.setAnim { setGuideStyle { ctx -> GuideStyle(...) } }. -->
+    <!-- widgets (RadarView, PulseRingView) and the guide's ring, dots and Next button -->
+    <color name="anim_accent">#FF5B5BD6</color>
+    <!-- guide -->
+    <color name="anim_guide_scrim">#B3000000</color>
+    <color name="anim_guide_card">#FFFFFFFF</color>
+    <color name="anim_guide_title">#FF1B1B1F</color>
+    <color name="anim_guide_text">#FF5E5E66</color>
+    <color name="anim_guide_on_accent">#FFFFFFFF</color>
+    <color name="anim_guide_dot_off">#FFD3D3DB</color>
+    <!-- loader.RadarLoader: the translucent scrim, the disc behind the radar, the text on the scrim -->
+    <color name="anim_loader_scrim">#73000000</color>
+    <color name="anim_loader_backdrop">#FFEEF5FE</color>
+    <color name="anim_loader_text">#FFFFFFFF</color>
+</resources>

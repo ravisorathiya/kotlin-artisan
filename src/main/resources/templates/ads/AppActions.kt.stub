@@ -1,0 +1,156 @@
+package {{APP}}.ads.actions
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.widget.Toast
+import com.google.android.ump.FormError
+import {{APP}}.ads.Ads
+import {{APP}}.ads.gdpr.GDPRConsentManager
+import {{APP}}.firebase.log.logging
+import {{APP}}.firebase.remote.AdsConstant
+
+/**
+ * The settings-screen actions that leave the app: share, rate, store page, privacy policy, any link, feedback mail.
+ * One call each; every one of them:
+ * - skips the next app-open ad ([Ads.noAppOpen]), so coming back doesn't show one;
+ * - never crashes: no app to handle it → a toast (`AdTexts.noAppFound`) and `false`.
+ *
+ *     AppActions.shareApp(this)                       // "<app name>\n<store link>", or pass your own text
+ *     AppActions.rateApp(this)                        // Play Store app, else the store page in a browser
+ *     AppActions.openPrivacyPolicy(this)              // AdsConstant.PRIVACY_POLICY
+ *     AppActions.openUrl(this, "https://...")
+ *     AppActions.sendFeedback(this, "support@example.com")
+ *     AppActions.versionName(this)                    // "1.0.3"
+ *     AppActions.privacyOptions(this)                 // GDPR "Privacy options" form; row visible if isPrivacyOptionsRequired
+ *
+ * The "no app found" toast is `AdTexts.noAppFound`, from `Ads.setTexts` in Application.onCreate.
+ * Links come from AdsConstant (`playStoreLink`, `PRIVACY_POLICY`), so the console can change them.
+ */
+object AppActions {
+
+    /** The app's Play Store page (`AdsConstant.playStoreLink` + package). */
+    fun storeLink(context: Context, packageName: String = context.packageName): String =
+        AdsConstant.playStoreLink + packageName
+
+    /** The share sheet with [text] (default: the app name and its store link). */
+    fun shareApp(activity: Activity, text: String = defaultShareText(activity)): Boolean {
+        val send =
+            Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        return launch(
+            activity = activity,
+            intent = Intent.createChooser(send, null),
+            tag = "AppActions.shareApp",
+        )
+    }
+
+    /** The store page of this app, to rate it: the Play Store app first, else the web page. */
+    fun rateApp(activity: Activity): Boolean = openStorePage(activity)
+
+    /** The store page of [packageName] (another app of yours too): the Play Store app first, else the web page. */
+    fun openStorePage(activity: Activity, packageName: String = activity.packageName): Boolean {
+        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        if (launch(
+            activity = activity,
+            intent = market,
+            tag = "AppActions.openStorePage",
+            toast = false,
+        )) return true
+        return openUrl(activity, storeLink(activity, packageName))
+    }
+
+    /** `AdsConstant.PRIVACY_POLICY` in a browser. */
+    fun openPrivacyPolicy(activity: Activity): Boolean =
+        openUrl(activity, AdsConstant.PRIVACY_POLICY)
+
+    /** Any link in the app that handles it (a browser for http/https). */
+    fun openUrl(activity: Activity, url: String): Boolean {
+        val uri = try {
+            Uri.parse(url.trim())
+        } catch (e: Exception) {
+            logging("AppActions.openUrl", e)
+            null
+        }
+        if (uri == null || url.isBlank()) {
+            toast(activity)
+            return false
+        }
+        return launch(
+            activity = activity,
+            intent = Intent(Intent.ACTION_VIEW, uri),
+            tag = "AppActions.openUrl",
+        )
+    }
+
+    /** A mail to [email], the subject and a body with the app version and device filled in. */
+    fun sendFeedback(
+        activity: Activity,
+        email: String,
+        subject: String = "${appName(activity)} feedback",
+        body: String = "\n\n---\n${appName(activity)} ${versionName(activity)} · Android ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}",
+    ): Boolean {
+        val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+            .putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
+            .putExtra(Intent.EXTRA_SUBJECT, subject)
+            .putExtra(Intent.EXTRA_TEXT, body)
+        return launch(activity = activity, intent = mail, tag = "AppActions.sendFeedback")
+    }
+
+    /** The GDPR "Privacy options" form, so the user can change their consent (stays in the app). */
+    fun privacyOptions(activity: Activity, onDone: (FormError?) -> Unit = {}) =
+        GDPRConsentManager.showPrivacyOptions(activity, onDone)
+
+    /** Show the "Privacy options" row only when true (the user is where the GDPR form applies). */
+    val isPrivacyOptionsRequired: Boolean get() = GDPRConsentManager.isPrivacyOptionsRequired
+
+    /** The app's versionName ("1.0.3"), or "—". */
+    fun versionName(context: Context): String = try {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "—"
+    } catch (e: Exception) {
+        logging("AppActions.versionName", e)
+        "—"
+    }
+
+    private fun appName(context: Context): String = try {
+        context.applicationInfo.loadLabel(context.packageManager).toString()
+    } catch (e: Exception) {
+        logging("AppActions.appName", e)
+        ""
+    }
+
+    private fun defaultShareText(context: Context) = "${appName(context)}\n${storeLink(context)}"
+
+    /** Starts [intent] with the app-open ad skipped; false (and a toast) when nothing handles it. */
+    private fun launch(
+        activity: Activity,
+        intent: Intent,
+        tag: String,
+        toast: Boolean = true
+    ): Boolean {
+        if (activity.isFinishing || activity.isDestroyed) return false
+        return try {
+            Ads.noAppOpen()
+            activity.startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            Ads.noAppOpen(0)
+            if (toast) toast(activity)
+            false
+        } catch (e: Exception) {
+            Ads.noAppOpen(0)
+            logging(tag, e)
+            if (toast) toast(activity)
+            false
+        }
+    }
+
+    private fun toast(context: Context) = try {
+        Toast.makeText(context, Ads.texts.noAppFound, Toast.LENGTH_SHORT).show()
+    } catch (e: Exception) {
+        logging("AppActions.toast", e)
+    }
+}

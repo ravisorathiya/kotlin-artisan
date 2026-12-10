@@ -1,0 +1,149 @@
+package {{APP}}.firebase
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🐞 APP SWITCHES · every switch of the app, one file          ║
+// ║ 🚀 Release → ENABLE_EVENT_BOX = false, ENABLE_LIVE_AD = true ║
+// ║ 💰 Release → your app id in ADMOB_APP_ID_LIVE                ║
+// ║ 📌 Keep each const val one line (read by Gradle)             ║
+// ║ 🔗 Auto: ADMOB_APP_ID · ENABLE_TIMBER · LOGGING_VOLUME       ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 🛡️ Release build warns when not ready (checkReleaseSwitches) ║
+// ║ 🔍 Check values → logcat tag RemoteConfigAudit (debug)       ║
+// ║ 📊 Events → logcat tag GlobalFirebaseEventNameTag            ║
+// ║ 🐞 Debug → logcat tag GlobalAppDebugLogger                   ║
+// ║ 📚 Every switch explained → README.md in this module         ║
+// ╚══════════════════════════════════════════════════════════════╝
+object AppSwitches {
+
+    // region 🚦 Main
+    // ┌────────────────────────────┐
+    // │ 🚦 Main                    │
+    // └────────────────────────────┘
+    // 🎯 the two switches to flip for a Play Store release
+    const val ENABLE_EVENT_BOX = true
+    const val ENABLE_LIVE_AD = false
+    // endregion
+
+    // region 💰 Ads
+    // ┌────────────────────────────┐
+    // │ 💰 Ads                     │
+    // └────────────────────────────┘
+    // 🆔 AdMob app id · the manifest gets it through ${admobAppId}
+    const val ADMOB_APP_ID_LIVE = ""
+    const val ADMOB_APP_ID_TEST = "ca-app-pub-3940256099942544~3347511713"
+    val ADMOB_APP_ID: String get() = if (ENABLE_LIVE_AD) ADMOB_APP_ID_LIVE else ADMOB_APP_ID_TEST
+    // endregion
+
+    // region 🚀 Splash
+    // ┌────────────────────────────┐
+    // │ 🚀 Splash                  │
+    // └────────────────────────────┘
+    // ⏳ one timer from splash start · Remote Config wait + ad load fit inside it
+    // 📡 fetch starts in App.onCreate, updates AdsConstant whenever it lands
+    const val SPLASH_AD_WAIT_MILLIS = 3000L
+    const val SPLASH_LOAD_DURING_FETCH = true
+    const val SPLASH_OFFLINE_MILLIS = 1000L
+    // endregion
+
+    // region 🌍 Language
+    // ┌────────────────────────────┐
+    // │ 🌍 Language                │
+    // └────────────────────────────┘
+    // 🚀 the language native preloads from the splash (false = loads on the language screen)
+    // 📡 radar loader (anim.loader.RadarLoader) over the first-launch language screen while its native loads
+    // ⏱ it waits for the ad at most LANG_RADAR_DURATION_MAX ms · ad ready sooner → it finishes quickly and leaves
+    const val PRELOAD_LANGUAGE_AD = true
+    const val LANG_RADAR_SHOW = true
+    const val LANG_RADAR_DURATION_MAX = 3000
+    // endregion
+
+    // region ✨ Animations
+    // ┌────────────────────────────┐
+    // │ ✨ Animations              │
+    // └────────────────────────────┘
+    // 🚦 master switch of :core:foundation:anim · false = no motion anywhere, every call lands on its end state
+    // 🎛 per area, under the master · the system's "remove animations" always wins
+    // ⏩ ANIM_SPEED multiplies every duration (2.0 = slow motion to check one, 0.5 = twice as fast)
+    // 🔗 read once by Bootstrap.init → Anim
+    const val ENABLE_ANIMATIONS = true
+    const val ANIM_LIST = true
+    const val ANIM_NAVIGATION = true
+    const val ANIM_GUIDE = true
+    const val ANIM_LOOPS = true
+    const val ANIM_SPEED = 1.0f
+    // endregion
+
+    // region 🛡️ GDPR
+    // ┌────────────────────────────┐
+    // │ 🛡️ GDPR                    │
+    // └────────────────────────────┘
+    // 🐞 debug builds only · release uses the real location
+    const val GDPR_DEBUG_GEOGRAPHY = "EEA"
+    const val GDPR_RESET_ON_START = true
+    // endregion
+
+    // region 📝 Logcat
+    // ┌────────────────────────────┐
+    // │ 📝 Logcat                  │
+    // └────────────────────────────┘
+    // 🐞 debug builds only · release builds never print
+    const val ENABLE_TIMBER = ENABLE_EVENT_BOX
+    val LOGGING_VOLUME = if (ENABLE_EVENT_BOX) AppLoggingVolumeEnum.FULL else AppLoggingVolumeEnum.NONE
+    const val LOW_FULL_UNTIL_SCREEN = "MainActivity"
+    const val LOG_CALLER_LOCATION = true
+    const val PRINT_CONFIG_ON_START = true
+    const val TAG_EVENT = "GlobalFirebaseEventNameTag"
+    const val TAG_DEBUG = "GlobalAppDebugLogger"
+    const val FAIL_RELEASE_ON_RAW_LOGS = true
+    // endregion
+
+    // region 💥 Crashlytics
+    // ┌────────────────────────────┐
+    // │ 💥 Crashlytics             │
+    // └────────────────────────────┘
+    // 📤 release builds send caught errors + breadcrumbs
+    const val RECORD_CAUGHT_ERRORS = true
+    const val CRASHLYTICS_IN_DEBUG = false
+    const val CRASH_RECORD_MAX_PER_TAG = 3
+    const val CRASHLYTICS_BREADCRUMBS = true
+    const val TRACK_SCREENS = true
+    // endregion
+
+    // region 🌐 Remote Config
+    // ┌────────────────────────────┐
+    // │ 🌐 Remote Config           │
+    // └────────────────────────────┘
+    // 📡 keys live in remote/AdsConstant.kt
+    const val REMOTE_CONFIG_LIVE_UPDATES = true
+    const val AWAIT_REMOTE_FETCH_MILLIS = 3000L
+    const val REMOTE_CONFIG_FETCH_INTERVAL_SECONDS = 3600L
+    const val REMOTE_CONFIG_AUDIT_IN_RELEASE = false
+    // endregion
+
+    // region 🧩 Types
+    // ┌────────────────────────────┐
+    // │ 🧩 Types                   │
+    // └────────────────────────────┘
+    @Suppress("unused")
+    enum class AppLoggingVolumeEnum { FULL, MEDIUM, LOW, NONE }
+    // endregion
+
+    // region 📦 Event box
+    // ┌────────────────────────────┐
+    // │ 📦 Event box               │
+    // └────────────────────────────┘
+    // 🙈 left-out events still go to Firebase and logcat · names are snake_case
+    const val EVENT_BOX_SESSION_HOURS = 0.5
+    const val EVENT_BOX_BYPASS = true
+    val BYPASS_SUFFIXES = listOf(
+        // hide names ending with these (any case: _on_create also hides _OnCreate)
+        "_on_create", "_on_create_view", "_on_start",
+        "_on_resume", "_on_pause", "_on_stop",
+        "_on_destroy", "_on_back", "_on_backpress",
+        "_on_back_press", "_on_back_pressed",
+    )
+    val BYPASS_PREFIXES = listOf<String>()
+    val BYPASS_NAMES = setOf<String>()
+    val ALWAYS_SHOW = setOf<String>()
+    // endregion
+}

@@ -1,0 +1,43 @@
+# :core:platform:bootstrap
+
+Start-up for the core modules. One fluent chain in `Application.onCreate()` sets up and wires
+`:core:integration:firebase`,
+`:core:integration:ads`, `:core:integration:playstore` and `:core:foundation:anim`, and brings `:core:foundation:common` with it. The core modules don't know
+each other; only
+this module does.
+
+```kotlin
+Bootstrap
+    .setAnalytics { setIcon(R.drawable.ic_event_box).setStartState(pinned = true) }
+    .setAds {
+        setColors(AdColors(...)).setDarkColors(AdColors(...)).setTexts(AdTexts(...))
+            .setNoAppOpenOn(SplashActivity::class.java)
+            .setEnabled { !Premium.active }
+            .setEvents { name, params -> }          // optional: adds a listener next to Firebase
+    }
+    .setPlayStore { setTexts(PlayTexts(...)) }      // optional: in-app update / review (texts required)
+    .setAnim { setGuideStyle { ctx -> GuideStyle(...) } } // optional: the guide tour in the app's colours
+    .init(this)
+```
+
+## What the app passes vs what Bootstrap wires
+
+| Module    | The app (`setX { }`)                                                                   | Bootstrap (`init`)                                                                                                                                                                                                                               |
+|-----------|----------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Analytics | icon, bubble look, start state, remote holders                                         | `Analytics.init(app)`, first                                                                                                                                                                                                                     |
+| Ads       | colours, texts, premium switch, screens without app-open, extra event listener, onPaid | `setAppId(AdsConstant.APP_ID)`, events → `firebaseEvent`, errors → `logging`, `setConfigReady` → `RemoteConfig.awaitFetch`, `setOnConfigChanged` → `RemoteConfig.onApplied`, splash timer → `AppSwitches.SPLASH_AD_WAIT_MILLIS`, `Ads.init(app)` |
+| Anim      | the guide's look (`setGuideStyle`), optional                                           | switches from `AppSwitches` (`ENABLE_ANIMATIONS`, `ANIM_LIST`, `ANIM_NAVIGATION`, `ANIM_GUIDE`, `ANIM_LOOPS`, `ANIM_SPEED`), guide events → `firebaseEvent`, errors → `logging`; always on                                                                    |
+| PlayStore | nothing yet                                                                            | `PlayStore.init(app)`, Play screens → `Ads.noAppOpen()`                                                                                                                                                                                          |
+
+## Rules
+
+- **Glue only.** No ad or analytics logic, and no wrappers around `Ads.banner / inter / ...`.
+  Screens and feature
+  modules call `Ads.*`, `AppActions`, `ActivityStack`, `InAppUpdate`, `InAppReview` directly.
+- **One dependency.** The core modules are `api` dependencies here, so the app (and later each
+  feature module) adds only
+  `implementation(project(":core:platform:bootstrap"))`.
+- **Opt in per module.** Analytics and Anim always start. Ads and PlayStore start only when `setAds` /
+  `setPlayStore` is in the
+  chain.
+- **New core module:** one `setX { }` step and one line in `init`.

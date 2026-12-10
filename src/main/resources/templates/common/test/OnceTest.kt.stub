@@ -1,0 +1,24 @@
+package {{APP}}.common.func
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class OnceTest {
+    @Test
+    fun runsOnlyTheFirstCall() {
+        val seen = mutableListOf<Int>()
+        val callback = once<Int> { seen += it }
+        callback(1)
+        callback(2)
+        assertEquals(listOf(1), seen)
+    }
+
+    @Test
+    fun eachOnceHasItsOwnFlag() {
+        var count = 0
+        val a = once<Unit> { count++ }
+        val b = once<Unit> { count++ }
+        a(Unit); b(Unit); a(Unit)
+        assertEquals(2, count)
+    }
+}

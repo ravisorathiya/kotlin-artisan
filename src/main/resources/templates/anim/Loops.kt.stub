@@ -1,0 +1,73 @@
+package {{APP}}.anim.loop
+
+import android.animation.Animator
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
+import android.util.Property
+import android.view.View
+import {{APP}}.anim.Category
+import {{APP}}.anim.Ease
+import {{APP}}.anim.engine.AnimHandle
+import {{APP}}.anim.engine.Effect
+import {{APP}}.anim.engine.Spec
+import {{APP}}.anim.engine.dpf
+import {{APP}}.anim.engine.play
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🔁 LOOPS · runs until stopped, the view leaves, or the       ║
+// ║    screen stops (bindTo)                                     ║
+// ║ 🌀 spin → turns forever (sync, refresh icons)                ║
+// ║ 🫁 breathe → grows and shrinks softly (empty-state art, CTA) ║
+// ║ 🎈 float → drifts up and down (illustrations, hints)         ║
+// ║ 💡 blink → fades in and out (recording dot, "live")          ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 🎛 val spin = icon.spin() → spin.stop() · back to rest       ║
+// ║ 📌 icon.breathe().bindTo(this) → stops with the screen       ║
+// ║ 🛑 Loops off (ANIM_LOOPS / master) → stays still at rest     ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** Turns forever, one turn per [periodMs]. [clockwise] = false turns the other way. */
+fun View.spin(periodMs: Long = 1000L, clockwise: Boolean = true): AnimHandle =
+    play(Loop(listOf(View.ROTATION), 0f, if (clockwise) 360f else -360f, reverse = false, rest = 0f), loopSpec(periodMs, Ease.LINEAR, reverse = false))
+
+/** Grows to [scale] and back, forever. */
+fun View.breathe(scale: Float = 1.06f, periodMs: Long = 1600L): AnimHandle =
+    play(Loop(listOf(View.SCALE_X, View.SCALE_Y), 1f, scale, reverse = true, rest = 1f), loopSpec(periodMs / 2, Ease.STANDARD))
+
+/** Drifts up [heightDp] and back, forever. */
+fun View.float(heightDp: Float = 6f, periodMs: Long = 2000L): AnimHandle =
+    play(Loop(listOf(View.TRANSLATION_Y), 0f, -dpf(heightDp), reverse = true, rest = 0f), loopSpec(periodMs / 2, Ease.STANDARD))
+
+/** Fades to [minAlpha] and back, forever. */
+fun View.blink(minAlpha: Float = 0.3f, periodMs: Long = 1000L): AnimHandle =
+    play(Loop(listOf(View.ALPHA), 1f, minAlpha, reverse = true, rest = 1f), loopSpec(periodMs / 2, Ease.STANDARD))
+
+private fun loopSpec(halfOrFull: Long, ease: android.animation.TimeInterpolator, reverse: Boolean = true) =
+    Spec(halfOrFull, ease = ease, repeat = ValueAnimator.INFINITE, reverse = reverse)
+
+// region 🧩 Effects
+// ┌────────────────────────────┐
+// │ 🧩 Effects                 │
+// └────────────────────────────┘
+// ➕ a new loop = one function above with its properties, from / to and rest value
+
+/** [properties] from [from] to [to] forever; back to [rest] when stopped. One loop per view (slot "loop"). */
+internal class Loop(
+    private val properties: List<Property<View, Float>>,
+    private val from: Float,
+    private val to: Float,
+    private val reverse: Boolean,
+    private val rest: Float,
+) : Effect {
+    override val category = Category.LOOP
+    override val slot = "loop"
+
+    override fun animator(view: View, spec: Spec): Animator {
+        val holders = properties.map { PropertyValuesHolder.ofFloat(it, from, to) }.toTypedArray()
+        return spec.copy(reverse = reverse).on(ObjectAnimator.ofPropertyValuesHolder(view, *holders))
+    }
+
+    override fun settle(view: View) = properties.forEach { it.set(view, rest) }
+}
+// endregion

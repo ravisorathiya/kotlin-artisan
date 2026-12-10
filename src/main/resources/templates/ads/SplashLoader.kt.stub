@@ -1,0 +1,44 @@
+package {{APP}}.ads.appopen
+
+import android.os.Bundle
+import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAd
+import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
+import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import {{APP}}.ads.Ads
+import {{APP}}.ads.failParams
+import {{APP}}.firebase.log.logging
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📥 SPLASH LOADER · one app-open ad for the splash            ║
+// ║ ⏸️ suspends until loaded (the ad) or failed (null)           ║
+// ║ 🔑 unit → AdsConstant.splashAppOpenAd                        ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📊 Events → splash_ad_load (phase) · splash_ad_fail (load)   ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal object SplashLoader {
+
+    /** One app-open ad for the splash, or null when it fails. [params]: phase / mode bundle for the events. */
+    suspend fun load(adUnit: String, params: Bundle): AppOpenAd? = suspendCancellableCoroutine { cont ->
+        Ads.event("splash_ad_load", Bundle(params))
+        try {
+            AppOpenAd.load(
+                AdRequest.Builder(adUnit).build(),
+                object : AdLoadCallback<AppOpenAd> {
+                    override fun onAdLoaded(ad: AppOpenAd) {
+                        if (cont.isActive) cont.resume(ad)
+                    }
+
+                    override fun onAdFailedToLoad(adError: LoadAdError) {
+                        Ads.event("splash_ad_fail", failParams(stage = "load", error = adError.message, base = params))
+                        if (cont.isActive) cont.resume(null)
+                    }
+                })
+        } catch (e: Exception) {
+            logging("SplashAd.load", e)
+            if (cont.isActive) cont.resume(null)
+        }
+    }
+}

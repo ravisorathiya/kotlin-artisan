@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app-wide screen transition (Screen.SLIDE), no code per screen. One line in the app theme:
+         <item name="android:windowAnimationStyle">@style/Animation.Anim.Screen</item>
+         A screen that should feel different calls screenMotion(Screen.RISE / FADE / ZOOM) in onCreate. -->
+    <style name="Animation.Anim.Screen" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/anim_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/anim_open_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/anim_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/anim_close_exit</item>
+    </style>
+</resources>

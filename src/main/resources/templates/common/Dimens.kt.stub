@@ -1,0 +1,15 @@
+package {{APP}}.common.ui
+
+import android.content.res.Resources
+import kotlin.math.roundToInt
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📏 DIMENS · dp → px in code (padding, margins, sizes)         ║
+// ║ 16.dp → Int px · 1.5f.dp → Float px                           ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** This many dp, in pixels (rounded). */
+val Int.dp: Int get() = (this * Resources.getSystem().displayMetrics.density).roundToInt()
+
+/** This many dp, in pixels. */
+val Float.dp: Float get() = this * Resources.getSystem().displayMetrics.density

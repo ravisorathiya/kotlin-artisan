@@ -1,4 +1,4 @@
-# make:update — `[ ]` 0.24.0
+# make:update — `[ ]` 0.25.0
 
 In-app update + review, a feature folder `update/` in `:core:firebase`.
 

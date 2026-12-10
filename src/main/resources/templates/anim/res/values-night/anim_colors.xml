@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="anim_accent">#FFB4B4FF</color>
+    <color name="anim_guide_scrim">#CC000000</color>
+    <color name="anim_guide_card">#FF2A2A30</color>
+    <color name="anim_guide_title">#FFF2F2F7</color>
+    <color name="anim_guide_text">#FFBDBDC7</color>
+    <color name="anim_guide_on_accent">#FF1B1B3A</color>
+    <color name="anim_guide_dot_off">#FF4A4A54</color>
+    <color name="anim_loader_scrim">#D9050810</color>
+    <color name="anim_loader_backdrop">#FF05080F</color>
+    <color name="anim_loader_text">#FFFFFFFF</color>
+</resources>

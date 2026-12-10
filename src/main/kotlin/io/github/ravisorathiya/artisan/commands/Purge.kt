@@ -242,6 +242,32 @@ private fun planModule(run: PurgeRun, plan: PurgePlan, module: Module, libs: Lis
     }
 }
 
+/**
+ * The foundation modules make:firebase / make:ads brought in (theme, then common): each goes with them when nothing
+ * left uses it (no module depends on it, no code imports its package). Otherwise it stays, and the plan says why.
+ */
+private fun planCommonPurge(run: PurgeRun, plan: PurgePlan, pkg: String) {
+    planFoundationPurge(run, plan, ModuleKind.THEME, pkg.substringBeforeLast('.') + ".theme")
+    planFoundationPurge(run, plan, ModuleKind.ANIM, pkg.substringBeforeLast('.') + ".anim")
+    planFoundationPurge(run, plan, ModuleKind.COMMON, pkg)
+}
+
+private fun planFoundationPurge(run: PurgeRun, plan: PurgePlan, kind: ModuleKind, pkg: String) {
+    val p = run.p
+    val mod = kind.pathIn(p)?.let { c -> p.modules.firstOrNull { it.name == c } } ?: return
+    if (run.deleting.any { isInside(mod.dir, it) }) return
+    val dep = Regex("""project\(\s*["']${Regex.escape(mod.name)}["']\s*\)""")
+    val users = p.modules.filter { m -> m != mod && run.deleting.none { isInside(m.dir, it) } }
+        .filter { m -> m.buildFile?.let { dep.containsMatchIn(run.text(it)) } == true }
+    val code = codeLines(p, usesPackage(pkg), run.deleting + mod.dir)
+    if (users.isNotEmpty() || code.isNotEmpty()) {
+        plan.kept += "${mod.name} stays: ${(users.map { it.name } + code.map { p.rel(it.first) }).distinct().joinToString(", ")} still use it"
+        return
+    }
+    run.deleting += mod.dir
+    planModule(run, plan, mod, emptyList(), emptySet())
+}
+
 /** The Firebase module in your code: the Application wiring make:firebase added is undone; any other use blocks. */
 private fun planFirebaseWiring(run: PurgeRun, plan: PurgePlan, pkg: String) {
     val p = run.p
@@ -279,7 +305,7 @@ private fun planDebugConfigUnwiring(run: PurgeRun, plan: PurgePlan, module: Modu
         plan.kept += "${p.rel(build)}: the $DEBUG_CONFIG_SCRIPT line (removed)"
     }
     val manifest = File(app.dir, "src/main/AndroidManifest.xml").takeIf { it.isFile } ?: return
-    val config = sourceFiles(module, listOf(Regex("""^DebugConfig\.kt$"""))).firstOrNull()?.readText().orEmpty()
+    val config = sourceFiles(module, listOf(Regex("""^(?:DebugConfig|AppSwitches)\.kt$"""))).firstOrNull()?.readText().orEmpty()
     val id = admobAppIdOf(config)
     removeAddedAdmobMeta(run.text(manifest))?.let {
         run.edit(plan, manifest, it)
@@ -334,6 +360,7 @@ internal fun planPurge(run: PurgeRun, kind: String): PurgePlan {
             if (ads != null) run.deleting -= ads.first.dir
             planModule(run, plan, m, FIREBASE_LIBS, MODULE_EVENTS.map { it.first }.toSet())
             planDebugConfigUnwiring(run, plan, m)
+            planCommonPurge(run, plan, pkg.substringBeforeLast('.') + ".common")
             plan.kept += "Left as is: the google-services / Crashlytics plugins, google-services.json and JitPack (remove them by hand if nothing needs them)"
         }
         "permission" -> {

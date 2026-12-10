@@ -6,8 +6,13 @@ repository only. Then update this file for the one after it.
 **Read [direction.md](direction.md) first.** Since 2026-12-02 artisan generates whole setups (a module and its
 wiring), not single items, and every module docs page is a wiring guide.
 
-## Where things stand (2026-12-02)
+## Where things stand (2026-12-10)
 
+- **v0.24.0 is published**: make:app v3 ([make_app_v3.md](make_app_v3.md)), together with 0.22.0
+  ([make_app.md](make_app.md)), 0.23.0 ([make_app_v2.md](make_app_v2.md)) and 0.23.1 ([ads_layouts.md](ads_layouts.md)),
+  in one commit. ArtisanPlay is the source of truth for the templates (`scripts/import_core.py`).
+- Still open, only the user can do it: the make:app device test (splash → language radar → main → settings, the
+  update dialog, light / dark).
 - **v0.21.0 is published: artisan is a generator**, with **make:ads v2** in the same version
   ([generator_focus.md](generator_focus.md), [ads_v2.md](ads_v2.md)). make:string, make:event, make:screen,
   stub:publish and make:permission are removed; ads are one line per placement in `AdPlacements.kt`.
@@ -21,17 +26,17 @@ wiring), not single items, and every module docs page is a wiring guide.
 - `gradle/gradle-daemon-jvm.properties` is untracked from before; leave it unless the user says otherwise.
 - Don't change the version until the user asks.
 
-## Up next: make:billing
+## Up next: make:billing (0.25.0)
 
-Plan: [make_billing.md](make_billing.md). `:core:billing`; Premium turns off ads through `Ads.enabled`
-(`Ads.enabled = { !Premium.active }`, already in the ads module). Read [direction.md](direction.md) first: a whole
+Plan: [make_billing.md](make_billing.md). `:core:billing`; Premium turns off ads through `.setEnabled { }` in the
+`Bootstrap.setAds { }` block of `App.kt`; the module goes in `:core:integration:billing` (make:app writes `.setEnabled { true }` with a comment for it). Read [direction.md](direction.md) first: a whole
 setup and its wiring-guide page.
 
 ## After that
 
-0.24.0 [make_update.md](make_update.md) → 0.25.0
-[make_notify.md](make_notify.md) → 0.26.0 [make_worker.md](make_worker.md) → 0.27.0
-[check_release.md](check_release.md) → 0.28.0 [deps.md](deps.md).
+0.26.0 [make_update.md](make_update.md) (Play update is in `:core:integration:playstore` and the update dialog now:
+check what's left) → 0.27.0 [make_notify.md](make_notify.md) → 0.28.0 [make_worker.md](make_worker.md) → 0.29.0
+[check_release.md](check_release.md) → 0.30.0 [deps.md](deps.md).
 
 Each generator ships with its wiring-guide page. Each version: build → install locally → the user tests → publish
 only when the user says so ([../skill/release.md](../skill/release.md), stages in

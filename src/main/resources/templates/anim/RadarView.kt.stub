@@ -1,0 +1,193 @@
+package {{APP}}.anim.widget
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.SweepGradient
+import android.util.AttributeSet
+import androidx.annotation.ColorInt
+import androidx.core.content.withStyledAttributes
+import androidx.core.graphics.ColorUtils
+import {{R}}.R
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📡 RADAR VIEW · "looking for…" while something loads         ║
+// ║ 🎯 rings + crosshair · a sweeping wedge · blips that light   ║
+// ║    as it passes · a pulsing centre · an outer progress arc   ║
+// ║ 🧩 <{{APP}}.anim.widget.RadarView             ║
+// ║        app:animColor="?attr/appPrimary"                      ║
+// ║        app:animPeriod="1600" app:radarProgress="0" />        ║
+// ║ 📈 radar.progress = 0.6f → the arc (a wait's elapsed time)   ║
+// ║ 🌗 app:radarBackdrop → a solid disc behind it that fades out ║
+// ║    at the edge (legible over a translucent scrim)            ║
+// ║ ⏳ Full wait overlay around it: loader.RadarLoader           ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** A radar sweep with blips, a pulsing centre and an optional progress arc. */
+class RadarView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0,
+) : LoopView(context, attrs, defStyleAttr) {
+
+    /** 0..1, drawn as the outer arc (0 = no arc). */
+    var progress: Float = 0f
+        set(value) {
+            field = value.coerceIn(0f, 1f)
+            invalidate()
+        }
+
+    /** The disc behind the radar (0 = none). It fades out at its edge. */
+    @get:ColorInt
+    var backdrop: Int = 0
+        set(@ColorInt value) {
+            field = value
+            rebuildShaders()
+            invalidate()
+        }
+
+    private val density = resources.displayMetrics.density
+    private fun dp(v: Float) = v * density
+
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(1f)
+    }
+    private val wedgePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(1.5f)
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val pulsePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(1.5f)
+    }
+    private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = dp(3f)
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val backdropPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val box = RectF()
+
+    override val stillPhase = 300f / 360f
+
+    init {
+        context.withStyledAttributes(attrs, R.styleable.RadarView, defStyleAttr) {
+            progress = getInt(R.styleable.RadarView_radarProgress, 0) / 100f
+            backdrop = getColor(R.styleable.RadarView_radarBackdrop, 0)
+        }
+        onColorChanged(color)
+    }
+
+    override fun onColorChanged(color: Int) {
+        ringPaint.color = ColorUtils.setAlphaComponent(color, 60)
+        edgePaint.color = color
+        fillPaint.color = color
+        pulsePaint.color = color
+        arcPaint.color = color
+        glowPaint.color = ColorUtils.setAlphaComponent(color, 70)
+        rebuildShaders()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        rebuildShaders()
+    }
+
+    /** The wedge (transparent → the colour at its leading edge) and the backdrop (solid → transparent at the rim). */
+    private fun rebuildShaders() {
+        if (width == 0 || height == 0) return
+        val cx = width / 2f
+        val cy = height / 2f
+        wedgePaint.shader = SweepGradient(
+            cx, cy,
+            intArrayOf(Color.TRANSPARENT, ColorUtils.setAlphaComponent(color, 150)),
+            floatArrayOf(1f - WEDGE / 360f, 1f),
+        )
+        backdropPaint.shader = if (Color.alpha(backdrop) == 0) null else RadialGradient(
+            cx, cy, min(width, height) / 2f,
+            intArrayOf(backdrop, backdrop, Color.TRANSPARENT),
+            floatArrayOf(0f, BACKDROP_SOLID, 1f),
+            Shader.TileMode.CLAMP,
+        )
+    }
+
+    override fun draw(canvas: Canvas, phase: Float) {
+        val cx = width / 2f
+        val cy = height / 2f
+        val outer = min(width, height) / 2f - arcPaint.strokeWidth - dp(3f)
+        val radius = outer - dp(8f)
+        if (radius <= 0f) return
+        val sweep = phase * 360f
+
+        if (backdropPaint.shader != null) canvas.drawCircle(cx, cy, min(width, height) / 2f, backdropPaint)
+
+        // rings + crosshair
+        canvas.drawCircle(cx, cy, outer, ringPaint)
+        for (f in floatArrayOf(1f, 0.66f, 0.33f)) canvas.drawCircle(cx, cy, radius * f, ringPaint)
+        canvas.drawLine(cx - radius, cy, cx + radius, cy, ringPaint)
+        canvas.drawLine(cx, cy - radius, cx, cy + radius, ringPaint)
+
+        // the wedge, leading edge at the sweep angle
+        canvas.save()
+        canvas.rotate(sweep, cx, cy)
+        box.set(cx - radius, cy - radius, cx + radius, cy + radius)
+        canvas.drawArc(box, -WEDGE, WEDGE, true, wedgePaint)
+        canvas.restore()
+        val edge = Math.toRadians(sweep.toDouble())
+        canvas.drawLine(cx, cy, cx + (radius * cos(edge)).toFloat(), cy + (radius * sin(edge)).toFloat(), edgePaint)
+
+        // blips: brightest right after the sweep passes them
+        for (i in BLIP_ANGLES.indices) {
+            val behind = (sweep - BLIP_ANGLES[i] + 360f) % 360f
+            if (behind > BLIP_FADE) continue
+            val alpha = (255 * (1f - behind / BLIP_FADE)).toInt()
+            val a = Math.toRadians(BLIP_ANGLES[i].toDouble())
+            val bx = cx + (radius * BLIP_RADII[i] * cos(a)).toFloat()
+            val by = cy + (radius * BLIP_RADII[i] * sin(a)).toFloat()
+            fillPaint.alpha = (alpha * 0.3f).toInt()
+            canvas.drawCircle(bx, by, dp(7f), fillPaint)
+            fillPaint.alpha = alpha
+            canvas.drawCircle(bx, by, dp(3f), fillPaint)
+        }
+
+        // the centre: a dot and a pulse, three per turn
+        val pulse = (phase * 3f) % 1f
+        pulsePaint.alpha = (120 * (1f - pulse)).toInt()
+        canvas.drawCircle(cx, cy, dp(4f) + dp(8f) * pulse, pulsePaint)
+        fillPaint.alpha = 255
+        canvas.drawCircle(cx, cy, dp(4f), fillPaint)
+
+        // the progress arc from 12 o'clock, with a glowing tip
+        if (progress > 0f) {
+            box.set(cx - outer, cy - outer, cx + outer, cy + outer)
+            val end = 360f * progress
+            canvas.drawArc(box, -90f, end, false, arcPaint)
+            val tip = Math.toRadians((end - 90f).toDouble())
+            val tx = cx + (outer * cos(tip)).toFloat()
+            val ty = cy + (outer * sin(tip)).toFloat()
+            canvas.drawCircle(tx, ty, dp(6f), glowPaint)
+            fillPaint.alpha = 255
+            canvas.drawCircle(tx, ty, dp(2.5f), fillPaint)
+        }
+    }
+
+    private companion object {
+        const val WEDGE = 60f
+        const val BACKDROP_SOLID = 0.85f
+        const val BLIP_FADE = 270f
+        val BLIP_ANGLES = floatArrayOf(35f, 110f, 190f, 250f, 320f)
+        val BLIP_RADII = floatArrayOf(0.55f, 0.8f, 0.35f, 0.7f, 0.45f)
+    }
+}

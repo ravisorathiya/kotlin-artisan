@@ -1,0 +1,147 @@
+package {{APP}}.bootstrap
+
+import android.app.Application
+import androidx.annotation.StyleRes
+import {{APP}}.ads.Ads
+import {{APP}}.anim.Anim
+import {{APP}}.anim.Category
+import {{APP}}.firebase.Analytics
+import {{APP}}.firebase.AppSwitches
+import {{APP}}.firebase.events.firebaseEvent
+import {{APP}}.firebase.log.logging
+import {{APP}}.firebase.remote.AdsConstant
+import {{APP}}.firebase.remote.RemoteConfig
+import {{APP}}.playstore.PlayStore
+import {{APP}}.theme.AppTheme
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🧩 BOOTSTRAP · sets up and wires every core module           ║
+// ║ 📌 Once, from Application.onCreate(), one fluent chain:      ║
+// ║    Bootstrap.setTheme(R.style.AppTheme, mode)                ║
+// ║      .setAnalytics { }.setAds { }                            ║
+// ║      .setPlayStore { setTexts(...) }.init(this)              ║
+// ║ 🎨 setX { } = the app's own part (look, texts, switches)     ║
+// ║ 🔌 init = the shared glue, the same in every app:            ║
+// ║    Ads ← app id, Firebase events, logging, Remote Config     ║
+// ║    PlayStore → Ads.noAppOpen() over the Play screens         ║
+// ║    Anim ← AppSwitches (ENABLE_ANIMATIONS...), events, logging║
+// ║ 🚀 Order: Theme → Analytics → Anim → Ads → PlayStore         ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ ⛔ Glue only: no ad / analytics logic, no wrappers. Screens  ║
+// ║    call Ads.*, AppActions, ActivityStack, InAppUpdate/Review ║
+// ║ ➕ New core module → one setX step + one line in init        ║
+// ║ 🚫 A module left out of the chain is not started             ║
+// ║ 📚 More → README.md in this module                           ║
+// ╚══════════════════════════════════════════════════════════════╝
+object Bootstrap {
+    private var themeStyle = 0
+    private var themeMode = 0 // set with themeStyle by setTheme
+    private var analytics: Analytics.() -> Unit = {}
+    private var ads: (Ads.() -> Unit)? = null
+    private var playStore: (PlayStore.() -> Unit)? = null
+    private var anim: Anim.() -> Unit = {}
+    private var started = false
+
+    // region 🎨 Theme (core:theme)
+    // ┌────────────────────────────┐
+    // │ 🎨 Theme                   │
+    // └────────────────────────────┘
+    // 📌 required: every module reads the app's theme through AppTheme
+    /** The app's theme [style] (R.style.AppTheme) and its saved [mode] (AppCompatDelegate.MODE_NIGHT_*). */
+    fun setTheme(@StyleRes style: Int, mode: Int): Bootstrap = apply {
+        themeStyle = style
+        themeMode = mode
+    }
+    // endregion
+
+    // region 📊 Analytics (core:firebase)
+    // ┌────────────────────────────┐
+    // │ 📊 Analytics               │
+    // └────────────────────────────┘
+    // 📌 always started: logging, events and Remote Config live there
+    /** The app's Analytics setup: icon, bubble, start state, `setRemoteHolders(AdsConstant, ...)`. */
+    fun setAnalytics(setup: Analytics.() -> Unit): Bootstrap = apply { analytics = setup }
+    // endregion
+
+    // region ✨ Anim (core:anim)
+    // ┌────────────────────────────┐
+    // │ ✨ Anim                    │
+    // └────────────────────────────┘
+    // 📌 always on: the switches come from AppSwitches (✨ Animations); call this only for the app's own look
+    /** The app's part of the animations: the guide's colours (`setGuideStyle { ctx -> GuideStyle(...) }`). */
+    fun setAnim(setup: Anim.() -> Unit): Bootstrap = apply { anim = setup }
+    // endregion
+
+    // region 🎯 Ads (core:ads)
+    // ┌────────────────────────────┐
+    // │ 🎯 Ads                     │
+    // └────────────────────────────┘
+    // 📌 not called = no ads in this app: Ads is never started
+    /**
+     * The app's own ad setup: colours, texts, premium switch, screens without app-open, an extra event listener.
+     * Bootstrap adds the app id, the Firebase event sink, logging, the Remote Config wait and the splash timer.
+     */
+    fun setAds(setup: Ads.() -> Unit): Bootstrap = apply { ads = setup }
+    // endregion
+
+    // region 🛒 PlayStore (core:playstore)
+    // ┌────────────────────────────┐
+    // │ 🛒 PlayStore               │
+    // └────────────────────────────┘
+    // 📌 not called = no in-app update / review
+    /** Turns on Play in-app update / review. No app-open ad over its screens when ads are on. */
+    fun setPlayStore(setup: PlayStore.() -> Unit = {}): Bootstrap = apply { playStore = setup }
+    // endregion
+
+    // region 🚀 Init
+    // ┌────────────────────────────┐
+    // │ 🚀 Init                    │
+    // └────────────────────────────┘
+    /** Last in the chain, once, from Application.onCreate(). Order: Theme → Analytics → Anim → Ads → PlayStore. */
+    fun init(app: Application) {
+        if (started) return
+        started = true
+
+        // 🎨 first: the other modules' setups read their colours from it
+        check(themeStyle != 0) { "Bootstrap: call setTheme(R.style.AppTheme, mode) before init" }
+        AppTheme.init(app, themeStyle, themeMode)
+
+        // 📊 first: everything else logs, sends events and reads Remote Config through it
+        Analytics.apply(analytics).init(app)
+
+        // ✨ the switches from AppSwitches, the guide's events and errors into Firebase, then the app's look
+        Anim.setEnabled(AppSwitches.ENABLE_ANIMATIONS)
+            .setSpeed(AppSwitches.ANIM_SPEED)
+            .setCategory(Category.LIST, AppSwitches.ANIM_LIST)
+            .setCategory(Category.NAVIGATION, AppSwitches.ANIM_NAVIGATION)
+            .setCategory(Category.GUIDE, AppSwitches.ANIM_GUIDE)
+            .setCategory(Category.LOOP, AppSwitches.ANIM_LOOPS)
+            .setEvents { name -> firebaseEvent(name) }
+            .setLogger { tag, e -> logging(tag, e) }
+            .apply(anim)
+
+        // 🎯 the app's part, then the shared glue
+        val adsSetup = ads
+        if (adsSetup != null) {
+            Ads.apply(adsSetup)
+                .setAppId(AdsConstant.APP_ID)
+                .setEvents { name, params -> firebaseEvent(name, params) }
+                .setLogger { tag, e -> logging(tag, e) }
+                .setConfigReady { timeout ->
+                    if (timeout == null) RemoteConfig.awaitFetch() else RemoteConfig.awaitFetch(
+                        timeout
+                    )
+                }
+                .setOnConfigChanged { listener -> RemoteConfig.onApplied(listener) }
+                .setSplashTimeout { AppSwitches.SPLASH_AD_WAIT_MILLIS }
+                .init(app)
+        }
+
+        // 🛒 no app-open ad over the Play update / review screens
+        playStore?.let { setup ->
+            PlayStore.apply(setup)
+                .init(app, onExternalFlow = { if (adsSetup != null) Ads.noAppOpen() })
+        }
+    }
+    // endregion
+}

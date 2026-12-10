@@ -1,7 +1,7 @@
 # Ship a release
 
-From "it works" to an AAB ready for the Play Console. Most of the work is one file: `DebugConfig.kt` in the Firebase
-module (`core/firebase/.../firebase/DebugConfig.kt`). It holds every switch the app has, and a new module starts as
+From "it works" to an AAB ready for the Play Console. Most of the work is one file: `AppSwitches.kt` in the Firebase
+module (`core/integration/firebase/.../firebase/AppSwitches.kt`). It holds every switch the app has, and a new module starts as
 a **QA build**: the event box on and Google's test ads. This page goes through every value in it, region by region,
 and says what it must be for the Play Store.
 
@@ -110,7 +110,7 @@ runs. Events still go to Firebase either way.
 artisan build:release aab      # or: artisan build:release apk
 ```
 
-Every release build runs two checks from `core/firebase/debug_config.gradle`:
+Every release build runs two checks from `core/integration/firebase/debug_config.gradle`:
 
 - **`checkReleaseSwitches`** warns (it never fails) on each item that isn't ready:
   - `ENABLE_EVENT_BOX = true`;
@@ -119,7 +119,7 @@ Every release build runs two checks from `core/firebase/debug_config.gradle`:
   - `REMOTE_CONFIG_AUDIT_IN_RELEASE = true`.
 
   When everything is right it prints:
-  `Release guard: DebugConfig is release-ready (live ads, live app id, no event box).`
+  `Release guard: AppSwitches is release-ready (live ads, live app id, no event box).`
 - **`checkLogging`** fails the release on raw logs in app code, with each `file:line`. Run it any time:
   `./gradlew checkLogging`.
 
@@ -174,10 +174,10 @@ Copy it into the release's notes:
 - [ ] `ADMOB_APP_ID_LIVE` = your AdMob app id
 - [ ] every `live =` in `AdsConstant` filled in (or set in the Remote Config console)
 - [ ] `REMOTE_CONFIG_AUDIT_IN_RELEASE = false`, `FAIL_RELEASE_ON_RAW_LOGS = true`
-- [ ] the build prints `Release guard: DebugConfig is release-ready`
+- [ ] the build prints `Release guard: AppSwitches is release-ready`
 - [ ] version bumped, AAB built, uploaded
 - [ ] switches back to QA for the next round
 
 A project made before 0.20.0 may have `QA_BUILD` instead of the two switches: `QA_BUILD = false` is the release, and
-the build still reads it. `artisan make:firebase` never rewrites DebugConfig, so to use the two switches, replace
+the build still reads it. `artisan make:firebase` never rewrites AppSwitches, so to use the two switches, replace
 `QA_BUILD` with them by hand.

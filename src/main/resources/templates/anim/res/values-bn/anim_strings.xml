@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="anim_guide_next">পরবর্তী</string>
+    <string name="anim_guide_done">বুঝেছি</string>
+    <string name="anim_guide_skip">এড়িয়ে যান</string>
+    <string name="anim_guide_step_of">ধাপ %1$d / %2$d</string>
+    <string name="anim_loader_loading">লোড হচ্ছে…</string>
+    <string name="anim_loader_preparing">আপনার অভিজ্ঞতা প্রস্তুত হচ্ছে…</string>
+    <string name="anim_loader_setting_up">সব কিছু সাজানো হচ্ছে…</string>
+    <string name="anim_loader_almost_ready">প্রায় তৈরি…</string>
+    <string name="anim_loader_ready">সব প্রস্তুত!</string>
+</resources>

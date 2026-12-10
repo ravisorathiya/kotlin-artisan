@@ -1,4 +1,4 @@
-package {{PACKAGE}}.moreapps
+package {{APP}}.ads.moreapps
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -8,13 +8,13 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.LruCache
 import android.widget.ImageView
+import {{APP}}.ads.Ads
+import {{APP}}.firebase.log.logging
+import {{APP}}.firebase.remote.AdsConstant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import {{PACKAGE}}.Ads
-import {{FIREBASE}}.log.logging
-import {{FIREBASE}}.remote.AdsConstant
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -39,8 +39,10 @@ data class MoreApp(
 object MoreApps {
     @Volatile
     private var apps: List<MoreApp> = emptyList()
+
     @Volatile
     private var loading = false
+
     @Volatile
     private var lastFailed = false
     private var index = -1
@@ -74,13 +76,16 @@ object MoreApps {
         loading = true
         Ads.event("more_apps_load")
         Ads.scope.launch {
-            val result = withContext(Dispatchers.IO) { runCatching { fetch(url.trim(), account.trim()) } }
+            val result =
+                withContext(Dispatchers.IO) { runCatching { fetch(url.trim(), account.trim()) } }
             loading = false
             result.onSuccess { list ->
                 apps = list
                 lastFailed = false
                 loadedFor = "${url.trim()}|${account.trim()}"
-                Ads.event("more_apps_success", android.os.Bundle().apply { putInt("count", list.size) })
+                Ads.event(
+                    "more_apps_success",
+                    android.os.Bundle().apply { putInt("count", list.size) })
             }.onFailure { e ->
                 lastFailed = true
                 Ads.event("more_apps_fail")
@@ -99,7 +104,16 @@ object MoreApps {
             setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
         }
         try {
-            c.outputStream.use { it.write("account_name=${URLEncoder.encode(account, "UTF-8")}".toByteArray()) }
+            c.outputStream.use {
+                it.write(
+                    "account_name=${
+                        URLEncoder.encode(
+                            account,
+                            "UTF-8"
+                        )
+                    }".toByteArray()
+                )
+            }
             if (c.responseCode !in 200..299) error("HTTP ${c.responseCode}")
             val body = c.inputStream.bufferedReader().use { it.readText() }
             val data = JSONObject(body).optJSONArray("DATA") ?: return emptyList()
@@ -124,9 +138,14 @@ object MoreApps {
     /** Opens the app's store page. The app-open ad is skipped when the user comes back. */
     fun open(context: Context, app: MoreApp, placement: String) {
         Ads.event("${placement}_more_click")
-        Ads.suppressAppOpen()
+        Ads.noAppOpen()
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            context.startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse(app.link)
+                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
         } catch (e: ActivityNotFoundException) {
             logging("MoreApps.open", e)
         }
@@ -145,7 +164,9 @@ object MoreApps {
         images.get(url)?.let { view.setImageBitmap(it); return }
         Ads.scope.launch {
             val bitmap = withContext(Dispatchers.IO) {
-                runCatching { URL(url).openStream().use { BitmapFactory.decodeStream(it) } }.getOrNull()
+                runCatching {
+                    URL(url).openStream().use { BitmapFactory.decodeStream(it) }
+                }.getOrNull()
             } ?: return@launch
             images.put(url, bitmap)
             if (view.tag == url) view.setImageBitmap(bitmap)

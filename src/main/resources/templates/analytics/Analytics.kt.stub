@@ -1,4 +1,4 @@
-package {{PACKAGE}}
+package {{APP}}.firebase
 
 import android.app.Activity
 import android.app.Application
@@ -11,27 +11,28 @@ import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.ogmediaapps.eventbox.OGEventBoxLog
 import com.ogmediaapps.eventbox.model.OGEventBoxAvailability
 import com.ogmediaapps.eventbox.model.OGEventBoxBackgroundMode
+import com.ogmediaapps.eventbox.model.OGEventBoxShakeSensitivity
+import {{APP}}.firebase.crash.Crash
+import {{APP}}.firebase.log.breadcrumbsOn
+import {{APP}}.firebase.log.logging
+import {{APP}}.firebase.log.pastOnboarding
+import {{APP}}.firebase.remote.AdsConstant
+import {{APP}}.firebase.remote.RemoteConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import timber.log.Timber
-import {{PACKAGE}}.crash.Crash
-import {{PACKAGE}}.log.breadcrumbsOn
-import {{PACKAGE}}.log.logging
-import {{PACKAGE}}.log.pastOnboarding
-import {{PACKAGE}}.remote.AdsConstant
-import {{PACKAGE}}.remote.RemoteConfig
-import {{PACKAGE}}.log.isLoggable as passesVolume
+import {{APP}}.firebase.log.isLoggable as passesVolume
 
 // ╔════════════════════════════════════════════════════════════════════╗
 // ║ 📈 ANALYTICS · Firebase setup for the whole app                    ║
 // ║ 🚀 Application.onCreate() → Analytics.init(this)                   ║
 // ║ 🎨 Optional, before init → Analytics.setIcon(R.mipmap.ic_launcher) ║
 // ║ 📡 init starts Remote Config with AdsConstant (setRemoteHolders)   ║
-// ║ 🔀 Switches → DebugConfig                                          ║
+// ║ 🔀 Switches → AppSwitches                                          ║
 // ╟────────────────────────────────────────────────────────────────────╢
 // ║ 📊 Events → logcat tag GlobalFirebaseEventNameTag                  ║
-// ║ 🧾 Start-up line → buildMode() · DebugConfig.PRINT_CONFIG_ON_START ║
+// ║ 🧾 Start-up line → buildMode() · AppSwitches.PRINT_CONFIG_ON_START ║
 // ║ 📚 More → README.md in this module                                 ║
 // ╚════════════════════════════════════════════════════════════════════╝
 object Analytics {
@@ -52,7 +53,8 @@ object Analytics {
 
     /** Resolved on the first event, so FirebaseApp may be initialised after [init]. */
     internal val firebaseAnalytics: FirebaseAnalytics?
-        get() = instance ?: appContext?.let { FirebaseAnalytics.getInstance(it) }?.also { instance = it }
+        get() = instance ?: appContext?.let { FirebaseAnalytics.getInstance(it) }
+            ?.also { instance = it }
 
     /** Debug build (android:debuggable): logcat output and debug-only behaviour. */
     var debuggable = false
@@ -64,7 +66,7 @@ object Analytics {
     // │ 🎨 Builder                 │
     // └────────────────────────────┘
     // 🎯 Analytics.setIcon(R.mipmap.ic_launcher).setBubbleBackgroundColor(0xFF0D9379.toInt()).init(this)
-    // 🔘 every setting has a default · switches (event box, session hours, Crashlytics) stay in DebugConfig
+    // 🔘 every setting has a default · switches (event box, session hours, Crashlytics) stay in AppSwitches
 
     @Volatile
     private var bubbleIcon = 0
@@ -97,6 +99,25 @@ object Analytics {
     private var startPinned = false
 
     @Volatile
+    private var shakeEnabled = false
+
+    @Volatile
+    private var shakeHides = false
+
+    @Volatile
+    private var shakeEndsSession = false
+
+    @Volatile
+    private var shakeSensitivity = ShakeSensitivity.MEDIUM
+
+    /** How hard a tester shakes the phone to show / hide the box. The library's levels, so app modules need no event-box dependency. */
+    enum class ShakeSensitivity(internal val lib: OGEventBoxShakeSensitivity) {
+        LIGHT(OGEventBoxShakeSensitivity.LIGHT),   // a light shake is enough (emulators)
+        MEDIUM(OGEventBoxShakeSensitivity.MEDIUM), // a deliberate shake (the default)
+        HARD(OGEventBoxShakeSensitivity.HARD),     // only a hard shake (walking or a car doesn't set it off)
+    }
+
+    @Volatile
     private var holders: Array<out Any> = arrayOf(AdsConstant)
 
     @Volatile
@@ -113,7 +134,8 @@ object Analytics {
     fun setIcon(resId: Int): Analytics = apply { bubbleIcon = resId }
 
     /** How the icon fills the bubble. Default CENTER_CROP. */
-    fun setBubbleIconScaleType(scaleType: ImageView.ScaleType): Analytics = apply { bubbleIconScaleType = scaleType }
+    fun setBubbleIconScaleType(scaleType: ImageView.ScaleType): Analytics =
+        apply { bubbleIconScaleType = scaleType }
 
     /** The bubble's fill, a color int: Color.parseColor("#0D9379") or 0xFF0D9379.toInt() (the default). */
     fun setBubbleBackgroundColor(color: Int): Analytics = apply { bubbleBackgroundColor = color }
@@ -125,7 +147,8 @@ object Analytics {
     fun setBubbleBorderWidthDp(widthDp: Float): Analytics = apply { bubbleBorderWidthDp = widthDp }
 
     /** The bubble's corner radius in dp. Default -1 = fully round. */
-    fun setBubbleCornerRadiusDp(radiusDp: Float): Analytics = apply { bubbleCornerRadiusDp = radiusDp }
+    fun setBubbleCornerRadiusDp(radiusDp: Float): Analytics =
+        apply { bubbleCornerRadiusDp = radiusDp }
 
     /** The clock button in the box's header, and the `+1.2s` times between events. Default both off (Event Box 1.5.0). */
     fun setDeltaTime(buttonVisible: Boolean = false, shown: Boolean = false): Analytics = apply {
@@ -139,11 +162,29 @@ object Analytics {
         startPinned = pinned
     }
 
+    /**
+     * Shake the phone to bring the box back, with a shake button in its header (Event Box 1.6.0). Default off.
+     * [canShakeDisabled]: a shake also hides the box (the session keeps running). [canShakeEndSession]: a shake turns
+     * the box off, ends the session and clears the log, with no undo; it wins over [canShakeDisabled].
+     */
+    fun setShake(
+        enabled: Boolean = true,
+        canShakeDisabled: Boolean = false,
+        canShakeEndSession: Boolean = false,
+        sensitivity: ShakeSensitivity = ShakeSensitivity.MEDIUM,
+    ): Analytics = apply {
+        shakeEnabled = enabled
+        shakeHides = canShakeDisabled
+        shakeEndsSession = canShakeEndSession
+        shakeSensitivity = sensitivity
+    }
+
     /** The objects with `by remote...` properties that Remote Config fetches and applies (AdsConstant by default). */
     fun setRemoteHolders(vararg remoteHolders: Any): Analytics = apply { holders = remoteHolders }
 
     /** The event box in the background: OFF, AUTO or OVERLAY_ONLY. Unset keeps the library's default. */
-    fun setBackgroundMode(mode: EventBoxBackgroundMode): Analytics = apply { eventBoxBackgroundMode = mode }
+    fun setBackgroundMode(mode: EventBoxBackgroundMode): Analytics =
+        apply { eventBoxBackgroundMode = mode }
 
     // endregion
 
@@ -160,21 +201,25 @@ object Analytics {
         if (appContext != null) return
         appContext = app.applicationContext
         debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        val loggingOn = DebugConfig.LOGGING_VOLUME != DebugConfig.AppLoggingVolumeEnum.NONE
-        if (debuggable && DebugConfig.ENABLE_TIMBER && loggingOn && Timber.treeCount == 0) {
+        val loggingOn = AppSwitches.LOGGING_VOLUME != AppSwitches.AppLoggingVolumeEnum.NONE
+        if (debuggable && AppSwitches.ENABLE_TIMBER && loggingOn && Timber.treeCount == 0) {
             // Backstop for Timber calls inside this module; the log functions already skip lines below LOGGING_VOLUME.
             Timber.plant(object : Timber.DebugTree() {
                 override fun isLoggable(tag: String?, priority: Int) = passesVolume(priority)
             })
-            if (DebugConfig.LOGGING_VOLUME == DebugConfig.AppLoggingVolumeEnum.LOW) watchOnboarding(app)
+            if (AppSwitches.LOGGING_VOLUME == AppSwitches.AppLoggingVolumeEnum.LOW) watchOnboarding(
+                app
+            )
         }
-        if (debuggable && DebugConfig.PRINT_CONFIG_ON_START) Timber.tag(DebugConfig.TAG_DEBUG).i(buildMode())
+        if (debuggable && AppSwitches.PRINT_CONFIG_ON_START) Timber.tag(AppSwitches.TAG_DEBUG)
+            .i(buildMode())
         try {
-            FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(!debuggable || DebugConfig.CRASHLYTICS_IN_DEBUG)
+            FirebaseCrashlytics.getInstance()
+                .setCrashlyticsCollectionEnabled(!debuggable || AppSwitches.CRASHLYTICS_IN_DEBUG)
         } catch (e: Exception) {
             Timber.w(e, "Crashlytics unavailable (google-services.json?)")
         }
-        if (DebugConfig.TRACK_SCREENS) trackScreens(app)
+        if (AppSwitches.TRACK_SCREENS) trackScreens(app)
         try {
             eventBoxBackgroundMode?.let { OGEventBoxLog.setBackgroundMode(it.lib) }
             OGEventBoxLog.setBubbleStyle {
@@ -186,11 +231,12 @@ object Analytics {
                 cornerRadiusDp(bubbleCornerRadiusDp)
             }
                 .setAvailability(eventBoxAvailability())
-                .setDebugModeDurationHours(DebugConfig.EVENT_BOX_SESSION_HOURS)
+                .setDebugModeDurationHours(AppSwitches.EVENT_BOX_SESSION_HOURS)
                 .setDeltaTimeButtonVisible(deltaTimeButton)
                 .setStartState(startExpanded, startPinned, deltaTimeShown)
+                .setShakeEnabled(shakeEnabled, shakeHides, shakeEndsSession, shakeSensitivity.lib)
                 .install(app)
-            OGEventBoxLog.setEnabled(app, DebugConfig.ENABLE_EVENT_BOX)
+            OGEventBoxLog.setEnabled(app, AppSwitches.ENABLE_EVENT_BOX)
         } catch (e: Exception) {
             logging("Analytics.init", e)
         }
@@ -206,21 +252,24 @@ object Analytics {
     // 🔧 the start-up line, LOW volume, the Crashlytics "screen" key, the event box
     /** This build's mode in one line, e.g. "QA build · ads TEST · logging FULL · event box ON · crashlytics OFF". */
     fun buildMode(): String = listOf(
-        if (DebugConfig.ENABLE_EVENT_BOX || !DebugConfig.ENABLE_LIVE_AD) "QA build" else "RELEASE build",
-        "ads " + if (DebugConfig.ENABLE_LIVE_AD) "LIVE" else "TEST",
-        "app id " + if (DebugConfig.ADMOB_APP_ID == DebugConfig.ADMOB_APP_ID_TEST) "test" else "live",
-        "logging " + DebugConfig.LOGGING_VOLUME.name,
-        "event box " + if (DebugConfig.ENABLE_EVENT_BOX) "ON" else "OFF",
-        "crashlytics " + if (!debuggable || DebugConfig.CRASHLYTICS_IN_DEBUG) "ON" else "OFF",
-        "remote config " + if (DebugConfig.REMOTE_CONFIG_LIVE_UPDATES) "live" else "fetch only",
+        if (AppSwitches.ENABLE_EVENT_BOX || !AppSwitches.ENABLE_LIVE_AD) "QA build" else "RELEASE build",
+        "ads " + if (AppSwitches.ENABLE_LIVE_AD) "LIVE" else "TEST",
+        "app id " + if (AppSwitches.ADMOB_APP_ID == AppSwitches.ADMOB_APP_ID_TEST) "test" else "live",
+        "logging " + AppSwitches.LOGGING_VOLUME.name,
+        "event box " + if (AppSwitches.ENABLE_EVENT_BOX) "ON" else "OFF",
+        "crashlytics " + if (!debuggable || AppSwitches.CRASHLYTICS_IN_DEBUG) "ON" else "OFF",
+        "remote config " + if (AppSwitches.REMOTE_CONFIG_LIVE_UPDATES) "live" else "fetch only",
     ).joinToString(" · ")
 
-    /** LOW volume: everything until DebugConfig.LOW_FULL_UNTIL_SCREEN opens, then warnings and errors only. */
+    /** LOW volume: everything until AppSwitches.LOW_FULL_UNTIL_SCREEN opens, then warnings and errors only. */
     private fun watchOnboarding(app: Application) {
         app.registerActivityLifecycleCallbacks(object : ActivityCallbacks() {
             override fun onActivityResumed(activity: Activity) {
-                if (pastOnboarding || activity.javaClass.simpleName != DebugConfig.LOW_FULL_UNTIL_SCREEN) return
-                Timber.tag(DebugConfig.TAG_DEBUG).i("LOW: %s reached, only warnings and errors from now on", DebugConfig.LOW_FULL_UNTIL_SCREEN)
+                if (pastOnboarding || activity.javaClass.simpleName != AppSwitches.LOW_FULL_UNTIL_SCREEN) return
+                Timber.tag(AppSwitches.TAG_DEBUG).i(
+                    "LOW: %s reached, only warnings and errors from now on",
+                    AppSwitches.LOW_FULL_UNTIL_SCREEN
+                )
                 pastOnboarding = true
                 app.unregisterActivityLifecycleCallbacks(this)
             }
@@ -250,15 +299,16 @@ object Analytics {
 
     /** A session ends after its duration, and an SDK sharing the box may switch it off: turn it back on while testing. */
     internal fun ensureEventBox() {
-        if (!DebugConfig.ENABLE_EVENT_BOX || OGEventBoxLog.isActive) return
+        if (!AppSwitches.ENABLE_EVENT_BOX || OGEventBoxLog.isActive) return
         val context = appContext ?: return
-        OGEventBoxLog.setAvailability(OGEventBoxAvailability.DEBUG_AND_RELEASE).setDebugModeDurationHours(DebugConfig.EVENT_BOX_SESSION_HOURS)
+        OGEventBoxLog.setAvailability(OGEventBoxAvailability.DEBUG_AND_RELEASE)
+            .setDebugModeDurationHours(AppSwitches.EVENT_BOX_SESSION_HOURS)
         OGEventBoxLog.setEnabled(context, true)
     }
 
     /** ENABLE_EVENT_BOX turns the box on in debug and release builds alike (QA builds can be release builds). */
     private fun eventBoxAvailability(): OGEventBoxAvailability =
-        if (DebugConfig.ENABLE_EVENT_BOX) OGEventBoxAvailability.DEBUG_AND_RELEASE else OGEventBoxAvailability.NEVER
+        if (AppSwitches.ENABLE_EVENT_BOX) OGEventBoxAvailability.DEBUG_AND_RELEASE else OGEventBoxAvailability.NEVER
 
     // endregion
 
@@ -281,7 +331,10 @@ object Analytics {
     fun setUserProperty(name: String, value: String?) {
         try {
             firebaseAnalytics?.setUserProperty(name, value)
-            if (value != null && DebugConfig.ENABLE_EVENT_BOX) OGEventBoxLog.setUserProperty(name, value)
+            if (value != null && AppSwitches.ENABLE_EVENT_BOX) OGEventBoxLog.setUserProperty(
+                name,
+                value
+            )
         } catch (e: Exception) {
             logging("Analytics.setUserProperty", e)
         }

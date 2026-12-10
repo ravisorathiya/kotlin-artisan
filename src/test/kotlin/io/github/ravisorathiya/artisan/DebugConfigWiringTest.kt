@@ -39,7 +39,7 @@ class DebugConfigWiringTest {
 
     @Test
     fun `the template's two switches resolve like the Gradle script does`() {
-        val config = stub("DebugConfig.kt")
+        val config = stub("AppSwitches.kt")
         assertEquals("true", resolveDebugConfig(config, "ENABLE_EVENT_BOX"))
         assertEquals("false", resolveDebugConfig(config, "ENABLE_LIVE_AD"))
         assertEquals("true", resolveDebugConfig(config, "ENABLE_TIMBER"), "auto: follows ENABLE_EVENT_BOX")
@@ -67,10 +67,12 @@ class DebugConfigWiringTest {
         assertEquals(1, Regex("""const val RECORD_CAUGHT_ERRORS""").findAll(up).count(), "no duplicates")
         assertEquals("ca-app-pub-9~9", admobAppIdOf(up), "live mode with the kept id")
         assertNull(addDebugConfigKeys(up), "a second run changes nothing")
-        assertNull(addDebugConfigKeys(stub("DebugConfig.kt")), "the template already has every key")
+        assertNull(addDebugConfigKeys(stub("AppSwitches.kt")), "the template already has every key")
         // the module's code reads only keys the upgraded file has
-        val code = listOf("Analytics.kt", "Logging.kt", "AppLogger.kt", "FirebaseEvents.kt", "RemoteValue.kt", "RemoteConfig.kt").joinToString("\n") { stub(it) }
-        val used = Regex("""DebugConfig\.([A-Z_]+)\b""").findAll(code).map { it.groupValues[1] }.toSet()
+        val code = listOf("Analytics.kt", "Logging.kt", "AppLogger.kt", "FirebaseEvents.kt", "RemoteValue.kt", "RemoteConfig.kt").joinToString("\n") { stub(it) } +
+            // and the ads module's, which reads the splash / GDPR keys
+            java.io.File("src/main/resources/templates/ads").listFiles()!!.filter { it.name.endsWith(".kt.stub") }.joinToString("\n") { it.readText() }
+        val used = Regex("""AppSwitches.([A-Z_]+)\b""").findAll(code).map { it.groupValues[1] }.toSet()
         val missing = used.filter { !Regex("""\b(?:const\s+)?val\s+$it\b""").containsMatchIn(up) && it !in setOf("BYPASS_SUFFIXES", "BYPASS_PREFIXES", "BYPASS_NAMES", "ALWAYS_SHOW", "EVENT_BOX_BYPASS", "TAG_EVENT", "REMOTE_CONFIG_FETCH_INTERVAL_SECONDS", "REMOTE_CONFIG_TIMEOUT_MILLIS", "REMOTE_CONFIG_LIVE_UPDATES", "REMOTE_CONFIG_AUDIT_IN_RELEASE") }
         assertEquals(emptyList(), missing, "keys the code reads but an upgrade doesn't add")
     }

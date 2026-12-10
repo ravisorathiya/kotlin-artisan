@@ -1,6 +1,0 @@
-<resources>
-    <!-- Ad texts. The same names in the app's res/values/strings.xml (and its languages) win. -->
-    <string name="ads_badge">Ad</string>
-    <string name="ads_install">Install</string>
-    <string name="ads_loading">Loading ad…</string>
-</resources>

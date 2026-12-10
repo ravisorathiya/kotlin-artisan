@@ -1,0 +1,96 @@
+package {{APP}}.theme
+
+import android.animation.ValueAnimator
+import android.app.Activity
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import androidx.core.graphics.createBitmap
+import {{APP}}.anim.Duration
+import {{APP}}.anim.Ease
+
+/**
+ * The soft theme switch behind [AppTheme.switchTo] (ported from PDFReader's ThemeSwapSnapshot). A new night mode
+ * restarts the screens; without this the restarted one pops in. [capture] photographs the screen, then runs the switch;
+ * the restarted copy ([consume], from AppTheme's lifecycle callback) lays the photo over itself and fades it out.
+ */
+internal object ThemeSwap {
+
+    private var bitmap: Bitmap? = null
+    private var owner: String? = null
+
+    /** Photographs [activity], then runs [then] (which restarts it). [then] always runs, photo or not. */
+    fun capture(activity: Activity, then: () -> Unit) {
+        val window = activity.window
+        val decor = window?.decorView
+        if (!ValueAnimator.areAnimatorsEnabled() || decor == null || decor.width <= 0 || decor.height <= 0) {
+            then()
+            return
+        }
+        val target = try {
+            createBitmap(decor.width, decor.height)
+        } catch (e: Throwable) {
+            then()
+            return
+        }
+        try {
+            PixelCopy.request(window, target, { result ->
+                if (result == PixelCopy.SUCCESS && !activity.isFinishing) {
+                    clear()
+                    bitmap = target
+                    owner = activity.javaClass.name
+                } else {
+                    target.recycle()
+                }
+                then()
+            }, Handler(Looper.getMainLooper()))
+        } catch (e: Exception) {
+            target.recycle()
+            then()
+        }
+    }
+
+    /** The restarted screen: fades the photo [capture] took of it away. Nothing when there is none for it. */
+    fun consume(activity: Activity) {
+        val snapshot = bitmap ?: return
+        if (owner != activity.javaClass.name) return
+        bitmap = null
+        owner = null
+        val decor = activity.window?.decorView as? ViewGroup ?: return snapshot.recycle()
+        val overlay = ImageView(activity).apply {
+            setImageBitmap(snapshot)
+            scaleType = ImageView.ScaleType.FIT_XY
+            importantForAccessibility = ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        try {
+            decor.addView(
+                overlay,
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            )
+        } catch (e: Exception) {
+            snapshot.recycle()
+            return
+        }
+        overlay.animate()
+            .alpha(0f)
+            .setStartDelay(80)
+            .setDuration(Duration.MEDIUM)
+            .setInterpolator(Ease.EMPHASIZED)
+            .withEndAction {
+                decor.removeView(overlay)
+                overlay.setImageDrawable(null)
+                snapshot.recycle()
+            }
+            .start()
+    }
+
+    private fun clear() {
+        bitmap?.recycle()
+        bitmap = null
+        owner = null
+    }
+}

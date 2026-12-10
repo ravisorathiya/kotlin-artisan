@@ -1,6 +1,6 @@
 [v-cloak] { display: none; }
 html { scroll-padding-top: 5rem; }
-::selection { background: rgb(16 185 129 / .25); }
+::selection { background: rgb(255 45 32 / .2); }
 
 /* ---------- headings ---------- */
 .doc h1 { font-size: 2.25rem; font-weight: 800; margin-bottom: 1rem; }
@@ -8,13 +8,13 @@ html { scroll-padding-top: 5rem; }
 .dark .doc h2 { border-color: rgb(255 255 255 / .08); }
 .doc h1 + h2, .doc h1 + p + h2 { border-top: 0; }
 .doc h2, .doc h3 { position: relative; }
-.doc .anchor { position: absolute; left: -1.1em; padding-right: .3em; color: #10b981; opacity: 0; text-decoration: none !important; font-weight: 500; transition: opacity .15s; }
+.doc .anchor { position: absolute; left: -1.1em; padding-right: .3em; color: #ff2d20; opacity: 0; text-decoration: none !important; font-weight: 500; transition: opacity .15s; }
 .doc h2:hover .anchor, .doc h3:hover .anchor { opacity: 1; }
 .doc > p:first-of-type { font-size: 1.075rem; }
 
 /* ---------- inline code ---------- */
-.doc :not(pre) > code { background: rgb(241 245 249); color: rgb(15 118 110); padding: .15em .4em; border-radius: .35rem; font-size: .85em; font-weight: 500; }
-.dark .doc :not(pre) > code { background: rgb(255 255 255 / .07); color: rgb(110 231 192); }
+.doc :not(pre) > code { background: rgb(241 245 249); color: rgb(196 23 12); padding: .15em .4em; border-radius: .35rem; font-size: .85em; font-weight: 500; }
+.dark .doc :not(pre) > code { background: rgb(255 255 255 / .07); color: rgb(255 160 143); }
 .doc a code { color: inherit; }
 
 /* ---------- code blocks ---------- */
@@ -23,8 +23,8 @@ html { scroll-padding-top: 5rem; }
 .code-head { display: flex; justify-content: space-between; align-items: center; height: 2rem; padding: 0 .75rem 0 1rem; font: 500 11px/1 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .05em; color: rgb(148 163 184); border-bottom: 1px solid rgb(226 232 240); }
 .dark .code-head { border-color: rgb(255 255 255 / .06); }
 .copy-btn { text-transform: none; letter-spacing: 0; font-size: 12px; padding: .2rem .55rem; border-radius: .375rem; border: 1px solid transparent; color: rgb(100 116 139); transition: all .15s; }
-.copy-btn:hover { border-color: #10b981; color: #0d9379; }
-.dark .copy-btn:hover { color: #6ee7c0; }
+.copy-btn:hover { border-color: #ff2d20; color: #ea1f12; }
+.dark .copy-btn:hover { color: #ffa08f; }
 .code-block pre { margin: 0 !important; padding: 1rem 1.15rem !important; background: transparent !important; overflow-x: auto; }
 /* the base text color is set here, not inherited: prose gives <pre> a pale gray meant for a dark background */
 .code-block pre, .code-block code.hljs { color: #24292f; }
@@ -49,16 +49,16 @@ html { scroll-padding-top: 5rem; }
 .custom-block > :last-child { margin-bottom: 0; }
 .custom-block p { margin: .5em 0; }
 .custom-block-title { font-weight: 700; margin-bottom: .25rem !important; }
-.custom-block.tip { background: rgb(236 253 247); border-color: rgb(167 243 217); }
-.custom-block.tip .custom-block-title { color: #0b7563; }
+.custom-block.tip { background: rgb(255 242 240); border-color: rgb(255 199 189); }
+.custom-block.tip .custom-block-title { color: #c4170c; }
 .custom-block.info { background: rgb(240 249 255); border-color: rgb(186 230 253); }
 .custom-block.info .custom-block-title { color: #0369a1; }
 .custom-block.warning { background: rgb(255 251 235); border-color: rgb(253 230 138); }
 .custom-block.warning .custom-block-title { color: #b45309; }
 .custom-block.danger { background: rgb(254 242 242); border-color: rgb(254 202 202); }
 .custom-block.danger .custom-block-title { color: #b91c1c; }
-.dark .custom-block.tip { background: rgb(16 185 129 / .08); border-color: rgb(16 185 129 / .25); }
-.dark .custom-block.tip .custom-block-title { color: #6ee7c0; }
+.dark .custom-block.tip { background: rgb(255 45 32 / .08); border-color: rgb(255 45 32 / .2); }
+.dark .custom-block.tip .custom-block-title { color: #ffa08f; }
 .dark .custom-block.info { background: rgb(14 165 233 / .08); border-color: rgb(14 165 233 / .25); }
 .dark .custom-block.info .custom-block-title { color: #7dd3fc; }
 .dark .custom-block.warning { background: rgb(245 158 11 / .08); border-color: rgb(245 158 11 / .25); }
@@ -80,16 +80,16 @@ details.custom-block[open] summary { margin-bottom: .5rem; }
 .steps > h3::before {
   content: counter(step); position: absolute; left: -4.05rem; top: -.1rem;
   width: 2.1rem; height: 2.1rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center;
-  font-size: .9rem; font-weight: 700; color: #fff; background: #0d9379; box-shadow: 0 0 0 5px #fff;
+  font-size: .9rem; font-weight: 700; color: #fff; background: #ea1f12; box-shadow: 0 0 0 5px #fff;
 }
-.dark .steps > h3::before { box-shadow: 0 0 0 5px #1b1b1f; }
+.dark .steps > h3::before { box-shadow: 0 0 0 5px #161615; }
 .steps > h3 .anchor { display: none; }
 
 /* ---------- misc ---------- */
 .doc img { border-radius: .75rem; }
 .doc kbd { font-size: .8em; border: 1px solid rgb(203 213 225); border-bottom-width: 2px; border-radius: .3rem; padding: .05em .4em; }
 .dark .doc kbd { border-color: rgb(255 255 255 / .15); }
-.doc blockquote { font-style: normal; border-left-color: #10b981; }
+.doc blockquote { font-style: normal; border-left-color: #ff2d20; }
 .doc blockquote p:first-of-type::before, .doc blockquote p:last-of-type::after { content: none; }
 
 /* ---------- page transitions ---------- */

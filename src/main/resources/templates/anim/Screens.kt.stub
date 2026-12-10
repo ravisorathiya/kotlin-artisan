@@ -1,0 +1,134 @@
+package {{APP}}.anim.nav
+
+import android.app.Activity
+import android.app.ActivityOptions
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import {{APP}}.anim.Anim
+import {{APP}}.anim.Category
+import {{R}}.R
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🚪 SCREENS · how a screen comes in and goes out              ║
+// ║ 🎨 App-wide default (no code per screen) → one theme line:   ║
+// ║    android:windowAnimationStyle = @style/Animation.Anim.Screen║
+// ║ 📌 This screen feels different → in onCreate:                ║
+// ║    screenMotion(Screen.RISE)   (covers finish, back, gesture)║
+// ║ ▶️ Open with a style → startWith<X>(Screen.FADE) { extras }  ║
+// ║ 🔍 Row → its detail → startFrom<X>(rowView) (grows from it)  ║
+// ║ ⏹ Close with a style → finishWith(Screen.FADE)               ║
+// ║ 🧷 Already finished → closeTransition(Screen.FADE)           ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 🛑 ANIM_NAVIGATION off → these leave the system default      ║
+// ║ ➕ New style → one Screen entry + its res/anim files         ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** A screen's in / out motion. Each entry is four res/anim files: open (enter, exit), close (enter, exit). */
+enum class Screen(
+    internal val openEnter: Int,
+    internal val openExit: Int,
+    internal val closeEnter: Int,
+    internal val closeExit: Int,
+) {
+    /** Slides in from the end edge, the one behind recedes (the theme default; mirrored in RTL). */
+    SLIDE(R.anim.anim_open_enter, R.anim.anim_open_exit, R.anim.anim_close_enter, R.anim.anim_close_exit),
+
+    /** Rises from the bottom, sinks back: sheet-like screens (pickers, editors, compose). */
+    RISE(R.anim.anim_rise_enter, R.anim.anim_hold, R.anim.anim_hold, R.anim.anim_rise_exit),
+
+    /** Crossfade: splash → first screen, language → main, big context switches. */
+    FADE(R.anim.anim_fade_in, R.anim.anim_fade_out, R.anim.anim_fade_in, R.anim.anim_fade_out),
+
+    /** Grows in from slightly smaller: details, previews, media. */
+    ZOOM(R.anim.anim_zoom_enter, R.anim.anim_hold, R.anim.anim_hold, R.anim.anim_zoom_exit),
+
+    /** No motion at all. */
+    NONE(0, 0, 0, 0),
+}
+
+/** Opens [T] with [screen]; [extras] fills the intent. */
+inline fun <reified T : Activity> Activity.startWith(screen: Screen, extras: Intent.() -> Unit = {}) =
+    startWith(Intent(this, T::class.java).apply(extras), screen)
+
+/** Opens [intent] with [screen]. Falls back to a plain start if the options are refused. */
+fun Activity.startWith(intent: Intent, screen: Screen) = startSafely(intent, screenOptions(screen))
+
+/** Opens [T] growing out of [from] (a tapped row, card or thumbnail). */
+inline fun <reified T : Activity> Activity.startFrom(from: View, extras: Intent.() -> Unit = {}) =
+    startFrom(Intent(this, T::class.java).apply(extras), from)
+
+/** Opens [intent] growing out of [from]; the theme default when [from] isn't on screen. */
+fun Activity.startFrom(intent: Intent, from: View) {
+    val options = if (Anim.isOn(Category.NAVIGATION) && from.isAttachedToWindow && from.width > 0) {
+        ActivityOptions.makeScaleUpAnimation(from, 0, 0, from.width, from.height).toBundle()
+    } else null
+    startSafely(intent, options)
+}
+
+/** The ActivityOptions bundle for [screen] (null = the theme default), for a start you build yourself. */
+fun Activity.screenOptions(screen: Screen): Bundle? {
+    if (!Anim.isOn(Category.NAVIGATION)) return null
+    return ActivityOptions.makeCustomAnimation(this, screen.openEnter, screen.openExit).toBundle()
+}
+
+/**
+ * This screen's own in / out motion, whoever opens it. Call in onCreate. Covers finish(), the back button and
+ * the back gesture.
+ */
+fun ComponentActivity.screenMotion(screen: Screen) {
+    if (!Anim.isOn(Category.NAVIGATION)) return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, screen.openEnter, screen.openExit)
+        overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, screen.closeEnter, screen.closeExit)
+        return
+    }
+    @Suppress("DEPRECATION")
+    overridePendingTransition(screen.openEnter, screen.openExit)
+    // below 34 the close motion must follow finish(): a finishing screen's onPause is that moment
+    lifecycle.addObserver(object : DefaultLifecycleObserver {
+        override fun onPause(owner: LifecycleOwner) {
+            @Suppress("DEPRECATION")
+            if (isFinishing) overridePendingTransition(screen.closeEnter, screen.closeExit)
+        }
+
+        override fun onDestroy(owner: LifecycleOwner) = lifecycle.removeObserver(this)
+    })
+}
+
+/** Finishes this screen with [screen]'s close motion. */
+fun Activity.finishWith(screen: Screen) {
+    if (!Anim.isOn(Category.NAVIGATION)) return finish()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, screen.closeEnter, screen.closeExit)
+        finish()
+    } else {
+        finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(screen.closeEnter, screen.closeExit)
+    }
+}
+
+/** [screen]'s close motion for a screen that already called finish() (or opened another and finished). */
+fun Activity.closeTransition(screen: Screen) {
+    if (!Anim.isOn(Category.NAVIGATION)) return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, screen.closeEnter, screen.closeExit)
+    } else {
+        @Suppress("DEPRECATION")
+        overridePendingTransition(screen.closeEnter, screen.closeExit)
+    }
+}
+
+private fun Activity.startSafely(intent: Intent, options: Bundle?) {
+    try {
+        startActivity(intent, options)
+    } catch (e: IllegalArgumentException) {
+        // a few OEMs refuse some options: the screen still opens, without them
+        startActivity(intent)
+    }
+}

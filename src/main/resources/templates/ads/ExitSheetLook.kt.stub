@@ -1,0 +1,98 @@
+package {{APP}}.ads.exit
+
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.os.Build
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.WindowInsetsControllerCompat
+import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import {{APP}}.ads.AdStyle
+import {{APP}}.ads.Ads
+import {{R}}.R
+import {{R}}.databinding.ExitSheetBinding
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🎨 EXIT SHEET LOOK · how the exit bottom sheet looks         ║
+// ║ 🖌️ sheet fill → AdColors.background · nav-bar icons to match ║
+// ║ 🃏 ad card → AdColors.exitCard shows through the ad's card   ║
+// ║ 🔘 "Tap to exit" → AdColors.exitButton · AdTexts.tapToExit   ║
+// ║ 📐 opens fully expanded · tap outside closes it              ║
+// ║ 🖼️ media shortened to ads_exit_media_height (sheet only)     ║
+// ╚══════════════════════════════════════════════════════════════╝
+internal object ExitSheetLook {
+
+    // region 🧱 Setup
+    /** Paints [binding], puts it in [dialog] and sets the sheet's colours and behaviour. */
+    fun setUp(dialog: BottomSheetDialog, binding: ExitSheetBinding) {
+        AdStyle.apply(binding.root)
+        binding.adsExitButton.setText(Ads.texts.tapToExit)
+        dialog.setContentView(binding.root)
+        paintSheet(dialog)
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.behavior.skipCollapsed = true
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        letExitCardShowThrough(binding.adsExitNative)
+    }
+    // endregion
+
+    // region 🖌️ Sheet colour
+    /** The sheet's fill = AdColors.background; dark nav-bar icons over a light sheet, light ones over a dark sheet. */
+    private fun paintSheet(dialog: BottomSheetDialog) {
+        val background = AdStyle.colors(dialog.context).background
+        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.backgroundTintList =
+            ColorStateList.valueOf(background)
+        dialog.window?.let {
+            val lightSheet = ColorUtils.calculateLuminance(background) > 0.5
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                WindowInsetsControllerCompat(it, it.decorView).isAppearanceLightNavigationBars = lightSheet
+            } else if (lightSheet) {
+                // API 26: the bar icons can't turn dark, so a dark scrim keeps the light ones visible
+                @Suppress("DEPRECATION")
+                it.navigationBarColor = NAV_SCRIM_API26
+            }
+        }
+    }
+    // endregion
+
+    // region 🃏 Ad card
+    /**
+     * The native / shimmer / More Apps layouts paint their own ads_card (AdColors.background, the sheet's colour).
+     * Clear it on each new child so the exit card's colour (AdColors.exitCard) shows through: the root and its first
+     * child, where ads_card sits. The BIG layout's media is sized for a screen: shorten it here only (ad, More Apps
+     * image, shimmer) to ads_exit_media_height, so the sheet stays compact.
+     */
+    private fun letExitCardShowThrough(container: ViewGroup) {
+        container.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
+            override fun onChildViewAdded(parent: View?, child: View?) {
+                child ?: return
+                child.background = null
+                (child as? ViewGroup)?.getChildAt(0)?.background = null
+                shortenMedia(child)
+            }
+
+            override fun onChildViewRemoved(parent: View?, child: View?) = Unit
+        })
+    }
+
+    private fun shortenMedia(root: View) {
+        val height = root.resources.getDimensionPixelSize(R.dimen.ads_exit_media_height)
+        for (id in intArrayOf(R.id.ads_media, R.id.ads_more_image, R.id.ads_shimmer_media)) {
+            val media = root.findViewById<View>(id) ?: continue
+            val params = media.layoutParams ?: continue
+            params.height = height
+            (params as? LinearLayout.LayoutParams)?.weight = 0f // a weighted media would stretch past the height
+            media.layoutParams = params
+            // the shorter box would letterbox a wide image (white side bars): fill it, keeping the centre
+            (media as? MediaView)?.imageScaleType = ImageView.ScaleType.CENTER_CROP
+        }
+    }
+    // endregion
+
+    private val NAV_SCRIM_API26 = Color.argb(0x99, 0, 0, 0)
+}

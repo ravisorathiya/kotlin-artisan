@@ -1,0 +1,16 @@
+package {{APP}}.playstore
+
+import androidx.annotation.StringRes
+
+/**
+ * Every text the module shows, as the app's own string ids: the app's `values-xx` folders translate them. The module
+ * has no texts of its own: the app passes them to `PlayStore.setTexts` (required).
+ *
+ *     Bootstrap.setPlayStore { setTexts(PlayTexts(updateDownloaded = R.string.play_update_downloaded, ...)) }
+ */
+data class PlayTexts(
+    /** InAppUpdate's default Snackbar: "An update has been downloaded." */
+    @StringRes val updateDownloaded: Int,
+    /** its action button: "Restart" */
+    @StringRes val restart: Int,
+)

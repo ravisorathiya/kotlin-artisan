@@ -1,0 +1,49 @@
+package {{APP}}.feature.settings
+
+import android.app.Activity
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import {{APP}}.R
+import {{APP}}.common.ui.onClick
+import {{APP}}.databinding.SheetThemeBinding
+
+/**
+ * The theme picker (Settings › Theme), System / Light / Dark rows, a tap only
+ * marks one, OK applies it. Closing it any other way changes nothing.
+ *
+ *     ThemeSheet.show(this, current = state.themeMode) { mode -> viewModel.onAction(SettingsAction.SetTheme(mode)) }
+ */
+object ThemeSheet {
+
+    /** [onPicked] gets the AppCompatDelegate.MODE_NIGHT_* picked, only when OK is tapped on a different one. */
+    fun show(activity: Activity, current: Int, onPicked: (Int) -> Unit) {
+        val binding = SheetThemeBinding.inflate(activity.layoutInflater)
+        val dialog = BottomSheetDialog(activity)
+        var picked = current
+
+        val rows = listOf(binding.themeSystem, binding.themeLight, binding.themeDark).zip(SettingsState.THEMES)
+        fun draw() = rows.forEach { (row, theme) ->
+            val on = theme.first == picked
+            row.root.isSelected = on
+            row.themeCheck.setImageResource(if (on) R.drawable.ic_item_select else R.drawable.ic_item_unselect)
+        }
+        rows.forEach { (row, theme) ->
+            row.themeName.setText(theme.second)
+            row.root.onClick(debounceMs = 0) {
+                picked = theme.first
+                draw()
+            }
+        }
+        draw()
+
+        binding.themeOk.onClick {
+            dialog.dismiss()
+            if (picked != current) onPicked(picked)
+        }
+
+        dialog.setContentView(binding.root)
+        dialog.behavior.skipCollapsed = true
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.show()
+    }
+}

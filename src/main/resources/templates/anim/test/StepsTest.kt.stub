@@ -1,0 +1,37 @@
+package {{APP}}.anim.engine
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class StepsTest {
+    @Test
+    fun scaleMsMultipliesAndNeverGoesNegative() {
+        assertEquals(500L, scaleMs(250L, 2f))
+        assertEquals(125L, scaleMs(250L, 0.5f))
+        assertEquals(0L, scaleMs(-10L, 1f))
+    }
+
+    @Test
+    fun countAtRunsFromStartToEnd() {
+        assertEquals(0L, countAt(0L, 1200L, 0f))
+        assertEquals(600L, countAt(0L, 1200L, 0.5f))
+        assertEquals(1200L, countAt(0L, 1200L, 1f))
+        assertEquals(50L, countAt(100L, 0L, 0.5f)) // counting down
+        assertEquals(1200L, countAt(0L, 1200L, 3f)) // fraction clamped
+    }
+
+    @Test
+    fun typedLengthNeverSplitsAnEmoji() {
+        val text = "a😀b" // a 😀 b: the emoji is two chars
+        assertEquals(0, typedLength(text, 0f))
+        assertEquals(1, typedLength(text, 0.5f)) // 2 chars would cut the emoji in half: stays at 1
+        assertEquals(4, typedLength(text, 1f))
+    }
+
+    @Test
+    fun staggerDelayIsCapped() {
+        assertEquals(0L, staggerDelay(0, 40L, 12))
+        assertEquals(120L, staggerDelay(3, 40L, 12))
+        assertEquals(480L, staggerDelay(50, 40L, 12))
+    }
+}

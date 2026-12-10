@@ -1,0 +1,280 @@
+package {{APP}}.anim.guide
+
+import android.graphics.Rect
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.annotation.StringRes
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import {{APP}}.anim.Anim
+import {{R}}.R
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🧭 GUIDE · a spotlight tour over the screen                  ║
+// ║ 🔦 dims the screen, cuts out each target in turn, a ring     ║
+// ║    breathes around it, a card explains it (title, text,      ║
+// ║    dots, Skip / Next / Got it) · tapHint() → tap ripples     ║
+// ║ 📌 guide("home_v1") {                                        ║
+// ║        step(binding.search) { title(R.string.x); text(...) } ║
+// ║        step(binding.fab) { circle(); tapHint(); title(...) } ║
+// ║        onFinish { } ; onSkip { at -> }                       ║
+// ║    }.showOnce()                                              ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 💾 showOnce → once per key (GuideStore) · show → every time  ║
+// ║ ⏳ Waits for the screen: start delay, resumed, no dialog /   ║
+// ║    sheet / ad on top · ends with the screen · back = skip    ║
+// ║ 🙈 null / hidden / unmeasured targets are skipped; nothing   ║
+// ║    to show → not marked seen (tries again next time)         ║
+// ║ 📜 Targets below the fold are scrolled into view first       ║
+// ║ 📊 Events → guide_<key>_show · _step_<n> · _skip · _done     ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** The cut-out around a step's target. */
+sealed interface Spot {
+    /** A circle: icons, FABs, tabs. */
+    data object Circle : Spot
+
+    /** A rounded rectangle hugging the target: rows, cards, fields. */
+    data class Rounded(val cornerDp: Float = 14f) : Spot
+}
+
+/** One stop of a tour. */
+class GuideStep internal constructor(
+    val target: View,
+    val title: CharSequence,
+    val text: CharSequence,
+    val spot: Spot,
+    /** Room around the target, dp. */
+    val paddingDp: Float,
+    /** Tap ripples on the target: "tap here". */
+    val tapHint: Boolean,
+) {
+    /** On screen and measured, so it can be cut out. */
+    internal fun usable(): Boolean = target.isAttachedToWindow && target.isShown && target.width > 0 && target.height > 0
+}
+
+/** A tour of this screen, saved as seen under [key] (`home_v1`; bump the suffix to show a changed tour again). */
+fun ComponentActivity.guide(key: String, build: Guide.() -> Unit): Guide = Guide(this, key).apply(build)
+
+/** True while a guide is on this screen. */
+val ComponentActivity.isGuideShowing: Boolean
+    get() = (window?.decorView as? ViewGroup)?.findViewById<View>(R.id.anim_guide_overlay) != null
+
+/** The tour [guide] builds. Run it with [showOnce] or [show]. */
+class Guide internal constructor(private val activity: ComponentActivity, val key: String) {
+
+    private val steps = mutableListOf<GuideStep>()
+    private var onFinish: () -> Unit = {}
+    private var onSkip: (Int) -> Unit = {}
+    private var onStep: (Int) -> Unit = {}
+    private var startDelay = 450L
+
+    private var overlay: GuideOverlay? = null
+    private var active: List<GuideStep> = emptyList()
+    private var index = 0
+    private var back: OnBackPressedCallback? = null
+    private var watcher: DefaultLifecycleObserver? = null
+    private var pending: Runnable? = null
+    private var focusWait: ViewTreeObserver.OnWindowFocusChangeListener? = null
+
+    /** True while it's on screen. */
+    val isShowing: Boolean get() = overlay != null
+
+    // region 🧱 Build
+    // ┌────────────────────────────┐
+    // │ 🧱 Build                   │
+    // └────────────────────────────┘
+    /** One step's content and look. */
+    inner class StepBuilder internal constructor(private val target: View) {
+        private var title: CharSequence = ""
+        private var text: CharSequence = ""
+        private var spot: Spot = Spot.Rounded()
+        private var paddingDp = 6f
+        private var tapHint = false
+
+        fun title(@StringRes res: Int) = apply { title = activity.getString(res) }
+        fun title(value: CharSequence) = apply { title = value }
+        fun text(@StringRes res: Int) = apply { text = activity.getString(res) }
+        fun text(value: CharSequence) = apply { text = value }
+
+        /** A circle cut-out (icons, FABs). Default: a rounded rectangle. */
+        fun circle() = apply { spot = Spot.Circle }
+
+        /** A rounded rectangle with [cornerDp] corners. */
+        fun rounded(cornerDp: Float) = apply { spot = Spot.Rounded(cornerDp) }
+
+        /** Room around the target, dp (default 6). */
+        fun padding(dp: Float) = apply { paddingDp = dp }
+
+        /** Tap ripples on the target: for "tap here" steps. */
+        fun tapHint() = apply { tapHint = true }
+
+        internal fun build() = GuideStep(target, title, text, spot, paddingDp, tapHint)
+    }
+
+    /** Adds a step. A null [target] is skipped, so optional views can be passed as they are. */
+    fun step(target: View?, block: StepBuilder.() -> Unit): Guide = apply {
+        if (target != null) steps += StepBuilder(target).apply(block).build()
+    }
+
+    /** Adds a step with a title and a text. */
+    fun step(target: View?, @StringRes titleRes: Int, @StringRes textRes: Int, circle: Boolean = false): Guide =
+        step(target) {
+            title(titleRes)
+            text(textRes)
+            if (circle) circle()
+        }
+
+    /** After the last step (not on skip). */
+    fun onFinish(block: () -> Unit): Guide = apply { onFinish = block }
+
+    /** On skip (back or Skip), with the step index it was skipped at. */
+    fun onSkip(block: (Int) -> Unit): Guide = apply { onSkip = block }
+
+    /** Each time a step shows, with its index. */
+    fun onStep(block: (Int) -> Unit): Guide = apply { onStep = block }
+
+    /** Wait before starting, so the screen's entrance and first layout are done (default 450 ms). */
+    fun startDelay(ms: Long): Guide = apply { startDelay = ms }
+    // endregion
+
+    // region ▶️ Run
+    // ┌────────────────────────────┐
+    // │ ▶️ Run                     │
+    // └────────────────────────────┘
+    /** Shows it unless [key] was already shown. True when it's going to show. */
+    fun showOnce(): Boolean = if (GuideStore.seen(activity, key)) false else show()
+
+    /** Shows it now (after the start delay), seen or not: a "replay tips" button. True when it's going to show. */
+    fun show(): Boolean {
+        if (steps.isEmpty() || isShowing || pending != null) return false
+        if (activity.lifecycle.currentState == Lifecycle.State.DESTROYED) return false
+        val decor = activity.window?.decorView as? ViewGroup ?: return false
+        watchLifecycle()
+        later(decor)
+        return true
+    }
+
+    /** Ends it now, without callbacks (still seen if it was shown). */
+    fun dismiss() {
+        pending?.let { activity.window?.decorView?.removeCallbacks(it) }
+        pending = null
+        stopFocusWait(activity.window?.decorView)
+        end(animate = false)
+    }
+
+    private fun later(decor: ViewGroup) {
+        val run = Runnable {
+            pending = null
+            Anim.safely("Guide.start") { start(decor) }
+        }
+        pending = run
+        decor.postDelayed(run, startDelay)
+    }
+
+    private fun start(decor: ViewGroup) {
+        // never over a screen the user left, never two at once
+        if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return unwatch()
+        if (decor.findViewById<View>(R.id.anim_guide_overlay) != null) return unwatch()
+        // a dialog / sheet / ad on top has the focus: wait until the screen is ours again
+        if (!decor.hasWindowFocus()) return waitForFocus(decor)
+        active = steps.filter { it.usable() }
+        if (active.isEmpty()) return unwatch() // not seen: another chance next time
+
+        GuideStore.markSeen(activity, key)
+        Anim.event("guide_${key}_show")
+        val view = GuideOverlay(activity, Anim.guideStyle(activity), onNext = ::next, onSkip = ::skip)
+        overlay = view
+        decor.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        back = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = skip()
+        }.also { activity.onBackPressedDispatcher.addCallback(activity, it) }
+        index = 0
+        view.post { if (overlay === view) showCurrent() }
+    }
+
+    private fun waitForFocus(decor: ViewGroup) {
+        if (focusWait != null) return
+        val listener = ViewTreeObserver.OnWindowFocusChangeListener { focused ->
+            if (!focused) return@OnWindowFocusChangeListener
+            stopFocusWait(decor)
+            later(decor)
+        }
+        focusWait = listener
+        decor.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+    }
+
+    private fun stopFocusWait(decor: View?) {
+        val listener = focusWait ?: return
+        focusWait = null
+        // not while the tree dispatches it: next frame
+        decor?.post { Anim.safely("Guide.focus") { decor.viewTreeObserver.removeOnWindowFocusChangeListener(listener) } }
+    }
+
+    private fun showCurrent() {
+        val view = overlay ?: return
+        // a target may have gone since (list refreshed, banner closed)
+        while (index < active.size && !active[index].usable()) index++
+        if (index >= active.size) return finish()
+        val step = active[index]
+        val target = step.target
+        target.requestRectangleOnScreen(Rect(0, 0, target.width, target.height), true)
+        val at = index
+        view.post {
+            if (overlay !== view || index != at) return@post
+            if (!target.getGlobalVisibleRect(Rect())) return@post next()
+            view.showStep(step, at, active.size)
+            Anim.event("guide_${key}_step_${at + 1}")
+            Anim.safely("Guide.onStep") { onStep(at) }
+        }
+    }
+
+    private fun next() {
+        if (overlay == null) return
+        index++
+        if (index >= active.size) finish() else showCurrent()
+    }
+
+    private fun skip() {
+        if (overlay == null) return
+        Anim.event("guide_${key}_skip")
+        val at = index
+        end(animate = true)
+        Anim.safely("Guide.onSkip") { onSkip(at) }
+    }
+
+    private fun finish() {
+        if (overlay == null) return
+        Anim.event("guide_${key}_done")
+        end(animate = true)
+        Anim.safely("Guide.onFinish") { onFinish() }
+    }
+
+    private fun end(animate: Boolean) {
+        val view = overlay
+        overlay = null
+        back?.remove()
+        back = null
+        unwatch()
+        view ?: return
+        val remove = { (view.parent as? ViewGroup)?.removeView(view); Unit }
+        if (animate) view.dismiss(remove) else remove()
+    }
+
+    private fun watchLifecycle() {
+        if (watcher != null) return
+        watcher = object : DefaultLifecycleObserver {
+            override fun onDestroy(owner: LifecycleOwner) = dismiss()
+        }.also { activity.lifecycle.addObserver(it) }
+    }
+
+    private fun unwatch() {
+        watcher?.let { activity.lifecycle.removeObserver(it) }
+        watcher = null
+    }
+    // endregion
+}

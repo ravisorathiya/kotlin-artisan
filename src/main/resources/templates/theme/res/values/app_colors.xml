@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The palette behind the ?attr/app* scheme. Use these only in themes.xml, never in layouts.
+         Brand colours (primary, accent) are the same vibrant values in light and dark; only surfaces,
+         text and containers change per mode. -->
+
+    <!-- brand: both modes -->
+    <color name="primary">#FFD32F2F</color>
+    <color name="on_primary">#FFFFFFFF</color>
+    <color name="accent">#FFFFC94D</color>
+    <color name="on_accent">#FF402D00</color>
+
+    <!-- light -->
+    <color name="light_primary_container">#FFFFDAD5</color>
+    <color name="light_on_primary_container">#FF410002</color>
+    <color name="light_background">#FFFAFAFA</color>
+    <color name="light_card">#FFF4F4F5</color>
+    <color name="light_ad_card">#FFE9E9EC</color>
+    <color name="light_card_high">#FFE4E4E7</color>
+    <color name="light_card_highest">#FFD4D4D8</color>
+    <color name="light_text_primary">#FF18181B</color>
+    <color name="light_text_secondary">#FF52525B</color>
+    <color name="light_icon_tint">#FF18181B</color>
+    <color name="light_outline">#FFA1A1AA</color>
+    <color name="light_divider">#FFE4E4E7</color>
+
+    <!-- dark -->
+    <color name="dark_primary_container">#FF93000A</color>
+    <color name="dark_on_primary_container">#FFFFDAD6</color>
+    <color name="dark_background">#FF09090B</color>
+    <color name="dark_card">#FF18181B</color>
+    <color name="dark_ad_card">#FF18181B</color>
+    <color name="dark_card_high">#FF27272A</color>
+    <color name="dark_card_highest">#FF3F3F46</color>
+    <color name="dark_text_primary">#FFFAFAFA</color>
+    <color name="dark_text_secondary">#FFA1A1AA</color>
+    <color name="dark_icon_tint">#FFFAFAFA</color>
+    <color name="dark_outline">#FF71717A</color>
+    <color name="dark_divider">#FF3F3F46</color>
+
+    <!-- over pictures: both modes -->
+    <color name="on_image">#FFFFFFFF</color>
+    <color name="scrim">#99000000</color>
+</resources>

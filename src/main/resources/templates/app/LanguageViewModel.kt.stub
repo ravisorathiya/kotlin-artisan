@@ -1,0 +1,21 @@
+package {{APP}}.feature.language
+
+import androidx.core.os.bundleOf
+import {{APP}}.base.BaseViewModel
+import {{APP}}.firebase.events.firebaseEvent
+import kotlinx.coroutines.flow.update
+
+/** The language list and the pick. */
+class LanguageViewModel : BaseViewModel<LanguageState, LanguageAction, Nothing>(
+    LanguageState(selected = AppLanguage.current())
+) {
+
+    override fun onAction(action: LanguageAction) {
+        when (action) {
+            is LanguageAction.Select -> if (action.code != _state.value.selected) {
+                _state.update { it.copy(selected = action.code) }
+                firebaseEvent("lang_select_click", bundleOf("lang" to action.code))
+            }
+        }
+    }
+}

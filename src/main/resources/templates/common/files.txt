@@ -1,0 +1,14 @@
+root README.md
+root src/main/AndroidManifest.xml
+src context/Contexts.kt
+src context/Extras.kt
+src func/Once.kt
+src net/Network.kt
+src text/Formats.kt
+src text/Strings.kt
+src ui/Dimens.kt
+src ui/EdgeToEdge.kt
+src ui/Views.kt
+test func/OnceTest.kt
+test text/FormatsTest.kt
+test text/StringsTest.kt

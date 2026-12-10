@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="anim_guide_next">Próximo</string>
+    <string name="anim_guide_done">Entendi</string>
+    <string name="anim_guide_skip">Pular</string>
+    <string name="anim_guide_step_of">Etapa %1$d de %2$d</string>
+    <string name="anim_loader_loading">Carregando…</string>
+    <string name="anim_loader_preparing">Preparando sua experiência…</string>
+    <string name="anim_loader_setting_up">Configurando tudo…</string>
+    <string name="anim_loader_almost_ready">Quase pronto…</string>
+    <string name="anim_loader_ready">Tudo pronto!</string>
+</resources>

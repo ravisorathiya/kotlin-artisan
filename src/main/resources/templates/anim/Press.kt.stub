@@ -1,0 +1,91 @@
+package {{APP}}.anim.touch
+
+import android.animation.Animator
+import android.annotation.SuppressLint
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+import {{APP}}.anim.Category
+import {{APP}}.anim.Duration
+import {{APP}}.anim.Ease
+import {{APP}}.anim.engine.Effect
+import {{APP}}.anim.engine.Spec
+import {{APP}}.anim.engine.play
+import {{APP}}.anim.engine.prop
+import {{APP}}.anim.engine.together
+import {{R}}.R
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 👆 PRESS · the view answers the finger                       ║
+// ║ 🫳 pressScale(0.95f) → sinks while held, back on release     ║
+// ║ 🏀 pressBounce() → sinks, springs back past 1 (CTA, FAB)     ║
+// ║ 🫧 pressFeedback(a, b, c) → the same on many views at once   ║
+// ║ 📳 haptic = true → a light tick on press                     ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ ✅ onClick / onLongClick keep working (touch is not consumed)║
+// ║ ⚠️ Replaces this view's own OnTouchListener (one per view)   ║
+// ║ 🚫 Disabled views don't move · clearPress() removes it       ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** Sinks to [scale] while pressed, eases back on release. */
+fun View.pressScale(scale: Float = 0.95f, haptic: Boolean = false) = installPress(scale, Ease.STANDARD, haptic)
+
+/** Sinks while pressed, springs back with an overshoot: buttons that should feel alive. */
+fun View.pressBounce(scale: Float = 0.92f, haptic: Boolean = false) = installPress(scale, Ease.OVERSHOOT, haptic)
+
+/** [pressScale] on every view in [views] (nulls skipped). */
+fun pressFeedback(vararg views: View?, scale: Float = 0.95f, haptic: Boolean = false) =
+    views.forEach { it?.pressScale(scale, haptic) }
+
+/** Removes the press motion from this view (and its touch listener). */
+fun View.clearPress() {
+    if (getTag(R.id.anim_press) == null) return
+    setOnTouchListener(null)
+    setTag(R.id.anim_press, null)
+    scaleX = 1f
+    scaleY = 1f
+}
+
+@SuppressLint("ClickableViewAccessibility")
+private fun View.installPress(scale: Float, release: android.animation.TimeInterpolator, haptic: Boolean) {
+    val held = Held()
+    setTag(R.id.anim_press, held)
+    setOnTouchListener { view, event ->
+        if (!view.isEnabled) return@setOnTouchListener false
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                held.down = true
+                if (haptic) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                view.play(PressTo(scale, held), Spec(Duration.QUICK, ease = Ease.STANDARD))
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                held.down = false
+                view.play(PressTo(1f, held), Spec(Duration.SHORT, ease = release))
+            }
+        }
+        false // never consume: clicks, long clicks and ripples stay as they are
+    }
+}
+
+// region 🧩 Effects
+// ┌────────────────────────────┐
+// │ 🧩 Effects                 │
+// └────────────────────────────┘
+/** Whether the finger is still down (a pressed scale only stays while it is). */
+private class Held(var down: Boolean = false)
+
+private class PressTo(private val scale: Float, private val held: Held) : Effect {
+    override val category = Category.TOUCH
+
+    override fun animator(view: View, spec: Spec): Animator =
+        spec.on(together(view.prop(View.SCALE_X, scale), view.prop(View.SCALE_Y, scale)))
+
+    override fun settle(view: View) {
+        // the press scale only while the finger is down: a view never stays sunk (detached, recycled)
+        val end = if (held.down) scale else 1f
+        view.scaleX = end
+        view.scaleY = end
+    }
+}
+// endregion

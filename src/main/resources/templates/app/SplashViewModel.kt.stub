@@ -1,0 +1,20 @@
+package {{APP}}.feature.splash
+
+import {{APP}}.base.BaseViewModel
+import {{APP}}.prefs.AppPrefs
+import {{APP}}.firebase.AppSwitches
+
+/**
+ * Where the launcher goes: first launch → language → main; afterwards → main. First launch also preloads the
+ * language native (`AppSwitches.PRELOAD_LANGUAGE_AD`).
+ */
+class SplashViewModel : BaseViewModel<SplashState, Nothing, Nothing>(
+    SplashState(
+        destination = if (!AppPrefs.languageDone) SplashDestination.LANGUAGE else SplashDestination.MAIN,
+        preloadLanguageAd = !AppPrefs.languageDone && AppSwitches.PRELOAD_LANGUAGE_AD,
+    )
+) {
+
+    // the splash has no user action: back is only logged (SplashActivity)
+    override fun onAction(action: Nothing) = Unit
+}
