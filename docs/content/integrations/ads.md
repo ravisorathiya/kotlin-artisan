@@ -15,7 +15,7 @@ make:app writes it as `:core:integration:ads`. In an app you already have, `arti
 App.kt ── setAds { setColors { } setTexts() setEnabled { } } ──▶ Bootstrap.init ── Ads.init(app)
                                      Bootstrap adds: app id, firebaseEvent, logging, Remote Config waits
 AdsConstant (firebase) ── unit + show switch per slot ──▶ AdPlacements.kt ── one line per slot
-the screen ── Ads.banner(this, AdPlacements.main, binding.mainBanner) ──▶ shimmer → Google ad → More Apps → hidden
+the screen ── Ads.native(this, AdPlacements.main, binding.mainNative) ──▶ shimmer → Google ad → More Apps → hidden
 theme ── ?attr/appAdCard, appPrimary... ──▶ setColors { } runs in light and dark
 ```
 
@@ -98,7 +98,7 @@ Every slot of the app, one line each. `make:ads` writes it once, with the slots 
 
 ```kotlin
 object AdPlacements {
-    val main = Placement.banner("main", unit = { AdsConstant.mainBannerAd }, show = { AdsConstant.showMainBannerAd })
+    val home = Placement.banner("home", unit = { AdsConstant.homeBannerAd }, show = { AdsConstant.showHomeBannerAd })
     val lang = Placement.native(
         "lang", NativeSize.SMALL, unit = { AdsConstant.languageSmallNativeAd }, show = { AdsConstant.showLanguageNativeAd },
         moreApps = MoreAppsKeys.language,
@@ -114,7 +114,7 @@ object AdPlacements {
 
 1. Its keys in `AdsConstant`:
    ```kotlin
-   var homeNativeAd by remoteAdUnit(test = "/21775744923/example/native", live = "")
+   var homeNativeAd by remoteAdUnit(test = TestAdIds.native, live = "")
    var showHomeNativeAd by remoteString("yes")
    ```
 2. Its line in `AdPlacements.kt`:
@@ -127,7 +127,7 @@ object AdPlacements {
    ```
 4. `artisan make:ads` again: it adds the slot's events to event.md.
 
-- The name is short and snake_case, 16 characters at most: every event starts with it (`home_nat_show`).
+- The name is short and snake_case, 14 characters at most: every event starts with it (`home_native_show`).
 - `unit` and `show` are read when the ad shows, so a Remote Config change applies on the next show.
 - `show` defaults to `"yes"` (always on).
 
@@ -189,9 +189,11 @@ Each size has a shimmer (`shimmer_native_<size>`) and a More Apps twin (`more_ap
 - **Colors:** `setColors(AdColors(background, title, body, accent, accentText, shimmer, ...))`, plain colour ints,
   and `setDarkColors(...)` for night mode. With `make:app`, `setColors { }` reads them from the theme (`themeColor(ThemeR.attr.appPrimary)`, ...): see [Theme](#/basics/theme). The card is `appAdCard`, a step off the background.
 - **Texts:** `setTexts(AdTexts(badge, install, loading, tapToExit, noAppFound))`: string ids from the app, so the
-  app's languages apply. `make:app` adds them (`ads_badge`, `ads_install`, ...) to `strings.xml` in 12 languages.
-- **The layouts:** a rounded icon (`Ads.IconShape`), the AD tag, the title and text, and a button: in one 60dp row
-  for SMALL, over the media for MEDIUM, BIG and FULL. In the exit sheet the media is shortened to
+  app's languages apply. `make:app` adds them (`ads_install`, ...) to `strings.xml` in 12 languages. The tag,
+  `ads_badge`, always reads "Ad" (`translatable="false"`), whatever the language.
+- **The layouts:** a rounded icon (`Ads.IconShape`), the "Ad" tag beside the title, the text, and a button with 16dp
+  corners (`ads_button`, natives and More Apps cards alike): in one 60dp row for SMALL, over the media for MEDIUM,
+  BIG and FULL. In SMALL the button sits 20dp in from the edge, clear of Google's "i" (AdChoices) in the corner. In the exit sheet the media is shortened to
   `ads_exit_media_height` (110dp), so the sheet stays compact.
 - **A whole layout:** copy it from this module's `res/layout` into the app with the same name and change it. The
   app's copy wins. make:app does this already for `native_*`, `shimmer_native_*` and `more_apps_*`, with
@@ -213,8 +215,9 @@ Ads.interThenFinish(this, "detail_back")                            // in onBack
 | `googleInterMaxInterAdsShow` | at most this many per session |
 | `googleInterGapBetweenTwoInter` | this many calls skipped between two ads |
 | `googleInterCountDownTimer` | no ad for this long (ms) after one closes (`force = true` ignores it, and the gap) |
-| `interWaitLoader` | `true` = a short "Loading ad" screen before the ad. `false` by default |
-| `interWaitMillis` | how long that screen shows (ms, 1000 by default, 5000 at most) |
+
+The short "Loading ad" screen before the ad is a local switch, not a key: `AppSwitches.INTER_WAIT_LOADER` (`false` by
+default) and `AppSwitches.INTER_WAIT_MILLIS` (1000 by default, 5000 at most).
 
 The ad is preloaded after Remote Config answers, and again after each one.
 
@@ -224,14 +227,17 @@ The ad is preloaded after Remote Config answers, and again after each one.
   - on the `noAppOpenOn` activities;
   - while another full-screen ad shows;
   - right after an ad or More Apps click, or `Ads.noAppOpen()`.
-- **Splash:** `Ads.splash(this) { goNext() }`.
+  - It loads for the first time when `Ads.loadAppOpen()` runs (MainActivity's `onCreate`), never during the splash,
+    so it doesn't compete with the splash ad.
+- **Splash:** `Ads.splash(this) { goNext() }`. `onAd = { showing -> }` tells when the ad covers the splash and
+  when it's gone, so a progress bar can hold while it's up.
   - It shows `splashAppOpenAd` if `showSplashAppOpenAd` = `"yes"`, waiting at most 8 s.
   - With `onlineSplashAppOpen` = `"yes"`, it first waits for Remote Config, so the console's unit and switch apply.
 
 ## Premium
 
 `.setEnabled { !Premium.active }` in the setup. It's read before every ad: when it's `false`, slots hide, interstitials skip
-(`inter_skip` with `reason = premium`, and `next()` still runs), the splash goes straight on, and no app-open ad shows.
+(`<screen>_inter_skip` with `reason = premium`, and `next()` still runs), the splash goes straight on, and no app-open ad shows.
 
 ## More Apps
 
@@ -243,12 +249,34 @@ The ad is preloaded after Remote Config answers, and again after each one.
 
 ## Events
 
-- Per placement:
-  - `<placement>_banner_load / _show / _fail / _click`;
-  - `<placement>_nat_load / _show / _fail / _click` (bundle `size`);
-  - `<placement>_more_show / _more_click`.
-- `artisan make:ads` adds each placement's rows to event.md (section AdPlacements), and the fixed events (`inter_*`,
-  `appopen_*`, `splash_ad_*`, `more_apps_*`, `ads_init`).
+Every ad event reads `<where>_<ad>_<what>`:
+
+| Ad | Where | What happened |
+|---|---|---|
+| `banner`, `native` | the placement (`main`, `lang`, `exit`) | `load` → `success` or `fail`, then `show`, `click` |
+| `inter`, `appopen` | the screen (`language`, `main`, `splash`) | `load` → `success` or `fail`, `show` → `dismiss`, `click`, `skip` (inter) |
+
+Examples: `lang_native_success`, `main_native_show`, `language_inter_dismiss`, `main_appopen_load`,
+`splash_appopen_show`.
+
+- **The screen name** comes from `BaseActivity`. By default it's the class name, snake_case, without
+  `Activity` (`LanguageActivity` → `language`). A screen can set its own:
+  `override val screenConfig get() = super.screenConfig.copy(screenName = "editor")`. Any other Activity can
+  implement `AdScreen`. At most 13 characters, so every name stays under 30.
+- **Loads:** an interstitial or app-open load (also the reload after a show) carries the screen it started on.
+  Its `success` / `fail` carry the same screen, even when they arrive later.
+- **`fail`** is one event. Its `stage` (load / show) and `error` say what went wrong.
+- **Bundles:** banners and natives carry `size`. Inter events carry `from` (the place you passed to
+  `Ads.inter`), and `skip` carries `reason`.
+- **Preload:** `<placement>_native_preload`. Its result is `_success` / `_fail` with `source = preload`.
+  `_native_show` then carries `source = preload` and `wait` (cached: it was ready / joined: still loading).
+- **The splash ad** is the splash screen's app-open: `splash_appopen_load / _success / _fail / _show /
+  _dismiss / _timeout`, and `splash_offline`.
+- `_show` fires once per ad. A cached ad (or More Apps card) that comes back after a recreate logs nothing again.
+- `admob_init` (was `ads_init`) when the SDK is ready. Unchanged: `<placement>_more_show / _more_click`, `more_apps_*`, `exit_dlg_*`, `gdpr_*`.
+- `artisan make:ads` writes every row to event.md: one section per placement group, one per screen
+  (`LanguageActivity ads`), and the module's own. On an older event.md it first removes the old names
+  (`_nat_*`, `_ok`, `inter_*`, `appopen_*`, `splash_ad_*`, `ads_init`). `check:events` knows them all.
 - `Ads.events = { name, params -> }` gets each one after Firebase: for your own analytics or a test log.
 
 ## Updating the module
@@ -259,6 +287,15 @@ Run `artisan make:ads` again in a project that has it:
 - the layouts, colors and strings you changed stay as they are;
 - `AdPlacements.kt` and `AdsConstant` stay yours: `AdsConstant` only gets the keys it lacks;
 - event.md gets the rows of new placements.
+
+**From 0.24.0 (0.24.1):**
+
+- Ad events are `<where>_<ad>_<what>`: placements for banners and natives (`lang_native_show`), the screen for
+  interstitials and app open (`language_inter_show`, `main_appopen_load`). event.md gets the new rows and loses
+  `_nat_*`, `inter_*`, `splash_ad_*` and `ads_init` (now `admob_init`). Rename them in your Firebase reports.
+- The wait loader is `AppSwitches.INTER_WAIT_LOADER` / `INTER_WAIT_MILLIS`, no longer a Remote Config key: `make:ads`
+  and `make:firebase` move your values.
+- `AppSwitches.TEST_AD_IDS` picks Google's test units; `AdsConstant` reads them from `TestAdIds`.
 
 **From 0.21–0.23 (0.24):** the layouts lost their `ads_` prefix: `ads_native_small` is `native_small`,
 `ads_native_small_shimmer` is `shimmer_native_small`, `ads_more_*` is `more_apps_*`, and `ads_exit_sheet`,

@@ -10,6 +10,8 @@
 // ║ ⛔ checkLogging → android.util.Log / printStackTrace / println around :core:integration:firebase   ║
 // ║    release builds fail (FAIL_RELEASE_ON_RAW_LOGS = false: warn) · debug warns      ║
 // ║ ▶️ Any time → ./gradlew checkLogging                                                ║
+// ║ 📤 exportRemoteConfig → ai/src/main/java/ai/assets/remote_config.json (AdsConstant)║
+// ║    every build · publish it: Firebase console › Remote Config › Publish from a file║
 // ╟────────────────────────────────────────────────────────────────────────────────────╢
 // ║ 📚 More → README.md in this module                                                 ║
 // ╚════════════════════════════════════════════════════════════════════════════════════╝
@@ -50,10 +52,20 @@ def artisanLoggingWarn = tasks.register("checkLoggingWarn", ArtisanLoggingGuard)
     release = false
 }
 
+def artisanRemoteDir = new File(artisanModuleDir, "src/main/java/" + "{{APP}}.firebase".replace('.', '/') + "/remote")
+def artisanRemoteConfig = tasks.register("exportRemoteConfig", ArtisanRemoteConfig) {
+    group = "firebase"
+    description = "Writes the Remote Config defaults (AdsConstant) to the :ai workspace's assets/remote_config.json, to publish in the console."
+    adsConstant = new File(artisanRemoteDir, "AdsConstant.kt")
+    testAdIds = new File(artisanRemoteDir, "TestAdIds.kt")
+    debugConfig = artisanDebugConfig
+    output = rootProject.file("ai/src/main/java/ai/assets/remote_config.json")
+}
+
 // pre<Variant>Build is the first task of a variant (flavors too: preFreeReleaseBuild)
 tasks.configureEach { t ->
-    if (t.name ==~ /pre\w*ReleaseBuild/) t.dependsOn(artisanSwitches, artisanLogging)
-    else if (t.name ==~ /pre\w*DebugBuild/) t.dependsOn(artisanLoggingWarn)
+    if (t.name ==~ /pre\w*ReleaseBuild/) t.dependsOn(artisanSwitches, artisanLogging, artisanRemoteConfig)
+    else if (t.name ==~ /pre\w*DebugBuild/) t.dependsOn(artisanLoggingWarn, artisanRemoteConfig)
     else if (t.name == "check") t.dependsOn(artisanLogging)
 }
 
@@ -167,5 +179,148 @@ class ArtisanLoggingGuard extends DefaultTask {
         def fail = release && ArtisanDebugConfig.read(debugConfig)["FAIL_RELEASE_ON_RAW_LOGS"] != "false"
         if (fail) throw new GradleException(message + "\n(Warn only: AppSwitches.FAIL_RELEASE_ON_RAW_LOGS = false)")
         logger.warn("WARNING - " + message)
+    }
+}
+
+/**
+ * exportRemoteConfig: every `by remote...` property of AdsConstant with its default, in Firebase's template format
+ * (console: Remote Config › Publish from a file). Test / live pairs follow ENABLE_LIVE_AD, as the app does. Values it
+ * can't read (an expression) are left out, with a warning. Writes only when the text changed.
+ */
+class ArtisanRemoteConfig extends DefaultTask {
+    @Internal
+    File adsConstant
+    @Internal
+    File testAdIds
+    @Internal
+    File debugConfig
+    @Internal
+    File output
+
+    @TaskAction
+    void export() {
+        if (!adsConstant.isFile()) {
+            logger.warn("exportRemoteConfig: no AdsConstant at ${adsConstant}: remote_config.json not written.")
+            return
+        }
+        // the :ai workspace (artisan make:ai) holds it: nothing ships in the app
+        if (!output.parentFile.parentFile.isDirectory()) {
+            logger.info("exportRemoteConfig: no :ai workspace (artisan make:ai): remote_config.json not written.")
+            return
+        }
+        def switches = debugConfig.isFile() ? debugConfig.text : ""
+        def live = ArtisanDebugConfig.read(debugConfig)["ENABLE_LIVE_AD"] == "true"
+        def set = (switches =~ /(?m)^\s*val\s+TEST_AD_IDS\s*=\s*TestAdIdsEnum\.(\w+)/)
+        def nextGen = set.find() ? set.group(1) == "NEXT_GEN" : true
+        Map<String, String> testIds = [:]
+        if (testAdIds.isFile()) {
+            (testAdIds.text =~ /(?m)^\s*val\s+(\w+)\s*:\s*String\s+get\(\)\s*=\s*if\s*\(nextGen\)\s*"([^"]*)"\s*else\s*"([^"]*)"/).each { g ->
+                testIds[g[1]] = nextGen ? g[2] : g[3]
+            }
+        }
+        def text = adsConstant.text
+        def params = []
+        def skipped = []
+        def m = text =~ /\bva[rl]\s+(\w+)\s+by\s+(remote\w*)\s*\(/
+        while (m.find()) {
+            def key = m.group(1)
+            def fn = m.group(2)
+            def lineStart = text.lastIndexOf('\n', m.start()) + 1
+            if (text.substring(lineStart, m.start()).contains("//")) continue
+            def inner = argsAt(text, m.end())
+            if (inner == null) { skipped << key; continue }
+            def args = splitArgs(inner)
+            Map<String, String> named = [:]
+            args.each { a ->
+                def n = (a =~ /^(\w+)\s*=\s*([\s\S]*)$/)
+                if (n.find()) named[n.group(1)] = n.group(2)
+            }
+            String raw
+            if (named.containsKey("test") || named.containsKey("live")) {
+                def l = value(named["live"], testIds) ?: ""
+                raw = (live && l) ? l : value(named["test"], testIds)
+            } else {
+                def first = named["defaultValue"] ?: args.find { !(it =~ /^\w+\s*=/) }
+                raw = value(first, testIds)
+            }
+            if (raw == null) { skipped << key; continue }
+            def type = fn == "remoteBoolean" ? "BOOLEAN" : fn in ["remoteInt", "remoteLong", "remoteDouble"] ? "NUMBER" : "STRING"
+            params << [key, raw, type]
+        }
+        def body = params.collect { p ->
+            "    ${json(p[0])}: {\n      \"defaultValue\": { \"value\": ${json(p[1])} },\n      \"valueType\": \"${p[2]}\"\n    }"
+        }.join(",\n")
+        def out = "{\n  \"parameters\": {\n" + body + "\n  }\n}\n"
+        if (skipped) logger.warn("exportRemoteConfig: left out (not a plain value): ${skipped.join(', ')}")
+        if (output.isFile() && output.text == out) return
+        output.parentFile.mkdirs()
+        output.text = out
+        logger.lifecycle("exportRemoteConfig: ${params.size()} keys -> ${output}")
+    }
+
+    static String value(String expr, Map<String, String> testIds) {
+        if (expr == null) return null
+        def e = expr.trim()
+        if (e.length() >= 2 && e.startsWith('"') && e.endsWith('"') && !e.substring(1, e.length() - 1).replace('\\"', '').contains('"'))
+            return e.substring(1, e.length() - 1).replace('\\"', '"').replace('\\\\', '\\')
+        if (e == "true" || e == "false") return e
+        if (e ==~ /-?[\d_]+(\.[\d_]+)?[LlFf]?/) return e.replace("_", "").replaceAll(/[LlFf]$/, "")
+        if (e.startsWith("TestAdIds.")) return testIds[e.substring("TestAdIds.".length())]
+        null
+    }
+
+    /** The text between the parenthesis opened just before [from] and its match (strings skipped), or null. */
+    static String argsAt(String s, int from) {
+        int depth = 1
+        boolean inString = false
+        for (int i = from; i < s.length(); i++) {
+            char c = s.charAt(i)
+            if (inString) {
+                if (c == ('\\' as char)) i++
+                else if (c == ('"' as char)) inString = false
+            } else if (c == ('"' as char)) inString = true
+            else if (c == ('(' as char)) depth++
+            else if (c == (')' as char) && --depth == 0) return s.substring(from, i)
+        }
+        null
+    }
+
+    /** Top-level arguments (commas inside strings or brackets don't split); line comments dropped. */
+    static List<String> splitArgs(String args) {
+        def out = []
+        def cur = new StringBuilder()
+        int depth = 0
+        boolean inString = false
+        for (int i = 0; i < args.length(); i++) {
+            char c = args.charAt(i)
+            if (inString) {
+                cur.append(c)
+                if (c == ('\\' as char) && i + 1 < args.length()) cur.append(args.charAt(++i))
+                else if (c == ('"' as char)) inString = false
+            } else if (c == ('/' as char) && i + 1 < args.length() && args.charAt(i + 1) == ('/' as char)) {
+                while (i + 1 < args.length() && args.charAt(i + 1) != ('\n' as char)) i++
+            } else if (c == ('"' as char)) { inString = true; cur.append(c) }
+            else if ("([{".indexOf((int) c) >= 0) { depth++; cur.append(c) }
+            else if (")]}".indexOf((int) c) >= 0) { depth--; cur.append(c) }
+            else if (c == (',' as char) && depth == 0) { out << cur.toString().trim(); cur.setLength(0) }
+            else cur.append(c)
+        }
+        if (cur.toString().trim()) out << cur.toString().trim()
+        out.findAll { it }
+    }
+
+    static String json(String s) {
+        def b = new StringBuilder('"')
+        s.each { ch ->
+            switch (ch) {
+                case '"': b.append('\\"'); break
+                case '\\': b.append('\\\\'); break
+                case '\n': b.append('\\n'); break
+                case '\r': b.append('\\r'); break
+                case '\t': b.append('\\t'); break
+                default: b.append(ch)
+            }
+        }
+        b.append('"').toString()
     }
 }

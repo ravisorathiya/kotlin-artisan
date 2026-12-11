@@ -50,19 +50,116 @@ internal fun parsePlacements(text: String): List<Pair<String, String>> =
         .findAll(text.replace(Regex("""/\*[\s\S]*?\*/"""), "").replace(Regex("""//[^\n]*"""), ""))
         .map { it.groupValues[2] to it.groupValues[1].uppercase() }.distinctBy { it.first }.toList()
 
-/** The events of one placement: (name, fired from, when). */
+/** The events of one placement: (name, fired from, when). `<placement>_<banner|native>_<stage>`. */
 internal fun placementEvents(name: String, format: String): List<Triple<String, String, String>> {
-    val (kind, what) = if (format == "BANNER") "banner" to "banner" else "nat" to "native"
+    val kind = if (format == "BANNER") "banner" else "native"
     val call = if (format == "BANNER") "`Ads.banner()`" else "`Ads.native()`"
-    val size = if (format == "BANNER") "" else "; `size`"
+    val size = "; `size`"
+    val native = if (format == "BANNER") emptyList() else listOf(
+        Triple("${name}_native_preload", "`Ads.preload()`", "The $name native started loading ahead of its screen; its result comes as `_success` / `_fail` with `source` = preload$size"),
+    )
     return listOf(
-        Triple("${name}_${kind}_load", call, "The $name $what started loading$size"),
-        Triple("${name}_${kind}_show", call, "The $name $what was shown$size"),
-        Triple("${name}_${kind}_fail", call, "The $name $what could not load (More Apps or nothing instead)$size, `error`"),
-        Triple("${name}_${kind}_click", "the ad", "User tapped the $name $what$size"),
+        Triple("${name}_${kind}_load", call, "The $name $kind started loading$size"),
+        Triple("${name}_${kind}_success", call, "The $name $kind loaded$size"),
+        Triple("${name}_${kind}_fail", call, "The $name $kind could not load (More Apps or nothing instead)$size, `error`"),
+        Triple("${name}_${kind}_show", call, "The $name $kind was shown, once per ad (not again when the cached ad comes back)$size"),
+        Triple("${name}_${kind}_click", "the ad", "User tapped the $name $kind$size"),
+    ) + native + listOf(
         Triple("${name}_more_show", call, "A More Apps card was shown in the $name slot"),
         Triple("${name}_more_click", "the card", "User tapped the More Apps card in the $name slot"),
     )
+}
+
+/** Screen names stop here (the runtime cuts them too): `<screen>_appopen_dismiss` stays under 30. */
+internal const val AD_SCREEN_MAX = 13
+
+/** The interstitial and app-open events of one screen: (name, fired from, when). `<screen>_<inter|appopen>_<stage>`. */
+internal fun screenAdEvents(screen: String): List<Triple<String, String, String>> {
+    val on = "on $screen"
+    val inter = listOf(
+        Triple("${screen}_inter_load", "`Interstitial.load()`", "A full-screen ad started loading while $screen was open"),
+        Triple("${screen}_inter_success", "`Interstitial.load()`", "That full-screen ad loaded and is ready"),
+        Triple("${screen}_inter_fail", "load / show", "A full-screen ad could not load or show $on; `stage` = load / show, `error`"),
+        Triple("${screen}_inter_show", "`Ads.inter()`", "A full-screen ad was shown $on; `from` = the place"),
+        Triple("${screen}_inter_dismiss", "the ad", "User closed the full-screen ad $on; `from`"),
+        Triple("${screen}_inter_click", "the ad", "User tapped the full-screen ad $on; `from`"),
+        Triple("${screen}_inter_skip", "`Ads.inter()`", "No full-screen ad this time $on; `reason` = premium / max / gap / cooldown / not_ready / showing / finishing, `from`"),
+    )
+    val appOpen = listOf(
+        Triple("${screen}_appopen_load", "`Ads.loadAppOpen()` / reload", "The app-open ad started loading while $screen was open"),
+        Triple("${screen}_appopen_success", "the load", "That app-open ad loaded"),
+        Triple("${screen}_appopen_fail", "load / show", "The app-open ad could not load or show $on; `stage` = load / show, `error`"),
+        Triple("${screen}_appopen_show", "app back to the front", "The app-open ad was shown $on"),
+        Triple("${screen}_appopen_dismiss", "the ad", "User closed the app-open ad $on"),
+        Triple("${screen}_appopen_click", "the ad", "User tapped the app-open ad $on"),
+    )
+    val splash = if (screen == "splash") listOf(
+        Triple("splash_appopen_timeout", "`Ads.splash()`", "No splash ad in time; the app went on; `millis` = how long it waited"),
+    ) else emptyList()
+    return inter + appOpen + splash
+}
+
+/** [cls]'s default screen name, as the ads module makes it: `LanguageActivity` → `language`. */
+internal fun defaultAdScreen(cls: String): String =
+    cls.removeSuffix("Activity").replace(Regex("([a-z0-9])([A-Z])"), "$1_$2").lowercase().ifEmpty { "app" }
+
+/** A screen name as the runtime uses it: cut to [AD_SCREEN_MAX]. */
+private fun adScreenCut(name: String) = name.take(AD_SCREEN_MAX).trimEnd('_').ifEmpty { "app" }
+
+/** The screens in [text] (`class X : BaseActivity()`): (class, screen name: `screenName = "..."` or the default). */
+internal fun parseAdScreens(text: String): List<Pair<String, String>> {
+    val code = text.replace(Regex("""/\*[\s\S]*?\*/"""), "").replace(Regex("""//[^\n]*"""), "")
+    val classes = Regex("""\bclass\s+(\w+)\s*(?:\([^)]*\))?\s*:\s*BaseActivity\s*\(""").findAll(code).map { it.groupValues[1] }.toList()
+    val custom = Regex("""screenName\s*=\s*"([a-z0-9_]+)"""").find(code)?.groupValues?.get(1)
+    return classes.map { it to adScreenCut(if (classes.size == 1 && custom != null) custom else defaultAdScreen(it)) }
+}
+
+/** Every screen of the project (its Kotlin sources): (class, screen name, file). */
+internal fun projectAdScreens(p: Project): List<Triple<String, String, File>> =
+    p.codeModules.filter { it.name != ":ai" }.flatMap { m -> sourceFiles(m, listOf(glob("*.kt"))) }
+        .flatMap { f -> f.readText().takeIf { "BaseActivity" in it }?.let { t -> parseAdScreens(t).map { (c, s) -> Triple(c, s, f) } }.orEmpty() }
+        .distinctBy { it.second }
+
+/** Adds the interstitial / app-open rows of every screen to event.md (a section per screen). The number added, or null. */
+internal fun documentScreenEvents(p: Project): Int? {
+    val doc = eventFile(p)?.takeIf { it.isFile } ?: return null
+    var text = doc.readText()
+    val have = parseEventDoc(text).values.flatten().map { it.first }.toSet()
+    var added = 0
+    for ((cls, screen, file) in projectAdScreens(p)) {
+        for ((event, from, whenText) in screenAdEvents(screen).filter { it.first !in have }) {
+            text = addEventRow(text, "$cls ads", event, from, whenText, p.rel(file))
+            added++
+        }
+    }
+    if (added == 0) return null
+    doc.writeText(text)
+    syncEventSheet(p)
+    return added
+}
+
+/** The ad event names before 0.24.1's `<prefix>_<format>_<stage>`: `inter_show`, `lang_nat_show`, `splash_ad_ok`, ... */
+internal fun isOldAdEvent(name: String): Boolean =
+    Regex("""^(inter|appopen)_(load|ok|show|dismiss|fail|click|skip)$""").matches(name) ||
+        Regex("""^splash_ad_\w+$""").matches(name) || Regex("""^\w+_nat_(load|ok|show|fail|click|preload|preload_ok|preload_fail|cached|joined)$""").matches(name) ||
+        Regex("""^\w+_banner_ok$""").matches(name) || name == "ads_init"
+
+/** event.md without the table rows of [drop] events. */
+internal fun dropEventRows(doc: String, drop: (String) -> Boolean): String {
+    val nl = if ("\r\n" in doc) "\r\n" else "\n"
+    return doc.split(Regex("\r?\n")).filterNot { line ->
+        Regex("""^\|\s*`([a-z0-9_]+)`\s*\|""").find(line)?.groupValues?.get(1)?.let(drop) == true
+    }.joinToString(nl)
+}
+
+/** Takes the old ad event rows out of event.md (make:ads on a 0.21–0.24.0 module). The number removed, or null. */
+internal fun dropOldAdEvents(p: Project): Int? {
+    val doc = eventFile(p)?.takeIf { it.isFile } ?: return null
+    val text = doc.readText()
+    val before = parseEventDoc(text).values.flatten().count { isOldAdEvent(it.first) }
+    if (before == 0) return null
+    doc.writeText(dropEventRows(renameEventRow(text, "ads_init", "admob_init"), ::isOldAdEvent))
+    return before
 }
 
 /** Adds the event.md rows of every placement in [placementsFile] that has none. The number added, or null. */
@@ -90,7 +187,7 @@ internal fun badPlacementNames(text: String): List<String> = parsePlacements(tex
     val longest = placementEvents(name, format).maxBy { it.first.length }.first
     when {
         !Regex("""^[a-z][a-z0-9_]*$""").matches(name) -> "$name: snake_case only (lowercase, digits, _)"
-        longest.length > EVENT_MAX -> "$name: $longest is ${longest.length} characters, events stop at $EVENT_MAX (16 for the name)"
+        longest.length > EVENT_MAX -> "$name: $longest is ${longest.length} characters, events stop at $EVENT_MAX (${EVENT_MAX - (longest.length - name.length)} for the name)"
         else -> null
     }
 }
@@ -171,6 +268,7 @@ internal fun refreshAdsModule(p: Project, module: Module, pkg: String, fm: Fireb
     } else row(placements, "yours, left as is", Tone.DIM)
 
     addAdsKeys(fm.adsConstant.readText())?.let { fm.adsConstant.writeText(it); row(fm.adsConstant, "the ad keys it lacked, added at the end", Tone.WARN) }
+    moveInterWaitSwitches(p, fm).forEach { row(File(p.root, it), "the wait loader is AppSwitches.INTER_WAIT_* now (local, not Remote Config)", Tone.WARN) }
     module.buildFile?.let { b -> addShimmer(p, b, latest)?.let { (file, text) -> file.writeText(text); row(file, "the shimmer library added", Tone.WARN) } }
     // the helpers the newer code expects that are the app's (written once, never refreshed)
     for (owned in ModuleKind.ADS.owned - AD_PLACEMENTS) {
@@ -263,10 +361,12 @@ internal fun updateAdsModule(ctx: Ctx, p: Project, module: Module, pkg: String) 
         val a = refreshAiTemplates(ws, listOf("skill/ads.md", "skill/README.md"))
         (a.added + a.updated).forEach { Ui.say("  ${p.rel(it)}: ${if (it in a.added) "added" else "updated"} (the ads skill for agents)", Tone.DIM) }
     }
+    // 0.24.1 renamed the ad events (<prefix>_<format>_<stage>): the old rows go first
+    dropOldAdEvents(p)?.let { Ui.say("  event.md: $it old ad event rows removed (now <placement>_native_show, <screen>_inter_show ...)", Tone.DIM) }
     val fixed = documentAdsModuleEvents(p, adsSourceDir(module, pkg))
-    val placed = documentPlacementEvents(p, r.placements)
+    val placed = (documentPlacementEvents(p, r.placements) ?: 0) + (documentScreenEvents(p) ?: 0)
     Ui.table("make:ads: update ${module.name}", listOf("File", "What"), r.rows, empty = "Nothing to update")
-    if (fixed != null || placed != null) Ui.say("  event.md: ${(fixed ?: 0) + (placed ?: 0)} rows added (the module's own events and your placements'), the sheet too", Tone.DIM)
+    if (fixed != null || placed > 0) Ui.say("  event.md: ${(fixed ?: 0) + placed} rows added (the module's own events and your placements'), the sheet too", Tone.DIM)
     r.notes.forEach { Ui.say("  $it", Tone.WARN) }
     Ui.say("  Sync Gradle. The calls: Ads.banner / Ads.native / Ads.inter / Ads.interThenFinish / Ads.splash, with the placements in ${p.rel(r.placements)}.", Tone.DIM)
     Ui.say("  The old calls (BannerAds.show, NativeAds.show, Interstitial.show, SplashAd.show) still work, marked deprecated: Android Studio offers the replacement.", Tone.DIM)

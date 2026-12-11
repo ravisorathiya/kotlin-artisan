@@ -32,6 +32,11 @@ object AppSwitches {
     const val ADMOB_APP_ID_LIVE = ""
     const val ADMOB_APP_ID_TEST = "ca-app-pub-3940256099942544~3347511713"
     val ADMOB_APP_ID: String get() = if (ENABLE_LIVE_AD) ADMOB_APP_ID_LIVE else ADMOB_APP_ID_TEST
+    // 🧪 test units (ENABLE_LIVE_AD = false): NEXT_GEN = /21775744923/example/… (adaptive-banner, fixed-size-banner …) · ADMOB = ca-app-pub-3940256099942544/…
+    val TEST_AD_IDS = TestAdIdsEnum.NEXT_GEN
+    // ⏳ true = a short "Loading ad" screen before each interstitial · how long it shows (ms, 5000 at most)
+    const val INTER_WAIT_LOADER = false
+    const val INTER_WAIT_MILLIS = 1000L
     // endregion
 
     // region 🚀 Splash
@@ -126,6 +131,7 @@ object AppSwitches {
     // └────────────────────────────┘
     @Suppress("unused")
     enum class AppLoggingVolumeEnum { FULL, MEDIUM, LOW, NONE }
+    enum class TestAdIdsEnum { NEXT_GEN, ADMOB }
     // endregion
 
     // region 📦 Event box

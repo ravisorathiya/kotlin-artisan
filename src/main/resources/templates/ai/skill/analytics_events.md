@@ -66,7 +66,7 @@ A new module that should use it: `implementation(project(":core:integration:fire
 | Taps | `_click`, `_long_click`, `_swipe`, `_toggle_on` / `_toggle_off` | `home_search_click` |
 | Dialogs | `_dlg_show`, `_dlg_dismiss`, `_dlg_ok_click`, `_dlg_cancel_click` | `setting_theme_dlg_show` |
 | Permissions | `_ask`, `_grant`, `_deny_1st`, `_deny_2nd`, `_back` + `_setting_show/close/dismiss` | `home_contact_grant` (see permission.md) |
-| Ads | `<ad>_<load / show / fail / click>`, ad = `banner`, `nat`, `inter`, `open`, `reward` | `home_inter_show` |
+| Ads | `<placement or screen>_<ad>_<load / success / fail / show / dismiss / click>`, ad = `banner`, `native`, `inter`, `appopen` | `language_inter_show` |
 
 - **Too long?** Shorten the words, never the action: `act`, `frag`, `dlg`, `perm`, `noti`, `btn`, `stg`, `lang`.
 - **Prefix:** first check that screen's section in event.md and reuse its prefix. Otherwise use the class name without `Activity`/`Fragment` (`SettingsActivity` → `setting_`).

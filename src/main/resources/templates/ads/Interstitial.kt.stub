@@ -6,6 +6,7 @@ import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
 import {{APP}}.ads.Ads
+import {{APP}}.ads.adScreen
 import {{APP}}.ads.failParams
 import {{APP}}.ads.fromParams
 import {{APP}}.firebase.log.logging
@@ -27,13 +28,13 @@ import kotlinx.coroutines.launch
  *   googleInterMaxInterAdsShow     at most this many per session
  *   googleInterGapBetweenTwoInter  this many show() calls are skipped between two ads
  *   googleInterCountDownTimer      no ad for this long (ms) after one closes, unless force = true
- *   interWaitLoader                true = a short "Loading ad" screen (interWaitMillis) before the ad; false by default
+ *   AppSwitches.INTER_WAIT_LOADER  true = a short "Loading ad" screen (INTER_WAIT_MILLIS) before the ad; false by default (local, not Remote Config)
  *
  *     Ads.inter(this, "home_to_detail") { startActivity(detailIntent) }   // onDone: always called, once
  *     Ads.interThenFinish(this, "detail_back")                            // back: finish() once the ad closes
  *
- * Preloaded by Ads.init and again after each ad. Events: inter_load, inter_show, inter_fail, inter_click, and
- * inter_skip (bundle "reason": premium / max / gap / cooldown / not_ready / showing / finishing), with "from" = where.
+ * Preloaded by Ads.init and again after each ad. Events, each with the screen in front (`language_inter_show`): _load, _success, _fail, _show, _dismiss,
+ * _click, and _skip (bundle "reason": premium / max / gap / cooldown / not_ready / showing / finishing), with "from" = where.
  */
 object Interstitial {
     private var ad: InterstitialAd? = null
@@ -47,16 +48,18 @@ object Interstitial {
 
     // region 📥 Load
     /** Loads one ad if none is ready (and the session limit isn't reached). */
-    fun load() {
+    /** [screen]: where the load started (its `_success` / `_fail` carry it too); the screen on top by default. */
+    fun load(screen: String = Ads.currentScreen) {
         if (loading || ad != null || shown >= AdsConstant.googleInterMaxInterAdsShow || !Ads.isEnabled) return
         loading = true
-        Ads.event("inter_load")
+        Ads.screenEvent(screen, "inter", "load")
         try {
             InterstitialAd.load(
                 AdRequest.Builder(AdsConstant.interstitialAds).build(),
                 object : AdLoadCallback<InterstitialAd> {
                     override fun onAdLoaded(ad: InterstitialAd) {
                         Ads.scope.launch {
+                            Ads.screenEvent(screen, "inter", "success")
                             loading = false
                             this@Interstitial.ad = ad
                         }
@@ -65,7 +68,7 @@ object Interstitial {
                     override fun onAdFailedToLoad(adError: LoadAdError) {
                         Ads.scope.launch {
                             loading = false
-                            Ads.event("inter_fail", failParams(stage = "load", error = adError.message))
+                            Ads.screenEvent(screen, "inter", "fail", failParams(stage = "load", error = adError.message))
                         }
                     }
                 })
@@ -95,8 +98,8 @@ object Interstitial {
             shown = shown,
         )
         if (reason != null) {
-            Ads.event("inter_skip", fromParams(from).apply { putString("reason", reason) })
-            if (reason == "not_ready") load()
+            Ads.screenEvent(activity.adScreen(), "inter", "skip", fromParams(from).apply { putString("reason", reason) })
+            if (reason == "not_ready") load(activity.adScreen())
             return show.done()
         }
         val current = ad ?: return show.done()

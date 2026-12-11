@@ -28,7 +28,8 @@ import kotlinx.coroutines.launch
 // ║    cache entry and the onResult callback                     ║
 // ║ 🔄 loadGoogle → showGoogle | showMoreApps → done             ║
 // ╟──────────────────────────────────────────────────────────────╢
-// ║ 📊 Events → <placement>_nat_load · _show · _fail · _click    ║
+// ║ 📊 Events → <placement>_native_load · _success · _fail ·     ║
+// ║    _show · _click · a cached native coming back: nothing     ║
 // ╚══════════════════════════════════════════════════════════════╝
 internal class NativeSlot(
     private val activity: Activity,
@@ -45,7 +46,7 @@ internal class NativeSlot(
     // region 🌐 Google load
     /** Shimmer, then the Google ad; on failure the More Apps card when [moreAppFallback] is on, else nothing. */
     fun loadGoogle(adUnit: String, moreAppFallback: String) {
-        Ads.event("${placement}_nat_load", size.eventParams())
+        Ads.event("${placement}_native_load", size.eventParams())
         container.visibility = View.VISIBLE
         container.removeAllViews()
         container.addView(NativeLayouts.shimmer(context = activity, container = container, size = size))
@@ -53,10 +54,11 @@ internal class NativeSlot(
             val request = NativeAdRequest.Builder(adUnit, listOf(NativeAd.NativeAdType.NATIVE)).build()
             NativeAdLoader.load(request, object : NativeAdLoaderCallback {
                 override fun onNativeAdLoaded(nativeAd: NativeAd) {
+                    Ads.event("${placement}_native_success", size.eventParams())
                     nativeAd.adEventCallback = object : NativeAdEventCallback {
                         override fun onAdPaid(value: AdValue) = Ads.paid(value)
                         override fun onAdClicked() {
-                            Ads.event("${placement}_nat_click", size.eventParams())
+                            Ads.event("${placement}_native_click", size.eventParams())
                             Ads.noAppOpen()
                         }
                     }
@@ -72,7 +74,7 @@ internal class NativeSlot(
 
                 override fun onAdFailedToLoad(adError: LoadAdError) {
                     Ads.event(
-                        "${placement}_nat_fail",
+                        "${placement}_native_fail",
                         size.eventParams().apply { putString("error", adError.message.take(100)) })
                     Ads.scope.launch {
                         if (!alive()) return@launch
@@ -100,9 +102,8 @@ internal class NativeSlot(
                     if (event == Lifecycle.Event.ON_DESTROY) runCatching { ad.destroy() }
                 })
             }
-            Ads.event(
-                "${placement}_nat_show",
-                size.eventParams().apply { if (fromCache) putString("source", "cache") })
+            // once per ad: the same native back from the cache (recreate) is not a new show
+            if (!fromCache) Ads.event("${placement}_native_show", size.eventParams())
             done(Ads.Source.GOOGLE)
         } catch (e: Exception) {
             logging("NativeAds.show.$placement", e)
@@ -111,7 +112,7 @@ internal class NativeSlot(
     }
 
     /** The More Apps card at the slot's size, kept in the cache when there is one; nothing when [app] is null. */
-    fun showMoreApps(app: MoreApp?) {
+    fun showMoreApps(app: MoreApp?, fromCache: Boolean = false) {
         if (app == null) return done(Ads.Source.NONE)
         store?.put(key, AdCache.MoreApps(app))
         container.removeAllViews()
@@ -122,6 +123,7 @@ internal class NativeSlot(
                 app = app,
                 placement = placement,
                 size = size,
+                logShow = !fromCache,
             )
         )
         done(Ads.Source.MORE_APPS)

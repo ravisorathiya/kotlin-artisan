@@ -22,6 +22,11 @@ import io.github.ravisorathiya.artisan.project.Project
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
+import io.github.ravisorathiya.artisan.commands.REMOTE_CONFIG_JSON
+import io.github.ravisorathiya.artisan.commands.scaffoldAi
+import io.github.ravisorathiya.artisan.commands.addPerfMonitoring
+import io.github.ravisorathiya.artisan.commands.addPerfDependency
+import io.github.ravisorathiya.artisan.commands.findFirebaseModule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -48,6 +53,7 @@ class AnalyticsModuleTest {
             "coroutines" in url -> "1.11.0"
             "google-services" in url -> "4.4.4"
             "crashlytics-gradle" in url -> "3.0.7"
+            "perf-plugin" in url -> "2.0.3"
             else -> null
         }
     }
@@ -120,7 +126,7 @@ class AnalyticsModuleTest {
         assertTrue("sourceCompatibility = JavaVersion.VERSION_21" in build && "configure<KotlinAndroidProjectExtension> {" in build && "import org.jetbrains.kotlin.gradle.dsl.JvmTarget" in build)
         for (line in listOf(
             "api(platform(libs.firebase.bom))", "api(libs.firebase.analytics)", "api(libs.firebase.crashlytics)", "api(libs.firebase.messaging)",
-            "api(libs.firebase.config)", "api(libs.timber)", "api(libs.kotlinx.coroutines.android)", "implementation(libs.kotlinx.coroutines.play.services)",
+            "api(libs.firebase.config)", "api(libs.firebase.perf)", "api(libs.timber)", "api(libs.kotlinx.coroutines.android)", "implementation(libs.kotlinx.coroutines.play.services)",
             "implementation(libs.event.box)",
         )) assertTrue("    $line\n" in build, "$line in\n$build")
         assertTrue("\n\n    // logging" in build, "blank lines stay blank")
@@ -128,6 +134,7 @@ class AnalyticsModuleTest {
         val toml = read("gradle/libs.versions.toml")
         assertTrue("firebase = \"35.1.0\"" in toml, "the BOM moved to the latest:\n$toml")
         assertTrue("firebase-crashlytics = { module = \"com.google.firebase:firebase-crashlytics\" }" in toml, "BOM-managed: no version")
+        assertTrue("firebase-perf = { module = \"com.google.firebase:firebase-perf\" }" in toml, "BOM-managed: no version")
         assertTrue("timber = { module = \"com.jakewharton.timber:timber\", version = \"5.0.1\" }" in toml)
         assertTrue("event-box = { module = \"com.github.JpOriginDev:event-box\", version = \"1.6.2\" }" in toml)
         assertTrue("android-library = { id = \"com.android.library\", version.ref = \"agp\" }" in toml)
@@ -147,7 +154,7 @@ class AnalyticsModuleTest {
 
         // no google-services.json: the plugins are not added (the build would break), the note says what to do
         assertTrue("google-services" !in read("app/build.gradle.kts"))
-        assertTrue(plan.notes.any { "google-services.json" in it && "com.google.firebase.crashlytics" in it })
+        assertTrue(plan.notes.any { "google-services.json" in it && "com.google.firebase.crashlytics" in it && "com.google.firebase.firebase-perf" in it })
 
         // the code: every file in the app's base package; DebugConfig is settings only; Timber and coroutines, no Handler
         // one folder per feature, and each file's package matches its folder
@@ -177,16 +184,63 @@ class AnalyticsModuleTest {
     }
 
     @Test
+    fun `the scaffold writes remote_config json into the ai workspace assets, never the app`() {
+        // make:app order: the Firebase module, then make:ai
+        val p = catalogProject()
+        applyAnalyticsModule(p, planAnalyticsModule(p, latest = latest))
+        assertTrue(!File(tmp, REMOTE_CONFIG_JSON).exists(), "no :ai workspace yet: nothing written")
+        scaffoldAi(assertNotNull(Project.find(tmp)), "v_1_0_alpha", null)
+        val json = File(tmp, "ai/src/main/java/ai/assets/remote_config.json")
+        assertTrue(json.isFile, "make:ai writes it when the Firebase module is there")
+        assertTrue("\"showSplashAppOpenAd\"" in json.readText() && "interWait" !in json.readText(), json.readText())
+        assertTrue(tmp.walk().none { it.name == "remote_config.json" && it != json }, "only in the :ai assets")
+        assertTrue("rootProject.file(\"ai/src/main/java/ai/assets/remote_config.json\")" in tmp.walk().first { it.name == "debug_config.gradle" }.readText(),
+            "every build rewrites the same file")
+
+        // the other order: :ai first, then make:firebase
+        tmp.listFiles()!!.forEach { it.deleteRecursively() }
+        val q = catalogProject()
+        File(tmp, "ai/src/main/java/ai").mkdirs()
+        val plan = planAnalyticsModule(q, latest = latest)
+        assertTrue(REMOTE_CONFIG_JSON in plan.created, plan.created.keys.toString())
+        applyAnalyticsModule(q, plan)
+        assertTrue(File(tmp, REMOTE_CONFIG_JSON).isFile)
+    }
+
+    @Test
+    fun `an older Firebase module gets Performance Monitoring, once`() {
+        val p = catalogProject(json = true)
+        applyAnalyticsModule(p, planAnalyticsModule(p, latest = latest))
+        // as an older make:firebase left it: no perf line, no perf plugin
+        val b = tmp.walk().first { it.name == "build.gradle.kts" && it.parentFile.name == "firebase" }
+        b.writeText(b.readText().replace("    api(libs.firebase.perf)\n", ""))
+        File(tmp, "app/build.gradle.kts").apply { writeText(readText().replace("    alias(libs.plugins.firebase.perf)\n", "")) }
+        File(tmp, "build.gradle.kts").apply { writeText(readText().replace("    alias(libs.plugins.firebase.perf) apply false\n", "")) }
+        val q = assertNotNull(Project.find(tmp))
+        val fm = assertNotNull(findFirebaseModule(q))
+        val (changed, _) = addPerfMonitoring(q, fm, latest)
+        assertTrue("    api(libs.firebase.config)\n    api(libs.firebase.perf)\n" in b.readText(), b.readText())
+        assertTrue("alias(libs.plugins.firebase.perf)" in read("app/build.gradle.kts"))
+        assertTrue("alias(libs.plugins.firebase.perf) apply false" in read("build.gradle.kts"))
+        assertTrue(changed.isNotEmpty())
+        assertEquals(emptyList(), addPerfMonitoring(q, fm, latest).first, "a second run changes nothing")
+        // a plain coordinate keeps its style
+        assertEquals("    api(\"com.google.firebase:firebase-config\")\n    api(\"com.google.firebase:firebase-perf\")\n",
+            addPerfDependency("    api(\"com.google.firebase:firebase-config\")\n", null)?.first)
+    }
+
+    @Test
     fun `with google-services json the app gets the google-services and crashlytics plugins, in its own style`() {
         val p = catalogProject(json = true)
         val plan = planAnalyticsModule(p, latest = latest)
         applyAnalyticsModule(p, plan)
         val app = read("app/build.gradle.kts")
-        assertTrue("    alias(libs.plugins.google.services)\n    alias(libs.plugins.firebase.crashlytics)\n}" in app, app)
+        assertTrue("    alias(libs.plugins.google.services)\n    alias(libs.plugins.firebase.crashlytics)\n    alias(libs.plugins.firebase.perf)\n}" in app, app)
         val toml = read("gradle/libs.versions.toml")
         assertTrue("google-services = { id = \"com.google.gms.google-services\", version = \"4.4.4\" }" in toml && "firebase-crashlytics = { id = \"com.google.firebase.crashlytics\", version = \"3.0.7\" }" in toml, toml)
+        assertTrue("firebase-perf = { id = \"com.google.firebase.firebase-perf\", version = \"2.0.3\" }" in toml, "the latest, fetched:\n$toml")
         val root = read("build.gradle.kts")
-        assertTrue("alias(libs.plugins.google.services) apply false" in root && "alias(libs.plugins.firebase.crashlytics) apply false" in root, root)
+        assertTrue("alias(libs.plugins.google.services) apply false" in root && "alias(libs.plugins.firebase.crashlytics) apply false" in root && "alias(libs.plugins.firebase.perf) apply false" in root, root)
     }
 
     @Test
@@ -208,6 +262,7 @@ class AnalyticsModuleTest {
         assertTrue("    namespace 'com.demo.gv.core.firebase'\n    compileSdk 36\n" in build && "        minSdk 26\n" in build)
         assertTrue("    kotlinOptions {\n        jvmTarget = \"11\"\n    }" in build, build)
         assertTrue("    api(platform('com.google.firebase:firebase-bom:34.17.0'))\n" in build, "offline, no BOM in the app: the pinned one")
+        assertTrue("    api('com.google.firebase:firebase-perf')\n" in build, build)
         assertTrue("    api('com.google.firebase:firebase-messaging')\n" in build && "    api('com.jakewharton.timber:timber:5.0.1')\n" in build)
         assertTrue("    implementation('com.github.JpOriginDev:event-box:1.6.0')\n" in build, "offline: the app's Event Box 1.2.0 is too old for Analytics.kt")
         assertTrue(plan.notes.any { "Event Box 1.2.0 is older than Analytics.kt needs" in it }, plan.notes.toString())
@@ -216,8 +271,9 @@ class AnalyticsModuleTest {
         assertTrue("include ':app'\ninclude ':core:firebase'" in read("settings.gradle") && "        maven { url 'https://jitpack.io' }\n" in read("settings.gradle"))
         // google-services is there; crashlytics is added (json present), with a root entry at the pinned version
         val app = read("app/build.gradle")
-        assertTrue("    id 'com.google.gms.google-services'\n    id 'com.google.firebase.crashlytics'\n}" in app && "    implementation(project(':core:firebase'))\n" in app, app)
+        assertTrue("    id 'com.google.gms.google-services'\n    id 'com.google.firebase.crashlytics'\n    id 'com.google.firebase.firebase-perf'\n}" in app && "    implementation(project(':core:firebase'))\n" in app, app)
         assertTrue("    id 'com.google.firebase.crashlytics' version '3.0.6' apply false\n" in read("build.gradle"))
+        assertTrue("    id 'com.google.firebase.firebase-perf' version '2.0.2' apply false\n" in read("build.gradle"), "offline: the fallback")
         assertEquals("core/firebase/build.gradle", plan.bomFile)
     }
 
@@ -288,7 +344,7 @@ class AnalyticsModuleTest {
             "splashAppOpenAd", "showSplashAppOpenAd", "onlineSplashAppOpen", "googleAppOpen", "interstitialAds",
             "langBigNativeBanner", "languageSmallNativeAd", "showBigNativeLanguage", "showLanguageNativeAd", "showMoreAppLanguage", "onlyShowMoreAppLanguage",
             "nativeExitDialogAds", "showAdsExitDialog", "showMoreAppNative", "onlyShowMoreAppNative",
-            "mainBannerAd", "showMainBannerAd", "showMoreAppBanner", "onlyShowMoreAppBanner", "showMoreAppNativeBanner", "onlyShowMoreAppNativeBanner",
+            "mainNativeAd", "showMainNativeAd", "showMoreAppBanner", "onlyShowMoreAppBanner", "showMoreAppNativeBanner", "onlyShowMoreAppNativeBanner",
             "moreAppUrl", "moreAccountName", "updateNow", "playStoreLink",
             "googleInterMaxInterAdsShow", "googleInterGapBetweenTwoInter", "googleInterCountDownTimer",
         )) assertTrue(Regex("""var $key by remote\w+\(""").containsMatchIn(consts), key)

@@ -7,7 +7,11 @@ import androidx.activity.addCallback
 import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.flowWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import {{APP}}.ads.AdPlacements
 import {{APP}}.ads.Ads
 import {{APP}}.ads.app.ActivityStack
@@ -20,10 +24,15 @@ import {{APP}}.feature.language.LanguageActivity
 import {{APP}}.feature.main.MainActivity
 import {{APP}}.feature.update.UpdateDialog
 import {{APP}}.firebase.events.firebaseEvent
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 
 /**
  * Launcher. Shows the splash app-open ad (switch `showSplashAppOpenAd`, unit `splashAppOpenAd`), then goes to
  * [SplashState.destination]. No app-open-on-resume here.
+ * The loading bar is [SplashViewModel]'s: it creeps, holds while the ad is up, then runs to 100% and sends Go. The
+ * screen opens the next one only while it is in front (STARTED), so closing the ad never leaves it stuck.
  */
 @SuppressLint("CustomSplashScreen")
 class SplashActivity : BaseActivity() {
@@ -65,36 +74,62 @@ class SplashActivity : BaseActivity() {
             }
         })
 
-        // keeps loading after the splash closes (the ads module's scope); waits for Remote Config itself
-        if (viewModel.state.value.preloadLanguageAd) Ads.preload { AdPlacements.language }
-        Ads.splash(this) {
-            if (isFinishing || isDestroyed) return@splash
-            // force update on (AdsConstant.updateNow): stay on the splash behind the update dialog
-            if (UpdateDialog.isForced) {
-                UpdateDialog.showIfNeeded(this)
-                return@splash
+        // 📊 the bar: drawn from the ViewModel's state
+        viewModel.state.flowWithLifecycle(lifecycle).onEach { state ->
+            binding.splashProgress.setProgressCompat(state.progress, false)
+        }.launchIn(lifecycleScope)
+
+        // ➡️ the bar is full: open the next screen, only while the splash is in front
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.event.collect { event ->
+                    when (event) {
+                        is SplashEvent.Go -> openNext(event.destination)
+                    }
+                }
             }
-            val destination = viewModel.state.value.destination
-            when (destination) {
-                SplashDestination.LANGUAGE -> firebaseEvent("splash_to_lang")
-                SplashDestination.MAIN -> firebaseEvent("splash_to_main")
-            }
-            // Main already running (the splash opened again, e.g. from a notification): back to it, no second copy
-            if (destination == SplashDestination.MAIN && ActivityStack.isOpen(MainActivity::class.java)) {
-                ActivityStack.finishAllExcept(MainActivity::class.java)
-                return@splash
-            }
-            val target = when (destination) {
-                SplashDestination.LANGUAGE -> LanguageActivity::class.java
-                SplashDestination.MAIN -> MainActivity::class.java
-            }
-            startActivity(
-                Intent(this, target).putExtra(
-                    LanguageActivity.EXTRA_FROM_SPLASH,
-                    destination != SplashDestination.MAIN
-                )
-            )
-            ActivityStack.finish(SplashActivity::class.java)
         }
+
+        // 🚀 the ad step, once per ViewModel (a recreated splash keeps the running one)
+        if (viewModel.start(Ads.splashMillis)) {
+            // keeps loading after the splash closes (the ads module's scope); waits for Remote Config itself
+            if (viewModel.state.value.preloadLanguageAd) Ads.preload { AdPlacements.language }
+            Ads.splash(
+                activity = this,
+                onAd = { showing ->
+                    viewModel.onAction(if (showing) SplashAction.AdShowing else SplashAction.AdClosed)
+                },
+            ) { viewModel.onAction(SplashAction.AdStepDone) }
+        }
+    }
+
+    /** Where the splash goes: the forced update stays here, an open Main is brought back, else [destination]. */
+    private fun openNext(destination: SplashDestination) {
+        if (isFinishing || isDestroyed) return
+        // force update on (AdsConstant.updateNow): stay on the splash behind the update dialog
+        if (UpdateDialog.isForced) {
+            UpdateDialog.showIfNeeded(this)
+            return
+        }
+        when (destination) {
+            SplashDestination.LANGUAGE -> firebaseEvent("splash_to_lang")
+            SplashDestination.MAIN -> firebaseEvent("splash_to_main")
+        }
+        // Main already running (the splash opened again, e.g. from a notification): back to it, no second copy
+        if (destination == SplashDestination.MAIN && ActivityStack.isOpen(MainActivity::class.java)) {
+            ActivityStack.finishAllExcept(MainActivity::class.java)
+            return
+        }
+        val target = when (destination) {
+            SplashDestination.LANGUAGE -> LanguageActivity::class.java
+            SplashDestination.MAIN -> MainActivity::class.java
+        }
+        startActivity(
+            Intent(this, target).putExtra(
+                LanguageActivity.EXTRA_FROM_SPLASH,
+                destination != SplashDestination.MAIN
+            )
+        )
+        ActivityStack.finish(SplashActivity::class.java)
     }
 }

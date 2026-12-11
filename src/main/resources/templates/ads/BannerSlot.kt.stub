@@ -29,7 +29,8 @@ import kotlinx.coroutines.launch
 // ║    cache entry, the shimmer placeholder and onResult         ║
 // ║ 🔄 loadGoogle → showGoogle | showMoreApps → done             ║
 // ╟──────────────────────────────────────────────────────────────╢
-// ║ 📊 Events → <placement>_banner_load · _show · _fail · _click ║
+// ║ 📊 Events → <placement>_banner_load · _success · _fail ·     ║
+// ║    _show · _click · a cached banner coming back: nothing     ║
 // ╚══════════════════════════════════════════════════════════════╝
 internal class BannerSlot(
     private val activity: Activity,
@@ -66,6 +67,7 @@ internal class BannerSlot(
                 .apply { bannerSize.extras()?.let { setGoogleExtrasBundle(it) } }.build()
             BannerAd.load(request, object : AdLoadCallback<BannerAd> {
                 override fun onAdLoaded(ad: BannerAd) {
+                    Ads.event("${placement}_banner_success", bannerSize.eventParams())
                     ad.adEventCallback = object : BannerAdEventCallback {
                         override fun onAdPaid(value: AdValue) = Ads.paid(value)
                         override fun onAdClicked() {
@@ -119,9 +121,8 @@ internal class BannerSlot(
                 if (event != Lifecycle.Event.ON_DESTROY) return@LifecycleEventObserver
                 runCatching { if (store != null) adView.unregisterBannerAd() else adView.destroy() }
             })
-            Ads.event(
-                "${placement}_banner_show",
-                bannerSize.eventParams().apply { if (fromCache) putString("source", "cache") })
+            // once per ad: the same banner back from the cache (recreate) is not a new show
+            if (!fromCache) Ads.event("${placement}_banner_show", bannerSize.eventParams())
             done(Ads.Source.GOOGLE)
         } catch (e: Exception) {
             logging("BannerAds.show.$placement", e)
@@ -130,7 +131,7 @@ internal class BannerSlot(
     }
 
     /** The More Apps banner, kept in the cache when there is one; nothing when [app] is null. */
-    fun showMoreApps(app: MoreApp?) {
+    fun showMoreApps(app: MoreApp?, fromCache: Boolean = false) {
         if (app == null) return done(Ads.Source.NONE)
         store?.put(key, AdCache.MoreApps(app))
         container.removeAllViews()
@@ -141,6 +142,7 @@ internal class BannerSlot(
                 parent = container,
                 app = app,
                 placement = placement,
+                logShow = !fromCache,
             )
         )
         done(Ads.Source.MORE_APPS)

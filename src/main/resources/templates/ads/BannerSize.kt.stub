@@ -7,7 +7,7 @@ import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
 /**
  * The kind of banner a placement loads. Pick one in AdPlacements.kt:
  *
- *     val main = Placement.banner("main", unit = { AdsConstant.mainBannerAd }, size = BannerSize.Collapsible())
+ *     val home = Placement.banner("home", unit = { AdsConstant.homeBannerAd }, size = BannerSize.Collapsible())
  *
  * | Size              | What it loads                                             | Height            |
  * |-------------------|-----------------------------------------------------------|-------------------|

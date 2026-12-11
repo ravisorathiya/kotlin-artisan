@@ -24,7 +24,10 @@ In a new Android Studio project ("Empty Views Activity"), it writes 9 core modul
 `:core:platform:{base,bootstrap}`), a theme from the colour (the brand the same in light and dark, see
 [Theme](#/basics/theme)), 4 connected screens (Splash, Language, Main and Settings), the force-update dialog and the
 `:ai` workspace.
-No ad on Settings. The app depends on `:core:platform:bootstrap` only, and `App.kt` starts every module
+No ad on Settings. No screen rotates (`nosensor`; `ScreenConfig(allowRotation = true)` opts a screen out). Backup is off:
+`allowBackup="false"` plus `backup_rules.xml` / `data_extraction_rules.xml` that exclude everything, so a reinstall
+or a new phone starts clean, with no old prefs. `network_remote_config.xml` allows plain HTTP to the More Apps and
+remote servers only. The app depends on `:core:platform:bootstrap` only, and `App.kt` starts every module
 with one chain. SDK levels: compileSdk and targetSdk 36, minSdk 26. It ends with a build of the app
 (`--no-verify` skips it).
 
@@ -35,7 +38,7 @@ It refuses a project that already has a core module or its own Application class
 ## make:firebase and make:ads
 
 ```sh
-artisan make:firebase          # :core:integration:firebase: Analytics, Crashlytics, Remote Config, Messaging, Timber, event box
+artisan make:firebase          # :core:integration:firebase: Analytics, Crashlytics, Performance, Remote Config, Messaging, Timber, event box
 artisan make:ads               # :core:integration:ads: banner, native, interstitial, app open, splash, More Apps
 ```
 
@@ -52,6 +55,17 @@ On a project that already has the Firebase module, `make:firebase` updates it in
 The same goes for `make:ads`: on a project that already has the ads module, it updates the files artisan owns, adds the missing `AdsConstant` keys and the placement events to event.md, and puts the shimmer library back if it's gone. It never touches `AdPlacements.kt`. A file you changed is kept, with the new version next to it as `.new`.
 
 `make:firebase` also adds one line to the app's build file, `apply(from = rootProject.file("core/integration/firebase/debug_config.gradle"))`. Through it the AdMob app id comes from `AppSwitches` (the manifest reads `${admobAppId}`), and the release guards run: `checkReleaseSwitches` (warns) and `checkLogging` (fails a release on `android.util.Log`, `printStackTrace()` or `println()` in app code). `AppSwitches.ENABLE_EVENT_BOX` and `ENABLE_LIVE_AD` switch between a QA build (event box, test ads) and the release.
+
+The same file runs `exportRemoteConfig` before every build. It writes every `AdsConstant` key with its default to
+`ai/src/main/java/ai/assets/remote_config.json`, in the `:ai` workspace, ready for the console's Publish from a file.
+Without the workspace it writes nothing. See [Firebase › Publish the keys](#/integrations/firebase).
+
+With `google-services.json` in the app, `make:firebase` adds the Firebase Gradle plugins the app lacks:
+google-services, Crashlytics and Performance (`com.google.firebase.firebase-perf`). Each goes into the app's
+`plugins { }` and, at the latest version from Google Maven, into the root build as `apply false`, in your style
+(catalog alias or `id(...)`). Without the json it adds none and says which to add: the build would fail without it.
+On an update it also adds Performance Monitoring to an older module, and moves the wait loader to
+`AppSwitches.INTER_WAIT_*` (see [Keep a project up to date](#/recipes/update)).
 
 ## make:lang
 

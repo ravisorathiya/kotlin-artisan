@@ -56,7 +56,7 @@ Pick them once and use them everywhere. `<screen>` is the screen in lowerCamel w
 | Unit key (`AdsConstant`)      | `<screen>BannerAd` / `<screen>NativeAd`                         | `detailNativeAd`                           |
 | Switch key (`AdsConstant`)    | `show<Screen>BannerAd` / `show<Screen>NativeAd`                 | `showDetailNativeAd`                       |
 | Placement (`AdPlacements`)    | `val <screen>` (add `Banner` / `Native` if the screen has both) | `val detail`                               |
-| Placement name (event prefix) | snake_case, **≤ 16 chars**, unique                              | `"detail"` → `detail_nat_show`           |
+| Placement name (event prefix) | snake_case, **≤ 14 chars**, unique                              | `"detail"` → `detail_native_show`        |
 | Container id (layout)         | `<screen>_banner` / `<screen>_native`                           | `detail_native` → `binding.detailNative` |
 | Interstitial `from`           | `<screen>_<action>`, snake_case, stable forever                 | `detail_save`, `detail_back`               |
 
@@ -416,17 +416,18 @@ ActivityStack.recreateAllExcept(SettingsActivity::class.java)
 
 1. **Remote Config template**: add the new keys to
    `ai/src/main/java/ai/assets/remote_config_template.json`, the same
-   shape as `mainBannerAd` / `showMainBannerAd` (value = the test id / `"yes"`,
+   shape as `mainNativeAd` / `showMainNativeAd` (value = the test id / `"yes"`,
    `"valueType": "STRING"`).
 2. **event.md** (`ai/src/main/java/ai/event/event.md`, `## AdPlacements` section): run
    `artisan make:ads`; it adds the
    new placement's rows and touches nothing the app owns. Without the CLI, add them by hand:
-    - banner: `<name>_banner_load / _show / _fail / _click`, `<name>_more_show / _more_click`;
-    - native: `<name>_nat_load / _show / _fail / _click` (bundle `size`),
+    - banner: `<name>_banner_load / _success / _fail / _show / _click`, `<name>_more_show / _more_click`;
+    - native: `<name>_native_load / _success / _fail / _show / _click`, `<name>_native_preload` (bundle `size`),
       `<name>_more_show / _more_click`.
 
-   Copy the wording of the `main_*` / `exit_*` rows. An interstitial adds no rows (`inter_show`
-   carries `from`), but a
+   Copy the wording of the `main_*` / `exit_*` rows. An interstitial adds no placement rows: a new screen gets its
+   `<screen>_inter_*` / `<screen>_appopen_*` rows from `artisan make:ads` (the screen name comes from
+   `BaseActivity`), and `from` tells the place. A
    new click event on the screen goes in that screen's section. Then `artisan check:events`.
 3. **Build**: `./gradlew :app:assembleDebug -q` (from the project root). Fix every error before
    reporting.

@@ -40,6 +40,7 @@ core/integration/firebase/debug_config.gradle  applied by the app: ${admobAppId}
 | A log line | `logDebug("...")` / `logWarn` / `logError` ([logging.md](logging.md)) | `android.util.Log`, `println` (the release build fails) |
 | A caught error | `logging("Class.method", e)` (Timber + Crashlytics non-fatal in release) | `e.printStackTrace()`, `Log.e` |
 | Test or live ads, the AdMob app id | `AppSwitches.ENABLE_LIVE_AD`, `ADMOB_APP_ID_LIVE` | hard-code an app id in the manifest (it reads `${admobAppId}`) |
+| Timing a slow operation | `Firebase.performance.newTrace("load_feed")` (firebase-perf is in the module, `api`; app start, screens and network are automatic) | add `firebase-perf` or its plugin to a feature module (the plugin is in the app only) |
 | A new Firebase product | `core/integration/firebase` build file + its own folder | add Firebase dependencies to the app or a feature module |
 
 Imports from any module: `import <app>.firebase.events.firebaseEvent`, `<app>.firebase.remote.AdsConstant`,
@@ -59,7 +60,10 @@ existed then; a module added later needs this line).
 2. Read it where it's used: `if (AdsConstant.showHomeNativeAd == "yes") load(AdsConstant.homeNativeAd)`. A screen that
    decides at start (splash) waits first: `RemoteConfig.awaitFetch()`. A screen that should react to a console change:
    `RemoteConfig.onApplied { ... }`.
-3. Tell the developer the key to add in the Firebase console (same name, same type), and its default. Don't invent
+3. Tell the developer the key to add in the Firebase console (same name, same type), and its default. The next build
+   writes it to this workspace's `assets/remote_config.json` (every key with its default), which they can publish in the
+   console (Remote Config › Publish from a file). A value only set locally, never from the console, is a
+   `const val` in `AppSwitches` instead (like `INTER_WAIT_LOADER`), not a key. Don't invent
    production ad unit ids: put Google's test id in `test =`, leave `live = ""` and say `ASK DEV` for the real one.
    Test mode (`ENABLE_LIVE_AD = false`) always uses `test` and ignores the console; an empty
    `live` falls back to `test` and start-up logs it (`RemoteConfigAudit`).
@@ -134,7 +138,7 @@ Report LOCAL MISSING and unexpected OVERRIDE rows in the task notes.
   code is a key rename in Firebase: use `legacyKeys`.
 - **Empty console value = keep the default.** To really send "" use `remoteString(..., keepCurrentWhenEmpty = false)`.
 - **The first fetch takes time.** Code that reads a key at app start sees the default unless it waits with
-  `RemoteConfig.awaitFetch()` (bounded by `AppSwitches.REMOTE_CONFIG_TIMEOUT_MILLIS`).
+  `RemoteConfig.awaitFetch()` (bounded by `AppSwitches.AWAIT_REMOTE_FETCH_MILLIS`).
 - **No `google-services.json`, no Firebase**: every helper fails quietly (logged), nothing crashes. Ask the developer
   for the file; never commit someone else's.
 - **`checkLogging` fails a release build** when app code uses `android.util.Log`, `printStackTrace()` or `println()`.

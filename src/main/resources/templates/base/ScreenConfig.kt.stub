@@ -4,6 +4,11 @@ package {{APP}}.base
  * Per-screen switches, read by [BaseActivity]. A screen changes only what it needs:
  *
  *     override val screenConfig get() = super.screenConfig.copy(showAppOpenAd = false)
+ *     override val screenConfig get() = super.screenConfig.copy(allowRotation = true)      // a gallery, a video
+ *     override val screenConfig get() = super.screenConfig.copy(keepScreenOn = true)       // a player, a reader, a timer
+ *     override val screenConfig get() = super.screenConfig.copy(blockScreenshots = true)   // payment, private content
+ *     override val screenConfig get() = super.screenConfig.copy(hideStatusBar = true)      // full-screen content
+ *     override val screenConfig get() = super.screenConfig.copy(screenName = "editor")     // ad events: editor_inter_show
  */
 data class ScreenConfig(
     val hideNavigationBar: Boolean = false,
@@ -11,4 +16,17 @@ data class ScreenConfig(
     val showAppOpenAd: Boolean = true,
     /** Light icons on the bars whatever the theme (screens with a dark picture behind them). */
     val forceDarkStatusAndNavBar: Boolean = false,
+    /** true: this screen follows the device rotation. false (default): no rotation, the device's natural orientation (nosensor, also in the manifest). */
+    val allowRotation: Boolean = false,
+    /** true: the screen never dims or locks while this screen is open. */
+    val keepScreenOn: Boolean = false,
+    /** true: no screenshots or screen recording, and a blank preview in Recents (FLAG_SECURE). */
+    val blockScreenshots: Boolean = false,
+    /** true: the status bar is hidden (a swipe shows it for a moment), like [hideNavigationBar]. */
+    val hideStatusBar: Boolean = false,
+    /**
+     * The name in front of this screen's ad events (`language_inter_show`, `main_appopen_load`). null (default): the
+     * class name, snake_case, without "Activity". snake_case, 13 characters at most.
+     */
+    val screenName: String? = null,
 )

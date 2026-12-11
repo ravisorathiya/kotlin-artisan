@@ -188,6 +188,8 @@ internal fun scaffoldAi(p: Project, version: String, events: Map<String, List<St
     val ws = Project.AI_WORKSPACE
     write("$ws/README.md", aiReadme(p, version))
     write("$ws/assets/.gitkeep", "")
+    // the Remote Config defaults to publish, when the Firebase module is already here (its build rewrites it)
+    findFirebaseModule(p)?.let { fm -> writeRemoteConfigJson(p, fm)?.let { created += File(p.root, it) } }
     write("$ws/event/event.md", eventDoc(p, events.orEmpty()))
     write("$ws/plan/MASTER_OVERVIEW.md", planIndexDoc(p))
     write("$ws/workflow/$version/overview.md", aiOverview(p, version))
@@ -254,7 +256,9 @@ internal fun firebaseEvents(p: Project): Map<String, List<String>>? {
     // the ads module's placements: their events get their names at run time, from AdPlacements.kt
     val placements = p.codeModules.flatMap { m -> sourceFiles(m, listOf(Regex("""^AdPlacements\.kt$"""))) }
         .map { f -> f.nameWithoutExtension to parsePlacements(f.readText()).flatMap { (n, k) -> placementEvents(n, k).map { it.first } } }
-    val all = found + placements
+    // the screens' interstitial / app-open events: `<screen>_inter_show`, named at run time from BaseActivity
+    val screens = projectAdScreens(p).map { (cls, screen, _) -> cls to screenAdEvents(screen).map { it.first } }
+    val all = found + placements + screens
     if (all.isEmpty()) return null
     return all.filter { it.second.isNotEmpty() }.groupBy({ it.first }, { it.second }).mapValues { (_, v) -> v.flatten().distinct() }.toSortedMap()
 }

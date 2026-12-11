@@ -22,7 +22,7 @@ It asks only for the version folder (Enter keeps the suggestion). No Firebase ye
 | `event/event_sheet.xlsx` | The same events as a sheet for product and QA. Generated, never edited by hand |
 | `skill/` | Reusable how-tos: `firebase_module.md`, `ads.md`, `logging.md` (how and where to log), `permission.md`, `analytics_events.md`, `crash_hardening.md` |
 | `scripts/` | Helper scripts agents run (rules in its README; `recolor.py` makes theme image variants) |
-| `assets/` | Screenshots and recordings (`app:shot`, `app:record`) |
+| `assets/` | Screenshots and recordings (`app:shot`, `app:record`), and `remote_config.json`: every Remote Config key with its default, rewritten by each build, to publish in the console. Don't edit it by hand |
 
 ## How agents use it
 

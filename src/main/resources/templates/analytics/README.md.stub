@@ -63,15 +63,19 @@ depends on this one gets the same versions:
 | `firebase-crashlytics`                          | crash and non-fatal reports                            |
 | `firebase-messaging`                            | push                                                   |
 | `firebase-config`                               | Remote Config                                          |
+| `firebase-perf`                                 | Performance Monitoring (app start, screens, network)   |
 | `timber`                                        | logging (`api`, so every module can call `Timber` too) |
 | `kotlinx-coroutines-android` + `-play-services` | background work, `await()` on Firebase tasks           |
 | `com.github.JpOriginDev:event-box`              | the floating event box (JitPack)                       |
 
-- **Update Firebase:** change the BOM version in one place. All four libraries follow.
+- **Update Firebase:** change the BOM version in one place. Every Firebase library follows.
 - **Update Event Box:** `artisan event:box` moves it to the latest version.
 - **Gradle plugins in the app module:**
     - `com.google.gms.google-services` and `google-services.json` are required;
-    - `com.google.firebase.crashlytics` is needed for crash reports with readable stack traces.
+    - `com.google.firebase.crashlytics` is needed for crash reports with readable stack traces;
+    - `com.google.firebase.firebase-perf` adds the automatic network traces at build time.
+- **Feature modules:** one line, `implementation(project(":core:platform:bootstrap"))` (or this module).
+  The libraries come with it (`api`); the plugins stay in the app module only.
 
 ## Set up (once)
 
@@ -163,6 +167,16 @@ Analytics.setUserId(user.id)                 // your own id, never an email or p
 - `logging(tag, throwable)` also records a non-fatal in release builds
   (`AppSwitches.RECORD_CAUGHT_ERRORS`).
 
+## Performance
+
+Automatic, nothing to call: app start, screen rendering and network requests (the plugin in the
+app instruments them at build time). Your own trace, from any module:
+
+```kotlin
+val trace = Firebase.performance.newTrace("load_feed")
+trace.start(); loadFeed(); trace.stop()
+```
+
 ## Remote Config
 
 **Add a key in one line, in `AdsConstant`** (or in your own object). That's all the code there is:
@@ -229,10 +243,10 @@ uses the same ones:
 |-------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
 | Splash                        | `splashAppOpenAd`, `showSplashAppOpenAd`, `onlineSplashAppOpen`                                                                                     |
 | App open (on resume)          | `googleAppOpen`                                                                                                                                     |
-| Interstitial                  | `interstitialAds`, `googleInterMaxInterAdsShow`, `googleInterGapBetweenTwoInter`, `googleInterCountDownTimer`, `interWaitLoader`, `interWaitMillis` |
+| Interstitial                  | `interstitialAds`, `googleInterMaxInterAdsShow`, `googleInterGapBetweenTwoInter`, `googleInterCountDownTimer`                                       |
 | Language screen               | `langBigNativeBanner`, `languageSmallNativeAd`, `showBigNativeLanguage`, `showLanguageNativeAd`, `showMoreAppLanguage`, `onlyShowMoreAppLanguage`   |
 | Exit dialog                   | `nativeExitDialogAds`, `showAdsExitDialog`, `showMoreAppNative`, `onlyShowMoreAppNative`                                                            |
-| Banner (sample)               | `mainBannerAd`, `showMainBannerAd`: copy per screen                                                                                                 |
+| Main native banner (sample)   | `mainNativeAd`, `showMainNativeAd`: copy per screen                                                                                                 |
 | More Apps for banners         | `showMoreAppBanner`, `onlyShowMoreAppBanner`                                                                                                        |
 | More Apps for natives         | `showMoreAppNativeBanner`, `onlyShowMoreAppNativeBanner`                                                                                            |
 | More Apps feed, update, store | `moreAppUrl` (legacy `moreAppsUrl`), `moreAccountName` (legacy `moreAppAccountName`), `updateNow`, `playStoreLink`                                                         |
@@ -248,7 +262,7 @@ uses the same ones:
 ```kotlin
 when {
     AdsConstant.onlyShowMoreAppBanner == "yes" -> showMoreAppsBanner()
-    AdsConstant.showMainBannerAd == "yes" -> loadBanner(AdsConstant.mainBannerAd, onFailed = {
+    AdsConstant.showHomeBannerAd == "yes" -> loadBanner(AdsConstant.homeBannerAd, onFailed = {
         if (AdsConstant.showMoreAppBanner == "yes") showMoreAppsBanner()
     })
 }
@@ -275,6 +289,16 @@ host, so use `https://`, or allow the host in the config.
   `_live_applied`, `_live_failed`.
 - The ids in `AdsConstant` are Google's **test ids**. Replace them, or set them in the console,
   before a release.
+
+### Publish the keys
+
+Every build writes `ai/src/main/java/ai/assets/remote_config.json` (the `:ai` workspace, never in the
+app; none without it): each `by remote...` key of `AdsConstant` with its default, in Firebase's
+template format. In the console: **Remote Config › ⋮ ›
+Publish from a file**. Ad units and the More Apps feed follow `AppSwitches.ENABLE_LIVE_AD` (live values
+when on, test values when off), so build with live ads on before you publish for production.
+`./gradlew exportRemoteConfig` runs it alone. Local switches (`AppSwitches.INTER_WAIT_LOADER`, ...) are
+not in it.
 
 ## Cloud Messaging
 

@@ -83,6 +83,9 @@ The launcher. No app-open ad here.
   when that screen opens (`AppSwitches.PRELOAD_LANGUAGE_AD`).
 - `Ads.splash(this) { ... }` shows the splash app-open ad. It waits for Remote Config, then for the ad, for at most
   `SPLASH_AD_WAIT_MILLIS`. Then it runs the block.
+- The loading bar belongs to `SplashViewModel`. It creeps toward 95% over the splash timer and holds while the ad is
+  up. When the ad closes, or the ad step is done, it runs to 100% and sends `Go`. The screen opens the next one only
+  while it's in front, so closing the ad never leaves the splash stuck.
 - With a force update on (`updateNow = yes`), there's no splash ad: the splash stays behind the update dialog.
 
 ## 4. Language
@@ -95,7 +98,8 @@ The launcher. No app-open ad here.
 
 ## 5. Main
 
-The empty shell you build on: a toolbar with Settings, the collapsible bottom banner, the exit sheet on back, the Play
+The empty shell you build on: a toolbar with Settings, the native banner at the bottom (SMALL), the exit sheet on
+back, the resume app-open ad's first load (`Ads.loadAppOpen()`), the Play
 in-app update check, and the notification permission (asked once, Android 13+). Your content replaces the
 `main_content` frame.
 

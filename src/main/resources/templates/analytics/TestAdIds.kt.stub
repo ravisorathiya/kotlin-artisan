@@ -1,0 +1,25 @@
+package {{APP}}.firebase.remote
+
+import {{APP}}.firebase.AppSwitches
+import {{APP}}.firebase.AppSwitches.TestAdIdsEnum
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🧪 TEST AD IDS · Google's sample units, one set at a time    ║
+// ║ 🔀 AppSwitches.TEST_AD_IDS picks the set:                    ║
+// ║    NEXT_GEN → /21775744923/example/… (adaptive-banner,       ║
+// ║               fixed-size-banner, native, interstitial …)     ║
+// ║    ADMOB    → ca-app-pub-3940256099942544/…                  ║
+// ║ 🎯 AdsConstant: test = TestAdIds.native · live = your id     ║
+// ║ 🚀 ENABLE_LIVE_AD = true → the live ids, these are ignored   ║
+// ╚══════════════════════════════════════════════════════════════╝
+object TestAdIds {
+    private val nextGen get() = AppSwitches.TEST_AD_IDS == TestAdIdsEnum.NEXT_GEN
+
+    val appOpen: String get() = if (nextGen) "/21775744923/example/app-open" else "ca-app-pub-3940256099942544/9257395921"
+    val adaptiveBanner: String get() = if (nextGen) "/21775744923/example/adaptive-banner" else "ca-app-pub-3940256099942544/9214589741"
+    val fixedBanner: String get() = if (nextGen) "/21775744923/example/fixed-size-banner" else "ca-app-pub-3940256099942544/6300978111"
+    val interstitial: String get() = if (nextGen) "/21775744923/example/interstitial" else "ca-app-pub-3940256099942544/1033173712"
+    val native: String get() = if (nextGen) "/21775744923/example/native" else "ca-app-pub-3940256099942544/2247696110"
+    val nativeVideo: String get() = if (nextGen) "/21775744923/example/native-video" else "ca-app-pub-3940256099942544/1044960115"
+    val rewarded: String get() = if (nextGen) "/21775744923/example/rewarded" else "ca-app-pub-3940256099942544/5224354917"
+}

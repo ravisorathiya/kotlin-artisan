@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║ ⏳ INTER WAIT LOADER · "Loading ad…" before an interstitial  ║
-// ║ 🎚️ on with AdsConstant.interWaitLoader · interWaitMillis long║
+// ║ 🎚️ AppSwitches.INTER_WAIT_LOADER · INTER_WAIT_MILLIS long    ║
 // ║ 🖼️ layout inter_loader (binding) · max 5 s                   ║
 // ║ 🚫 no other full-screen ad starts while it is up             ║
 // ╚══════════════════════════════════════════════════════════════╝

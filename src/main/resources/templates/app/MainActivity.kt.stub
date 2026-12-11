@@ -24,7 +24,8 @@ import {{APP}}.prefs.AppPrefs
 /**
  * The main screen, an empty shell to build on:
  * - the toolbar's top right opens Settings (no ad on the way);
- * - the collapsible banner at the bottom ([AdPlacements.main]);
+ * - the SMALL native banner at the bottom ([AdPlacements.main]);
+ * - the resume app-open ad loads from here ([Ads.loadAppOpen]);
  * - back opens the exit sheet with the exit native ([AdPlacements.exit]).
  * An interstitial before a screen: `Ads.inter(this, "main_open_x") { start<XActivity>() }`.
  * Also: the Play in-app update check, and the notification permission asked once (Android 13+).
@@ -82,8 +83,11 @@ class MainActivity : BaseActivity() {
         // back: the exit sheet with its native, "tap again to exit"
         ExitAdDialog.attach(this)
 
-        // cache: the same banner comes back when a new language recreates Main, with no new request
-        Ads.banner(this, AdPlacements.main, binding.mainBanner, cache = true)
+        // cache: the same native comes back when a new language recreates Main, with no new request
+        Ads.native(this, AdPlacements.main, binding.mainNative, cache = true)
+
+        // the resume app-open ad starts loading here, not on the splash (it never competes with the splash ad)
+        Ads.loadAppOpen()
 
         // Play in-app update: flexible (immediate = true for the full-screen one)
         InAppUpdate.check(this)

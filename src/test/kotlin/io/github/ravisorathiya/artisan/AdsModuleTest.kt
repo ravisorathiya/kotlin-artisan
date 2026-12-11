@@ -23,6 +23,10 @@ import io.github.ravisorathiya.artisan.commands.documentModuleEvents
 import io.github.ravisorathiya.artisan.commands.findFirebaseModule
 import io.github.ravisorathiya.artisan.commands.minorStepDowns
 import io.github.ravisorathiya.artisan.commands.parseEventDoc
+import io.github.ravisorathiya.artisan.commands.screenAdEvents
+import io.github.ravisorathiya.artisan.commands.parseAdScreens
+import io.github.ravisorathiya.artisan.commands.dropEventRows
+import io.github.ravisorathiya.artisan.commands.isOldAdEvent
 import io.github.ravisorathiya.artisan.commands.planAnalyticsModule
 import io.github.ravisorathiya.artisan.commands.setLibVersion
 import io.github.ravisorathiya.artisan.core.CliError
@@ -181,8 +185,8 @@ class AdsModuleTest {
         applyAnalyticsModule(q, plan)
         assertEquals(documented.size, documentModuleEvents(q, plan))
         val doc = parseEventDoc(read("ai/src/main/java/ai/event/event.md"))
-        assertEquals(listOf("inter_load", "inter_show", "inter_fail", "inter_click", "inter_skip"), doc.getValue("Interstitial").map { it.first })
-        assertTrue(listOf("Ads", "AppOpenAds", "SplashAd", "MoreApps", "ExitAdDialog", "GDPR").all { it in doc })
+        assertTrue(listOf("Ads", "SplashAd", "MoreApps", "ExitAdDialog", "GDPR").all { it in doc }, doc.keys.toString())
+        assertTrue("Interstitial" !in doc && "AppOpenAds" !in doc, "inter / appopen events carry the screen: screenAdEvents")
         assertTrue(p.root.isDirectory)
     }
 
@@ -197,7 +201,7 @@ class AdsModuleTest {
         assertTrue("import com.demo.fx.core.ads.R" in read("$base/exit/ExitAdDialog.kt"), "R comes from the module's namespace")
         val placements = read("$base/AdPlacements.kt")
         assertTrue(placements.startsWith("package com.demo.fx.ads\n"), "the app's file: no managed marker")
-        assertEquals(listOf("main" to "BANNER", "lang" to "NATIVE", "lang_big" to "NATIVE", "exit" to "NATIVE"), parsePlacements(placements))
+        assertEquals(listOf("main" to "NATIVE", "lang" to "NATIVE", "lang_big" to "NATIVE", "exit" to "NATIVE"), parsePlacements(placements))
         assertTrue("moreApps = MoreAppsKeys.native" in placements && "settings" !in placements, "the exit sheet's pair; no settings slot")
         assertTrue("{{" !in adPlacementsSource("x", "x.firebase") && "package x.ads" in adPlacementsSource("x", "x.firebase"))
     }
@@ -205,11 +209,32 @@ class AdsModuleTest {
     @Test
     fun `placement events are named from the placement, and long names are caught`() {
         assertEquals(
-            listOf("home_banner_load", "home_banner_show", "home_banner_fail", "home_banner_click", "home_more_show", "home_more_click"),
+            listOf("home_banner_load", "home_banner_success", "home_banner_fail", "home_banner_show", "home_banner_click", "home_more_show", "home_more_click"),
             placementEvents("home", "BANNER").map { it.first },
         )
-        assertEquals("exit_nat_show", placementEvents("exit", "NATIVE")[1].first)
-        placementEvents("sixteen_chars_ok", "BANNER").forEach { checkEventName(it.first) }
+        assertEquals("exit_native_show", placementEvents("exit", "NATIVE")[3].first)
+        assertTrue("lang_native_preload" in placementEvents("lang", "NATIVE").map { it.first })
+        placementEvents("fourteen_chars", "NATIVE").forEach { checkEventName(it.first) }
+
+        // interstitial / app-open: the screen in front, every name under 30 for a 13-character screen
+        assertEquals(
+            listOf("language_inter_load", "language_inter_success", "language_inter_fail", "language_inter_show", "language_inter_dismiss",
+                "language_inter_click", "language_inter_skip", "language_appopen_load", "language_appopen_success", "language_appopen_fail",
+                "language_appopen_show", "language_appopen_dismiss", "language_appopen_click"),
+            screenAdEvents("language").map { it.first },
+        )
+        assertTrue("splash_appopen_timeout" in screenAdEvents("splash").map { it.first })
+        screenAdEvents("thirteen_char").forEach { checkEventName(it.first) }
+
+        // the screen name: BaseActivity's default (snake_case, no "Activity"), a screenName override, cut to 13
+        assertEquals(listOf("LanguageActivity" to "language"), parseAdScreens("class LanguageActivity : BaseActivity() {\n}"))
+        assertEquals(listOf("PhotoEditorActivity" to "editor"), parseAdScreens("class PhotoEditorActivity : BaseActivity() {\n override val screenConfig get() = super.screenConfig.copy(screenName = \"editor\")\n}"))
+        assertEquals("very_long_scr", parseAdScreens("class VeryLongScreenNameActivity : BaseActivity()").single().second)
+        assertEquals(emptyList(), parseAdScreens("abstract class BaseActivity : AppCompatActivity(), AdScreen {"))
+
+        // old names leave event.md, the new ones and the app's own stay
+        val old = "| `inter_show` | a | b |\n| `lang_nat_ok` | a | b |\n| `splash_ad_load` | a | b |\n| `lang_native_show` | a | b |\n| `main_on_create` | a | b |\n"
+        assertEquals("| `lang_native_show` | a | b |\n| `main_on_create` | a | b |\n", dropEventRows(old, ::isOldAdEvent))
         val bad = badPlacementNames("val a = Placement.banner(\"seventeen_chars_x\", unit = { u })\nval b = Placement.native(\"Home\", NativeSize.BIG, unit = { u })")
         assertEquals(2, bad.size, bad.toString())
     }
@@ -223,7 +248,7 @@ class AdsModuleTest {
         applyAnalyticsModule(q, planAnalyticsModule(q, ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS))
         val base = "core/integration/ads/src/main/java/com/demo/fx/ads"
         // the app adds a placement, edits Interstitial.kt, restyles a layout, and a file goes missing
-        val placements = read("$base/AdPlacements.kt").replace("object AdPlacements {\n", "object AdPlacements {\n    val home = Placement.banner(\"home\", unit = { AdsConstant.mainBannerAd })\n")
+        val placements = read("$base/AdPlacements.kt").replace("object AdPlacements {\n", "object AdPlacements {\n    val home = Placement.banner(\"home\", unit = { AdsConstant.mainNativeAd })\n")
         write("$base/AdPlacements.kt", placements)
         write("$base/inter/Interstitial.kt", read("$base/inter/Interstitial.kt").replace("Preloaded by", "Our change. Preloaded by"))
         write("core/integration/ads/src/main/res/layout/native_small.xml", read("core/integration/ads/src/main/res/layout/native_small.xml") + "<!-- restyled -->")
@@ -251,7 +276,7 @@ class AdsModuleTest {
         assertTrue("    implementation(libs.androidx.lifecycle.process)\n\n    // the shimmer each slot shows while its ad loads\n    implementation(libs.facebook.shimmer)\n" in build, build)
 
         // every placement's events go into event.md, once (5 placements x 6 events)
-        assertEquals(30, documentPlacementEvents(q2, r.placements))
+        assertEquals(39, documentPlacementEvents(q2, r.placements))
         assertNull(documentPlacementEvents(q2, r.placements))
         assertTrue("home_banner_show" in read("ai/src/main/java/ai/event/event.md"))
     }

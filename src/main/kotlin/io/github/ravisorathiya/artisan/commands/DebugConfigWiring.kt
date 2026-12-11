@@ -145,6 +145,8 @@ private fun debugConfigKeys(eventBox: String, liveAppId: String) = listOf(
         "SPLASH_OFFLINE_MILLIS" to "const val SPLASH_OFFLINE_MILLIS = 1000L",
         "GDPR_DEBUG_GEOGRAPHY" to "const val GDPR_DEBUG_GEOGRAPHY = \"EEA\"",
         "GDPR_RESET_ON_START" to "const val GDPR_RESET_ON_START = true",
+        "INTER_WAIT_LOADER" to "const val INTER_WAIT_LOADER = false    // ⏳ true = a short \"Loading ad\" screen before each interstitial",
+        "INTER_WAIT_MILLIS" to "const val INTER_WAIT_MILLIS = 1000L    // ⏳ how long it shows (ms, 5000 at most)",
     ),
     "📡 Remote Config: how long the first fetch may hold the splash" to listOf(
         "AWAIT_REMOTE_FETCH_MILLIS" to "const val AWAIT_REMOTE_FETCH_MILLIS = 3000L",

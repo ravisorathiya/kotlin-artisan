@@ -1,5 +1,5 @@
     <string name="action_back">Back</string>
-    <string name="ads_badge">Ad</string>
+    <string name="ads_badge" translatable="false">Ad</string>
     <string name="ads_install">Install</string>
     <string name="ads_loading">Loading ad…</string>
     <string name="ads_tap_to_exit">Tap to exit</string>

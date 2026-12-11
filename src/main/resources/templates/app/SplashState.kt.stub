@@ -5,9 +5,37 @@ data class SplashState(
     val destination: SplashDestination = SplashDestination.MAIN,
     /** First launch: start loading the language screen's native now, so it is ready there. */
     val preloadLanguageAd: Boolean = false,
+    /** The loading bar, 0..1000: creeps while loading, holds while the ad is up, then runs to the end. */
+    val progress: Int = 0,
+    val phase: SplashPhase = SplashPhase.LOADING,
 )
 
 enum class SplashDestination {
     LANGUAGE,
     MAIN,
+}
+
+enum class SplashPhase {
+    /** the ad step runs: the bar creeps toward 95% */
+    LOADING,
+    /** the splash ad covers the screen: the bar holds where it is */
+    AD_SHOWING,
+    /** the ad step is over: the bar runs to 100%, then [SplashEvent.Go] */
+    FINISHING,
+}
+
+sealed interface SplashAction {
+    /** the splash ad came up over the screen */
+    data object AdShowing : SplashAction
+
+    /** the splash ad is gone (closed or failed to show) */
+    data object AdClosed : SplashAction
+
+    /** Ads.splash is done (ad shown, none, timed out or offline): finish the bar and go on */
+    data object AdStepDone : SplashAction
+}
+
+sealed interface SplashEvent {
+    /** The bar is full: open [destination]. Sent once. */
+    data class Go(val destination: SplashDestination) : SplashEvent
 }

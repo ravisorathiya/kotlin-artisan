@@ -8,7 +8,7 @@ import {{APP}}.firebase.remote.AdsConstant
  * One ad slot of the app: its name (the events' prefix), its unit, its switch and its More Apps keys. Declare each one
  * once, in AdPlacements.kt, then show it with one call:
  *
- *     val main = Placement.banner("main", unit = { AdsConstant.mainBannerAd }, show = { AdsConstant.showMainBannerAd })
+ *     val home = Placement.banner("home", unit = { AdsConstant.homeBannerAd }, show = { AdsConstant.showHomeBannerAd })
  *     Ads.banner(this, AdPlacements.main, binding.flBanner)
  *
  * The values are read when the ad shows, so a Remote Config change applies on the next show.

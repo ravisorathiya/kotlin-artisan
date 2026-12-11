@@ -16,23 +16,24 @@ import kotlin.coroutines.resume
 // ║ ⏸️ suspends until loaded (the ad) or failed (null)           ║
 // ║ 🔑 unit → AdsConstant.splashAppOpenAd                        ║
 // ╟──────────────────────────────────────────────────────────────╢
-// ║ 📊 Events → splash_ad_load (phase) · splash_ad_fail (load)   ║
+// ║ 📊 Events → splash_appopen_load (phase) · _success · _fail   ║
 // ╚══════════════════════════════════════════════════════════════╝
 internal object SplashLoader {
 
-    /** One app-open ad for the splash, or null when it fails. [params]: phase / mode bundle for the events. */
-    suspend fun load(adUnit: String, params: Bundle): AppOpenAd? = suspendCancellableCoroutine { cont ->
-        Ads.event("splash_ad_load", Bundle(params))
+    /** One app-open ad for the splash, or null when it fails. [screen]: the splash (`splash_appopen_*`); [params]: phase. */
+    suspend fun load(adUnit: String, screen: String, params: Bundle): AppOpenAd? = suspendCancellableCoroutine { cont ->
+        Ads.screenEvent(screen, "appopen", "load", Bundle(params))
         try {
             AppOpenAd.load(
                 AdRequest.Builder(adUnit).build(),
                 object : AdLoadCallback<AppOpenAd> {
                     override fun onAdLoaded(ad: AppOpenAd) {
+                        Ads.screenEvent(screen, "appopen", "success", Bundle(params))
                         if (cont.isActive) cont.resume(ad)
                     }
 
                     override fun onAdFailedToLoad(adError: LoadAdError) {
-                        Ads.event("splash_ad_fail", failParams(stage = "load", error = adError.message, base = params))
+                        Ads.screenEvent(screen, "appopen", "fail", failParams(stage = "load", error = adError.message, base = params))
                         if (cont.isActive) cont.resume(null)
                     }
                 })

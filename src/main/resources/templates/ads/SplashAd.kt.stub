@@ -42,14 +42,15 @@ import kotlinx.coroutines.withTimeoutOrNull
  * - splashAppOpenAd: the ad unit
  * - No ad (off, failed, not in time): straight on. No network: on after SPLASH_OFFLINE_MILLIS, nothing else.
  * Add the splash to Ads.setNoAppOpenOn(...), so the resume app-open ad doesn't show over it.
- * Events: splash_offline, splash_ad_load (phase), splash_ad_show (millis), splash_ad_fail, splash_ad_timeout;
+ * Events (the splash screen's name in front): splash_offline, splash_appopen_load (phase), _success, _show (millis),
+ * _dismiss, _fail, _timeout;
  * the last three with mode = fixed / asap and rc = fetched / defaults.
  */
 object SplashAd {
 
     /** [timeoutMillis]: the splash timer (AppSwitches.SPLASH_AD_WAIT_MILLIS). */
-    internal fun showAd(activity: Activity, timeoutMillis: Long, next: () -> Unit) {
-        val run = SplashRun(activity = activity, waitMillis = timeoutMillis, next = next)
+    internal fun showAd(activity: Activity, timeoutMillis: Long, onAd: (Boolean) -> Unit = {}, next: () -> Unit) {
+        val run = SplashRun(activity = activity, waitMillis = timeoutMillis, onAd = onAd, next = next)
 
         Ads.scope.launch {
             // region 📶 Offline / 💎 premium
@@ -68,6 +69,7 @@ object SplashAd {
                 async {
                     SplashLoader.load(
                         adUnit = AdsConstant.splashAppOpenAd,
+                        screen = run.screen,
                         params = Bundle().apply { putString("phase", phase) },
                     )
                 }
@@ -100,8 +102,8 @@ object SplashAd {
             val ad = withTimeoutOrNull(run.remaining()) { load.await() }
             if (ad == null) {
                 load.cancel()
-                if (run.elapsed() >= run.waitMillis) Ads.event(
-                    "splash_ad_timeout",
+                if (run.elapsed() >= run.waitMillis) Ads.screenEvent(
+                    run.screen, "appopen", "timeout",
                     Bundle(mode).apply { putLong("millis", run.waitMillis) })
                 return@launch run.done()
             }

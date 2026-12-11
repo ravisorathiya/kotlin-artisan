@@ -86,6 +86,7 @@
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:layout_marginStart="8dp"
+            android:layout_marginEnd="20dp"
             android:background="@drawable/ads_button"
             android:gravity="center"
             android:paddingHorizontal="12dp"

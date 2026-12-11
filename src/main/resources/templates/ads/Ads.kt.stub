@@ -223,7 +223,7 @@ object Ads {
         scope.launch(Dispatchers.IO) {
             try {
                 MobileAds.initialize(app, InitializationConfig.Builder(appId).build()) {
-                    event("ads_init")
+                    event("admob_init")
                 }
             } catch (e: Exception) {
                 log("Ads.init", e)
@@ -234,7 +234,7 @@ object Ads {
             awaitConfig()
             MoreApps.loadIfNeeded()
             Interstitial.load()
-            if (appOpenOnResume) AppOpenAds.load()
+            // the resume app-open ad loads from MainActivity (Ads.loadAppOpen), not here on the splash
         }
         try {
             onConfigChanged?.invoke { MoreApps.loadIfNeeded() }
@@ -314,14 +314,24 @@ object Ads {
 
     /**
      * The splash ad, then [next] (once). [timeoutMillis]: the splash timer; null = [setSplashTimeout]
-     * (Remote Config wait + ad load fit inside it). Rules: [SplashAd].
+     * (Remote Config wait + ad load fit inside it). [onAd]: true when the ad covers the splash, false when it is gone
+     * (closed or failed to show), so a progress bar can hold while it is up. Rules: [SplashAd].
      */
-    fun splash(activity: Activity, timeoutMillis: Long? = null, next: () -> Unit) =
+    fun splash(
+        activity: Activity,
+        timeoutMillis: Long? = null,
+        onAd: (showing: Boolean) -> Unit = {},
+        next: () -> Unit,
+    ) =
         SplashAd.showAd(
             activity = activity,
             timeoutMillis = timeoutMillis ?: splashTimeoutMillis(),
+            onAd = onAd,
             next = next,
         )
+
+    /** The splash timer [splash] uses by default ([setSplashTimeout]), e.g. to pace a progress bar. */
+    val splashMillis: Long get() = splashTimeoutMillis()
 
     /**
      * The GDPR consent form if this user still has to answer (EEA / UK), then [onDone] with whether ads may be
@@ -337,6 +347,19 @@ object Ads {
      */
     fun noAppOpen(millis: Long = 15_000L) {
         suppressAppOpenUntil = System.currentTimeMillis() + millis
+    }
+
+    /**
+     * Starts loading the app-open ad shown when the app comes back to the front. Call once from the main screen's
+     * onCreate: it waits for Remote Config, then loads (event `appopen_load`, from = main). Nothing before this call
+     * loads one, so it never competes with the splash ad. Does nothing when setAppOpenOnResume(false).
+     */
+    fun loadAppOpen() {
+        if (!appOpenOnResume) return
+        scope.launch {
+            awaitConfig()
+            AppOpenAds.arm()
+        }
     }
 
     /** An interstitial is loaded and ready. */
@@ -362,6 +385,13 @@ object Ads {
             log("Ads.onPaid", e)
         }
     }
+
+    /** The screen on top for ad events ([adScreen]), or `app` before the first one. */
+    internal val currentScreen: String get() = currentActivity?.adScreen() ?: "app"
+
+    /** `<screen>_<format>_<stage>` (format: inter / appopen; stage: load, success, fail, show, dismiss, click, skip). */
+    internal fun screenEvent(screen: String, format: String, stage: String, params: Bundle = Bundle()) =
+        event("${screen}_${format}_$stage", params)
 
     /** Hands [name] to every [setEvents] listener, in the order they were added. */
     internal fun event(name: String, params: Bundle = Bundle()) {

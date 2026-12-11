@@ -53,7 +53,7 @@ The rule lives in `Ads.decide` and every format uses it. Never re-implement it i
    Ads.banner(this, AdPlacements.homeBottom, binding.flBanner)
    ```
    Compose: `NativeAd(AdPlacements.home)` / `BannerAd(AdPlacements.homeBottom)`.
-5. **`artisan make:ads`** again: it adds the placement's events to event.md (`home_nat_load / _show / _fail / _click`,
+5. **`artisan make:ads`** again: it adds the placement's events to event.md (`home_native_load / _success / _fail / _show / _click`,
    `home_more_show / _more_click`) and changes nothing the app owns. Without the CLI, add those rows by hand.
 6. **Tell the developer the console keys to add:** the same names, with their defaults.
 
@@ -70,10 +70,10 @@ Ads.interThenFinish(this, "detail_back")                 // back press: finish()
   - `googleInterMaxInterAdsShow`: at most this many per session;
   - `googleInterGapBetweenTwoInter`: calls skipped between two ads;
   - `googleInterCountDownTimer`: ms after one closes;
-  - `interWaitLoader` (`false` by default) / `interWaitMillis`: a short "Loading ad" screen before the ad.
+  - `AppSwitches.INTER_WAIT_LOADER` (`false` by default) / `INTER_WAIT_MILLIS`: a short "Loading ad" screen before the ad (local switches, not Remote Config).
 
   `force = true` ignores the gap and the cooldown (never the session limit). Use it only where the developer asked.
-- **`from` names the place** (bundle param of `inter_show` / `inter_skip`). Keep it stable across releases.
+- **`from` names the place** (bundle param of `<screen>_inter_show` / `_skip`). Keep it stable across releases.
 
 ## 4. App open, splash, premium
 

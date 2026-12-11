@@ -11,7 +11,7 @@ import {{APP}}.ads.Ads
 // ║ 💾 cached → survives the home screen's rotation / theme      ║
 // ║ 🔁 reloaded only when the last load showed nothing           ║
 // ╟──────────────────────────────────────────────────────────────╢
-// ║ 📊 Events → exit_nat_* · exit_more_* (from the native slot)  ║
+// ║ 📊 Events → exit_native_* · exit_more_* (the native slot)    ║
 // ╚══════════════════════════════════════════════════════════════╝
 internal class ExitAd(private val owner: LifecycleOwner, private val container: ViewGroup) {
 

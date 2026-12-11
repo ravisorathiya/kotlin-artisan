@@ -1,0 +1,39 @@
+package {{APP}}.ads
+
+import android.app.Activity
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🏷️ AD SCREEN · the screen name in front of ad events         ║
+// ║ 📊 <screen>_inter_show · <screen>_appopen_dismiss …          ║
+// ║ 🧩 BaseActivity implements it from ScreenConfig.screenName   ║
+// ║ 🔤 default: the class name, snake_case, without "Activity"   ║
+// ║    LanguageActivity → language · MainActivity → main         ║
+// ║ 📏 13 characters at most (events stay under 30)              ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** A screen that names itself in ad events. BaseActivity implements it; any Activity can. */
+interface AdScreen {
+    /** snake_case, 13 characters at most: `main`, `language`, `editor`. */
+    val adScreenName: String
+}
+
+/** Longest screen name: `<screen>_appopen_dismiss` stays under 30 characters. */
+const val AD_SCREEN_MAX = 13
+
+/** [cls]'s default screen name: `LanguageActivity` → `language`, `PhotoEditorActivity` → `photo_editor`. */
+fun defaultScreenName(cls: Class<*>): String =
+    cls.simpleName.removeSuffix("Activity")
+        .replace(Regex("([a-z0-9])([A-Z])"), "$1_$2")
+        .lowercase()
+        .ifEmpty { "app" }
+
+/** This screen's name for ad events ([AdScreen], else [defaultScreenName]), cut to [AD_SCREEN_MAX]. */
+internal fun Activity.adScreen(): String {
+    val name = try {
+        (this as? AdScreen)?.adScreenName ?: defaultScreenName(javaClass)
+    } catch (e: Exception) {
+        Ads.log("Ads.adScreen", e)
+        defaultScreenName(javaClass)
+    }
+    return name.take(AD_SCREEN_MAX).trimEnd('_').ifEmpty { "app" }
+}

@@ -11,6 +11,7 @@ import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAdEventCallbac
 import com.google.android.libraries.ads.mobile.sdk.common.AdValue
 import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
 import {{APP}}.ads.Ads
+import {{APP}}.ads.adScreen
 import {{APP}}.ads.failParams
 import {{APP}}.firebase.log.logging
 import kotlinx.coroutines.delay
@@ -27,13 +28,15 @@ import kotlinx.coroutines.launch
 // ╚══════════════════════════════════════════════════════════════╝
 
 /**
- * The app-open ad when the app comes back to the front (AdsConstant.googleAppOpen). Started by Ads.init. Skipped when:
+ * The app-open ad when the app comes back to the front (AdsConstant.googleAppOpen). The listener starts in Ads.init;
+ * the first load comes from Ads.loadAppOpen() (MainActivity). Skipped when:
  * a full-screen ad is already showing, the activity is in Ads.appOpenExcluded (the splash, ...), the user just left
  * through an ad or More Apps click or Ads.noAppOpen(), the ad is older than 4 hours (it's reloaded), or the screen
  * has no window focus (a dialog or system prompt over it), or the app only went to the back because the screen
  * turned off / locked (power button) while it was in front.
  *
- * Events: appopen_load, appopen_show, appopen_fail (bundle "stage" = load / show), appopen_click.
+ * Events, the screen in front (`main_appopen_show`): _load, _success, _fail (bundle "stage" = load / show), _show,
+ * _dismiss, _click.
  */
 object AppOpenAds {
     private var started = false
@@ -71,8 +74,11 @@ object AppOpenAds {
         })
     }
 
-    /** Loads the resume ad ahead (Ads.init). */
+    /** Loads the resume ad ahead, once Ads.loadAppOpen() (MainActivity) armed the loader. */
     fun load() = AppOpenLoader.load()
+
+    /** The first load (Ads.loadAppOpen): from here on the loader keeps one ad ready. */
+    internal fun arm() = AppOpenLoader.arm()
     // endregion
 
     // region 🚦 Show
@@ -88,7 +94,7 @@ object AppOpenAds {
             logging("AppOpenAds: skipped, ${activity.javaClass.simpleName} has no window focus")
             return
         }
-        current.adEventCallback = callback()
+        current.adEventCallback = callback(activity.adScreen())
         try {
             current.show(activity)
         } catch (e: Exception) {
@@ -99,14 +105,16 @@ object AppOpenAds {
     // endregion
 
     // region 📡 Ad callbacks
-    private fun callback() = object : AppOpenAdEventCallback {
+    /** [screen]: the screen the ad shows on (`main_appopen_show`). */
+    private fun callback(screen: String) = object : AppOpenAdEventCallback {
         override fun onAdShowedFullScreenContent() {
             Ads.isFullScreenShowing = true
-            Ads.event("appopen_show")
+            Ads.screenEvent(screen, "appopen", "show")
         }
 
         override fun onAdDismissedFullScreenContent() {
             Ads.isFullScreenShowing = false
+            Ads.screenEvent(screen, "appopen", "dismiss")
             AppOpenLoader.clear()
             Ads.scope.launch { AppOpenLoader.load() }
         }
@@ -115,13 +123,13 @@ object AppOpenAds {
             Ads.isFullScreenShowing = false
             AppOpenLoader.clear()
             Ads.scope.launch {
-                Ads.event("appopen_fail", failParams(stage = "show", error = fullScreenContentError.message))
+                Ads.screenEvent(screen, "appopen", "fail", failParams(stage = "show", error = fullScreenContentError.message))
                 AppOpenLoader.load()
             }
         }
 
         override fun onAdClicked() {
-            Ads.event("appopen_click")
+            Ads.screenEvent(screen, "appopen", "click")
             Ads.noAppOpen()
         }
 

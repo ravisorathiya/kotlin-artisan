@@ -9,6 +9,7 @@ import {{APP}}.firebase.AppSwitches
 // ║ 🎯 remoteAdUnit / remoteString(test, live) → ENABLE_LIVE_AD  ║
 // ║ ⛔ Never rename a live key (use legacyKeys)                  ║
 // ║ 📱 showMoreApp... = fallback · onlyShowMoreApp... = forced   ║
+// ║ 📤 Publish → :ai assets/remote_config.json (each build)      ║
 // ╟──────────────────────────────────────────────────────────────╢
 // ║ 🔍 Check values → logcat tag RemoteConfigAudit (debug)       ║
 // ║ 🧾 LOCAL MISSING · OVERRIDE · MISSING · MATCH                ║
@@ -28,33 +29,33 @@ object AdsConstant {
     // 🎯 one test + one live id per placement · Firebase can override the live id
     // 🚀 put your live ids in live = "" before a release (or set them in the console)
     var splashAppOpenAd by remoteAdUnit(
-        test = "ca-app-pub-3940256099942544/9257395921",
+        test = TestAdIds.appOpen,
         live = ""
     )   // 🚀 SplashActivity · the splash app-open unit (Ads.splash)
     var googleAppOpen by remoteAdUnit(
-        test = "ca-app-pub-3940256099942544/9257395921",
+        test = TestAdIds.appOpen,
         live = ""
     )   // 🔁 AppOpenAds · the app-open ad when the app comes back
     var interstitialAds by remoteAdUnit(
-        test = "/21775744923/example/interstitial",
+        test = TestAdIds.interstitial,
         live = ""
     )   // 🪟 Interstitial · every Ads.inter(...)
     var langBigNativeBanner by remoteAdUnit(
-        test = "/21775744923/example/native",
+        test = TestAdIds.native,
         live = ""
     )   // 🌍 AdPlacements.langBig · language screen when showBigNativeLanguage = "yes"
     var languageSmallNativeAd by remoteAdUnit(
-        test = "/21775744923/example/native",
+        test = TestAdIds.native,
         live = ""
     )   // 🌍 AdPlacements.langMedium · language screen when showBigNativeLanguage = "no"
     var nativeExitDialogAds by remoteAdUnit(
-        test = "/21775744923/example/native",
+        test = TestAdIds.native,
         live = ""
     )   // 🚪 AdPlacements.exit · ExitAdDialog
-    var mainBannerAd by remoteAdUnit(
-        test = "ca-app-pub-3940256099942544/9214589741",    // 🧪 Google's AdMob adaptive-banner test id (shows the "Test Ad" label)
+    var mainNativeAd by remoteAdUnit(
+        test = TestAdIds.native,
         live = ""
-    )   // 📌 MainActivity bottom banner · copy per screen: <screen>BannerAd + show<Screen>BannerAd
+    )   // 📌 AdPlacements.main · MainActivity bottom native banner (SMALL) · copy per screen: <screen>NativeAd + show<Screen>NativeAd
     // endregion
 
     // region 🚦 Placement Switches
@@ -66,7 +67,7 @@ object AdsConstant {
     var showBigNativeLanguage by remoteString("yes")    // 🌍 "yes" = Big layout + langBigNativeBanner · "no" = Medium (130dp) + languageSmallNativeAd
     var showLanguageNativeAd by remoteString("yes")    // 🌍 the language screen's native on / off
     var showAdsExitDialog by remoteString("yes")    // 🚪 the exit sheet's native on / off
-    var showMainBannerAd by remoteString("yes")    // 📌 the main screen's banner on / off
+    var showMainNativeAd by remoteString("yes")    // 📌 the main screen's native banner on / off
     // endregion
 
     // region ⏱️ Interstitial Pacing
@@ -77,11 +78,7 @@ object AdsConstant {
     var googleInterMaxInterAdsShow by remoteInt(defaultValue = 1, invalidFallback = 3)
     var googleInterGapBetweenTwoInter by remoteInt(defaultValue = 2, invalidFallback = 2)
     var googleInterCountDownTimer by remoteLong(defaultValue = 3000L, invalidFallback = 10_000L)
-    var interWaitLoader by remoteBoolean(false)    // ⏳ true = a short "Loading ad" screen before each interstitial
-    var interWaitMillis by remoteLong(
-        defaultValue = 1000L,
-        invalidFallback = 1000L
-    )    // ⏳ how long it shows (ms)
+    // ⏳ the "Loading ad" screen before each one → AppSwitches.INTER_WAIT_LOADER (a local switch)
     // endregion
 
     // region 🆙 Update Dialog & Splash

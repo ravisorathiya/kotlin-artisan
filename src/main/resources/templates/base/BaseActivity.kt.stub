@@ -1,13 +1,18 @@
 package {{APP}}.base
 
 import android.content.Context
+import android.content.pm.ActivityInfo
+import android.view.WindowManager
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import {{APP}}.ads.AdScreen
 import {{APP}}.ads.Ads
+import {{APP}}.ads.defaultScreenName
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Every screen's base: only its [screenConfig] (app-open ad, navigation bar, bar icons) and [hasFocus].
+ * Every screen's base: only its [screenConfig] (app-open ad, navigation bar, bar icons, rotation, the ad-event
+ * screen name) and [hasFocus].
  * The screen writes its own `onCreate` as a normal Activity:
  *
  *     class FooActivity : BaseActivity() {
@@ -27,12 +32,15 @@ import java.util.concurrent.atomic.AtomicBoolean
  *         }
  *     }
  */
-abstract class BaseActivity : AppCompatActivity() {
+abstract class BaseActivity : AppCompatActivity(), AdScreen {
 
     open val screenConfig = ScreenConfig(
         hideNavigationBar = false,
         showAppOpenAd = true,
     )
+
+    /** The name in front of this screen's ad events: [ScreenConfig.screenName], else `language` for LanguageActivity. */
+    override val adScreenName: String get() = screenConfig.screenName ?: defaultScreenName(javaClass)
 
     /** Whether this window has focus (e.g. no dialog or ad over it). */
     val hasFocus = AtomicBoolean(false)
@@ -44,6 +52,11 @@ abstract class BaseActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 🔒 no rotation (nosensor, as the manifest) unless the screen opts in: override val screenConfig get() = super.screenConfig.copy(allowRotation = true)
+        requestedOrientation = if (screenConfig.allowRotation) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        else ActivityInfo.SCREEN_ORIENTATION_NOSENSOR
+        if (screenConfig.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (screenConfig.blockScreenshots) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         // the ads module checks this list each time an app-open ad would show
         if (!screenConfig.showAppOpenAd) Ads.setNoAppOpenOn(javaClass)
     }

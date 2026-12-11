@@ -376,7 +376,122 @@ internal fun refreshFirebaseModule(p: Project, fm: FirebaseModule): ModuleRefres
             else -> { File(f.parentFile, f.name + ".new").writeText(tpl); newCopies += "$rel.new" }
         }
     }
+    // today's TestAdIds reads AppSwitches.TEST_AD_IDS: an older AppSwitches (yours) gets the switch, nothing else changes
+    File(src, APP_SWITCHES).takeIf { it.isFile }?.let { f ->
+        addTestAdIdsSwitch(f.readText())?.let { f.writeText(it); patched += p.rel(f) }
+    }
+    // the wait loader is a local switch now (AppSwitches.INTER_WAIT_*), no longer a Remote Config key
+    moveInterWaitSwitches(p, fm).forEach { if (it !in patched) patched += it }
+    // remote_config.json: the first copy (debug_config.gradle rewrites it on every build)
+    writeRemoteConfigJson(p, fm)?.let { added += it }
     return ModuleRefresh(updated, added, patched, newCopies, same, kept, migrated)
+}
+
+/** [switches] (AppSwitches.kt) with the TEST_AD_IDS switch and its enum, or null when it has them (or no place for them). */
+internal fun addTestAdIdsSwitch(switches: String): String? {
+    if ("TEST_AD_IDS" in switches) return null
+    val nl = if ("\r\n" in switches) "\r\n" else "\n"
+    val anchor = Regex("""(?m)^([ \t]*)val ADMOB_APP_ID\b.*$""").find(switches)
+        ?: Regex("""(?m)^([ \t]*)const val ENABLE_LIVE_AD\b.*$""").find(switches) ?: return null
+    val indent = anchor.groupValues[1]
+    var s = switches.substring(0, anchor.range.last + 1) + nl +
+        "$indent// 🧪 test units (ENABLE_LIVE_AD = false): NEXT_GEN = /21775744923/example/… (adaptive-banner, fixed-size-banner …) · ADMOB = ca-app-pub-3940256099942544/…$nl" +
+        "${indent}val TEST_AD_IDS = TestAdIdsEnum.NEXT_GEN" + switches.substring(anchor.range.last + 1)
+    val enumLine = "${indent}enum class TestAdIdsEnum { NEXT_GEN, ADMOB }"
+    val logging = Regex("""(?m)^[ \t]*enum class AppLoggingVolumeEnum\b.*$""").find(s)
+    s = if (logging != null) s.substring(0, logging.range.last + 1) + nl + enumLine + s.substring(logging.range.last + 1)
+    else {
+        val close = s.lastIndexOf('}').takeIf { it >= 0 } ?: return null
+        s.substring(0, close).trimEnd() + nl + nl + enumLine + nl + s.substring(close)
+    }
+    return s
+}
+
+/** `var interWaitLoader by remoteBoolean(...)` / `var interWaitMillis by remoteLong(...)`, one line or several, with a trailing comment. */
+private fun oldInterWait(key: String) = Regex("""(?m)^[ \t]*va[rl]\s+$key\s+by\s+remote\w*\((?:[^()]|\([^()]*\))*\)[^\r\n]*\r?\n""")
+
+/**
+ * The wait loader moved from Remote Config to AppSwitches (0.24.1). Returns the new AppSwitches (with INTER_WAIT_LOADER
+ * and INTER_WAIT_MILLIS, set to the old AdsConstant values when it had them) and the new AdsConstant (without the two
+ * keys); each null when it needs no change.
+ */
+internal fun moveInterWaitSwitches(switches: String, adsConstant: String): Pair<String?, String?> {
+    val loaderDecl = oldInterWait("interWaitLoader").find(adsConstant)?.value
+    val millisDecl = oldInterWait("interWaitMillis").find(adsConstant)?.value
+    val loader = loaderDecl?.let { Regex("""remote\w*\(\s*(?:defaultValue\s*=\s*)?(true|false)""").find(it)?.groupValues?.get(1) } ?: "false"
+    val millis = millisDecl?.let { Regex("""remote\w*\(\s*(?:defaultValue\s*=\s*)?([\d_]+)L?""").find(it)?.groupValues?.get(1) }?.let { "${it}L" } ?: "1000L"
+    val newSwitches = if ("INTER_WAIT_LOADER" in switches) null else {
+        val nl = if ("\r\n" in switches) "\r\n" else "\n"
+        (Regex("""(?m)^([ \t]*)val TEST_AD_IDS\b.*$""").find(switches)
+            ?: Regex("""(?m)^([ \t]*)val ADMOB_APP_ID\b.*$""").find(switches)
+            ?: Regex("""(?m)^([ \t]*)const val ENABLE_LIVE_AD\b.*$""").find(switches))
+        ?.let { anchor ->
+            val indent = anchor.groupValues[1]
+            switches.substring(0, anchor.range.last + 1) + nl +
+                "$indent// ⏳ true = a short \"Loading ad\" screen before each interstitial · how long it shows (ms, 5000 at most)$nl" +
+                "${indent}const val INTER_WAIT_LOADER = $loader$nl" +
+                "${indent}const val INTER_WAIT_MILLIS = $millis" + switches.substring(anchor.range.last + 1)
+        }
+    }
+    val newConstant = if (loaderDecl == null && millisDecl == null) null
+        else adsConstant.replace(oldInterWait("interWaitLoader"), "").replace(oldInterWait("interWaitMillis"), "")
+    return newSwitches to newConstant
+}
+
+/** [moveInterWaitSwitches] on the files of [fm]: the rel paths it changed. */
+internal fun moveInterWaitSwitches(p: Project, fm: FirebaseModule): List<String> {
+    val switches = File(fm.adsConstant.parentFile.parentFile, APP_SWITCHES).takeIf { it.isFile } ?: return emptyList()
+    val (s, c) = moveInterWaitSwitches(switches.readText(), fm.adsConstant.readText())
+    // the ads code reads AppSwitches.INTER_WAIT_*: AdsConstant only loses its keys once AppSwitches has them
+    if (s == null && "INTER_WAIT_LOADER" !in switches.readText()) return emptyList()
+    return listOfNotNull(
+        s?.let { switches.writeText(it); p.rel(switches) },
+        c?.let { fm.adsConstant.writeText(it); p.rel(fm.adsConstant) },
+    )
+}
+
+/**
+ * [build] (the Firebase module's build file) with firebase-perf next to firebase-config, in the same style (catalog
+ * alias or coordinate), and the catalog with its entry. Null when it has it already, or has no firebase-config line.
+ */
+internal fun addPerfDependency(build: String, toml: String?): Pair<String, String?>? {
+    if (Regex("""firebase[-.]perf\b""").containsMatchIn(build)) return null
+    val line = Regex("""(?m)^[ \t]*\w+\s*\(?\s*(?:libs\.firebase\.config|["']com\.google\.firebase:firebase-config["'])\s*\)?[^\r\n]*$""").find(build) ?: return null
+    var catalog = toml
+    val perf = if ("libs.firebase.config" in line.value) {
+        val key = catalog?.let { libraryKey(it, "com.google.firebase:firebase-perf") } ?: "firebase-perf".also {
+            catalog = catalog?.let { t -> addTomlEntry(t, "libraries", "firebase-perf = { module = \"com.google.firebase:firebase-perf\" }") } ?: return null
+        }
+        line.value.replace("libs.firebase.config", "libs.${catalogAccessor(key)}")
+    } else line.value.replace("firebase-config", "firebase-perf")
+    val nl = if ("\r\n" in build) "\r\n" else "\n"
+    return build.substring(0, line.range.last + 1) + nl + perf + build.substring(line.range.last + 1) to catalog
+}
+
+/**
+ * Performance Monitoring for a module made before it: the library in the Firebase module, the plugin in the app
+ * (with google-services.json) and `apply false` in the root. The rel paths it changed, and notes.
+ */
+internal fun addPerfMonitoring(p: Project, fm: FirebaseModule, latest: (String) -> String? = ::fetchLatestVersion): Pair<List<String>, List<String>> {
+    val changed = mutableListOf<String>(); val notes = mutableListOf<String>()
+    val tomlFile = File(p.root, "gradle/libs.versions.toml").takeIf { it.isFile }
+    var toml = tomlFile?.readText()
+    p.modules.firstOrNull { it.name == fm.name }?.buildFile?.let { b ->
+        addPerfDependency(b.readText(), toml)?.let { (text, t) -> b.writeText(text); toml = t; changed += p.rel(b) }
+    }
+    val app = p.appModule
+    val appBuild = app?.buildFile
+    if (app != null && appBuild != null) {
+        val rootFile = listOf("build.gradle.kts", "build.gradle").map { File(p.root, it) }.firstOrNull { it.isFile }
+        val fp = addFirebasePlugins(appBuild.readText(), appBuild.name.endsWith(".kts"), app.name, hasGoogleServicesJson(app.dir), rootFile?.readText(), toml, latest, notes)
+        if (fp.added.isNotEmpty()) {
+            appBuild.writeText(fp.app); changed += p.rel(appBuild)
+            if (rootFile != null && fp.root != null && fp.root != rootFile.readText()) { rootFile.writeText(fp.root); changed += p.rel(rootFile) }
+        }
+        toml = fp.toml
+    }
+    if (tomlFile != null && toml != null && toml != tomlFile.readText()) { tomlFile.writeText(toml!!); changed += p.rel(tomlFile) }
+    return changed to notes
 }
 
 /** make:firebase when the module is already there: refresh its code, wire the Application, report. */
@@ -396,6 +511,8 @@ internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
     for ((path, text) in wiring.created) File(p.root, path).apply { parentFile.mkdirs(); writeText(text) }
     for ((path, text) in wiring.changed) File(p.root, path).writeText(text)
     val dc = upgradeDebugConfig(p, fm)
+    // Performance Monitoring (0.24.1): the library, and the plugin in the app when google-services.json is there
+    val (perf, perfNotes) = addPerfMonitoring(p, fm)
     for ((path, text) in dc.changed) File(p.root, path).writeText(text)
     p.notes?.dir?.takeIf { File(it, "skill").isDirectory }?.let { ws ->
         val a = refreshAiTemplates(ws, listOf("skill/firebase_module.md", "skill/analytics_events.md", "skill/logging.md", "skill/README.md"))
@@ -405,7 +522,14 @@ internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
         "make:firebase: update ${fm.name}", listOf("File", "What"),
         r.updated.map { Row(listOf(it, "updated (you hadn't changed it)"), colors = listOf(null, Tone.OK)) } +
             r.added.map { Row(listOf(it, "added"), colors = listOf(null, Tone.OK)) } +
-            r.patched.map { Row(listOf(it, "builder added (setIcon, bubble style, setRemoteHolders), on Event Box 1.5.0; the rest kept"), colors = listOf(null, Tone.OK)) } +
+            r.patched.map {
+                val what = when {
+                    it.endsWith("Analytics.kt") -> "builder added (setIcon, bubble style, setRemoteHolders), on Event Box 1.5.0; the rest kept"
+                    it.endsWith(APP_SWITCHES) -> "new switches added (TEST_AD_IDS, INTER_WAIT_*); your values kept"
+                    else -> "interWaitLoader / interWaitMillis moved to AppSwitches; the rest kept"
+                }
+                Row(listOf(it, what), colors = listOf(null, Tone.OK))
+            } +
             r.migrated.map { Row(listOf(it, "moved to Event Box 1.5.0 (setAvailability, setBubbleStyle); your changes kept"), colors = listOf(null, Tone.OK)) } +
             box.map { Row(listOf(it.cells[0], "Event Box ${it.cells[1]} -> ${it.cells[2]}"), colors = listOf(null, Tone.OK)) } +
             renamed.map { Row(listOf(it, "DebugConfig renamed AppSwitches"), colors = listOf(null, Tone.OK)) } +
@@ -414,6 +538,7 @@ internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
             wiring.created.keys.map { Row(listOf(it, "created"), colors = listOf(null, Tone.OK)) } +
             wiring.changed.keys.map { Row(listOf(it, "changed"), colors = listOf(null, Tone.WARN)) } +
             dc.changed.keys.map { Row(listOf(it, dc.what[it] ?: "changed"), colors = listOf(null, Tone.WARN)) } +
+            perf.map { Row(listOf(it, "Performance Monitoring added (firebase-perf)"), colors = listOf(null, Tone.WARN)) } +
             r.newCopies.map { Row(listOf(it, "you changed this file: the new version is next to it, merge then delete the .new"), colors = listOf(null, Tone.WARN)) } +
             r.kept.map { Row(listOf(it, "has the builder (your version, left as is)"), colors = listOf(Tone.DIM, Tone.DIM)) } +
             r.same.map { Row(listOf(it, "already current"), colors = listOf(Tone.DIM, Tone.DIM)) },
@@ -422,6 +547,7 @@ internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
     wiring.done?.let { Ui.say("  $it", Tone.OK) }
     wiring.todo?.let { Ui.say("Still to do: $it", Tone.WARN) }
     dc.notes.forEach { Ui.say("  $it", Tone.WARN) }
+    perfNotes.forEach { Ui.say("  $it", Tone.WARN) }
     if (box.isNotEmpty()) Ui.say("  Sync Gradle. What's new: https://github.com/JpOriginDev/event-box/releases", Tone.DIM)
     Ui.say("  Bubble look: change the setBubble... lines before .init(this) in your Application. Clock and start state: .setDeltaTime(...) / .setStartState(...). See ${fm.name.trimStart(':').replace(':', '/')}/README.md", Tone.DIM)
 }

@@ -6,8 +6,15 @@ repository only. Then update this file for the one after it.
 **Read [direction.md](direction.md) first.** Since 2026-12-02 artisan generates whole setups (a module and its
 wiring), not single items, and every module docs page is a wiring guide.
 
-## Where things stand (2026-12-10)
+## Where things stand (2026-12-11)
 
+- **v0.24.1 is published** ([ads_events_rotation.md](ads_events_rotation.md)): no rotation (nosensor) and
+  `ScreenConfig` switches, ad events `<where>_<ad>_<what>`, `admob_init`, `TEST_AD_IDS`, Main SMALL native, app-open
+  first load from Main, the splash bar in `SplashViewModel`, no backup, the network config, the wait loader as
+  `AppSwitches.INTER_WAIT_*`, `remote_config.json` in the `:ai` assets (every build, to publish from a file),
+  Performance Monitoring (`firebase-perf` + its plugin). Open, only the user: the device test in that plan.
+- ArtisanPlay (the template source, `scripts/import_core.py`) doesn't have the 0.24.1 template changes yet: a later
+  import must keep them (wait loader, `debug_config.gradle` export, `TestAdIds`, perf is build-file only).
 - **v0.24.0 is published**: make:app v3 ([make_app_v3.md](make_app_v3.md)), together with 0.22.0
   ([make_app.md](make_app.md)), 0.23.0 ([make_app_v2.md](make_app_v2.md)) and 0.23.1 ([ads_layouts.md](ads_layouts.md)),
   in one commit. ArtisanPlay is the source of truth for the templates (`scripts/import_core.py`).

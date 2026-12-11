@@ -19,13 +19,17 @@ artisan make:firebase
 On a project that already has the module, it doesn't stop. It brings the module to this version:
 
 ```text
-:core:integration:firebase is already here: bringing it up to this artisan (your AppSwitches and AdsConstant stay as they are).
+:core:integration:firebase is already here: bringing it up to this artisan (your AppSwitches and AdsConstant values stay as they are).
 == make:firebase: update :core:integration:firebase ==
 File                                      What
 .../crash/Crash.kt                        updated (you hadn't changed it)
 .../Analytics.kt                          builder added (setIcon, bubble style, setRemoteHolders); the rest kept
 .../events/FirebaseEvents.kt.new          you changed this file: the new version is next to it, merge then delete the .new
 app/src/main/java/com/demo/App.kt         changed
+.../AppSwitches.kt                        new switches added (TEST_AD_IDS, INTER_WAIT_*); your values kept
+.../remote/AdsConstant.kt                 interWaitLoader / interWaitMillis moved to AppSwitches; the rest kept
+core/integration/firebase/build.gradle.kts  Performance Monitoring added (firebase-perf)
+app/build.gradle.kts                      Performance Monitoring added (firebase-perf)
 .../remote/RemoteValue.kt                 already current
 ```
 
@@ -34,7 +38,23 @@ app/src/main/java/com/demo/App.kt         changed
 | Missing | Added |
 | Written by artisan and not changed since | Replaced with the new version |
 | Changed by you | Kept. The new version goes next to it as `.new` |
-| `AppSwitches.kt`, `AdsConstant.kt` | Never touched: they're your settings |
+| `AppSwitches.kt`, `AdsConstant.kt` | Your settings: your values are never changed. A switch or key the new code needs is added, one the code no longer reads as a key is moved (see below) |
+
+### From 0.24.0
+
+What `make:firebase` and `make:ads` do on a project from 0.24.0 or older:
+
+- **Performance Monitoring:** `firebase-perf` goes into the Firebase module next to `firebase-config`, in the file's
+  own style. With `google-services.json`, the `com.google.firebase.firebase-perf` plugin goes into the app, and the
+  root build gets it at the latest version, `apply false`.
+- **The wait loader:** `interWaitLoader` / `interWaitMillis` leave `AdsConstant` and become
+  `AppSwitches.INTER_WAIT_LOADER` / `INTER_WAIT_MILLIS`, with the values you had. Delete the two keys in the
+  Firebase console if you set them there: the app no longer reads them.
+- **Test ad units:** `AppSwitches.TEST_AD_IDS` (`NEXT_GEN` or `ADMOB`) is added, for `TestAdIds`.
+- **remote_config.json:** with an `:ai` workspace, `ai/src/main/java/ai/assets/remote_config.json` appears, and every
+  build rewrites it. See [Publish Remote Config](#/recipes/release).
+- **Ad events:** `make:ads` swaps the old rows in event.md (`_nat_*`, `inter_*`, `splash_ad_*`, `ads_init`) for the
+  `<where>_<ad>_<what>` names, and `check:events` knows them. See [Ads › Events](#/integrations/ads).
 
 ### Merge any .new files
 
@@ -55,7 +75,7 @@ A skill you edited is kept, with the new version next to it as `.new`.
 artisan event:box                   # Event Box to the latest JitPack version (and Analytics.kt to its calls)
 ```
 
-Firebase follows its BOM. Change the version in one place and all four libraries move together.
+Firebase follows its BOM. Change the version in one place and every Firebase library moves with it.
 :::
 
 ::: info How artisan knows you changed a file

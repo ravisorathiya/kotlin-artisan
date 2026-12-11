@@ -42,6 +42,9 @@ The `💰 Ads` region:
 | `ADMOB_APP_ID_LIVE` | **your app id** (`ca-app-pub-xxxxxxxx~yyyyyyyy`) | AdMob > Apps > App settings. Empty = the test id is used even with live ads on, and the build warns. |
 | `ADMOB_APP_ID_TEST` | leave it | Google's test app id. |
 | `ADMOB_APP_ID` | leave it (`🔗 auto`) | The live id when `ENABLE_LIVE_AD = true` and the live id isn't empty, else the test id. The manifest gets it through `${admobAppId}`: never put a literal id back in the manifest. |
+| `TEST_AD_IDS` | leave it | Which of Google's test unit sets the test build uses (`NEXT_GEN` or `ADMOB`). Ignored with live ads on. |
+| `INTER_WAIT_LOADER` | your choice | `true` shows a short "Loading ad" screen before each interstitial. A local switch: the console can't change it. |
+| `INTER_WAIT_MILLIS` | leave it | How long that screen shows (ms, 5000 at most). |
 
 ### Put in your live ad units
 
@@ -59,6 +62,20 @@ var interstitialAds by remoteAdUnit(
 - In a debug build, the `RemoteConfigAudit` logcat table shows each key's value (`MISSING` = not in the console,
   the code's value is used).
 - The More Apps feed (`moreAppUrl`, `moreAccountName`) works the same way when it has a `test` / `live` pair.
+
+### Publish Remote Config
+
+Every build writes every `AdsConstant` key with its default to `ai/src/main/java/ai/assets/remote_config.json` (the
+`:ai` workspace; it never ships in the app). Ad units and the feed follow `ENABLE_LIVE_AD`, so build once with live
+ads on, then publish it:
+
+```sh
+./gradlew exportRemoteConfig        # or any build
+```
+
+In the Firebase console: **Remote Config › ⋮ › Publish from a file**, pick `remote_config.json`, review, publish. The
+console now has every key, with your live ids. Keys only in the console stay; the audit lists them as
+`LOCAL MISSING`.
 
 ### Logcat: leave it as it is
 
@@ -94,7 +111,7 @@ The `🌐 Remote Config` region.
 | Value | Default | Release |
 |---|---|---|
 | `REMOTE_CONFIG_LIVE_UPDATES` | `true` | keep: a value you publish in the console applies while the app is open |
-| `REMOTE_CONFIG_TIMEOUT_MILLIS` | `3000L` | how long `awaitFetch()` (the splash) waits before going on with the defaults |
+| `AWAIT_REMOTE_FETCH_MILLIS` | `3000L` | how long `awaitFetch()` (the splash) waits before going on with the defaults |
 | `REMOTE_CONFIG_FETCH_INTERVAL_SECONDS` | `3600L` | release builds fetch at most this often; debug builds always fetch |
 | `REMOTE_CONFIG_AUDIT_IN_RELEASE` | `false` | **must be `false`**: `true` prints every key and value to logcat in the release, and the build warns |
 
@@ -173,6 +190,7 @@ Copy it into the release's notes:
 - [ ] `ENABLE_LIVE_AD = true`
 - [ ] `ADMOB_APP_ID_LIVE` = your AdMob app id
 - [ ] every `live =` in `AdsConstant` filled in (or set in the Remote Config console)
+- [ ] `remote_config.json` built with live ads on and published in the console (Publish from a file)
 - [ ] `REMOTE_CONFIG_AUDIT_IN_RELEASE = false`, `FAIL_RELEASE_ON_RAW_LOGS = true`
 - [ ] the build prints `Release guard: AppSwitches is release-ready`
 - [ ] version bumped, AAB built, uploaded

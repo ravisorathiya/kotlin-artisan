@@ -112,6 +112,15 @@ internal fun eventTable(nameWidth: Int): List<String> =
  * (then [firedFrom] goes in brackets after [whenText]). Padded columns stay padded. An empty `## ScreenName`
  * placeholder (what make:ai writes before the first event) is reused.
  */
+/** event.md with the row of event [from] renamed to [to] (its cell keeps its width when it can). Unchanged when [to] is there. */
+internal fun renameEventRow(doc: String, from: String, to: String): String {
+    if ("`$to`" in doc) return doc
+    return Regex("""(?m)^(\|\s*)`${Regex.escape(from)}`( *)\|""").replace(doc) { m ->
+        val pad = m.groupValues[2].length - (to.length - from.length)
+        "${m.groupValues[1]}`$to`${" ".repeat(pad.coerceAtLeast(1))}|"
+    }
+}
+
 internal fun addEventRow(doc: String, screen: String, name: String, firedFrom: String, whenText: String, sourcePath: String? = null): String {
     val nl = if ("\r\n" in doc) "\r\n" else "\n"
     val lines = doc.split(Regex("\r?\n")).toMutableList()
@@ -321,6 +330,7 @@ internal fun makeAds(ctx: Ctx) {
     plan.created.keys.firstOrNull { it.endsWith("/$AD_PLACEMENTS") }?.let { File(p2.root, it) }?.let { f ->
         documentPlacementEvents(p2, f)?.let { Ui.say("  event.md: the events of the placements in AdPlacements.kt ($it added)", Tone.DIM) }
     }
+    documentScreenEvents(p2)?.let { Ui.say("  event.md: the screens' interstitial and app-open events ($it added)", Tone.DIM) }
 
     Ui.table(
         "make:ads: ${plan.module}", listOf("File", "What"),

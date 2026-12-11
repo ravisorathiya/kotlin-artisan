@@ -80,7 +80,7 @@ flow.step("cart loaded"); flow.fail("payment", e); flow.end("paid")
 Crash.log("opened detail"); Crash.setKey("premium", true); Crash.record(e, where = "Detail.apply")
 
 // 🎛 Remote Config: one line per key in remote/AdsConstant.kt, then read the property
-val show = AdsConstant.showMainBannerAd         // a delegate (remoteString / remoteInt / remoteBoolean / remoteAdUnit …)
+val show = AdsConstant.showMainNativeAd         // a delegate (remoteString / remoteInt / remoteBoolean / remoteAdUnit …)
 lifecycleScope.launch { RemoteConfig.awaitFetch() }   // wait for the first fetch when a screen needs fresh values
 RemoteConfig.onApplied { /* values changed live */ }
 
@@ -104,7 +104,7 @@ switch from `AdsConstant`). Screens pass the placement and a container from the 
 
 ```kotlin
 // 📏 banner / 🧾 native: in onCreate; owner = the Activity or a Fragment's viewLifecycleOwner
-Ads.banner(this, AdPlacements.main, binding.mainBanner)
+Ads.banner(this, AdPlacements.home, binding.homeBanner)
 Ads.native(this, AdPlacements.detailNative, binding.detailNative, cache = true)   // cache: same ad after rotation
 
 // ⏩ preload a native for the next screen, then show it there

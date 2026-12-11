@@ -1,4 +1,4 @@
-<!-- The short "Loading ad" screen before an interstitial (AdsConstant.interWaitLoader = true). -->
+<!-- The short "Loading ad" screen before an interstitial (AppSwitches.INTER_WAIT_LOADER = true). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"

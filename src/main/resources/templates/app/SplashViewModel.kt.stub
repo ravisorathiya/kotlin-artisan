@@ -1,20 +1,98 @@
 package {{APP}}.feature.splash
 
+import android.os.SystemClock
+import androidx.lifecycle.viewModelScope
 import {{APP}}.base.BaseViewModel
 import {{APP}}.prefs.AppPrefs
 import {{APP}}.firebase.AppSwitches
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /**
- * Where the launcher goes: first launch → language → main; afterwards → main. First launch also preloads the
- * language native (`AppSwitches.PRELOAD_LANGUAGE_AD`).
+ * Where the launcher goes (first launch → language → main; afterwards → main), and the loading bar.
+ * First launch also preloads the language native (`AppSwitches.PRELOAD_LANGUAGE_AD`).
+ *
+ * The bar lives here, not in the Activity, so it never freezes or restarts:
+ * - LOADING: it eases toward 95% over the splash timer (only loading time counts, so it never jumps);
+ * - AD_SHOWING: it holds exactly where the ad came up;
+ * - the ad closed / the step is done → FINISHING: from there to 100% in [FINISH_MILLIS], then [SplashEvent.Go] once.
  */
-class SplashViewModel : BaseViewModel<SplashState, Nothing, Nothing>(
+class SplashViewModel : BaseViewModel<SplashState, SplashAction, SplashEvent>(
     SplashState(
         destination = if (!AppPrefs.languageDone) SplashDestination.LANGUAGE else SplashDestination.MAIN,
         preloadLanguageAd = !AppPrefs.languageDone && AppSwitches.PRELOAD_LANGUAGE_AD,
     )
 ) {
+    private var ticker: Job? = null
+    private var timerMillis = 1L
+    /** loading time so far, without the time the ad was up */
+    private var loadingMillis = 0L
+    private var sent = false
 
-    // the splash has no user action: back is only logged (SplashActivity)
-    override fun onAction(action: Nothing) = Unit
+    /**
+     * Starts the bar for a splash timer of [timerMillis]. True the first time (start the ad step then); false after
+     * that: a recreated Activity keeps the running bar and ad step.
+     */
+    fun start(timerMillis: Long): Boolean {
+        if (ticker != null) return false
+        this.timerMillis = timerMillis.coerceAtLeast(1L)
+        ticker = viewModelScope.launch {
+            var last = SystemClock.elapsedRealtime()
+            while (isActive) {
+                delay(TICK_MILLIS)
+                val now = SystemClock.elapsedRealtime()
+                val step = now - last
+                last = now
+                when (state.value.phase) {
+                    SplashPhase.LOADING -> {
+                        loadingMillis += step
+                        val t = (loadingMillis.toFloat() / this@SplashViewModel.timerMillis).coerceIn(0f, 1f)
+                        val eased = (CREEP_MAX * (1f - (1f - t) * (1f - t))).toInt()
+                        _state.update { it.copy(progress = maxOf(it.progress, eased)) }
+                    }
+
+                    SplashPhase.AD_SHOWING -> Unit   // holds where the ad came up
+
+                    SplashPhase.FINISHING -> {
+                        val add = (FULL * step / FINISH_MILLIS).toInt().coerceAtLeast(1)
+                        _state.update { it.copy(progress = (it.progress + add).coerceAtMost(FULL)) }
+                        if (state.value.progress >= FULL) {
+                            go()
+                            break
+                        }
+                    }
+                }
+            }
+        }
+        return true
+    }
+
+    override fun onAction(action: SplashAction) {
+        when (action) {
+            SplashAction.AdShowing -> _state.update {
+                if (it.phase == SplashPhase.LOADING) it.copy(phase = SplashPhase.AD_SHOWING) else it
+            }
+
+            SplashAction.AdClosed, SplashAction.AdStepDone -> {
+                _state.update { it.copy(phase = SplashPhase.FINISHING) }
+                if (ticker == null) go()   // never started: go on at once
+            }
+        }
+    }
+
+    private fun go() {
+        if (sent) return
+        sent = true
+        _event.trySend(SplashEvent.Go(state.value.destination))
+    }
+
+    private companion object {
+        const val FULL = 1000
+        const val CREEP_MAX = 950f
+        const val TICK_MILLIS = 16L
+        const val FINISH_MILLIS = 300L
+    }
 }

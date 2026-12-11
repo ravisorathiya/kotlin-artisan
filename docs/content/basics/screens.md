@@ -94,10 +94,19 @@ override val screenConfig get() = super.screenConfig.copy(showAppOpenAd = false)
 | Field | Default | What it does |
 |---|---|---|
 | `showAppOpenAd` | `true` | `false`: no app-open ad when the app comes back to this screen |
+| `allowRotation` | `false` | `true`: the screen follows the device rotation. Otherwise it doesn't rotate (`nosensor`) |
+| `keepScreenOn` | `false` | `true`: the screen never dims or locks while this screen is open (a player, a reader) |
+| `blockScreenshots` | `false` | `true`: no screenshots or screen recording, and a blank preview in Recents |
 | `hideNavigationBar` | `false` | hides the navigation bar on this screen |
+| `hideStatusBar` | `false` | hides the status bar on this screen (a swipe shows it for a moment) |
 | `forceDarkStatusAndNavBar` | `false` | light bar icons whatever the theme |
+| `screenName` | `null` | the name in front of this screen's ad events (`editor_inter_show`). `null`: the class name, snake_case, without `Activity` |
 
 Splash and Settings set `showAppOpenAd = false`.
+
+No screen rotates. `make:app` writes `android:screenOrientation="nosensor"` for each activity, and `BaseActivity`
+sets it again unless `allowRotation = true`. `nosensor` keeps the device's natural orientation (portrait on a phone)
+and ignores the rotation sensor. On Android 16+, large screens (600dp and wider) ignore it: that's a platform rule.
 
 ## `BaseViewModel`
 

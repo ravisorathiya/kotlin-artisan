@@ -33,7 +33,7 @@ import {{APP}}.firebase.log.logging
  *     ExitAdDialog.attach(this) { moveTaskToBack(true) }
  *
  * The native is an ordinary `Ads.native` slot (cached, so it survives the home screen's configuration changes):
- * shimmer, More Apps fallback, `exit_nat_*` events. No app-open ad
+ * shimmer, More Apps fallback, `exit_native_*` events. No app-open ad
  * shows while the sheet is up. Colours: `AdColors.background / exitCard / exitButton / exitButtonText` from `Ads.init`.
  * Restyle: `ads_tap_to_exit`, `Ads.ExitSheet` (res/values/ads_exit.xml) with the same names in the app.
  *

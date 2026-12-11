@@ -130,6 +130,9 @@ create folders ahead of time. The developer may rename, move, add or remove fold
 
 **What goes here:** screenshots, mockups and recordings for tasks. Not normal Android resources.
 
+- `remote_config.json` is written by the build (the Firebase module's `exportRemoteConfig`): every Remote Config key
+  with its default, to publish in the console (Remote Config › Publish from a file). Don't edit it by hand.
+
 - Flat, named `img.png`, `img_1.png`, ... Split into subfolders only when it stops scaling.
 - Link from the task with a path relative to the Markdown file: from `workflow/v_x/phase_N.md` that's
   `../../assets/img_N.png`.

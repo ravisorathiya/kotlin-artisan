@@ -6,10 +6,11 @@ import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
 import {{APP}}.ads.Ads
+import {{APP}}.ads.adScreen
 import {{APP}}.ads.failParams
 import {{APP}}.ads.fromParams
+import {{APP}}.firebase.AppSwitches
 import {{APP}}.firebase.log.logging
-import {{APP}}.firebase.remote.AdsConstant
 import kotlinx.coroutines.launch
 
 // ╔══════════════════════════════════════════════════════════════╗
@@ -18,13 +19,16 @@ import kotlinx.coroutines.launch
 // ║ ✅ done → onDone runs exactly once, whatever happens         ║
 // ║ 🔄 present → (wait loader) → ad → closed → cooldown + reload ║
 // ╟──────────────────────────────────────────────────────────────╢
-// ║ 📊 Events → inter_show · inter_click · inter_fail (show)     ║
+// ║ 📊 Events → <screen>_inter_show · _dismiss · _click · _fail  ║
 // ╚══════════════════════════════════════════════════════════════╝
 internal class InterShow(
     private val activity: Activity,
     private val from: String,
     private val onDone: () -> Unit,
 ) {
+    /** the screen the ad shows on: `<screen>_inter_*` */
+    private val screen = activity.adScreen()
+
     private var finished = false
 
     // region ✅ Done
@@ -41,7 +45,7 @@ internal class InterShow(
     // endregion
 
     // region 🎬 Present
-    /** Shows [ad] (after the wait loader when AdsConstant.interWaitLoader is on). */
+    /** Shows [ad] (after the wait loader when AppSwitches.INTER_WAIT_LOADER is on). */
     fun present(ad: InterstitialAd) {
         ad.adEventCallback = callback()
         val show = {
@@ -53,9 +57,9 @@ internal class InterShow(
                 done()
             }
         }
-        if (AdsConstant.interWaitLoader) InterWaitLoader.show(
+        if (AppSwitches.INTER_WAIT_LOADER) InterWaitLoader.show(
             activity = activity,
-            millis = AdsConstant.interWaitMillis,
+            millis = AppSwitches.INTER_WAIT_MILLIS,
             present = show,
             cancel = ::done,
         ) else show()
@@ -67,12 +71,13 @@ internal class InterShow(
         override fun onAdShowedFullScreenContent() {
             Ads.isFullScreenShowing = true
             Interstitial.onShown()
-            Ads.event("inter_show", fromParams(from))
+            Ads.screenEvent(screen, "inter", "show", fromParams(from))
         }
 
         override fun onAdDismissedFullScreenContent() {
             Ads.isFullScreenShowing = false
             Interstitial.onGone()
+            Ads.screenEvent(screen, "inter", "dismiss", fromParams(from))
             Ads.scope.launch {
                 InterPacing.startCooldown()
                 done()
@@ -84,14 +89,14 @@ internal class InterShow(
             Ads.isFullScreenShowing = false
             Interstitial.onGone()
             Ads.scope.launch {
-                Ads.event("inter_fail", failParams(stage = "show", error = fullScreenContentError.message))
+                Ads.screenEvent(screen, "inter", "fail", failParams(stage = "show", error = fullScreenContentError.message, base = fromParams(from)))
                 done()
                 Interstitial.load()
             }
         }
 
         override fun onAdClicked() {
-            Ads.event("inter_click", fromParams(from))
+            Ads.screenEvent(screen, "inter", "click", fromParams(from))
             Ads.noAppOpen()
         }
 

@@ -18,7 +18,8 @@ One file per feature. The roadmap and the order are in [workflow/v_0_17/overview
 | [make_app_v2.md](make_app_v2.md) | 0.23.0 | `[x]` |
 | [ads_layouts.md](ads_layouts.md) | 0.23.1 | `[x]` |
 | [make_app_v3.md](make_app_v3.md) | 0.24.0 | `[x]` |
-| [make_billing.md](make_billing.md) | 0.24.0 | `[ ]` |
+| [ads_events_rotation.md](ads_events_rotation.md) | 0.24.1 | `[x]` |
+| [make_billing.md](make_billing.md) | 0.25.0 | `[ ]` |
 | [make_update.md](make_update.md) | 0.25.0 | `[ ]` |
 | [make_notify.md](make_notify.md) | 0.26.0 | `[ ]` |
 | [make_worker.md](make_worker.md) | 0.27.0 | `[ ]` |

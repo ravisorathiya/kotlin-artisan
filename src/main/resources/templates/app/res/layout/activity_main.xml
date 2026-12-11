@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><!-- Main: toolbar (settings top right), the content, the collapsible bottom banner. -->
+<?xml version="1.0" encoding="utf-8"?><!-- Main: toolbar (settings top right), the content, the native banner at the bottom. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -24,15 +24,15 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- AdPlacements.main: the collapsible bottom banner (keep it at the bottom edge) -->
+    <!-- AdPlacements.main: the SMALL native banner at the bottom -->
     <FrameLayout
-        android:id="@+id/main_banner"
+        android:id="@+id/main_native"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
         <!-- preview only: hidden in the app and replaced as soon as the slot loads (shimmer, banner or More Apps) -->
         <include
-            layout="@layout/more_apps_banner"
+            layout="@layout/more_apps_small"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:visibility="gone"

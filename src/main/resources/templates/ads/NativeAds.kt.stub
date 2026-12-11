@@ -26,7 +26,7 @@ import {{APP}}.ads.moreapps.MoreApps
  * configuration change without a new request; it is destroyed when the Activity finishes.
  *
  * Restyle: the colors `ads_*` in the app's res/values win, or copy a layout with the same name into the app (keep
- * the ids). Events: `<placement>_nat_load / _show / _fail / _click` (bundle "size" = small / medium / big / full;
+ * the ids). Events: `<placement>_native_load / _success / _fail / _show / _click` (bundle "size" = small / medium / big / full;
  * `_show` with `source` = cache when it came from the cache), More Apps `<placement>_more_show / _more_click`.
  */
 internal object NativeAds {
@@ -71,7 +71,7 @@ internal object NativeAds {
                 return slot.showGoogle(ad = cached.ad, fromCache = true)
             }
 
-            is AdCache.MoreApps -> return slot.showMoreApps(cached.app)
+            is AdCache.MoreApps -> return slot.showMoreApps(cached.app, fromCache = true)
             else -> Unit
         }
         // endregion

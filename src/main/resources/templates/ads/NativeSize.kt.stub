@@ -20,5 +20,5 @@ import android.os.Bundle
  */
 enum class NativeSize { SMALL, MEDIUM, BIG, FULL }
 
-/** The bundle every `<placement>_nat_*` event carries: "size" = small / medium / big / full. A new one each call. */
+/** The bundle every `<placement>_native_*` event carries: "size" = small / medium / big / full. A new one each call. */
 internal fun NativeSize.eventParams(): Bundle = Bundle().apply { putString("size", name.lowercase()) }

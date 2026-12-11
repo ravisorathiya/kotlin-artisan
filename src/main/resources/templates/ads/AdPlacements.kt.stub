@@ -6,13 +6,13 @@ import {{APP}}.firebase.remote.AdsConstant
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║ 🎯 AD PLACEMENTS · every ad slot of the app                  ║
-// ║ 🔑 name = event prefix · snake_case · ≤ 16 chars             ║
+// ║ 🔑 name = event prefix · snake_case · ≤ 13 chars             ║
 // ║ ➕ Add slot → unit + switch in AdsConstant · one line here   ║
 // ║    · one call in the screen: Ads.banner(this, AdPlacements.x)║
 // ║ 📏 banner kind → BannerSize · 🧾 native size → NativeSize    ║
 // ║ 📱 More Apps pair → MoreAppsKeys (default per format)        ║
 // ╟──────────────────────────────────────────────────────────────╢
-// ║ 📊 Events → <name>_banner_show · <name>_nat_show … (event.md)║
+// ║ 📊 Events → <name>_banner_show · <name>_native_show (event.md)║
 // ║ 🛠️ artisan make:ads adds a new slot's events to event.md     ║
 // ║ ✍️ This file is yours: artisan wrote it once, never again    ║
 // ╚══════════════════════════════════════════════════════════════╝
@@ -23,12 +23,26 @@ object AdPlacements {
     // │ 📏 Banners                 │
     // └────────────────────────────┘
     // 📱 More Apps: MoreAppsKeys.banner unless given
-    val main = Placement.banner(
+    // ➕ a banner slot: unit + switch in AdsConstant, then
+    // val home = Placement.banner(
+    //     name = "home",
+    //     unit = { AdsConstant.homeBannerAd },
+    //     show = { AdsConstant.showHomeBannerAd },
+    //     size = BannerSize.Collapsible(BannerSize.Collapsible.Position.BOTTOM),
+    // )   // Ads.banner(this, AdPlacements.home, binding.homeBanner)
+    // endregion
+
+    // region 📌 Main Screen
+    // ┌────────────────────────────┐
+    // │ 📌 Main Screen             │
+    // └────────────────────────────┘
+    // 📱 More Apps: MoreAppsKeys.nativeBanner (every native but the exit dialog)
+    val main = Placement.native(
         name = "main",
-        unit = { AdsConstant.mainBannerAd },
-        show = { AdsConstant.showMainBannerAd },
-        size = BannerSize.Collapsible(BannerSize.Collapsible.Position.BOTTOM),
-    )   // 📌 MainActivity · collapsible bottom banner
+        size = NativeSize.SMALL,
+        unit = { AdsConstant.mainNativeAd },
+        show = { AdsConstant.showMainNativeAd },
+    )   // 📌 MainActivity · native banner at the bottom
     // endregion
 
     // region 🌍 Language Screen

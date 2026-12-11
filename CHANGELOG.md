@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.24.1: make:app: no rotation, clean ad events, a native on Main, a splash bar that never sticks
+
+- **No rotation.** Every screen is `nosensor` (the device's natural orientation, portrait on a phone) in the
+  manifest and in `BaseActivity`.
+  `ScreenConfig(allowRotation = true)` opts a screen out. `ScreenConfig` also gets `keepScreenOn`,
+  `blockScreenshots` and `hideStatusBar`, all off by default.
+- **Ad events you can read at a glance: `<where>_<ad>_<what>`.**
+  - Banners and natives start with the placement: `lang_native_load → _success / _fail → _show`, then `_click`.
+  - Interstitials and app-open ads start with the screen: `language_inter_show → language_inter_dismiss`,
+    `main_appopen_load`. The splash ad is `splash_appopen_*`.
+  - The screen name comes from `BaseActivity`. By default it's the class name (`LanguageActivity` → `language`);
+    `ScreenConfig(screenName = "editor")` sets your own.
+  - `fail` carries `stage` (load / show) and `error`. `ads_init` is `admob_init`.
+  - A cached ad or More Apps card that comes back after a recreate no longer logs `_show` again (the language screen
+    did).
+  - `make:ads` swaps the old rows in event.md (`_nat_*`, `inter_*`, `splash_ad_*`) for the new ones, and
+    `check:events` knows them.
+- **`AppSwitches.TEST_AD_IDS` picks Google's test units:** `NEXT_GEN` (`/21775744923/example/adaptive-banner`,
+  `fixed-size-banner`, `native` …) or `ADMOB` (`ca-app-pub-3940256099942544/…`). `AdsConstant` reads them from
+  `TestAdIds`.
+- **Main has a SMALL native banner** (`mainNativeAd`, `showMainNativeAd`) in place of the collapsible banner.
+- **Ad buttons are rounder:** 16dp corners in natives and More Apps cards.
+- **The ad tag is always "Ad"**, whatever the language. In the SMALL native the button sits 20dp in from the edge, clear
+  of Google's "i" (AdChoices).
+- **The resume app-open ad loads from Main** (`Ads.loadAppOpen()`), not during the splash: its first event is
+  `main_appopen_load`.
+- **The splash has a linear bar run by `SplashViewModel`, near the bottom (88dp up).** It creeps while the ad step runs and holds while the
+  splash ad is up. When the ad closes it runs to 100% and moves on. The next screen opens only while the splash is
+  in front, so it no longer gets stuck after the ad. `Ads.splash` takes `onAd = { showing -> }`.
+- **No backup:** `allowBackup="false"`, and backup rules that exclude everything, so a reinstall starts with clean prefs.
+- **`network_remote_config.xml`** allows plain HTTP to the More Apps and remote servers only.
+- **Publish Remote Config from a file.** Every build writes `remote_config.json` to the `:ai` workspace's
+  assets (`ai/src/main/java/ai/assets/`, nothing ships in the app): each `AdsConstant` key with its default, ready for the console's "Publish from a file". Ad units follow
+  `ENABLE_LIVE_AD`. `./gradlew exportRemoteConfig` runs it alone.
+- **Performance Monitoring:** `make:firebase` adds `firebase-perf` (from the BOM) to the Firebase module, and the
+  `com.google.firebase.firebase-perf` plugin at the latest version to the app and the root build (`apply false`),
+  with google-services.json, like the other Firebase plugins. On a module made before, `make:firebase` adds both.
+- **The wait loader before an interstitial is a local switch:** `AppSwitches.INTER_WAIT_LOADER` /
+  `INTER_WAIT_MILLIS`, no longer the Remote Config keys `interWaitLoader` / `interWaitMillis`. `make:firebase` and
+  `make:ads` move them, with their values.
+
 ## 0.24.0: make:app is the reference app (anim, update dialog), one brand colour, new docs
 
 - **make:app writes the reference app as it is now.** Every core module comes from it, with its fixes:

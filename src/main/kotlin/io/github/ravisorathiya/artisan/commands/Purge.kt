@@ -174,7 +174,7 @@ internal fun firebaseModule(p: Project): Pair<Module, String>? =
 
 private val FIREBASE_LIBS = listOf(
     "com.google.firebase:firebase-bom", "com.google.firebase:firebase-analytics", "com.google.firebase:firebase-crashlytics",
-    "com.google.firebase:firebase-messaging", "com.google.firebase:firebase-config", "com.jakewharton.timber:timber",
+    "com.google.firebase:firebase-messaging", "com.google.firebase:firebase-config", "com.google.firebase:firebase-perf", "com.jakewharton.timber:timber",
     "org.jetbrains.kotlinx:kotlinx-coroutines-android", "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", EVENT_BOX_GROUP,
 )
 private val ADS_LIBS = listOf(ADS_SDK, "androidx.lifecycle:lifecycle-process", SHIMMER, "androidx.compose:compose-bom", "androidx.compose.ui:ui")
@@ -343,7 +343,8 @@ internal fun planPurge(run: PurgeRun, kind: String): PurgePlan {
             block(codeLines(p, usesPackage(pkg), run.deleting + m.dir))
             // the module's own events and its placements' (AdPlacements.kt)
             val placements = sourceFiles(m, listOf(Regex("""^AdPlacements\.kt$"""))).firstOrNull()?.readText()?.let { parsePlacements(it) }.orEmpty()
-            val events = ADS_EVENTS.flatMap { s -> s.third.map { it.first } } + placements.flatMap { (n, f) -> placementEvents(n, f).map { it.first } }
+            val events = ADS_EVENTS.flatMap { s -> s.third.map { it.first } } + placements.flatMap { (n, f) -> placementEvents(n, f).map { it.first } } +
+                projectAdScreens(p).flatMap { screenAdEvents(it.second).map { e -> e.first } }
             planModule(run, plan, m, ADS_LIBS, events.toSet())
             planAdsManifest(run, plan)
             plan.kept += "AdsConstant keeps its ad keys (it belongs to the Firebase module)"
@@ -361,7 +362,7 @@ internal fun planPurge(run: PurgeRun, kind: String): PurgePlan {
             planModule(run, plan, m, FIREBASE_LIBS, MODULE_EVENTS.map { it.first }.toSet())
             planDebugConfigUnwiring(run, plan, m)
             planCommonPurge(run, plan, pkg.substringBeforeLast('.') + ".common")
-            plan.kept += "Left as is: the google-services / Crashlytics plugins, google-services.json and JitPack (remove them by hand if nothing needs them)"
+            plan.kept += "Left as is: the google-services / Crashlytics / Performance plugins, google-services.json and JitPack (remove them by hand if nothing needs them)"
         }
         "permission" -> {
             val files = permissionFlowFiles(p).ifEmpty { throw CliError("No PermissionFlow.kt here.") }

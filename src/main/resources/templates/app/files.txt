@@ -25,6 +25,9 @@ res layout/item_theme_option.xml
 res layout/dialog_update.xml
 res menu/main_toolbar.xml
 res xml/locales_config.xml
+res xml/network_remote_config.xml
+res xml/backup_rules.xml
+res xml/data_extraction_rules.xml
 res drawable/ic_flag_arabic.xml
 res drawable/ic_flag_bangla.xml
 res drawable/ic_flag_china.xml

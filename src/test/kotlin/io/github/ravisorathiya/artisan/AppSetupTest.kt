@@ -8,6 +8,10 @@ import io.github.ravisorathiya.artisan.commands.brandColors
 import io.github.ravisorathiya.artisan.commands.contrast
 import io.github.ravisorathiya.artisan.commands.groupCoreIncludes
 import io.github.ravisorathiya.artisan.commands.isStudioThemes
+import io.github.ravisorathiya.artisan.commands.isStudioBackupRules
+import io.github.ravisorathiya.artisan.commands.addTestAdIdsSwitch
+import io.github.ravisorathiya.artisan.commands.renameEventRow
+import io.github.ravisorathiya.artisan.commands.setApplicationAttr
 import io.github.ravisorathiya.artisan.commands.luminance
 import io.github.ravisorathiya.artisan.commands.onColor
 import io.github.ravisorathiya.artisan.commands.themeSeed
@@ -170,6 +174,9 @@ class AppSetupTest {
         assertTrue("android:theme=\"@style/AppTheme\"" in manifest && "Theme.Fx" !in manifest, manifest)
         assertTrue("android:theme=\"@style/AppTheme.Splash\"" in manifest && ".feature.splash.SplashActivity" in manifest)
         assertTrue(listOf(".feature.language.LanguageActivity", ".feature.main.MainActivity", ".feature.settings.SettingsActivity").all { it in manifest })
+        assertEquals(4, Regex("""android:screenOrientation="nosensor"""").findAll(manifest).count(), manifest)
+        assertTrue("android:networkSecurityConfig=\"@xml/network_remote_config\"" in manifest, manifest)
+        assertTrue("android:allowBackup=\"false\"" in manifest && "android:dataExtractionRules=\"@xml/data_extraction_rules\"" in manifest && "android:fullBackupContent=\"@xml/backup_rules\"" in manifest, manifest)
         assertFalse("AppLocalesMetadataHolderService" in manifest, "the language is AppPrefs', not AppCompat's")
         assertFalse("android:name=\".MainActivity\"" in manifest, manifest)
         assertEquals(1, Regex("android.intent.category.LAUNCHER").findAll(manifest).count())
@@ -186,7 +193,13 @@ class AppSetupTest {
         assertTrue("Bootstrap" in appKt && ".setTheme(ThemeR.style.AppTheme" in appKt && "import com.demo.fx.core.theme.R as ThemeR" in appKt, appKt)
         assertTrue("attachBaseContext" in read("core/platform/base/src/main/java/com/demo/fx/base/BaseActivity.kt"))
         assertTrue("installSplashScreen()" in read("$src/feature/splash/SplashActivity.kt"))
-        assertTrue("main_banner" in read("app/src/main/res/layout/activity_main.xml") && "Hello World!" !in read("app/src/main/res/layout/activity_main.xml"))
+        assertTrue("main_native" in read("app/src/main/res/layout/activity_main.xml") && "Hello World!" !in read("app/src/main/res/layout/activity_main.xml"))
+        val mainUi = read("$src/feature/main/MainActivity.kt")
+        assertTrue("Ads.native(this, AdPlacements.main, binding.mainNative" in mainUi && "Ads.loadAppOpen()" in mainUi, mainUi)
+        val splashUi = read("$src/feature/splash/SplashActivity.kt")
+        assertTrue("viewModel.start(Ads.splashMillis)" in splashUi && "repeatOnLifecycle" in splashUi, splashUi)
+        assertTrue("LinearProgressIndicator" in read("app/src/main/res/layout/activity_splash.xml"))
+        for (x in listOf("network_remote_config", "backup_rules", "data_extraction_rules")) assertTrue(File(tmp, "app/src/main/res/xml/$x.xml").isFile, x)
 
         // Settings: language + theme; share, rate, privacy; the version at the bottom. No ad.
         val settingsUi = read("$src/feature/settings/SettingsActivity.kt") + read("app/src/main/res/layout/activity_settings.xml")
@@ -275,7 +288,9 @@ class AppSetupTest {
         // Ads.event( on one line, the name on the next (SplashAd.kt)
         assertTrue("splash_offline" in all && "exit_dlg_show" in all && "gdpr_load" in all, code.toString())
         // built at run time from AdPlacements.kt
-        assertTrue("main_banner_show" in all && "exit_nat_click" in all, code.toString())
+        assertTrue("main_native_show" in all && "main_native_success" in all && "exit_native_click" in all, code.toString())
+        // built at run time from the screens (BaseActivity): <screen>_inter_* / <screen>_appopen_*
+        assertTrue("language_inter_show" in all && "main_appopen_load" in all && "splash_appopen_dismiss" in all, code.toString())
         assertTrue("splash_to_lang" in all && "update_available" in all && "settings_rate_click" in all)
     }
 
@@ -344,5 +359,30 @@ class AppSetupTest {
         assertEquals(1, Regex("""include\(":core:platform:bootstrap"\)""").findAll(g).count())
         assertEquals(g, groupCoreIncludes(g, kts = true), "a second run changes nothing")
         assertEquals("include ':app'\n", groupCoreIncludes("include ':app'\n", kts = false), "no core modules: unchanged")
+    }
+
+    @Test
+    fun `backup is off, Studio's backup rules are replaced, and ads_init becomes admob_init`() {
+        val m = "<manifest>\n    <application\n        android:allowBackup=\"true\"\n        android:label=\"Fx\">\n    </application>\n</manifest>\n"
+        val off = setApplicationAttr(m, "android:allowBackup", "false")
+        assertTrue("android:allowBackup=\"false\"" in off && "\"true\"" !in off, off)
+        val rules = setApplicationAttr(off, "android:dataExtractionRules", "@xml/data_extraction_rules")
+        assertTrue("        android:dataExtractionRules=\"@xml/data_extraction_rules\"" in rules, rules)
+
+        assertTrue(isStudioBackupRules("<full-backup-content>\n    <!--\n   <include domain=\"sharedpref\" path=\".\"/>\n-->\n</full-backup-content>"))
+        assertFalse(isStudioBackupRules("<full-backup-content>\n    <exclude domain=\"sharedpref\" path=\".\"/>\n</full-backup-content>"))
+
+        val doc = "| `ads_init`      | `Ads.init()` | The ads SDK started |\n"
+        assertEquals("| `admob_init`    | `Ads.init()` | The ads SDK started |\n", renameEventRow(doc, "ads_init", "admob_init"))
+        assertEquals(doc + "| `admob_init` | x | y |\n", renameEventRow(doc + "| `admob_init` | x | y |\n", "ads_init", "admob_init"))
+    }
+
+    @Test
+    fun `an older AppSwitches gets the TEST_AD_IDS switch and its enum, once`() {
+        val old = "object AppSwitches {\n    const val ENABLE_LIVE_AD = false\n    val ADMOB_APP_ID: String get() = \"x\"\n\n    enum class AppLoggingVolumeEnum { FULL, MEDIUM, LOW, NONE }\n}\n"
+        val up = assertNotNull(addTestAdIdsSwitch(old))
+        assertTrue("    val ADMOB_APP_ID: String get() = \"x\"\n    // 🧪" in up && "    val TEST_AD_IDS = TestAdIdsEnum.NEXT_GEN\n" in up, up)
+        assertTrue("{ FULL, MEDIUM, LOW, NONE }\n    enum class TestAdIdsEnum { NEXT_GEN, ADMOB }\n" in up, up)
+        assertEquals(null, addTestAdIdsSwitch(up))
     }
 }

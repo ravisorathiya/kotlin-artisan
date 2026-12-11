@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 // ║ ⌛ older than 4 h → stale, reloaded instead of shown         ║
 // ║ 🎟️ fresh() → the ready ad · clear() once it was shown        ║
 // ╟──────────────────────────────────────────────────────────────╢
-// ║ 📊 Events → appopen_load · appopen_fail (stage = load)       ║
+// ║ 📊 Events → <screen>_appopen_load · _success · _fail (load)  ║
 // ╚══════════════════════════════════════════════════════════════╝
 internal object AppOpenLoader {
     private const val MAX_AGE_MILLIS = 4 * 60 * 60 * 1000L
@@ -24,19 +24,32 @@ internal object AppOpenLoader {
     private var loadedAt = 0L
     private var loading = false
 
+    /** false until Ads.loadAppOpen() (MainActivity): nothing loads before the main screen. */
+    private var armed = false
+
     private val isFresh: Boolean get() = ad != null && System.currentTimeMillis() - loadedAt < MAX_AGE_MILLIS
 
-    /** Loads one ad unless one is loading or a fresh one is ready (or ads are off). */
-    fun load() {
-        if (loading || isFresh || !Ads.isEnabled) return
+    /** The first load, from Ads.loadAppOpen() (MainActivity); later loads come by themselves (after a show, stale ad). */
+    fun arm() {
+        armed = true
+        load()
+    }
+
+    /**
+     * Loads one ad unless not [armed] yet, one is loading, a fresh one is ready, or ads are off. [screen]: where the
+     * load started (`main_appopen_load`, then `main_appopen_success`); the screen on top by default.
+     */
+    fun load(screen: String = Ads.currentScreen) {
+        if (!armed || loading || isFresh || !Ads.isEnabled) return
         loading = true
-        Ads.event("appopen_load")
+        Ads.screenEvent(screen, "appopen", "load")
         try {
             AppOpenAd.load(
                 AdRequest.Builder(AdsConstant.googleAppOpen).build(),
                 object : AdLoadCallback<AppOpenAd> {
                     override fun onAdLoaded(ad: AppOpenAd) {
                         Ads.scope.launch {
+                            Ads.screenEvent(screen, "appopen", "success")
                             loading = false
                             this@AppOpenLoader.ad = ad
                             loadedAt = System.currentTimeMillis()
@@ -46,7 +59,7 @@ internal object AppOpenLoader {
                     override fun onAdFailedToLoad(adError: LoadAdError) {
                         Ads.scope.launch {
                             loading = false
-                            Ads.event("appopen_fail", failParams(stage = "load", error = adError.message))
+                            Ads.screenEvent(screen, "appopen", "fail", failParams(stage = "load", error = adError.message))
                         }
                     }
                 })

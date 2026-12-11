@@ -186,6 +186,7 @@ internal fun appActivities(nl: String = "\n"): String = listOf(
     "        <activity",
     "            android:name=\".feature.splash.SplashActivity\"",
     "            android:exported=\"true\"",
+    "            android:screenOrientation=\"nosensor\"",
     "            android:theme=\"@style/$SPLASH_THEME\">",
     "            <intent-filter>",
     "                <action android:name=\"android.intent.action.MAIN\" />",
@@ -193,10 +194,17 @@ internal fun appActivities(nl: String = "\n"): String = listOf(
     "                <category android:name=\"android.intent.category.LAUNCHER\" />",
     "            </intent-filter>",
     "        </activity>",
-    "        <activity android:name=\".feature.language.LanguageActivity\" />",
-    "        <activity android:name=\".feature.main.MainActivity\" />",
-    "        <activity android:name=\".feature.settings.SettingsActivity\" />",
+    "        <activity",
+    "            android:name=\".feature.language.LanguageActivity\"",
+    "            android:screenOrientation=\"nosensor\" />",
+    "        <activity",
+    "            android:name=\".feature.main.MainActivity\"",
+    "            android:screenOrientation=\"nosensor\" />",
+    "        <activity",
+    "            android:name=\".feature.settings.SettingsActivity\"",
+    "            android:screenOrientation=\"nosensor\" />",
     "",
+    "        <!-- nosensor: every screen stays in the device's natural orientation; a screen that rotates sets ScreenConfig(allowRotation = true) -->",
     "        <!-- the language is saved in AppPrefs and applied by BaseActivity (AppLanguage), not by AppCompat -->",
 ).joinToString(nl) + nl
 
@@ -215,6 +223,12 @@ internal fun wireAppManifest(manifest: String): String {
     m = if (applicationAttr(m, "android:theme") == null) addApplicationAttr(m, "android:theme", "@style/$APP_THEME") ?: m
     else m.replace(Regex("""(<application\b[^>]*?android:theme\s*=\s*")[^"]*(")"""), "$1@style/$APP_THEME$2")
     if (applicationAttr(m, "android:localeConfig") == null) m = addApplicationAttr(m, "android:localeConfig", "@xml/locales_config") ?: m
+    // cleartext HTTP to the More Apps / remote servers only (res/xml/network_remote_config.xml); an existing one stays
+    if (applicationAttr(m, "android:networkSecurityConfig") == null) m = addApplicationAttr(m, "android:networkSecurityConfig", "@xml/network_remote_config") ?: m
+    // no backup: a reinstall must not bring back old prefs (language done, premium, ad counters) and a dirty state
+    m = setApplicationAttr(m, "android:allowBackup", "false")
+    m = setApplicationAttr(m, "android:fullBackupContent", "@xml/backup_rules")
+    m = setApplicationAttr(m, "android:dataExtractionRules", "@xml/data_extraction_rules")
     // Android 13+: Main asks for it once, so Firebase Messaging pushes can show
     if ("android.permission.POST_NOTIFICATIONS" !in m) {
         val app = Regex("""(?m)^([ \t]*)<application\b""").find(m) ?: throw CliError("No <application> in the app manifest.")
@@ -229,6 +243,11 @@ internal fun wireAppManifest(manifest: String): String {
     }
     return m
 }
+
+/** `<application>` with [attr] = [value]: replaced when it is there, added when not. */
+internal fun setApplicationAttr(manifest: String, attr: String, value: String): String =
+    if (applicationAttr(manifest, attr) == null) addApplicationAttr(manifest, attr, value) ?: manifest
+    else manifest.replace(Regex("""(<application\b[^>]*?${Regex.escape(attr)}\s*=\s*")[^"]*(")"""), "$1$value$2")
 
 /** [existing] strings.xml with the `<string>` lines of [lines] it lacks (a new file when null). */
 internal fun mergeStrings(existing: String?, lines: String): String {
@@ -260,6 +279,10 @@ internal fun isStudioThemes(themes: String): Boolean {
     val styles = Regex("""<style\s+name="([^"]+)"""").findAll(body).map { it.groupValues[1] }.toList()
     return "<item" !in body && styles.isNotEmpty() && styles.size <= 2 && styles.all { it.startsWith("Theme.") || it.startsWith("Base.Theme.") }
 }
+
+/** True when [rules] is Studio's own backup_rules.xml / data_extraction_rules.xml: no rule outside its comments. */
+internal fun isStudioBackupRules(rules: String): Boolean =
+    !Regex("""<(include|exclude)\b""").containsMatchIn(rules.replace(Regex("""<!--[\s\S]*?-->"""), ""))
 
 /** True when [layout] is Studio's own activity_main.xml (a "Hello World!" text, nothing else). */
 internal fun isStudioMainLayout(layout: String): Boolean =
@@ -306,6 +329,8 @@ internal fun planAppScreens(p: Project, latest: (String) -> String? = ::fetchLat
             f.path == "layout/activity_main.xml" -> { if (!isStudioMainLayout(target.readText())) replacing += path; changed[path] = text }
             // Studio's Theme.X: the app theme is :core:foundation:theme's AppTheme now, this file keeps the splash style
             f.path == "values/themes.xml" || f.path == "values-night/themes.xml" -> { if (!isStudioThemes(target.readText())) replacing += path; changed[path] = text }
+            // Studio's backup rules (only commented samples): ours exclude everything, so a reinstall starts clean
+            f.path == "xml/backup_rules.xml" || f.path == "xml/data_extraction_rules.xml" -> { if (!isStudioBackupRules(target.readText())) replacing += path; changed[path] = text }
             // a language list the app already has (make:lang): its own, kept
             else -> kept += path
         }
@@ -530,6 +555,7 @@ private fun makeApp(ctx: Ctx) {
         (r.added + r.updated).forEach { Ui.say("  ${p.rel(it)}: ${if (it in r.added) "added" else "updated"} (skills for agents)", Tone.DIM) }
         for (plan in plans.filter { it.pkg.endsWith(".firebase") || it.pkg.endsWith(".ads") }) documentModuleEvents(p, plan)
         plans.firstOrNull { it.pkg.endsWith(".ads") }?.created?.keys?.firstOrNull { it.endsWith("/$AD_PLACEMENTS") }?.let { documentPlacementEvents(p, File(p.root, it)) }
+        documentScreenEvents(Project.find(p.root) ?: p)
         // the Play Store module's events and the screens'
         plans.firstOrNull { it.module == ModuleKind.PLAYSTORE.defaultPath }?.let { documentEvents(p, PLAYSTORE_EVENTS, it.created.keys) }
         documentEvents(p, APP_EVENTS, screens.created.keys)

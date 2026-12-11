@@ -26,6 +26,7 @@ import java.net.URI
 internal const val MAVEN_FIREBASE_BOM = "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-bom/maven-metadata.xml"
 internal const val MAVEN_GOOGLE_SERVICES = "https://dl.google.com/dl/android/maven2/com/google/gms/google-services/maven-metadata.xml"
 internal const val MAVEN_CRASHLYTICS_PLUGIN = "https://dl.google.com/dl/android/maven2/com/google/firebase/firebase-crashlytics-gradle/maven-metadata.xml"
+internal const val MAVEN_PERF_PLUGIN = "https://dl.google.com/dl/android/maven2/com/google/firebase/perf-plugin/maven-metadata.xml"
 internal const val MAVEN_TIMBER = "https://repo1.maven.org/maven2/com/jakewharton/timber/timber/maven-metadata.xml"
 internal const val MAVEN_COROUTINES = "https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/maven-metadata.xml"
 internal const val JITPACK_EVENT_BOX = "https://jitpack.io/api/builds/com.github.JpOriginDev/event-box/latest"
@@ -36,6 +37,54 @@ internal const val TIMBER_FALLBACK = "5.0.1"
 internal const val COROUTINES_FALLBACK = "1.10.2"
 internal const val GOOGLE_SERVICES_FALLBACK = "4.4.3"
 internal const val CRASHLYTICS_PLUGIN_FALLBACK = "3.0.6"
+internal const val PERF_PLUGIN_FALLBACK = "2.0.2"
+
+/** The app's Firebase Gradle plugins: id, where its latest version is, the offline version, the catalog key. */
+internal val FIREBASE_PLUGINS = listOf(
+    listOf("com.google.gms.google-services", MAVEN_GOOGLE_SERVICES, GOOGLE_SERVICES_FALLBACK, "google-services"),
+    listOf("com.google.firebase.crashlytics", MAVEN_CRASHLYTICS_PLUGIN, CRASHLYTICS_PLUGIN_FALLBACK, "firebase-crashlytics"),
+    listOf("com.google.firebase.firebase-perf", MAVEN_PERF_PLUGIN, PERF_PLUGIN_FALLBACK, "firebase-perf"),
+)
+
+/** The app, root and catalog texts after [addFirebasePlugins]. */
+internal class FirebasePlugins(val app: String, val root: String?, val toml: String?, val added: List<String>)
+
+/**
+ * Adds the [FIREBASE_PLUGINS] the app lacks: to the app's `plugins { }` and, `apply false` at the latest version, to
+ * the root build, in the project's style (catalog alias or `id(...)`). Only with google-services.json: without it the
+ * build breaks, so [notes] says what to add instead.
+ */
+internal fun addFirebasePlugins(
+    app: String, appKts: Boolean, appName: String, hasJson: Boolean, root: String?, toml: String?,
+    latest: (String) -> String?, notes: MutableList<String>,
+): FirebasePlugins {
+    var appText = app; var rootBuild = root; var catalog = toml
+    val missing = FIREBASE_PLUGINS.filter { (id) -> pluginLines(appText).none { pluginIdOf(it, catalog) == id } && id !in appText }
+    if (missing.isEmpty()) return FirebasePlugins(app, root, toml, emptyList())
+    if (!hasJson) {
+        notes += "No google-services.json in $appName yet. Add it from the Firebase console, then the plugins ${missing.joinToString(" and ") { it[0] }} to $appName (Firebase needs them)."
+        return FirebasePlugins(app, root, toml, emptyList())
+    }
+    for ((id, url, fallback, newKey) in missing) {
+        val version = latest(url) ?: fallback.also { notes += "Offline: plugin $id pinned to $it." }
+        val useAlias = catalog != null && Regex("""libs\.plugins\.""").containsMatchIn(pluginLines(appText).joinToString("\n"))
+        if (useAlias) {
+            val key = pluginKey(catalog!!, id) ?: newKey.also { catalog = addTomlEntry(catalog!!, "plugins", "$it = { id = \"$id\", version = \"$version\" }") }
+            val acc = catalogAccessor(key)
+            appText = addToPluginsBlock(appText, "alias(libs.plugins.$acc)")
+            rootBuild = rootBuild?.let { r -> if ("libs.plugins.$acc" in r) r else addToPluginsBlock(r, "alias(libs.plugins.$acc) apply false") }
+        } else {
+            appText = addToPluginsBlock(appText, if (appKts) "id(\"$id\")" else "id '$id'")
+            rootBuild = rootBuild?.let { r -> if (id in r) r else addToPluginsBlock(r, if (appKts) "id(\"$id\") version \"$version\" apply false" else "id '$id' version '$version' apply false") }
+        }
+        notes += "Added the $id plugin to $appName."
+    }
+    return FirebasePlugins(appText, rootBuild, catalog, missing.map { it[0] })
+}
+
+/** True when [app] (its module directory) has google-services.json. */
+internal fun hasGoogleServicesJson(app: File): Boolean =
+    File(app, "google-services.json").isFile || File(app, "src").walkTopDown().maxDepth(3).any { it.name == "google-services.json" }
 
 /** The newest stable version in a Maven metadata file (no -alpha / -RC), or JitPack's `latestOk`. */
 internal fun latestStable(body: String): String? {
@@ -338,8 +387,6 @@ internal val ADS_KEYS = listOf(
     "googleInterMaxInterAdsShow" to """var googleInterMaxInterAdsShow by remoteInt(defaultValue = 1, invalidFallback = 3)""",
     "googleInterGapBetweenTwoInter" to """var googleInterGapBetweenTwoInter by remoteInt(defaultValue = 2, invalidFallback = 2)""",
     "googleInterCountDownTimer" to """var googleInterCountDownTimer by remoteLong(defaultValue = 3000L, invalidFallback = 10_000L)""",
-    "interWaitLoader" to """var interWaitLoader by remoteBoolean(false)""",
-    "interWaitMillis" to """var interWaitMillis by remoteLong(defaultValue = 1000L, invalidFallback = 1000L)""",
     // More Apps: one pair per kind of placement. The banner and native-banner pairs replace the shared
     // showMoreAppNBanner pair (0.21 and older): its console value keeps working through legacyKeys.
     "showMoreAppLanguage" to """var showMoreAppLanguage by remoteString("yes")""",
@@ -353,9 +400,9 @@ internal val ADS_KEYS = listOf(
     "moreAppUrl" to """var moreAppUrl by remoteString("http://68.183.94.44/moreapps/api/", keepCurrentWhenEmpty = false)""",
     "moreAccountName" to """var moreAccountName by remoteString("xyz", keepCurrentWhenEmpty = false, legacyKeys = listOf("moreAppAccountName"))""",
     "playStoreLink" to """var playStoreLink by remoteString("https://play.google.com/store/apps/details?id=")""",
-    // the sample placements of AdPlacements.kt (main banner, language native, exit sheet)
-    "mainBannerAd" to """var mainBannerAd by remoteAdUnit(test = "ca-app-pub-3940256099942544/9214589741", live = "")""",
-    "showMainBannerAd" to """var showMainBannerAd by remoteString("yes")""",
+    // the sample placements of AdPlacements.kt (main native banner, language native, exit sheet)
+    "mainNativeAd" to """var mainNativeAd by remoteAdUnit(test = "/21775744923/example/native", live = "")""",
+    "showMainNativeAd" to """var showMainNativeAd by remoteString("yes")""",
     "languageSmallNativeAd" to """var languageSmallNativeAd by remoteAdUnit(test = "/21775744923/example/native", live = "")""",
     "langBigNativeBanner" to """var langBigNativeBanner by remoteAdUnit(test = "/21775744923/example/native", live = "")""",
     "showLanguageNativeAd" to """var showLanguageNativeAd by remoteString("yes")""",
@@ -633,6 +680,7 @@ internal fun planAnalyticsModule(
                 dep("api", "com.google.firebase:firebase-crashlytics", "firebase-crashlytics", null),
                 dep("api", "com.google.firebase:firebase-messaging", "firebase-messaging", null),
                 dep("api", "com.google.firebase:firebase-config", "firebase-config", null),
+                dep("api", "com.google.firebase:firebase-perf", "firebase-perf", null),
                 "",
                 "// logging and background work, for every module that uses this one",
                 dep("api", "com.jakewharton.timber:timber", "timber", resolve("com.jakewharton.timber:timber", MAVEN_TIMBER, TIMBER_FALLBACK)),
@@ -681,7 +729,7 @@ internal fun planAnalyticsModule(
             ModuleKind.THEME -> "// The design system: the app's theme for every module. Resources: the ?attr/app* scheme (attrs.xml), its light / dark\n// palette (app_colors.xml: rebrand there), Base.AppTheme / AppTheme. Kotlin: AppTheme (mode, colours, the crossfaded switch) (artisan make:app).\n"
             ModuleKind.ANIM -> "// Motion for every module: one Anim API (enter / exit, attention, loops, lists, screen transitions, the guide tour,\n// the radar loader), switched from AppSwitches through Bootstrap (artisan make:app). See README.md.\n"
             ModuleKind.BASE -> "// What every screen extends, in any module: BaseActivity (saved language, app-open switch, bar icons), BaseViewModel,\n// ScreenConfig, AppLocale (artisan make:app).\n"
-            ModuleKind.FIREBASE -> "// Firebase for every module: events, Crashlytics, Messaging, Remote Config, Timber (artisan make:firebase). See README.md.\n"
+            ModuleKind.FIREBASE -> "// Firebase for every module: events, Crashlytics, Performance, Messaging, Remote Config, Timber (artisan make:firebase). See README.md.\n"
             ModuleKind.ADS -> "// Ads for every module: banner, native, interstitial, app open, splash, exit sheet, GDPR, More Apps fallback (artisan make:ads). See README.md.\n"
             ModuleKind.PLAYSTORE -> "// Google Play in-app update and in-app review for every module; logs and sends events through the Firebase module (artisan make:app). See README.md.\n"
             ModuleKind.BOOTSTRAP -> "// The glue between the core modules and the app: Bootstrap.setTheme(...).setAnalytics { }.setAnim { }.setAds { }.setPlayStore { }.init(this) (artisan make:app). See README.md.\n"
@@ -735,6 +783,10 @@ internal fun planAnalyticsModule(
             created["$src/$APP_SWITCHES"] = created.getValue("$src/$APP_SWITCHES").replace("const val ADMOB_APP_ID_LIVE = \"\"", "const val ADMOB_APP_ID_LIVE = \"$id\"")
             notes += "AppSwitches.ADMOB_APP_ID_LIVE = $id (from the app manifest)."
         }
+        // the Remote Config defaults to publish, in the :ai workspace (debug_config.gradle rewrites it on every build)
+        if (File(p.root, Project.AI_WORKSPACE).isDirectory) created[REMOTE_CONFIG_JSON] = remoteConfigJson(
+            created.getValue("$src/remote/AdsConstant.kt"), created.getValue("$src/remote/TestAdIds.kt"), created.getValue("$src/$APP_SWITCHES"),
+        ).json
     }
 
     // settings: include + JitPack; root / catalog edits from above
@@ -762,32 +814,11 @@ internal fun planAnalyticsModule(
         wired += m.name
     }
 
-    // the app's Firebase Gradle plugins (google-services, crashlytics): only with google-services.json, or the build breaks
+    // the app's Firebase Gradle plugins (google-services, crashlytics, perf): only with google-services.json, or the build breaks
     var appText = changed[p.rel(appBuildFile)] ?: appBuildFile.readText()
-    val hasJson = File(app.dir, "google-services.json").isFile || File(app.dir, "src").walkTopDown().maxDepth(3).any { it.name == "google-services.json" }
-    val missing = listOf(
-        Triple("com.google.gms.google-services", MAVEN_GOOGLE_SERVICES, GOOGLE_SERVICES_FALLBACK),
-        Triple("com.google.firebase.crashlytics", MAVEN_CRASHLYTICS_PLUGIN, CRASHLYTICS_PLUGIN_FALLBACK),
-    ).filter { (id, _, _) -> kind == ModuleKind.FIREBASE && pluginLines(appText).none { pluginIdOf(it, toml) == id } && id !in appText }
-    if (missing.isNotEmpty() && !hasJson) {
-        notes += "No google-services.json in ${app.name} yet. Add it from the Firebase console, then the plugins ${missing.joinToString(" and ") { it.first }} to ${app.name} (Firebase needs them)."
-    } else for ((id, url, fallback) in missing) {
-        val version = latest(url) ?: fallback.also { notes += "Offline: plugin $id pinned to $it." }
-        val useAlias = toml != null && Regex("""libs\.plugins\.""").containsMatchIn(pluginLines(appText).joinToString("\n"))
-        if (useAlias) {
-            val key = pluginKey(toml!!, id) ?: (if (id.endsWith("google-services")) "google-services" else "firebase-crashlytics").also { newKey ->
-                toml = addTomlEntry(toml!!, "plugins", "$newKey = { id = \"$id\", version = \"$version\" }")
-            }
-            val acc = catalogAccessor(key)
-            appText = addToPluginsBlock(appText, "alias(libs.plugins.$acc)")
-            rootBuild = rootBuild?.let { r -> if ("libs.plugins.$acc" in r) r else addToPluginsBlock(r, "alias(libs.plugins.$acc) apply false") }
-        } else {
-            val quote = if (appBuildFile.name.endsWith(".kts")) "\"" else "'"
-            val idCall = if (quote == "\"") "id(\"$id\")" else "id '$id'"
-            appText = addToPluginsBlock(appText, idCall)
-            rootBuild = rootBuild?.let { r -> if (id in r) r else addToPluginsBlock(r, if (quote == "\"") "id(\"$id\") version \"$version\" apply false" else "id '$id' version '$version' apply false") }
-        }
-        notes += "Added the $id plugin to ${app.name}."
+    if (kind == ModuleKind.FIREBASE) {
+        val fp = addFirebasePlugins(appText, appBuildFile.name.endsWith(".kts"), app.name, hasGoogleServicesJson(app.dir), rootBuild, toml, latest, notes)
+        appText = fp.app; rootBuild = fp.root; toml = fp.toml
     }
     if (appText != appBuildFile.readText()) changed[p.rel(appBuildFile)] = appText
     // DebugConfig in the build: debug_config.gradle applied from the app, the AdMob app id through ${admobAppId}
@@ -804,6 +835,13 @@ internal fun planAnalyticsModule(
     if (firebase != null) addAdsKeys(firebase.adsConstant.readText())?.let {
         changed[p.rel(firebase.adsConstant)] = it
         notes += "Added the ad keys this module reads to ${p.rel(firebase.adsConstant)} (an AdsConstant from an older make:firebase)."
+    }
+    if (firebase != null) File(firebase.adsConstant.parentFile.parentFile, APP_SWITCHES).takeIf { it.isFile }?.let { sw ->
+        val constant = changed[p.rel(firebase.adsConstant)] ?: firebase.adsConstant.readText()
+        val (s, c) = moveInterWaitSwitches(sw.readText(), constant)
+        if (s != null) changed[p.rel(sw)] = s
+        if (c != null && (s != null || "INTER_WAIT_LOADER" in sw.readText())) changed[p.rel(firebase.adsConstant)] = c
+        if (s != null) notes += "The wait loader is a local switch now: AppSwitches.INTER_WAIT_LOADER / INTER_WAIT_MILLIS (no longer Remote Config keys)."
     }
     if (rootBuildFile != null && rootBuild != rootBuildFile.readText()) changed[p.rel(rootBuildFile)] = rootBuild!!
     if (tomlFile != null && toml != tomlFile.readText()) changed[p.rel(tomlFile)] = toml!!
@@ -961,27 +999,11 @@ internal val MODULE_EVENTS = listOf(
 /** The ads module's own events, per section (= the class that fires them): (section, file, events). */
 internal val ADS_EVENTS: List<Triple<String, String, List<Triple<String, String, String>>>> = listOf(
     Triple("Ads", "/Ads.kt", listOf(
-        Triple("ads_init", "`Ads.init()`", "The ads SDK started"),
+        Triple("admob_init", "`Ads.init()`", "The AdMob SDK finished starting"),
     )),
-    Triple("Interstitial", "/Interstitial.kt", listOf(
-        Triple("inter_load", "`Interstitial.load()`", "A full-screen ad started loading (preload)"),
-        Triple("inter_show", "`Interstitial.show()`", "A full-screen ad was shown; `from` = the place in the app"),
-        Triple("inter_fail", "load / show", "A full-screen ad could not load or show; `stage` = load / show, `error`"),
-        Triple("inter_click", "the ad", "User tapped the full-screen ad; `from` = the place in the app"),
-        Triple("inter_skip", "`Interstitial.show()`", "No full-screen ad this time; `reason` = max / gap / cooldown / not_ready / showing / finishing, `from`"),
-    )),
-    Triple("AppOpenAds", "/AppOpenAds.kt", listOf(
-        Triple("appopen_load", "`AppOpenAds.load()`", "The ad shown when the app comes back started loading"),
-        Triple("appopen_show", "app back to the front", "The ad was shown as the user came back to the app"),
-        Triple("appopen_fail", "load / show", "That ad could not load or show; `stage` = load / show, `error`"),
-        Triple("appopen_click", "the ad", "User tapped that ad"),
-    )),
+    // interstitial and app-open events carry the screen in front (screenAdEvents); the splash ad is splash_appopen_*
     Triple("SplashAd", "/SplashAd.kt", listOf(
-        Triple("splash_ad_load", "`SplashAd.show()`", "The splash ad started loading"),
-        Triple("splash_ad_show", "`SplashAd.show()`", "The splash ad was shown"),
-        Triple("splash_ad_fail", "load / show", "The splash ad could not load or show; the app went on; `stage`, `error`"),
-        Triple("splash_ad_timeout", "`SplashAd.show()`", "No splash ad in time; the app went on; `millis` = how long it waited"),
-        Triple("splash_offline", "`SplashAd.show()`", "No network on the splash: no ad, the app went on"),
+        Triple("splash_offline", "`Ads.splash()`", "No network on the splash: no ad, the app went on"),
     )),
     Triple("ExitAdDialog", "/ExitAdDialog.kt", listOf(
         Triple("exit_dlg_back", "back on the main screen", "User pressed back on the screen with the exit sheet"),
@@ -1094,7 +1116,9 @@ internal fun documentEvents(p: Project, sections: List<Triple<String, String, Li
 /** Adds a module's own events to event.md (one section per class) and rebuilds the sheet. The number added, or null. */
 internal fun documentModuleEvents(p: Project, plan: AnalyticsModulePlan): Int? {
     val doc = eventFile(p)?.takeIf { it.isFile } ?: return null
-    var text = doc.readText()
+    val before = doc.readText()
+    // 0.24.1: ads_init is admob_init now
+    var text = if (plan.pkg.endsWith(".ads")) renameEventRow(before, "ads_init", "admob_init") else before
     val have = parseEventDoc(text).values.flatten().map { it.first }.toSet()
     val sections = if (plan.pkg.endsWith(".ads")) ADS_EVENTS else listOf(Triple("RemoteConfig", "/RemoteConfig.kt", MODULE_EVENTS))
     var added = 0
@@ -1105,7 +1129,7 @@ internal fun documentModuleEvents(p: Project, plan: AnalyticsModulePlan): Int? {
             added++
         }
     }
-    if (added == 0) return null
+    if (added == 0 && text == before) return null
     doc.writeText(text)
     syncEventSheet(p)
     return added

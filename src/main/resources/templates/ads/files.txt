@@ -2,6 +2,7 @@ root README.md
 root src/main/AndroidManifest.xml
 src actions/AppActions.kt
 src AdEventParams.kt
+src AdScreen.kt
 src AdLook.kt
 src AdPlacements.kt
 src Ads.kt

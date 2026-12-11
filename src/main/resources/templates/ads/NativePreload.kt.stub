@@ -43,8 +43,9 @@ import kotlinx.coroutines.launch
  * - One-shot: a preloaded ad shows once and is destroyed with the screen. Older than 1 hour → dropped (Google's rule).
  * - No preload, it failed, or the unit changed (Remote Config) → the normal on-screen load ([Ads.native]),
  *   with its More Apps fallback.
- * - Events (Firebase + event box + Ads.setEvents): <name>_nat_preload, _nat_preload_ok, _nat_preload_fail,
- *   _nat_cached (ready when the screen asked), _nat_joined (still loading), _nat_show (source=preload), _nat_click.
+ * - Events (Firebase + event box + Ads.setEvents): <name>_native_preload, then _native_success / _native_fail
+ *   (source = preload), _native_show (source = preload, wait = cached: ready when the screen asked / joined: still
+ *   loading), _native_click.
  * - Main thread only (Ads.scope is Main.immediate), so the state needs no lock.
  */
 
@@ -103,7 +104,7 @@ private fun Ads.startPreload(placement: Placement) {
                 if (old.unit == unit && !old.expired && !old.failed()) return@run
                 discard(old)
             }
-            event("${placement.name}_nat_preload", placement.size.eventParams())
+            event("${placement.name}_native_preload", placement.size.eventParams())
             entries[placement.name] = Entry(
                 unit = unit,
                 size = placement.size,
@@ -159,10 +160,7 @@ fun Ads.nativePreloaded(
     }
 
     val sizeParam = placement.size.eventParams()
-    event(
-        if (entry.request.isCompleted) "${placement.name}_nat_cached" else "${placement.name}_nat_joined",
-        Bundle(sizeParam)
-    )
+    val wait = if (entry.request.isCompleted) "cached" else "joined"
     val lifecycle = owner.lifecycle
     fun alive() =
         !activity.isFinishing && !activity.isDestroyed && lifecycle.currentState != Lifecycle.State.DESTROYED
@@ -200,8 +198,11 @@ fun Ads.nativePreloaded(
                 if (store != null) store.put(key, AdCache.Native(ad, placement.size))
                 else lifecycle.addObserver(LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_DESTROY) ad.destroy() })
                 event(
-                    "${placement.name}_nat_show",
-                    Bundle(sizeParam).apply { putString("source", "preload") })
+                    "${placement.name}_native_show",
+                    Bundle(sizeParam).apply {
+                        putString("source", "preload")
+                        putString("wait", wait)
+                    })
                 onResult?.invoke(Ads.Source.GOOGLE)
             } catch (e: Exception) {
                 logging("NativePreload.show.${placement.name}", e)
@@ -241,12 +242,12 @@ private fun request(name: String, unit: String, size: NativeSize): Deferred<Nati
                 nativeAd.adEventCallback = object : NativeAdEventCallback {
                     override fun onAdPaid(value: AdValue) = Ads.paid(value)
                     override fun onAdClicked() {
-                        Ads.event("${name}_nat_click", size.eventParams())
+                        Ads.event("${name}_native_click", size.eventParams())
                         Ads.noAppOpen()
                     }
                 }
                 Ads.scope.launch {
-                    Ads.event("${name}_nat_preload_ok", size.eventParams())
+                    Ads.event("${name}_native_success", size.eventParams().apply { putString("source", "preload") })
                     if (!result.complete(nativeAd)) nativeAd.destroy()
                 }
             }
@@ -254,8 +255,11 @@ private fun request(name: String, unit: String, size: NativeSize): Deferred<Nati
             override fun onAdFailedToLoad(adError: LoadAdError) {
                 Ads.scope.launch {
                     Ads.event(
-                        "${name}_nat_preload_fail",
-                        size.eventParams().apply { putString("error", adError.message.take(100)) })
+                        "${name}_native_fail",
+                        size.eventParams().apply {
+                            putString("source", "preload")
+                            putString("error", adError.message.take(100))
+                        })
                     result.complete(null)
                 }
             }

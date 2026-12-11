@@ -51,7 +51,7 @@ MyApp/
 │   ├── foundation/  common/  prefs/  anim/  theme/
 │   ├── integration/ firebase/  ads/  playstore/
 │   └── platform/    base/  bootstrap/
-├── ai/                                the agent workspace (skills, plans, event.md)
+├── ai/                                the agent workspace (skills, plans, event.md, assets/remote_config.json)
 └── settings.gradle.kts                the modules, grouped by layer
 ```
 

@@ -8,6 +8,7 @@ import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAdEventCallbac
 import com.google.android.libraries.ads.mobile.sdk.common.AdValue
 import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
 import {{APP}}.ads.Ads
+import {{APP}}.ads.adScreen
 import {{APP}}.ads.failParams
 import {{APP}}.firebase.log.logging
 import kotlinx.coroutines.launch
@@ -18,15 +19,20 @@ import kotlinx.coroutines.launch
 // ║ ✅ done → next() runs exactly once, whatever happens         ║
 // ║ 🎬 show → the loaded ad over the splash, then done           ║
 // ╟──────────────────────────────────────────────────────────────╢
-// ║ 📊 Events → splash_ad_show (millis) · splash_ad_fail (show)  ║
+// ║ 📊 Events → splash_appopen_show (millis) · _dismiss · _fail  ║
 // ╚══════════════════════════════════════════════════════════════╝
 internal class SplashRun(
     private val activity: Activity,
     /** the splash timer: AppSwitches.SPLASH_AD_WAIT_MILLIS */
     val waitMillis: Long,
+    /** true: the ad covers the splash · false: it is gone (closed / failed to show) */
+    private val onAd: (Boolean) -> Unit = {},
     private val next: () -> Unit,
 ) {
     private val startedAt = SystemClock.elapsedRealtime()
+
+    /** the splash's screen name: `splash_appopen_*` */
+    val screen = activity.adScreen()
     private var finished = false
 
     // region ⏱️ Timer
@@ -52,25 +58,40 @@ internal class SplashRun(
     }
     // endregion
 
+    /** [onAd], never throwing. */
+    private fun adState(showing: Boolean) {
+        try {
+            onAd(showing)
+        } catch (e: Exception) {
+            logging("SplashAd.onAd", e)
+        }
+    }
+
     // region 🎬 Show
     /** [ad] over the splash; [mode] (fixed / asap, fetched / defaults) goes on its events. Then [done]. */
     fun show(ad: AppOpenAd, mode: Bundle) {
         ad.adEventCallback = object : AppOpenAdEventCallback {
             override fun onAdShowedFullScreenContent() {
                 Ads.isFullScreenShowing = true
-                Ads.event("splash_ad_show", Bundle(mode).apply { putLong("millis", elapsed()) })
+                Ads.screenEvent(screen, "appopen", "show", Bundle(mode).apply { putLong("millis", elapsed()) })
+                adState(showing = true)
             }
 
             override fun onAdDismissedFullScreenContent() {
-                Ads.scope.launch { done() }
+                Ads.screenEvent(screen, "appopen", "dismiss", Bundle(mode))
+                Ads.scope.launch {
+                    adState(showing = false)
+                    done()
+                }
             }
 
             override fun onAdFailedToShowFullScreenContent(fullScreenContentError: FullScreenContentError) {
                 Ads.scope.launch {
-                    Ads.event(
-                        "splash_ad_fail",
+                    Ads.screenEvent(
+                        screen, "appopen", "fail",
                         failParams(stage = "show", error = fullScreenContentError.message, base = mode),
                     )
+                    adState(showing = false)
                     done()
                 }
             }

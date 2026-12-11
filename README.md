@@ -39,7 +39,7 @@ macOS, Linux).
 
 | Feature | What you get |
 |---|---|
-| 🏭 **Generators for whole setups** | `make:app` (a new Studio project becomes the whole app: 9 core modules by layer, a theme from one colour, Splash, Language, Main and Settings, one `Bootstrap` chain in `App.kt`), `make:firebase` (Firebase BOM, `firebaseEvent`, Crashlytics, Remote Config from one-line keys, logging, the [Event Box](https://github.com/JpOriginDev/event-box), the `ENABLE_EVENT_BOX` / `ENABLE_LIVE_AD` switches), `make:ads` (banner, native, interstitial, app open, splash, the exit sheet, GDPR consent, More Apps fallback), `make:lang` (11 languages with the Android 13 locale config), `bump`, `make:bundle` (git diff → re-apply bundle). Each one is wired into every module. Changed your mind? `purge` takes it out again. |
+| 🏭 **Generators for whole setups** | `make:app` (a new Studio project becomes the whole app: 9 core modules by layer, a theme from one colour, Splash, Language, Main and Settings, one `Bootstrap` chain in `App.kt`), `make:firebase` (Firebase BOM, `firebaseEvent`, Crashlytics, Performance, Remote Config from one-line keys and a `remote_config.json` to publish, logging, the [Event Box](https://github.com/JpOriginDev/event-box), the `ENABLE_EVENT_BOX` / `ENABLE_LIVE_AD` switches), `make:ads` (banner, native, interstitial, app open, splash, the exit sheet, GDPR consent, More Apps fallback), `make:lang` (11 languages with the Android 13 locale config), `bump`, `make:bundle` (git diff → re-apply bundle). Each one is wired into every module. Changed your mind? `purge` takes it out again. |
 | ⚡ **Zero setup** | Run it anywhere inside a Gradle project. It finds the root, the modules (Kotlin or Groovy DSL), the app module, `applicationId`, version, and Firebase project by itself. |
 | 📖 **Docs that wire it with you** | Each generated module has a page that reads like a wiring guide: what it sets up, the calls to add and where, how it works, what to remember. [Firebase](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/firebase) · [Ads](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/ads) |
 | 🧰 **Easy tool setup** | Missing Java or adb? The Windows installer and `artisan setup` reuse Android Studio's JDK and SDK, or install them with `winget` / `brew`. Guide: [Setup](#setup-java-and-adb). |
@@ -120,7 +120,7 @@ artisan app:<Tab>              # Tab completion with descriptions (artisan compl
 artisan doctor                 # Java, SDK, adb, phone, git: what's OK, what's missing
 artisan setup                  # put adb on PATH + set JAVA_HOME (SDK copy, else winget/brew)
 artisan make:app               # new Studio project -> the whole app: 9 core modules, a theme, 4 screens, builds
-artisan make:firebase          # :core:integration:firebase: events, Crashlytics, Remote Config, logging, event box, wired in
+artisan make:firebase          # :core:integration:firebase: events, Crashlytics, Performance, Remote Config, logging, event box, wired in
 artisan make:ads               # :core:integration:ads: every ad format, More Apps fallback, one call per placement
 artisan make:lang              # ar bn de es fr hi ja pt ru ur zh: every string, in English to translate
 artisan app:install            # build + install + launch the debug app   (or Ctrl+g i)
@@ -274,7 +274,7 @@ setup you'd otherwise copy from your last one.
 **Events out of the box.**
 
 - `make:firebase` creates a `:core:integration:firebase` module, the app's **central place for Firebase**. Every Android module can use it.
-  - **Contents:** one Firebase BOM for Analytics, Crashlytics, Messaging and Remote Config, plus Timber, coroutines and
+  - **Contents:** one Firebase BOM for Analytics, Crashlytics, Performance, Messaging and Remote Config, plus Timber, coroutines and
     the [Event Box](https://github.com/JpOriginDev/event-box) library.
   - **Helpers:** `firebaseEvent()`, `Crash`, `RemoteConfig`, `Messaging`, `logDebug()` / `logError()` / `logging()` /
     `logFlow()`, with a settings-only `AppSwitches` and a `README.md`.
@@ -286,11 +286,11 @@ setup you'd otherwise copy from your last one.
   - **Wiring:** it's included in settings and added to the app and each Android library.
   - **Versions:** every one is the latest stable, fetched when you run it. If the latest Firebase needs a newer Kotlin
     than the project has, the BOM steps down to the newest one that builds.
-  - **Resolved for you:** the plugins (in your style), the google-services and Crashlytics plugins when
+  - **Resolved for you:** the plugins (in your style), the google-services, Crashlytics and Performance plugins when
     `google-services.json` is there, the app's compileSdk, minSdk and JVM target, and JitPack.
   - **Remote Config needs one line per key.** `var homeNativeAd by remoteAdUnit(test = "...", live = "...")` in `AdsConstant` is fetched,
-    applied, updated live, and listed in a debug audit table (MATCH / OVERRIDE / MISSING / LOCAL MISSING). Then add
-    the same key in the Firebase console.
+    applied, updated live, and listed in a debug audit table (MATCH / OVERRIDE / MISSING / LOCAL MISSING). Each build
+    writes every key to `ai/src/main/java/ai/assets/remote_config.json`: publish it in the console from a file.
   - `event:box` updates Event Box later. `make:analytics` still works as an alias.
 - `make:ads` creates a `:core:integration:ads` module on top of it.
   - **Formats:** banner, native, interstitial (max shows, gap and cooldown from `AdsConstant`), app open, and splash.
