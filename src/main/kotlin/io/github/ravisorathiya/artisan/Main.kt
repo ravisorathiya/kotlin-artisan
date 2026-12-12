@@ -7,6 +7,7 @@ import io.github.ravisorathiya.artisan.commands.registerBundle
 import io.github.ravisorathiya.artisan.commands.registerEvents
 import io.github.ravisorathiya.artisan.commands.registerMake
 import io.github.ravisorathiya.artisan.commands.registerAppSetup
+import io.github.ravisorathiya.artisan.commands.registerFeatures
 import io.github.ravisorathiya.artisan.commands.registerApp
 import io.github.ravisorathiya.artisan.commands.registerCode
 import io.github.ravisorathiya.artisan.commands.registerCustom
@@ -15,6 +16,8 @@ import io.github.ravisorathiya.artisan.commands.registerNotes
 import io.github.ravisorathiya.artisan.commands.registerOpen
 import io.github.ravisorathiya.artisan.commands.registerPurge
 import io.github.ravisorathiya.artisan.commands.registerSetup
+import io.github.ravisorathiya.artisan.commands.registerSkills
+import io.github.ravisorathiya.artisan.commands.afterGeneratorSkills
 import io.github.ravisorathiya.artisan.commands.registerTerminal
 import io.github.ravisorathiya.artisan.commands.StatusCache
 import io.github.ravisorathiya.artisan.commands.registerUpdate
@@ -39,10 +42,12 @@ fun registerBuiltIns() {
     registerApp()
     registerOpen()
     registerUpdate()
+    registerSkills()
     registerSetup()
     registerCompletion()
     registerMake()
     registerAppSetup()
+    registerFeatures()
     registerEvents()
     registerBundle()
     registerTerminal()
@@ -59,7 +64,10 @@ fun main(argv: Array<String>) {
     val code = try {
         registerBuiltIns()
         ctx.projectOrNull?.let { registerCustom(it) }
+        val updated = UpdateCheck.gate(command, argv.toList())
+        if (updated != null) exitProcess(updated)
         Registry.dispatch(command, ctx)
+        runCatching { afterGeneratorSkills(command, ctx.cwd) }
         runCatching { Completion.refresh() }
         UpdateCheck.notifyIfNewer(command)
         0

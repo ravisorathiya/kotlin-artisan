@@ -182,7 +182,7 @@ internal const val APP_THEME = "AppTheme"
 internal const val SPLASH_THEME = "AppTheme.Splash"
 
 /** The screens' entries in `<application>`: launcher on the splash (the Splash Screen API theme), the other three. */
-internal fun appActivities(nl: String = "\n"): String = listOf(
+internal fun appActivities(nl: String = "\n", main: Boolean = true): String = listOf(
     "        <activity",
     "            android:name=\".feature.splash.SplashActivity\"",
     "            android:exported=\"true\"",
@@ -200,19 +200,28 @@ internal fun appActivities(nl: String = "\n"): String = listOf(
     "        <activity",
     "            android:name=\".feature.main.MainActivity\"",
     "            android:screenOrientation=\"nosensor\" />",
+    MAIN_ENTRY_END,
     "        <activity",
     "            android:name=\".feature.settings.SettingsActivity\"",
     "            android:screenOrientation=\"nosensor\" />",
     "",
-    "        <!-- nosensor: every screen stays in the device's natural orientation; a screen that rotates sets ScreenConfig(allowRotation = true) -->",
+    "        <!-- nosensor: every screen stays in the device's natural orientation; a screen that rotates sets ScreenConfig(orientation = Orientation.SENSOR) -->",
     "        <!-- the language is saved in AppPrefs and applied by BaseActivity (AppLanguage), not by AppCompat -->",
-).joinToString(nl) + nl
+).let { lines ->
+    // multi-module: Main is declared in :feature:main's own manifest
+    if (main) lines.filter { it != MAIN_ENTRY_END } else {
+        val end = lines.indexOf(MAIN_ENTRY_END)
+        lines.subList(0, end - 3) + lines.subList(end + 1, lines.size)
+    }
+}.joinToString(nl) + nl
+
+private const val MAIN_ENTRY_END = "<!-- main end -->"
 
 /**
  * The app manifest for the new screens: `.App`, the app theme ([APP_THEME]), the locale config, Studio's MainActivity
  * entry out, the four screens in. Throws when the app already has its own Application class.
  */
-internal fun wireAppManifest(manifest: String): String {
+internal fun wireAppManifest(manifest: String, main: Boolean = true): String {
     val nl = if ("\r\n" in manifest) "\r\n" else "\n"
     var m = manifest
     when (val name = manifestAppName(m)) {
@@ -239,7 +248,7 @@ internal fun wireAppManifest(manifest: String): String {
     if ("feature.splash.SplashActivity" !in m) {
         val close = m.lastIndexOf("</application>").takeIf { it >= 0 } ?: throw CliError("No </application> in the app manifest.")
         val lineStart = m.lastIndexOf('\n', close - 1) + 1
-        m = m.substring(0, lineStart) + appActivities(nl) + m.substring(lineStart)
+        m = m.substring(0, lineStart) + appActivities(nl, main) + m.substring(lineStart)
     }
     return m
 }
@@ -301,7 +310,7 @@ internal class AppScreensPlan(
 )
 
 /** The app part of make:app (the core modules are already there): its files, manifest, build file and strings. */
-internal fun planAppScreens(p: Project, latest: (String) -> String? = ::fetchLatestVersion): AppScreensPlan {
+internal fun planAppScreens(p: Project, latest: (String) -> String? = ::fetchLatestVersion, multi: Boolean = false): AppScreensPlan {
     val app = p.appModule ?: throw CliError("No app module (com.android.application) found.")
     val buildFile = app.buildFile ?: throw CliError("${app.name} has no build file.")
     val build0 = buildFile.readText()
@@ -319,6 +328,17 @@ internal fun planAppScreens(p: Project, latest: (String) -> String? = ::fetchLat
     fun fill(text: String) = fillCore(text, namespace, namespace)
 
     for (f in coreFiles("app")) {
+        // multi-module: Main and its res go to :feature:main, R and bindings from its namespace
+        if (multi && f.path in MAIN_FILES) {
+            val path = if (f.kind == "src") "feature/main/src/main/java/${namespace.replace('.', '/')}/${f.path}" else f.target("feature/main", "")
+            created[path] = fillCore(coreStub("app", f), namespace, "$namespace.feature.main")
+            // Studio's Hello World layout in the app: Main's is in :feature:main now
+            if (f.path == "layout/activity_main.xml") File(p.root, f.target(dir, "")).takeIf { it.isFile }?.let { old ->
+                deleted += p.rel(old)
+                if (!isStudioMainLayout(old.readText())) replacing += p.rel(old)
+            }
+            continue
+        }
         val path = if (f.kind == "src") "$javaRoot/${namespace.replace('.', '/')}/${f.path}" else f.target(dir, "")
         val text = fill(coreStub("app", f))
         val target = File(p.root, path)
@@ -351,10 +371,15 @@ internal fun planAppScreens(p: Project, latest: (String) -> String? = ::fetchLat
         // the app's name stays the same in every language (lint: MissingTranslation in the 11 new folders)
         if (lang == "values") merged = merged.replace("<string name=\"app_name\">", "<string name=\"app_name\" translatable=\"false\">")
         if (!file.isFile) created[path] = merged else if (merged != file.readText()) changed[path] = merged
+        // multi-module: :feature:main's menu text, its own copy
+        if (multi) {
+            val main = lines.lines().filter { l -> MAIN_STRINGS.any { "name=\"$it\"" in l } }.joinToString("\n")
+            created["feature/main/src/main/res/$lang/strings.xml"] = mergeStrings(null, main)
+        }
     }
 
     // manifest and build file
-    changed[p.rel(manifestFile)] = wireAppManifest(manifest)
+    changed[p.rel(manifestFile)] = wireAppManifest(manifest, main = !multi)
     val kts = buildFile.name.endsWith(".kts")
     val tomlFile = File(p.root, "gradle/libs.versions.toml").takeIf { it.isFile }
     var build = addViewBinding(build0, kts)
@@ -495,9 +520,16 @@ private fun fitCompileSdk(p: Project, plans: List<AnalyticsModulePlan>): Boolean
 
 internal fun registerAppSetup() {
     Registry.add(
-        "make:app", "make:app [--color <name|#RRGGBB>] [--no-verify]",
+        "make:app", "make:app [--color <name|#RRGGBB>] [--multi|--single] [--no-verify]",
         "A whole app on a fresh project: 8 core modules by layer, a theme from one colour, Splash, Language, Main and Settings screens and the :ai workspace, wired",
     ) { makeApp(it) }
+}
+
+/** One app module (today's make:app) or many: --multi / --single, else asked (Enter = one), else (no terminal) one. */
+private fun pickModuleMode(ctx: Ctx): Boolean {
+    if (ctx.has("--multi")) return true
+    if (ctx.has("--single")) return false
+    return askYesNo("Multi-module? (:app as the launcher, Main in :feature:main, shared :domain and :data)")
 }
 
 /** The primary colour: --color, else asked (12 presets or a hex), else (no terminal) the first preset. */
@@ -521,6 +553,7 @@ private fun makeApp(ctx: Ctx) {
         manifestAppName(manifest)?.takeIf { it != ".App" }?.let { throw CliError("The app already has an Application class ($it). make:app is for a fresh project; on this one use make:firebase and make:ads.") }
     }
     val seed = pickThemeSeed(ctx)
+    val multi = pickModuleMode(ctx)
     // the :ai workspace's version folder, asked now so the rest runs without a question
     val aiVersion = if (File(root, "ai").exists() || ctx.project.modules.any { it.name == ":ai" }) null else askVersionFolder(ctx.project)
     Ui.say("Theme: ${seed.name} ${hexOf(seed.primary)} (accent ${hexOf(seed.accent)}), light and dark.", Tone.DIM)
@@ -530,7 +563,7 @@ private fun makeApp(ctx: Ctx) {
     val rows = plans.map { Row(listOf(it.module, "${it.created.size} files", it.pkg), colors = listOf(Tone.OK, null, Tone.DIM)) }
     val notes = plans.flatMap { it.notes }.toMutableList()
     var p = Project.find(root) ?: throw CliError("No Android project in $root.")
-    val screens = planAppScreens(p)
+    val screens = planAppScreens(p, multi = multi)
     if (screens.replacing.isNotEmpty()) {
         Ui.say("These app files aren't Android Studio's empty template, and the screens replace them:", Tone.WARN)
         screens.replacing.forEach { Ui.say("  $it") }
@@ -543,6 +576,8 @@ private fun makeApp(ctx: Ctx) {
     }
     applyAppScreens(p, screens)
     notes += screens.notes
+    // multi-module: :feature:main's build, :domain, :data, the settings groups, the app's dependencies
+    val modules = if (multi) planMultiModules(Project.find(root) ?: p).also { it.apply(); notes += it.notes; p = Project.find(root) ?: p } else null
 
     // the :ai workspace (artisan make:ai), when the project has none
     val aiFiles = aiVersion?.let { v ->
@@ -551,7 +586,7 @@ private fun makeApp(ctx: Ctx) {
     }
     // the workspace's skills for the core modules, and the modules' own events in event.md
     p.notes?.dir?.takeIf { File(it, "skill").isDirectory || File(it, "event").isDirectory }?.let { ws ->
-        val r = refreshAiTemplates(ws, listOf("skill/app_map.md", "skill/bootstrap.md", "skill/wire_ad.md", "skill/ads.md", "skill/firebase_module.md", "skill/logging.md", "skill/theme.md", "skill/README.md"))
+        val r = refreshAiTemplates(ws, listOf("skill/app_map.md", "skill/feature.md", "skill/bootstrap.md", "skill/wire_ad.md", "skill/ads.md", "skill/firebase_module.md", "skill/logging.md", "skill/theme.md", "skill/README.md"))
         (r.added + r.updated).forEach { Ui.say("  ${p.rel(it)}: ${if (it in r.added) "added" else "updated"} (skills for agents)", Tone.DIM) }
         for (plan in plans.filter { it.pkg.endsWith(".firebase") || it.pkg.endsWith(".ads") }) documentModuleEvents(p, plan)
         plans.firstOrNull { it.pkg.endsWith(".ads") }?.created?.keys?.firstOrNull { it.endsWith("/$AD_PLACEMENTS") }?.let { documentPlacementEvents(p, File(p.root, it)) }
@@ -570,7 +605,16 @@ private fun makeApp(ctx: Ctx) {
             screens.kept.map { Row(listOf(it, "yours, kept"), colors = listOf(Tone.DIM, Tone.DIM)) },
     )
     if (aiFiles != null) Ui.say("Workspace: ai/ (${aiFiles.size} files, version folder $aiVersion), the :ai include. Agents start at ai/src/main/java/ai/README.md.", Tone.OK)
+    if (modules != null) Ui.table(
+        "make:app: the modules", listOf("File", "What"),
+        modules.created.keys.map { Row(listOf(it, "created"), colors = listOf(null, Tone.OK)) } +
+            modules.changed.keys.map { Row(listOf(it, "changed"), colors = listOf(null, Tone.WARN)) },
+    )
     Ui.say("Screens: Splash -> Language (first launch) -> Main <-> Settings (-> Language). No ad in Settings.", Tone.OK)
+    if (multi) {
+        Ui.say("Modules: :app is the launcher (Splash, Language, Settings), Main is :feature:main, shared logic in :domain and :data.", Tone.OK)
+        Ui.say("Screens of other modules open by route: open(Routes.SETTINGS). A new feature: artisan make:feature <name>.", Tone.OK)
+    }
     Ui.say("One chain in App.kt sets up every module: Bootstrap.setTheme(...).setAnalytics { }.setAds { }.setPlayStore { }.init(this)", Tone.OK)
     Ui.say("Theme: ${seed.name} ${hexOf(seed.primary)}. Layouts use ?attr/app* (appPrimary, appCard, appTextPrimary...); rebrand in core/foundation/theme/src/main/res/values/app_colors.xml.", Tone.OK)
     notes.distinct().forEach { Ui.say("  $it", Tone.WARN) }

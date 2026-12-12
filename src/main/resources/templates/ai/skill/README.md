@@ -6,7 +6,10 @@ shape, the event names, the checklist and the traps. It isn't tied to one bug or
 
 | Skill | Use it when |
 |---|---|
+| [workflow.md](workflow.md) | Work starts, changes stage or ends: a plan per feature, `plan:set`, bug lists, release folders |
+| [artisan.md](artisan.md) | Before you hand-write a screen, feature or module, before a commit, or to run the app on a phone: the artisan commands |
 | [app_map.md](app_map.md) | Read first in a `make:app` app: the layers, start-up order, adding a screen, where each kind of thing goes |
+| [feature.md](feature.md) | A new screen or feature (`make:screen`, `make:feature`), opening another module's screen (routes), a repository (`Locator`), the ViewModel's SavedStateHandle |
 | [firebase_module.md](firebase_module.md) | Anything Firebase: a remote key / ad unit / ad switch (`AdsConstant`), events, Crashlytics, push, a new Firebase product, versions |
 | [bootstrap.md](bootstrap.md) | Anything the core modules already do (`make:app`): an event, a log, a remote flag, an ad, share / rate, an in-app update or review, a small helper; the `Bootstrap` chain in `App.kt` |
 | [theme.md](theme.md) | A colour in a layout, drawable or code, light / dark, a rebrand (`?attr/app*`, `app_colors.xml`) |
@@ -25,3 +28,5 @@ shape, the event names, the checklist and the traps. It isn't tied to one bug or
 - End with **Checklist** (the steps in order) and **Gotchas** (what went wrong before and why).
 - Add a row to the table above. Keep it current: when the code it describes changes, update the skill in the same change.
 - No secrets, keys or customer data.
+- `artisan install:skills` copies these skills into the project's agent folders (`.claude/skills/`, `.agents/skills/`
+  + `AGENTS.md`, `.cursor/rules/`) so Claude Code, Codex and Cursor load them by themselves.

@@ -1,5 +1,8 @@
 # 0.21.0: ads module v2, one call per placement
 
+Version: 0.21.0
+Workflow: v_0_17
+Summary: `make:ads` v2: one call per placement (`AdPlacements.kt`), XML native layouts + shimmer, premium switch, wait loader (shipped in 0.21.0)
 Status: `[x]` published in v0.21.0 (2026-12-02). Asked 2026-12-02. Direction: [direction.md](direction.md).
 
 ## Why

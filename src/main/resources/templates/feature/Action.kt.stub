@@ -1,0 +1,7 @@
+package {{PKG}}
+
+/** What the user did on {{Title}}, sent by the Activity to `viewModel.onAction(...)`. */
+sealed interface {{Name}}Action {
+    /** The screen opened (not again after a rotation). */
+    data object Load : {{Name}}Action
+}

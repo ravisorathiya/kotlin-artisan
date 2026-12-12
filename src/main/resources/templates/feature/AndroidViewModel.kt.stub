@@ -1,0 +1,28 @@
+package {{PKG}}
+
+import android.app.Application
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import {{APP}}.base.BaseAndroidViewModel
+{{VM_IMPORTS}}import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * {{Title}}'s logic: [onAction] turns what the user did into a new [{{Name}}State] or a [{{Name}}Event].
+ * `context` is the Application (files, resources, a content resolver): safe to keep, unlike an Activity.
+ * [handle] holds the Intent's extras (`handle.get<String>("id")`) and keeps what you put in it through process death.
+ * Dependencies are constructor parameters, so a test passes `SavedStateHandle()` and a fake.
+ */
+class {{Name}}ViewModel(
+    app: Application,
+    private val handle: SavedStateHandle,{{VM_PARAMS}}
+) : BaseAndroidViewModel<{{Name}}State, {{Name}}Action, {{Name}}Event>(app, {{Name}}State()) {
+
+    override fun onAction(action: {{Name}}Action) {
+        when (action) {
+            {{Name}}Action.Load -> viewModelScope.launch {
+{{LOAD}}
+            }
+        }
+    }
+}

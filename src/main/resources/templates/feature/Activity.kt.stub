@@ -1,0 +1,81 @@
+package {{PKG}}
+
+import android.os.Bundle
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.flowWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.vm.screenViewModel
+import {{APP}}.common.context.toast
+import {{R}}.databinding.Activity{{Name}}Binding
+import {{APP}}.firebase.events.firebaseEvent
+{{IMPORTS}}import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+
+/**
+ * {{Title}} (artisan {{COMMAND}}). Yours from now on.
+ * - The screen draws [{{Name}}State] and sends what the user did as a [{{Name}}Action] to [{{Name}}ViewModel].
+ * - One-time things (a toast, closing the screen) come back as a [{{Name}}Event].
+ * - The ViewModel gets its SavedStateHandle (this screen's Intent extras) and its dependencies from
+ *   `screenViewModel { }`: no factory to write.
+{{OPEN_DOC}} */
+class {{Name}}Activity : BaseActivity() {
+
+    private lateinit var binding: Activity{{Name}}Binding
+    private val viewModel by screenViewModel { handle -> {{NEW_VM}} }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = Activity{{Name}}Binding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onCreate(owner: LifecycleOwner) {
+                super.onCreate(owner)
+                firebaseEvent("{{name}}_on_create")
+            }
+
+            override fun onResume(owner: LifecycleOwner) {
+                super.onResume(owner)
+                firebaseEvent("{{name}}_on_resume")
+            }
+
+            override fun onPause(owner: LifecycleOwner) {
+                super.onPause(owner)
+                firebaseEvent("{{name}}_on_pause")
+            }
+
+            override fun onDestroy(owner: LifecycleOwner) {
+                super.onDestroy(owner)
+                firebaseEvent("{{name}}_on_destroy")
+            }
+        })
+
+        binding.{{id}}Toolbar.setNavigationOnClickListener {
+            firebaseEvent("{{name}}_back_click")
+            onBackPressedDispatcher.onBackPressed()
+        }
+
+        // 📊 the state: drawn every time it changes
+        viewModel.state.flowWithLifecycle(lifecycle).onEach { state ->
+            binding.{{id}}Message.text = state.message
+        }.launchIn(lifecycleScope)
+
+        // 📣 one-time events, only while the screen is in front
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.event.collect { event ->
+                    when (event) {
+                        is {{Name}}Event.Toast -> toast(event.text)
+                    }
+                }
+            }
+        }
+
+        if (savedInstanceState == null) viewModel.onAction({{Name}}Action.Load)
+    }
+}

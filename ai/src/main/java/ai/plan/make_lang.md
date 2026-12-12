@@ -1,4 +1,9 @@
-# make:lang — `[x]` 0.17.0
+# make:lang
+
+Version: 0.17.0
+Workflow: v_0_17
+Summary: `make:lang`: the 11 default locales, English copy marked for translation, localeConfig
+Status: `[x]`
 
 `artisan make:lang [codes...] [--module :app]`
 

@@ -1,6 +1,9 @@
 # 0.23.0: make:app v2: layered core, a theme from one colour, no language flash
 
-Status: `[x] DONE` (published in 0.24.0, 2026-12-10) (2026-12-09). Asked 2026-12-08. Direction: [direction.md](direction.md). Follows
+Version: 0.23.0
+Workflow: v_0_17
+Summary: `make:app` v2: 8 core modules by layer (as ArtisanPlay), a theme from one colour (`?attr/app*`, 12 presets or a hex), the theme sheet, no language flash, the `:ai` workspace; make:ai asks only the version; DebugConfig → AppSwitches
+Status: `[x]` (published in 0.24.0, 2026-12-10) (2026-12-09). Asked 2026-12-08. Direction: [direction.md](direction.md). Follows
 [make_app.md](make_app.md) (0.22.0).
 
 ## Why

@@ -17,10 +17,10 @@ It asks only for the version folder (Enter keeps the suggestion). No Firebase ye
 |---|---|
 | `README.md` | The agent rules: a quick map, a start-here checklist, one section per folder, how to write notes, analytics sync |
 | `workflow/v_1_0_alpha/` | Bug lists and feedback rounds, one `phase_N.md` each, plus `overview.md` |
-| `plan/` | Plans (`make:plan <name>`: one `.md` file) and re-apply bundles (`make:bundle`), indexed in `plan/MASTER_OVERVIEW.md` |
+| `plan/` | Plans (`make:plan <name>`: one `.md` file, its stage set with `plan:set`) and re-apply bundles (`make:bundle`), indexed in `plan/MASTER_OVERVIEW.md` |
 | `event/event.md` | Every `firebaseEvent(...)` call, pre-filled from the app, one table per screen |
 | `event/event_sheet.xlsx` | The same events as a sheet for product and QA. Generated, never edited by hand |
-| `skill/` | Reusable how-tos: `firebase_module.md`, `ads.md`, `logging.md` (how and where to log), `permission.md`, `analytics_events.md`, `crash_hardening.md` |
+| `skill/` | Reusable how-tos: `workflow.md` (plans, stages, release folders), `firebase_module.md`, `ads.md`, `logging.md` (how and where to log), `permission.md`, `analytics_events.md`, `crash_hardening.md` |
 | `scripts/` | Helper scripts agents run (rules in its README; `recolor.py` makes theme image variants) |
 | `assets/` | Screenshots and recordings (`app:shot`, `app:record`), and `remote_config.json`: every Remote Config key with its default, rewritten by each build, to publish in the console. Don't edit it by hand |
 
@@ -37,7 +37,7 @@ When the task touches Firebase, ads, permissions or events, the matching `skill/
 
 ### Record the work
 
-Bugs go to the current `phase_N.md` (`make:bug`), plans to `plan/` (`make:plan`), and events to `event.md` (`check:events` keeps it honest). The next session, human or agent, starts from there.
+Bugs go to the current `phase_N.md` (`make:bug`), plans to `plan/` (`make:plan`), and events to `event.md` (`check:events` keeps it honest). A plan's stage is written once, in the plan: `plan:set <plan> <stage>` updates the tables in the release overview and `MASTER_OVERVIEW.md`, so an agent never edits the same status in three files. The next session, human or agent, starts from there.
 :::
 
 ## Keeping it current
@@ -47,8 +47,17 @@ Bugs go to the current `phase_N.md` (`make:bug`), plans to `plan/` (`make:plan`)
 | `make:ai` on an existing workspace | Adds only the missing skills, scripts and sheet |
 | `make:ai --refresh-skills` | Also brings existing skills up to date |
 | `make:firebase`, `make:ads` | Add or update their own skill files |
+| `plan:set <plan> <stage>` | A plan's stage, and the plan tables in the release overview and `MASTER_OVERVIEW.md` |
+| `plan:sync` | Just the plan tables (adds them to an older workspace on the first run) |
 
 A skill you edited is never overwritten: the new version goes next to it as `.new`.
+
+### In the agents' own folders
+
+`artisan install:skills` copies the skills for what the project has (plus an `artisan` skill on the commands) into
+`.claude/skills/`, `.agents/skills/` with a list in `AGENTS.md`, and `.cursor/rules/`, so Claude Code, Codex and
+Cursor load the right one without being pointed at `ai/`. It works without the `:ai` module too. See
+[install:skills](#/commands/tools).
 
 ::: tip Output made for agents
 When an agent runs artisan, the output isn't a terminal, so tables come out as compact tab-separated rows. That's about half the tokens, with nothing cut off.

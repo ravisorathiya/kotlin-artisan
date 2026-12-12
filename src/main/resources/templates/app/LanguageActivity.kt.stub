@@ -27,12 +27,14 @@ import {{APP}}.anim.nav.finishWith
 import {{APP}}.firebase.AppSwitches
 import {{APP}}.common.ui.onClick
 import {{APP}}.base.BaseActivity
+import {{APP}}.base.Insets
 import {{APP}}.base.ScreenConfig
+import {{APP}}.base.nav.Navigator
+import {{APP}}.base.nav.Routes
 import {{APP}}.prefs.AppPrefs
 import {{APP}}.common.ui.edgeToEdge
 import {{APP}}.databinding.ActivityLanguageBinding
 import {{APP}}.databinding.ItemLanguageBinding
-import {{APP}}.feature.main.MainActivity
 import {{APP}}.firebase.events.firebaseEvent
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -49,18 +51,22 @@ import kotlinx.coroutines.flow.onEach
 class LanguageActivity : BaseActivity() {
 
     override val screenConfig: ScreenConfig
-        get() = super.screenConfig.copy(showAppOpenAd = false)
+        // insets NONE: the bars pad langContent only (below), so the radar loader covers them too
+        get() = super.screenConfig.copy(showAppOpenAd = false, insets = Insets.NONE)
 
     private lateinit var binding: ActivityLanguageBinding
     private val viewModel: LanguageViewModel by viewModels()
     private val fromSplash get() = intent.getBooleanExtra(EXTRA_FROM_SPLASH, false)
     private val adapter = Adapter()
 
+    /** Main, by its route: it may live in its own module (:feature:main). */
+    private val mainScreen get() = Navigator.screen(Routes.MAIN)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityLanguageBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        edgeToEdge(binding.langContent) // the bars pad the content only: the radar loader covers them too
+        edgeToEdge(binding.langContent) // ScreenConfig.insets = NONE: this view only
 
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
@@ -111,13 +117,13 @@ class LanguageActivity : BaseActivity() {
                 when {
                     fromSplash -> {
                         // first run: Main isn't open yet, it opens fresh in the pick
-                        if (!ActivityStack.isOpen(MainActivity::class.java)) startActivity(
+                        if (!ActivityStack.isOpen(mainScreen)) startActivity(
                             Intent(
                                 this,
-                                MainActivity::class.java
+                                mainScreen
                             )
                         )
-                        ActivityStack.finishAllExcept(MainActivity::class.java)
+                        ActivityStack.finishAllExcept(mainScreen)
                     }
                     // from settings: back to the Main already open (no new Main), Settings closed on the way
                     else -> backToMain(changed)
@@ -130,13 +136,13 @@ class LanguageActivity : BaseActivity() {
         onBackPressedDispatcher.addCallback(this) {
             firebaseEvent("lang_on_backpress")
             if (fromSplash) {
-                if (!ActivityStack.isOpen(MainActivity::class.java)) startActivity(
+                if (!ActivityStack.isOpen(mainScreen)) startActivity(
                     Intent(
                         this@LanguageActivity,
-                        MainActivity::class.java
+                        mainScreen
                     )
                 )
-                ActivityStack.finishAllExcept(MainActivity::class.java)
+                ActivityStack.finishAllExcept(mainScreen)
             }
             finish()
         }
@@ -199,11 +205,11 @@ class LanguageActivity : BaseActivity() {
      * (closing Settings) instead of creating another; when Main isn't open, the Intent opens it.
      */
     private fun backToMain(changed: Boolean) {
-        if (changed) ActivityStack.get(MainActivity::class.java)
+        if (changed) ActivityStack.get(mainScreen)
             ?.takeUnless { it.isFinishing || it.isDestroyed }
             ?.recreate()
         startActivity(
-            Intent(this, MainActivity::class.java)
+            Intent(this, mainScreen)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         )
     }

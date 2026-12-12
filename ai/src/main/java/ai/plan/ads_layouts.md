@@ -1,6 +1,9 @@
 # 0.23.1: make:ads layouts: the AD tag beside the title, a rounded icon, a pill button
 
-Status: `[x] DONE` (published in 0.24.0, 2026-12-10) (2026-12-09). Asked 2026-12-09. Follows [ads_v2.md](ads_v2.md).
+Version: 0.23.1
+Workflow: v_0_17
+Summary: `make:ads` layouts in the MarcosAdDemo look: rounded icon, AD tag beside the title, advertiser / price / store, pill button, matching shimmers, a sample-colour preview
+Status: `[x]` (published in 0.24.0, 2026-12-10) (2026-12-09). Asked 2026-12-09. Follows [ads_v2.md](ads_v2.md).
 
 ## Why
 

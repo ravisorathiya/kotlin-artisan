@@ -53,10 +53,25 @@ artisan list:verify               # every VERIFY ON DEVICE item, as a checklist
 
 ```sh
 artisan make:plan offline-mode    # plans/offline-mode.md
+artisan plan:set offline-mode building
 artisan list:plans                # every plan with its status
 ```
 
-A plan is one flat Markdown file. To bundle a shipped feature for re-applying elsewhere, use `make:bundle`.
+A plan is one flat Markdown file. Its header holds the version, the release folder, the stage and a one-line
+summary. That's the only place a stage is written: `plan:set` changes it and rewrites the plan tables in
+`workflow/<v>/overview.md` and `MASTER_OVERVIEW.md` (between `<!-- artisan:plans -->` markers; the rest of those files
+is yours). `plan:sync` rewrites just the tables.
+
+```md
+# Offline mode
+
+Version: 1.4.0
+Workflow: v_1_4
+Summary: Lists open from the cache with no network
+Status: `[~]` (2026-12-12)
+```
+
+Stages: `planned` `[ ]`, `building` `[~]`, `installed` `[~] INSTALLED LOCALLY`, `published` `[x]`, `blocked` `[-]`. To bundle a shipped feature for re-applying elsewhere, use `make:bundle`.
 
 ## Keep it tidy
 

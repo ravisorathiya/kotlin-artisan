@@ -1,4 +1,9 @@
-# Event Box 1.5.0 — `[x]` 0.19.1
+# Event Box 1.5.0
+
+Version: 0.19.1
+Workflow: v_0_17
+Summary: `make:firebase` / `event:box` on Event Box 1.5.0: setAvailability, setBubbleStyle, clock + start state
+Status: `[x]`
 
 Asked 2026-11-28: "libs is bumped to 1.5.0, migrate to latest and our firebase package accordingly, wiring where
 needed". Event Box 1.5.0 (https://github.com/JpOriginDev/event-box/releases/tag/1.5.0) removes nothing. It deprecates

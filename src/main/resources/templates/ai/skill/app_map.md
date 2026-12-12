@@ -25,7 +25,7 @@ foundation module import an integration one.
 
 | Module | Owns | You touch it for |
 |---|---|---|
-| `foundation:common` | `onClick`, `toast`, `dp`, `visibleIf`, `edgeToEdge`, `themeColor`, formats | a stateless helper |
+| `foundation:common` | `onClick`, `toast`, `dp`, `edgeToEdge`, `themeColor`, formats | a stateless helper |
 | `foundation:prefs` | `AppPrefs` (shared settings), `PrefStore` | a saved value: one line in `AppPrefs` |
 | `foundation:theme` | `app_colors.xml`, `?attr/app*`, `AppTheme` | a colour or a rebrand |
 | `foundation:anim` | `Anim`, `fadeIn`, `pulse`, `startWith`, `guide`, `RadarLoader` | motion |
@@ -56,10 +56,15 @@ foundation module import an integration one.
 
 ## 3. Add a screen
 
+**Generate it, don't hand-write it:** `artisan make:screen <name>` (one screen, in a module you pick) or
+`artisan make:feature <name>` (a feature: its own module in a multi-module app). Both write the five classes, the
+layout, the manifest entry, the strings and the events. [feature.md](feature.md) has the module rules, routes and
+`Locator`. By hand, the shape is:
+
 ```
 app/src/main/java/<pkg>/feature/<x>/
-    XActivity.kt     extends BaseActivity, view binding, edgeToEdge(binding.root)
-    XViewModel.kt    extends BaseViewModel<XState, XAction, XEvent or Nothing>
+    XActivity.kt     extends BaseActivity, view binding (BaseActivity does edge-to-edge)
+    XViewModel.kt    extends BaseViewModel<XState, XAction, XEvent> (BaseAndroidViewModel when it needs a Context)
     XState.kt        data class: everything the screen draws
     XAction.kt       sealed interface: everything the user can do
 ```
@@ -68,9 +73,14 @@ app/src/main/java/<pkg>/feature/<x>/
 2. The Activity sends clicks as `viewModel.onAction(XAction.Y)` and draws `viewModel.state` with
    `flowWithLifecycle(lifecycle).onEach { }.launchIn(lifecycleScope)`. Keep the logic in the ViewModel.
 3. Add `<activity android:name=".feature.x.XActivity" />` to the app manifest.
-4. Open it with `start<XActivity>()`, or `startWith<XActivity>(Screen.FADE)` for a different transition. To put an
+4. Make the ViewModel with `private val viewModel by screenViewModel { handle -> XViewModel(handle) }` (its
+   SavedStateHandle and dependencies; never write a factory). Open it with `start<XActivity>()` (same module),
+   `open(Routes.X)` (another module), or `startWith<XActivity>(Screen.FADE)` for a different transition. To put an
    interstitial first: `Ads.inter(this, "main_open_x") { start<XActivity>() }`.
-5. If it shouldn't show an app-open ad: `override val screenConfig get() = super.screenConfig.copy(showAppOpenAd = false)`.
+5. Screen-level switches go in one line: `override val screenConfig get() = super.screenConfig.copy(showAppOpenAd = false)`.
+   Also `orientation`, `systemBars`, `barIcons`, `insets`, `transition`, `themeLock`, `cutout`, `keyboard`,
+   `brightness`, `keepScreenOn`, `blockScreenshots`, `screenName` (base/ScreenConfig.kt lists the values). Never
+   write that by hand in the Activity (requestedOrientation, window flags, edgeToEdge, screenMotion).
 6. Add every string to `values/strings.xml` and to the 11 `values-xx` folders. `artisan check:strings` lists the
    missing ones.
 7. Add events `x_on_create`, `x_<thing>_click`, ... with `firebaseEvent(...)`, and their rows in `event/event.md`.

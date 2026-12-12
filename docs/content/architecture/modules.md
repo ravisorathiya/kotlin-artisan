@@ -1,0 +1,145 @@
+# Modules and features
+
+## What it sets up
+
+`make:app` can write the app as one module (the default) or as **many modules**: `:app` is the launcher, each feature
+is its own module, and the shared business logic is in `:domain` and `:data`. `make:feature` adds a feature, and
+`make:screen` adds one screen to a module you pick. No module depends on another feature or on the app: screens
+open each other **by route**, and repositories come from **`Locator`**. There's no DI library and no factory class.
+
+```text
+MyApp/
+├── app/                      the launcher: App.kt, Splash, Language, Settings, the update dialog
+├── feature/
+│   ├── main/                 MainActivity (make:app)
+│   └── editor/               make:feature editor
+│       ├── domain/           --layers: EditorRepository, EditorItem
+│       └── data/             --layers: EditorRepositoryImpl, EditorData.provide()
+├── domain/                   shared: models, repository interfaces, Locator (plain Kotlin)
+├── data/                     shared: the repository implementations, Data.provide()
+└── core/                     the 9 core modules (the same in every app)
+```
+
+```text
+            :app ──▶ :feature:main, :feature:editor, :data, :feature:editor:data
+              │
+   :feature:* ──▶ :core:platform:bootstrap (every core module), :domain, its own :domain
+        :data ──▶ :domain
+```
+
+Why `:domain` and `:data` aren't under `core/`: core is infrastructure that's the same in every app (theme, ads,
+Firebase). `domain` and `data` are this app's own logic.
+
+## Run it
+
+```sh
+artisan make:app                          # asks the colour, then "Multi-module?" (Enter = no)
+artisan make:app --multi                  # multi-module, no question
+artisan make:feature editor               # a feature: its module (or feature/editor in a one-module app)
+artisan make:feature "photo editor"       # :feature:photo-editor, PhotoEditorActivity, Routes.PHOTO_EDITOR
+artisan make:feature editor --layers      # plus :feature:editor:domain and :feature:editor:data
+artisan make:screen preview               # one screen, in the module you pick
+artisan make:screen gallery --context     # its ViewModel gets the Application
+```
+
+With no name, `make:feature` and `make:screen` ask for one. Every form of a name works: `photo editor`,
+`PhotoEditor`, `photo-editor`, `photo_editor`.
+
+## What it changed in your project
+
+| File | Change |
+|---|---|
+| `settings.gradle(.kts)` | `// feature:` and `// data:` groups of includes, after the core block |
+| `app/build.gradle(.kts)` | `implementation(project(":feature:<name>"))`, `implementation(project(":data"))` |
+| `feature/<name>/build.gradle(.kts)` | a library module in the app's style (plugins, compileSdk, minSdk, JVM target, catalog), `viewBinding = true` |
+| `feature/<name>/src/main/AndroidManifest.xml` | the feature's activity (`nosensor`, like every screen) |
+| `core/platform/base/.../nav/Routes.kt` | `const val EDITOR = "editor"` (yours: never overwritten) |
+| `app/.../App.kt` | `route(Routes.EDITOR, EditorActivity::class.java)` in `Bootstrap.setRoutes { }`; `EditorData.provide(this)` with `--layers` |
+| `values*/strings.xml` | `editor_title`, `editor_back`, in English in every language folder: translate them there |
+| `ai/.../event/event.md` | `editor_on_create`, `editor_on_resume`, `editor_on_pause`, `editor_on_destroy`, `editor_back_click` |
+
+## Wire it
+
+::: steps
+### Open the feature from another module
+
+```kotlin
+binding.mainEdit.onClick { open(Routes.EDITOR) }
+binding.mainEdit.onClick { open(Routes.EDITOR) { putExtra("id", 42L) } }
+Ads.inter(this, "main_open_editor") { open(Routes.EDITOR) }   // an interstitial first
+```
+
+`open` is in `<app>.base.nav`. Inside the same module, open a screen directly: `start<PreviewActivity>()`.
+
+### Read what it was opened with
+
+```kotlin
+class EditorViewModel(
+    private val handle: SavedStateHandle,
+) : BaseViewModel<EditorState, EditorAction, EditorEvent>(EditorState()) {
+    private val id: Long = handle["id"] ?: 0L                 // the Intent's extras are in the handle
+    val query = handle.getStateFlow("query", "")              // kept through process death
+    fun search(text: String) { handle["query"] = text }
+}
+```
+
+### Give it a repository
+
+In `:domain` (or the feature's own `domain`), the interface. In `:data`, the implementation, provided once:
+
+```kotlin
+// :domain
+interface NotesRepository { suspend fun all(): List<Note> }
+
+// :data, Data.kt (App.kt calls Data.provide(this))
+Locator.provide(NotesRepository::class) { NotesRepositoryImpl(app) }
+
+// the screen
+private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Locator.get()) }
+```
+
+### A ViewModel that needs a Context
+
+```kotlin
+class GalleryViewModel(app: Application, private val handle: SavedStateHandle) :
+    BaseAndroidViewModel<GalleryState, GalleryAction, GalleryEvent>(app, GalleryState())
+
+private val viewModel by screenViewModel { handle -> GalleryViewModel(application, handle) }
+```
+
+`context` in it is the Application: safe to keep, unlike an Activity.
+
+### Sync Gradle
+:::
+
+## How it works
+
+- **Routes.** `Navigator` (in `:core:platform:base`) maps a route name to an Activity class. `App.kt` is the only
+  module that sees every Activity, so it fills the map in `Bootstrap.setRoutes { }` before any screen opens. A
+  feature calls `open(Routes.X)`: it never imports another module's Activity, so there's no cycle. `open` returns
+  `false` and logs when a route isn't registered. `Navigator.screen(route)` (used by Splash and Language) fails with a
+  message naming App.kt, because that's a wiring mistake.
+- **`screenViewModel { }`.** It's `by viewModels { viewModelFactory { initializer { create(createSavedStateHandle()) } } }`:
+  the lambda is the factory, and it runs once per ViewModel. `createSavedStateHandle()` fills the handle with the
+  Intent's extras and saves it with the Activity's state.
+- **`Locator`.** A map from an interface to a lazy maker. `provide` registers it, and `get` makes it the first time,
+  then keeps it. Nothing provided fails with a message naming the data module. A test never touches it: it passes a
+  fake to the ViewModel's constructor.
+- **The markers.** `make:feature` writes in `Routes.kt` and `App.kt` before the lines
+  `// artisan make:feature adds a route here` and `// artisan make:feature adds a provide here`. Keep them.
+
+## Takeaways
+
+- A feature depends on `:core:platform:bootstrap` and `:domain`, never on another feature.
+- Another module's screen opens with `open(Routes.X)`; a screen in the same module with `start<X>()`.
+- A dependency is a ViewModel constructor parameter; `screenViewModel { handle -> X(handle, Locator.get()) }`
+  passes it.
+- Shared logic goes in `:domain` / `:data`; logic only one feature uses goes in its own `--layers` modules.
+
+## Remove it
+
+```sh
+artisan purge feature editor     # its folder, includes, the app dependency, the route, the provide line, events
+```
+
+Code that still calls `open(Routes.EDITOR)` won't compile until you remove those calls.

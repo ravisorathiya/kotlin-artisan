@@ -1,0 +1,13 @@
+package {{APP}}.base.nav
+
+/**
+ * Every screen another module opens, by name (yours: artisan never overwrites it). App.kt maps each to its Activity
+ * in `Bootstrap.setRoutes { }`; any module opens one with `open(Routes.SETTINGS)`.
+ * `artisan make:feature <name>` adds a line here and one in App.kt.
+ */
+object Routes {
+    const val MAIN = "main"
+    const val SETTINGS = "settings"
+    const val LANGUAGE = "language"
+    // artisan make:feature adds a route here
+}

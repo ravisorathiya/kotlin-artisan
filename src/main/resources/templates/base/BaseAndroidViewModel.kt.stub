@@ -1,0 +1,38 @@
+package {{APP}}.base
+
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * [BaseViewModel] with a Context: the same state, actions and events, plus [context] (the Application, never an
+ * Activity, so nothing leaks after a rotation). For files, resources, a content resolver, system services.
+ *
+ *     class GalleryViewModel(app: Application, private val handle: SavedStateHandle) :
+ *         BaseAndroidViewModel<GalleryState, GalleryAction, GalleryEvent>(app, GalleryState()) {
+ *         override fun onAction(action: GalleryAction) {
+ *             val resolver = context.contentResolver
+ *         }
+ *     }
+ *
+ * The Activity: `private val viewModel by screenViewModel { handle -> GalleryViewModel(application, handle) }`.
+ */
+abstract class BaseAndroidViewModel<S, A, E>(app: Application, initial: S) : AndroidViewModel(app) {
+
+    private val store = ScreenStore<S, E>(initial)
+
+    protected val _state: MutableStateFlow<S> get() = store.mutableState
+    val state: StateFlow<S> = store.state
+
+    protected val _event: Channel<E> get() = store.channel
+    val event: Flow<E> = store.events
+
+    /** The Application context: safe to keep, unlike an Activity. */
+    protected val context: Context get() = getApplication()
+
+    abstract fun onAction(action: A)
+}

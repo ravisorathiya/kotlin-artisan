@@ -100,6 +100,9 @@ fun registerNotes() {
     Registry.add("check:assets", "check:assets", "Asset files nothing links to + links to missing assets") { checkAssets(it) }
     Registry.add("list:verify", "list:verify [-md]", "All VERIFY ON DEVICE items as a checklist") { listVerify(it) }
     Registry.add("list:plans", "list:plans", "Every plan with its status") { listPlans(it) }
+    Registry.add("plan:set", "plan:set [plan] [stage]", "Set a plan's stage (planned, building, installed, published, blocked) and update the plan tables",
+        choices = Stage.entries.map { it.key to it.what }) { planSetCmd(it) }
+    Registry.add("plan:sync", "plan:sync", "Write the plan tables in the workflow overview and MASTER_OVERVIEW.md from the plan files") { planSyncCmd(it) }
 }
 
 private fun status(ctx: Ctx) {
@@ -136,6 +139,9 @@ private fun status(ctx: Ctx) {
         }
         Ui.table("Phases (${dir.name}/overview.md)", listOf("#", "File", "Status", "Summary"), rows, right = setOf(0))
     }
+    val open = sortPlans(notes.planHeaders().filter { it.mark != 'x' })
+    if (open.isNotEmpty()) Ui.table("Open plans (${open.size})", listOf("Version", "Plan", "Status"),
+        open.map { Row(listOf(it.version ?: "-", it.name, it.status ?: ""), colors = listOf(null, null, if (it.mark == '-') Tone.BAD else if (it.mark == '~') Tone.WARN else null)) })
     val rows = phaseFiles(dir).flatMap { f ->
         openLines(f).map { o ->
             val color = when {
@@ -158,26 +164,31 @@ private fun makePlan(ctx: Ctx) {
     val raw = ctx.args.joinToString(" ").ifEmpty { Ui.ask("Plan name (e.g. watermark rotate)") }
     if (raw.isEmpty()) throw CliError("A plan name is required.")
     val name = snakeCase(raw)
-    val dir = notes.versionFolders().lastOrNull()
-    val phase = dir?.let { phaseFiles(it).lastOrNull() }
-    val where = when { phase != null -> "${dir.name}/${phase.nameWithoutExtension}"; dir != null -> dir.name; else -> "-" }
+    val workflow = notes.versionFolders().lastOrNull()?.name
+    val version = if (Ui.canAsk) Ui.ask("Version it ships in (Enter = none yet)") else ""
     val p = ctx.project
     // one plain file, plans/<name>.md (plan/<name>.md in the :ai workspace); folder bundles come from make:bundle
     notes.plans.mkdirs()
     val file = File(notes.plans, "$name.md")
     existingPlan(notes, name)?.let { throw CliError("Plan already exists: ${p.rel(it)}") }
-    writeUtf8(file, planDoc(name, where))
+    writeUtf8(file, planDoc(name, workflow, version))
     Ui.say("Created ${p.rel(file)}", Tone.OK)
     Ui.sayFile("file", file)
-    val folder = notes.plans.name
-    if (phase != null) Ui.say("  Link it under ## Changes in ${p.rel(phase)}:  [$folder/$name.md](../../$folder/$name.md)", Tone.DIM)
+    syncPlans(notes).forEach { Ui.say("Updated ${p.rel(it)}", Tone.OK) }
+    Ui.say("  Fill Version / Summary in its header. Stage changes: artisan plan:set $name <stage>", Tone.DIM)
 }
 
-/** A plan an agent (or a person) fills in and keeps current while working on it. */
-internal fun planDoc(name: String, where: String) = """
+/** The header every plan starts with: `plan:sync` builds the plan tables from it. */
+internal fun planHeaderLines(name: String, workflow: String?, version: String = "") = """
     |# ${titleOf(name)}
     |
-    |Status: `[ ]` - Version/phase: $where
+    |Version: $version
+    |Workflow: ${workflow ?: ""}
+    |Summary:
+    |Status: `[ ]`""".trimMargin().lines().joinToString("\n") { it.trimEnd() }
+
+/** A plan an agent (or a person) fills in and keeps current while working on it. */
+internal fun planDoc(name: String, workflow: String?, version: String = "") = planHeaderLines(name, workflow, version) + "\n" + """
     |
     |## Goal
     |
@@ -205,18 +216,18 @@ private fun existingPlan(notes: Notes, name: String): File? = (notes.plans.listF
  * :ai style plan: `plan/<name>/overview.md` + `reference/`, and a row in the MASTER_OVERVIEW.md feature index (when
  * that file exists). Returns the files created or changed.
  */
-internal fun createPlanBundle(notes: Notes, name: String, where: String): List<File> {
+internal fun createPlanBundle(notes: Notes, name: String, workflow: String?): List<File> {
     existingPlan(notes, name)?.let { throw CliError("Plan already exists: ${it.name}") }
     val dir = File(notes.plans, name)
     val title = titleOf(name)
     val overview = File(dir, "overview.md")
     File(dir, "reference").mkdirs()
     File(dir, "reference/.gitkeep").createNewFile()
-    writeUtf8(overview, planBundleDoc(title, name, where))
+    writeUtf8(overview, planBundleDoc(title, name, workflow))
     val master = File(notes.plans, MASTER)
     if (!master.isFile) return listOf(overview)
     writeUtf8(master, addIndexRow(master.readText(), title, name))
-    return listOf(overview, master)
+    return (listOf(overview, master) + syncPlans(notes)).distinct()
 }
 
 /** Appends `| n | **Title** | plan/name/ | ... |` to the "| # | Feature" table, keeping the file's line endings. */
@@ -232,10 +243,13 @@ internal fun addIndexRow(master: String, title: String, name: String): String {
     return lines.joinToString(nl)
 }
 
-private fun planBundleDoc(title: String, name: String, where: String) = """
+private fun planBundleDoc(title: String, name: String, workflow: String?) = """
     |# $title — Re-Apply Guide
     |
-    |Status: `[ ]` - Version/phase: $where
+    |Version:
+    |Workflow: ${workflow ?: ""}
+    |Summary:
+    |Status: `[ ]`
     |
     |Purpose: when a new copy of this project arrives, give the agent this file and say "apply the $name plan".
     |Everything below is already built and approved; this file lists exactly what to re-create so it wires in seamlessly.
@@ -480,27 +494,17 @@ private fun listVerify(ctx: Ctx) {
 private fun listPlans(ctx: Ctx) {
     val notes = ctx.notes
     val order = mapOf('~' to 0, ' ' to 1, '-' to 2, 'x' to 3, '?' to 4)
-    val label = mapOf('~' to "in progress", ' ' to "not started", '-' to "blocked", 'x' to "done", '?' to "-")
     val color = mapOf('~' to Tone.WARN, ' ' to null, '-' to Tone.BAD, 'x' to Tone.OK, '?' to Tone.DIM)
-    class Plan(val mark: Char, val name: String, val progress: String, val date: String)
-    // plans/<name>.md, or plan/<name>/overview.md bundles (:ai style; the index files aren't plans)
-    val files = (notes.plans.listFiles() ?: emptyArray()).mapNotNull { f ->
-        when {
-            f.isDirectory -> File(f, "overview.md").takeIf { it.isFile }?.let { f.name to it }
-            f.extension == "md" && f.name != MASTER && f.name != "overview.md" -> f.nameWithoutExtension to f
-            else -> null
-        }
-    }
-    val plans = files.map { (name, f) ->
+    val plans = notes.planFiles().map { (name, f) ->
+        val h = planHeader(name, f)
         val lines = f.readLines()
-        val mark = lines.take(15).firstNotNullOfOrNull { l -> if ("Status" in l) Regex("""\[([ x~-])\]""").find(l)?.groupValues?.get(1)?.first() else null } ?: '?'
         val boxes = lines.count { Regex("""^\s*[*-]\s*\[[ xX~-]\]""").containsMatchIn(it) }
         val done = lines.count { Regex("""^\s*[*-]\s*\[[xX]\]""").containsMatchIn(it) }
-        Plan(mark, name, if (boxes > 0) "$done/$boxes" else "", f.date())
-    }.sortedWith(compareBy({ order[it.mark] }, { it.name }))
-    Ui.table("Plans (${plans.size})", listOf("Status", "Plan", "Checklist", "Updated"),
-        plans.map { Row(listOf(label.getValue(it.mark), it.name, it.progress, it.date), colors = listOf(color[it.mark], null, null, Tone.DIM)) }, right = setOf(2))
-    Ui.say("  Status comes from the plan's 'Status:' line (- = none). Checklist = [x] items / all items.", Tone.DIM)
+        Triple(h, if (boxes > 0) "$done/$boxes" else "", f.date())
+    }.sortedWith(compareBy({ order[it.first.mark] }, { it.first.name }))
+    Ui.table("Plans (${plans.size})", listOf("Status", "Plan", "Version", "Checklist", "Updated"),
+        plans.map { (h, progress, date) -> Row(listOf(h.status ?: "-", h.name, h.version ?: "", progress, date), colors = listOf(color[h.mark], null, null, null, Tone.DIM)) }, right = setOf(3))
+    Ui.say("  Status comes from the plan's 'Status:' line (- = a note, not a plan). Change it: artisan plan:set <plan> <stage>", Tone.DIM)
 }
 
 /** Used by `init notes`. */

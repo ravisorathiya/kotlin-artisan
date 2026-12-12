@@ -1,32 +1,131 @@
 package {{APP}}.base
 
+import {{APP}}.anim.nav.Screen
+
 /**
- * Per-screen switches, read by [BaseActivity]. A screen changes only what it needs:
+ * Per-screen switches, read by [BaseActivity]. Every default is what a plain screen wants: a screen changes only
+ * what it needs, in one line:
  *
  *     override val screenConfig get() = super.screenConfig.copy(showAppOpenAd = false)
- *     override val screenConfig get() = super.screenConfig.copy(allowRotation = true)      // a gallery, a video
- *     override val screenConfig get() = super.screenConfig.copy(keepScreenOn = true)       // a player, a reader, a timer
- *     override val screenConfig get() = super.screenConfig.copy(blockScreenshots = true)   // payment, private content
- *     override val screenConfig get() = super.screenConfig.copy(hideStatusBar = true)      // full-screen content
- *     override val screenConfig get() = super.screenConfig.copy(screenName = "editor")     // ad events: editor_inter_show
+ *     override val screenConfig get() = super.screenConfig.copy(orientation = Orientation.SENSOR)      // a gallery
+ *     override val screenConfig get() = super.screenConfig.copy(systemBars = SystemBars.IMMERSIVE)     // full-screen content
+ *     override val screenConfig get() = super.screenConfig.copy(barIcons = BarIcons.LIGHT)             // a dark photo behind the bars
+ *     override val screenConfig get() = super.screenConfig.copy(insets = Insets.NONE)                  // content under the bars
+ *     override val screenConfig get() = super.screenConfig.copy(transition = Screen.RISE)              // a sheet-like screen
+ *     override val screenConfig get() = super.screenConfig.copy(themeLock = ThemeLock.ALWAYS_DARK)     // camera, video
+ *     override val screenConfig get() = super.screenConfig.copy(keyboard = Keyboard.SHOW_ON_OPEN)      // a search screen
+ *     override val screenConfig get() = super.screenConfig.copy(brightness = Brightness.MAX)           // a QR code, a ticket
+ *     override val screenConfig get() = super.screenConfig.copy(keepScreenOn = true)                   // a player, a reader
+ *     override val screenConfig get() = super.screenConfig.copy(blockScreenshots = true)               // payment, private content
+ *     override val screenConfig get() = super.screenConfig.copy(screenName = "editor")                 // ad events: editor_inter_show
+ *
+ * Several at once: `super.screenConfig.copy(orientation = Orientation.LANDSCAPE, systemBars = SystemBars.IMMERSIVE,
+ * keepScreenOn = true)` (a video player).
  */
 data class ScreenConfig(
-    val hideNavigationBar: Boolean = false,
     /** false: no app-open ad when the app comes back to this screen. */
     val showAppOpenAd: Boolean = true,
-    /** Light icons on the bars whatever the theme (screens with a dark picture behind them). */
-    val forceDarkStatusAndNavBar: Boolean = false,
-    /** true: this screen follows the device rotation. false (default): no rotation, the device's natural orientation (nosensor, also in the manifest). */
-    val allowRotation: Boolean = false,
+    /** Which way the screen turns. Default: it doesn't (nosensor, as the manifest). */
+    val orientation: Orientation = Orientation.NOSENSOR,
+    /** Status and navigation bars shown or hidden (a swipe shows a hidden bar for a moment). */
+    val systemBars: SystemBars = SystemBars.SHOWN,
+    /** Light or dark icons on the bars. Default: they follow the theme. */
+    val barIcons: BarIcons = BarIcons.AUTO,
+    /** Which bars pad the content (edge-to-edge is always on). [Insets.NONE]: the screen pads its own views. */
+    val insets: Insets = Insets.ALL,
+    /** How this screen comes in and goes out (finish, back and the back gesture too). null: the app-wide default. */
+    val transition: Screen? = null,
+    /** This screen in one mode whatever the app's light / dark setting. */
+    val themeLock: ThemeLock = ThemeLock.FOLLOW_APP,
+    /** Whether the window draws into the display cutout (the notch). Matters with [Insets.NONE] or hidden bars. */
+    val cutout: Cutout = Cutout.DEFAULT,
+    /** What the screen does when the keyboard opens. */
+    val keyboard: Keyboard = Keyboard.RESIZE,
+    /** The screen's brightness while this screen is open. */
+    val brightness: Brightness = Brightness.SYSTEM,
     /** true: the screen never dims or locks while this screen is open. */
     val keepScreenOn: Boolean = false,
     /** true: no screenshots or screen recording, and a blank preview in Recents (FLAG_SECURE). */
     val blockScreenshots: Boolean = false,
-    /** true: the status bar is hidden (a swipe shows it for a moment), like [hideNavigationBar]. */
-    val hideStatusBar: Boolean = false,
     /**
      * The name in front of this screen's ad events (`language_inter_show`, `main_appopen_load`). null (default): the
      * class name, snake_case, without "Activity". snake_case, 13 characters at most.
      */
     val screenName: String? = null,
 )
+
+enum class Orientation {
+    /** Default: never turns, the device's natural orientation (portrait on a phone). */
+    NOSENSOR,
+    /** Follows the device, as the user's auto-rotate setting allows (a gallery, a reader). */
+    SENSOR,
+    /** Always portrait. */
+    PORTRAIT,
+    /** Always landscape, either way up (a video player, a game). */
+    LANDSCAPE,
+}
+
+enum class SystemBars {
+    /** Default: both bars shown. */
+    SHOWN,
+    /** The navigation bar hidden. */
+    HIDE_NAVIGATION,
+    /** The status bar hidden. */
+    HIDE_STATUS,
+    /** Both bars hidden: full screen. */
+    IMMERSIVE,
+}
+
+enum class BarIcons {
+    /** Default: dark icons in the light theme, light icons in the dark theme. */
+    AUTO,
+    /** Light icons whatever the theme: a dark picture behind the bars. */
+    LIGHT,
+    /** Dark icons whatever the theme: a light picture behind the bars. */
+    DARK,
+}
+
+enum class Insets {
+    /** Default: the content stays clear of both bars and the cutout. */
+    ALL,
+    /** Clear of the status bar only: a bottom bar or list runs under the navigation bar. */
+    TOP_ONLY,
+    /** Clear of the navigation bar only: a header picture runs under the status bar. */
+    BOTTOM_ONLY,
+    /** No padding: the screen draws under the bars (a full-screen photo), or pads its own views with edgeToEdge(view). */
+    NONE,
+}
+
+enum class ThemeLock {
+    /** Default: the app's light / dark / system setting. */
+    FOLLOW_APP,
+    /** Always dark (camera, video, a photo viewer). */
+    ALWAYS_DARK,
+    /** Always light. */
+    ALWAYS_LIGHT,
+}
+
+enum class Cutout {
+    /** Default: edge-to-edge, the window runs under the notch (the [Insets] padding keeps the content out of it). */
+    DEFAULT,
+    /** Under the notch only when it's on a short edge (top in portrait); a black band beside it in landscape. */
+    SHORT_EDGES,
+    /** Never under the notch: a black band where it is. */
+    NEVER,
+}
+
+enum class Keyboard {
+    /** Default: the content shrinks above the keyboard (its bottom padding grows), nothing hides behind it. */
+    RESIZE,
+    /** The whole screen slides up so the focused field stays visible. */
+    PAN,
+    /** Like [RESIZE], and the keyboard opens with the screen (a search screen with its field focused). */
+    SHOW_ON_OPEN,
+}
+
+enum class Brightness {
+    /** Default: the device's brightness. */
+    SYSTEM,
+    /** Full brightness while this screen is open (a QR code, a ticket, a barcode). */
+    MAX,
+}

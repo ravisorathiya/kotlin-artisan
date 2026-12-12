@@ -1,0 +1,237 @@
+package io.github.ravisorathiya.artisan.commands
+
+import com.github.ajalt.mordant.rendering.TextStyle
+import io.github.ravisorathiya.artisan.core.CliError
+import io.github.ravisorathiya.artisan.core.Ctx
+import io.github.ravisorathiya.artisan.core.Registry
+import io.github.ravisorathiya.artisan.core.Row
+import io.github.ravisorathiya.artisan.core.Tone
+import io.github.ravisorathiya.artisan.core.Ui
+import io.github.ravisorathiya.artisan.project.Project
+import java.io.File
+
+/*
+ * install:skills: the :ai workspace's skills (templates/ai/skill/), copied into the project's own agent folders so
+ * Claude Code, Codex and Cursor load them by themselves. Only the skills for what the project has (an ads skill when
+ * the ads module is there). Project level only, never the user's global folders. Same managed-marker rule as
+ * make:ai --refresh-skills: an unedited file is refreshed, an edited one gets the new text next to it as `.new`.
+ */
+
+/** One skill an agent can install: [template] is templates/ai/skill/<template>.md. */
+internal class AgentSkill(val name: String, val template: String, val description: String, val applies: (Project) -> Boolean)
+
+private fun hasApp(p: Project) = ModuleKind.BOOTSTRAP.existsIn(p) || ModuleKind.BASE.existsIn(p)
+private fun hasFirebase(p: Project) = ModuleKind.FIREBASE.existsIn(p)
+private fun hasAds(p: Project) = ModuleKind.ADS.existsIn(p)
+private fun hasWorkspace(p: Project) = File(p.root, Project.AI_WORKSPACE).isDirectory
+
+internal val AGENT_SKILLS = listOf(
+    AgentSkill("artisan", "artisan",
+        "Use in this Android project before adding a screen, feature, module, ad, language or Firebase piece, before a commit, or to run the app on a phone: the artisan commands that generate and check it.") { true },
+    AgentSkill("app-map", "app_map",
+        "Read first in this app: its layers and modules, the start-up order, adding a screen, and where each kind of code goes.", ::hasApp),
+    AgentSkill("feature", "feature",
+        "Use for a new screen or feature (make:screen, make:feature), opening another module's screen through routes, a repository (Locator), or a ViewModel's SavedStateHandle.", ::hasApp),
+    AgentSkill("bootstrap", "bootstrap",
+        "Use for anything the core modules already do: an event, a log, a remote flag, an ad, share / rate, an in-app update or review, a small helper, or the Bootstrap chain in App.kt.", ::hasApp),
+    AgentSkill("theme", "theme",
+        "Use for a colour in a layout, drawable or code, light / dark mode, or a rebrand (?attr/app*, app_colors.xml).", ::hasApp),
+    AgentSkill("firebase", "firebase_module",
+        "Use for anything Firebase: a remote key, ad unit or ad switch (AdsConstant), events, Crashlytics, push, a new Firebase product, versions.", ::hasFirebase),
+    AgentSkill("analytics-events", "analytics_events",
+        "Use when you add, rename or remove a firebaseEvent call, or wire analytics into new code.", ::hasFirebase),
+    AgentSkill("logging", "logging",
+        "Use for any code you write or change: which log call, where to log, what never goes in a log, the AppSwitches switches.", ::hasFirebase),
+    AgentSkill("ads", "ads",
+        "Use for any ad: a banner or native placement, the More Apps fallback, the interstitial, app open, splash (the ads module).", ::hasAds),
+    AgentSkill("wire-ad", "wire_ad",
+        "Use to place an ad in a screen, step by step: the keys, the AdPlacements line, the layout slot, the call.", ::hasAds),
+    AgentSkill("workflow", "workflow",
+        "Use when work starts, changes stage or ends: a plan per feature, artisan plan:set, bug lists, release folders in the :ai workspace.", ::hasWorkspace),
+    AgentSkill("permission", "permission",
+        "Use when a screen asks for runtime permissions: ask, first deny, second deny, back, Settings, with events.") { true },
+    AgentSkill("crash-hardening", "crash_hardening",
+        "Use when a Crashlytics or Play Console stack trace comes in, or a screen must be made crash-safe.") { true },
+)
+
+/** Where one agent keeps project skills. */
+internal enum class SkillAgent(val id: String, val label: String) {
+    CLAUDE("claude", "Claude Code"),
+    CODEX("codex", "Codex and other AGENTS.md agents"),
+    CURSOR("cursor", "Cursor");
+
+    /** The file [s] goes to, under the project root. */
+    fun file(root: File, s: AgentSkill): File = when (this) {
+        CLAUDE -> File(root, ".claude/skills/artisan-${s.name}/SKILL.md")
+        CODEX -> File(root, ".agents/skills/artisan-${s.name}/SKILL.md")
+        CURSOR -> File(root, ".cursor/rules/artisan-${s.name}.mdc")
+    }
+
+    /** A link from one installed skill to another one ([name] = the skill's name). */
+    fun link(name: String): String = if (this == CURSOR) "artisan-$name.mdc" else "../artisan-$name/SKILL.md"
+
+    fun frontmatter(s: AgentSkill): String = when (this) {
+        CURSOR -> "---\ndescription: ${yamlString(s.description)}\nalwaysApply: false\n---\n"
+        else -> "---\nname: artisan-${s.name}\ndescription: ${yamlString(s.description)}\n---\n"
+    }
+}
+
+private fun yamlString(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+/** The skill's text for [agent]: links between skills point at the installed copies, not the workspace files. */
+internal fun skillBody(s: AgentSkill, agent: SkillAgent): String {
+    var text = aiSkillTemplate(s.template)
+    for (other in AGENT_SKILLS) text = text.replace("](${other.template}.md)", "](${agent.link(other.name)})")
+    return text
+}
+
+private fun aiSkillTemplate(name: String): String =
+    object {}.javaClass.getResource("/templates/ai/skill/$name.md")?.readText()?.replace("\r\n", "\n")
+        ?: throw CliError("Template ai/skill/$name.md missing from the artisan install.")
+
+private val SKILL_MARKER = Regex("""(?m)^<!-- artisan:managed ([0-9a-f]{12}) -->\r?\n""")
+
+/** Frontmatter, then the managed marker (the hash of everything else), then the body. */
+internal fun renderSkill(front: String, body: String): String = "$front<!-- artisan:managed ${shortHash(front + body)} -->\n$body"
+
+/** The text without the marker, and whether it's unchanged since artisan wrote it. */
+internal fun skillState(text: String): Pair<String, Boolean> {
+    val m = SKILL_MARKER.find(text) ?: return text.replace("\r\n", "\n") to false
+    val rest = (text.substring(0, m.range.first) + text.substring(m.range.last + 1)).replace("\r\n", "\n")
+    return rest to (shortHash(rest) == m.groupValues[1])
+}
+
+internal enum class SkillFileState(val text: String, val tone: TextStyle?) {
+    ADDED("added", Tone.OK), UPDATED("updated (you hadn't changed it)", Tone.OK),
+    NEW_COPY("new version next to your edited file: merge, then delete the .new", Tone.WARN), SAME("already current", Tone.DIM),
+}
+
+/** Writes [f] as [front] + [body], unless someone edited it: then the new text goes to `<name>.new`. */
+internal fun writeSkillFile(f: File, front: String, body: String): Pair<File, SkillFileState> {
+    val rendered = renderSkill(front, body)
+    if (!f.exists()) {
+        f.parentFile.mkdirs()
+        f.writeText(rendered, Charsets.UTF_8)
+        return f to SkillFileState.ADDED
+    }
+    val (rest, unedited) = skillState(f.readText())
+    return when {
+        rest == front + body -> {
+            if (!unedited) f.writeText(rendered, Charsets.UTF_8)
+            f to SkillFileState.SAME
+        }
+        unedited -> { f.writeText(rendered, Charsets.UTF_8); f to SkillFileState.UPDATED }
+        else -> {
+            val copy = File(f.parentFile, f.name + ".new")
+            copy.writeText(rendered, Charsets.UTF_8)
+            copy to SkillFileState.NEW_COPY
+        }
+    }
+}
+
+internal const val AGENTS_BLOCK_START = "<!-- artisan:skills -->"
+internal const val AGENTS_BLOCK_END = "<!-- /artisan:skills -->"
+
+/** The AGENTS.md block that lists the installed skills for agents that read AGENTS.md. */
+internal fun agentsBlock(skills: List<AgentSkill>): String = buildString {
+    append(AGENTS_BLOCK_START).append('\n')
+    append("## Project skills (artisan)\n\n")
+    append("This app was generated with artisan. Before a task, read the skill that matches it:\n\n")
+    for (s in skills) append("- `.agents/skills/artisan-${s.name}/SKILL.md`: ${s.description}\n")
+    append("\nRefresh them with `artisan install:skills`.\n")
+    append(AGENTS_BLOCK_END)
+}
+
+/** [text] (AGENTS.md, maybe empty) with the artisan block replaced, or added at the end. Null [block] removes it. */
+internal fun withAgentsBlock(text: String, block: String?): String {
+    val nl = if ("\r\n" in text) "\r\n" else "\n"
+    val start = text.indexOf(AGENTS_BLOCK_START)
+    val end = text.indexOf(AGENTS_BLOCK_END)
+    val b = block?.replace("\n", nl)
+    if (start >= 0 && end > start) {
+        val before = text.substring(0, start)
+        val after = text.substring(end + AGENTS_BLOCK_END.length)
+        if (b != null) return before + b + after
+        val head = before.trimEnd()
+        val tail = after.trimStart('\r', '\n').trimEnd()
+        return listOf(head, tail).filter { it.isNotEmpty() }.joinToString(nl + nl).let { if (it.isEmpty()) "" else it + nl }
+    }
+    if (b == null) return text
+    if (text.isBlank()) return "# AGENTS.md$nl$nl$b$nl"
+    return text.trimEnd() + nl + nl + b + nl
+}
+
+/** The skills [p] gets: those for what it has, or every one with [all]. */
+internal fun skillsFor(p: Project, all: Boolean = false): List<AgentSkill> = AGENT_SKILLS.filter { all || it.applies(p) }
+
+/** Writes [skills] for [agents]; returns each file and what happened to it. */
+internal fun installSkills(p: Project, skills: List<AgentSkill>, agents: Collection<SkillAgent>): List<Pair<File, SkillFileState>> {
+    val out = mutableListOf<Pair<File, SkillFileState>>()
+    for (agent in agents) for (s in skills) out += writeSkillFile(agent.file(p.root, s), agent.frontmatter(s), skillBody(s, agent))
+    if (SkillAgent.CODEX in agents) {
+        val f = File(p.root, "AGENTS.md")
+        val old = if (f.isFile) f.readText() else ""
+        val new = withAgentsBlock(old, agentsBlock(skills))
+        if (new != old) {
+            f.writeText(new, Charsets.UTF_8)
+            out += f to if (old.isEmpty()) SkillFileState.ADDED else SkillFileState.UPDATED
+        } else out += f to SkillFileState.SAME
+    }
+    return out
+}
+
+/** Skill files artisan installed in [root] (any agent), for the refresh after a generator and for purge. */
+internal fun installedSkillFiles(root: File): List<File> =
+    listOf(File(root, ".claude/skills"), File(root, ".agents/skills")).flatMap { dir ->
+        dir.listFiles()?.filter { it.isDirectory && it.name.startsWith("artisan-") }.orEmpty()
+    } + File(root, ".cursor/rules").listFiles()?.filter { it.isFile && it.name.startsWith("artisan-") && (it.name.endsWith(".mdc") || it.name.endsWith(".mdc.new")) }.orEmpty()
+
+/** The agents [root] already has artisan skills for. */
+internal fun installedAgents(root: File): Set<SkillAgent> = buildSet {
+    if (File(root, ".claude/skills").listFiles()?.any { it.name.startsWith("artisan-") } == true) add(SkillAgent.CLAUDE)
+    if (File(root, ".agents/skills").listFiles()?.any { it.name.startsWith("artisan-") } == true) add(SkillAgent.CODEX)
+    if (File(root, ".cursor/rules").listFiles()?.any { it.name.startsWith("artisan-") } == true) add(SkillAgent.CURSOR)
+}
+
+/** Commands after which installed skills are brought up to date (a new module brings its skills). */
+internal val SKILL_REFRESH_AFTER = setOf("make:app", "make:ads", "make:firebase", "make:ai")
+
+/** Called after a generator: refreshes the installed skills, or points at install:skills once. Never fails the command. */
+internal fun afterGeneratorSkills(command: String, cwd: File) {
+    if (command !in SKILL_REFRESH_AFTER) return
+    val p = Project.find(cwd) ?: return
+    val agents = installedAgents(p.root)
+    if (agents.isEmpty()) {
+        Ui.say("  Agent skills for this setup: artisan install:skills", Tone.DIM)
+        return
+    }
+    val changed = installSkills(p, skillsFor(p), agents).filter { it.second != SkillFileState.SAME }
+    if (changed.isNotEmpty()) Ui.say("  Agent skills: ${changed.size} file(s) added or refreshed (artisan install:skills)", Tone.DIM)
+    changed.filter { it.second == SkillFileState.NEW_COPY }.forEach { Ui.say("  ${p.rel(it.first)}: merge your edits, then delete the .new", Tone.WARN) }
+}
+
+fun registerSkills() {
+    Registry.add(
+        "install:skills", "install:skills [--agent claude|codex|cursor] [--all]",
+        "Install the project's agent skills (Claude Code, Codex / AGENTS.md, Cursor) for the modules it has, so agents use them",
+    ) { installSkillsCommand(it) }
+}
+
+private fun installSkillsCommand(ctx: Ctx) {
+    val p = ctx.project
+    val agents = ctx.option("--agent")?.let { v ->
+        v.split(',').map { id ->
+            SkillAgent.entries.firstOrNull { it.id == id.trim().lowercase() }
+                ?: throw CliError("No agent '$id'. Use one of: ${SkillAgent.entries.joinToString(", ") { it.id }}.")
+        }
+    } ?: SkillAgent.entries
+    val skills = skillsFor(p, ctx.has("--all"))
+    val result = installSkills(p, skills, agents)
+    Ui.table("Agent skills", listOf("File", "State"),
+        result.map { (f, s) -> Row(listOf(p.rel(f), s.text), colors = listOf(if (s == SkillFileState.SAME) Tone.DIM else null, s.tone)) },
+        empty = "Nothing to install")
+    Ui.say("  ${skills.size} skill(s) for ${agents.joinToString(", ") { it.label }}: ${skills.joinToString(", ") { it.name }}", Tone.DIM)
+    val skipped = AGENT_SKILLS - skills.toSet()
+    if (skipped.isNotEmpty()) Ui.say("  Not installed (the project doesn't have that module yet): ${skipped.joinToString(", ") { it.name }}. They come with the generator, or use --all.", Tone.DIM)
+    Ui.say("  Re-run after artisan updates; files you edited are kept, the new text goes next to them as .new.", Tone.DIM)
+}

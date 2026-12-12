@@ -1,4 +1,9 @@
-# make:firebase debug config + logging — `[x]` 0.19.0
+# make:firebase debug config + logging
+
+Version: 0.19.0
+Workflow: v_0_17
+Summary: `make:firebase`: QA_BUILD switch, live/test ads, logging volume, logger wrappers + R8 strip, release guards, the logging skill
+Status: `[x]`
 
 `make:firebase` writes what the Zombie reference app's `:core:firebase` has grown (asked 2026-11-27: "much like the
 given project: debug config and AdsConstant with live enable/disable, logging stuff; update the scaffold"). Reference:

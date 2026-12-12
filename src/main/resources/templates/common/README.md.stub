@@ -22,8 +22,7 @@ It comes with `:core:platform:bootstrap` (`api`), so the app and feature modules
 
 | Package   | Helper                                                           | Use                                      |
 |-----------|------------------------------------------------------------------|------------------------------------------|
-| `ui`      | `edgeToEdge(binding.root)`                                       | edge-to-edge, system bars as padding     |
-| `ui`      | `view.visibleIf(x)` / `invisibleIf(x)`                           | VISIBLE or GONE / INVISIBLE              |
+| `ui`      | `edgeToEdge(view, top, bottom, keyboard)`                        | edge-to-edge, bars (and keyboard) as padding; BaseActivity calls it |
 | `ui`      | `view.onClick { }` (`debounceMs = 600`)                          | click that ignores double taps           |
 | `ui`      | `view.showKeyboard()` / `hideKeyboard()`                         | soft keyboard                            |
 | `ui`      | `16.dp`, `1.5f.dp`                                               | dp → px                                  |

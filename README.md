@@ -39,7 +39,7 @@ macOS, Linux).
 
 | Feature | What you get |
 |---|---|
-| 🏭 **Generators for whole setups** | `make:app` (a new Studio project becomes the whole app: 9 core modules by layer, a theme from one colour, Splash, Language, Main and Settings, one `Bootstrap` chain in `App.kt`), `make:firebase` (Firebase BOM, `firebaseEvent`, Crashlytics, Performance, Remote Config from one-line keys and a `remote_config.json` to publish, logging, the [Event Box](https://github.com/JpOriginDev/event-box), the `ENABLE_EVENT_BOX` / `ENABLE_LIVE_AD` switches), `make:ads` (banner, native, interstitial, app open, splash, the exit sheet, GDPR consent, More Apps fallback), `make:lang` (11 languages with the Android 13 locale config), `bump`, `make:bundle` (git diff → re-apply bundle). Each one is wired into every module. Changed your mind? `purge` takes it out again. |
+| 🏭 **Generators for whole setups** | `make:app` (a new Studio project becomes the whole app: 9 core modules by layer, a theme from one colour, Splash, Language, Main and Settings, one `Bootstrap` chain in `App.kt`, one app module or many), `make:feature` / `make:screen` (a whole MVI screen or feature module, wired with a route), `make:firebase` (Firebase BOM, `firebaseEvent`, Crashlytics, Performance, Remote Config from one-line keys and a `remote_config.json` to publish, logging, the [Event Box](https://github.com/JpOriginDev/event-box), the `ENABLE_EVENT_BOX` / `ENABLE_LIVE_AD` switches), `make:ads` (banner, native, interstitial, app open, splash, the exit sheet, GDPR consent, More Apps fallback), `make:lang` (11 languages with the Android 13 locale config), `bump`, `make:bundle` (git diff → re-apply bundle). Each one is wired into every module. Changed your mind? `purge` takes it out again. |
 | ⚡ **Zero setup** | Run it anywhere inside a Gradle project. It finds the root, the modules (Kotlin or Groovy DSL), the app module, `applicationId`, version, and Firebase project by itself. |
 | 📖 **Docs that wire it with you** | Each generated module has a page that reads like a wiring guide: what it sets up, the calls to add and where, how it works, what to remember. [Firebase](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/firebase) · [Ads](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/ads) |
 | 🧰 **Easy tool setup** | Missing Java or adb? The Windows installer and `artisan setup` reuse Android Studio's JDK and SDK, or install them with `winget` / `brew`. Guide: [Setup](#setup-java-and-adb). |
@@ -49,7 +49,7 @@ macOS, Linux).
 | 🎨 **Readable output** | Coloured boxed tables that fit your terminal. |
 | 📱 **Phone switches for QA** | Dark/light, font scale, rotation, per-app language, screenshot, screen recording, logcat, type text, deep links, grant/revoke/reset permissions, clear data, demo status bar, mirror (scrcpy). |
 | 🩺 **Project health** | Missing translations per module × language, TODO/FIXME summary, lines of code, `doctor`. |
-| 🗒️ **Optional notes workspace** | Versions → phases → bugs, plans, and screenshots for a team or an AI agent: `make:plan`, `make:bug`, `status`, `list:verify`. |
+| 🗒️ **Optional notes workspace** | Versions → phases → bugs, plans, and screenshots for a team or an AI agent: `make:plan`, `plan:set`, `make:bug`, `status`, `list:verify`. A plan's status is written once, in the plan; artisan writes the tables. |
 | 🧩 **Your own commands** | Add shell commands in `artisan.json` and they show up in the pickers. |
 
 ## Install
@@ -103,6 +103,11 @@ after your command: `kotlin-artisan 0.9.0 is available (you have 0.8.0). Update:
 never slows a command by more than ~1.5 s, stays quiet when you're offline, and is off on CI. Turn it off with
 `ARTISAN_NO_UPDATE_CHECK=1`.
 
+**Before a generator** (`make:app`, `make:ads`, `make:feature`, ... and `install:skills`) artisan asks first when a
+newer release is out: `artisan 0.26.0 is out (you have 0.25.0). Update first? [Y/n]`. Enter updates and runs the same
+command on the new version (on Windows the update finishes after the command exits, so it prints the line to run
+again). `n` keeps the old one and isn't asked again for that version. Never asked with `-y`, from scripts, agents or CI.
+
 > Installed **0.1.0**? It doesn't have `self:update` yet, so run the install command above once. After that,
 > `artisan self:update` is enough.
 
@@ -120,6 +125,8 @@ artisan app:<Tab>              # Tab completion with descriptions (artisan compl
 artisan doctor                 # Java, SDK, adb, phone, git: what's OK, what's missing
 artisan setup                  # put adb on PATH + set JAVA_HOME (SDK copy, else winget/brew)
 artisan make:app               # new Studio project -> the whole app: 9 core modules, a theme, 4 screens, builds
+artisan make:feature editor    # :feature:editor: Activity, ViewModel, State, Action, Event, layout, wired with a route
+artisan make:screen preview    # one screen in the module you pick
 artisan make:firebase          # :core:integration:firebase: events, Crashlytics, Performance, Remote Config, logging, event box, wired in
 artisan make:ads               # :core:integration:ads: every ad format, More Apps fallback, one call per placement
 artisan make:lang              # ar bn de es fr hi ja pt ru ur zh: every string, in English to translate
@@ -144,11 +151,13 @@ artisan list                   # everything
 |---|---|
 | — | `find [words]` `list` `version` `doctor` `setup` `completion [shell]` `hotkeys` `hooks` `bump` `init [notes]` `status` `stats` `purge [what]` |
 | `self:` | `update` |
-| `make:` | `app` `firebase` `ads` `lang [codes]` `bundle` `plan` `version` `phase` `bug [--shot]` `ai` |
+| `install:` | `skills [--agent claude\|codex\|cursor] [--all]` |
+| `make:` | `app` `feature [name]` `screen [name]` `firebase` `ads` `lang [codes]` `bundle` `plan` `version` `phase` `bug [--shot]` `ai` |
 | `event:` | `sheet` `box [version]` |
 | `del:` | `asset` |
 | `check:` | `strings [lang] [-v]` `events` `staged` `links` `assets` |
 | `list:` | `verify [-md]` `plans` `todo [module] [-v]` |
+| `plan:` | `set [plan] [stage]` `sync` |
 | `app:` | `install` `logcat [tag]` `clean` `shot [name]` `record [name] [sec]` `lang [code]` `dark [on\|off]` `light` `font [scale]` `rotate [land\|port\|auto]` `text` `open` `grant` `revoke` `reset-perms` `clear` `demo` `mirror` |
 | `open:` | `firebase [overview\|crash\|config\|analytics]` `play` `admob` `app` `studio` `report` `folder` |
 | `build:` | `release [apk\|aab]` |
@@ -230,7 +239,8 @@ notes/
 ```
 
 Then `make:plan`, `make:phase`, `make:version`, `make:bug`, `status`, `list:plans`, `list:verify`, `check:links`
-and `check:assets` keep it tidy. It's plain markdown, so it works for a team, or as cross-session memory for AI
+and `check:assets` keep it tidy. A plan's stage lives in the plan file only: `plan:set <plan> <stage>` changes it and
+rewrites the plan tables in the version overview and `MASTER_OVERVIEW.md` (`plan:sync` does just the tables). It's plain markdown, so it works for a team, or as cross-session memory for AI
 coding agents.
 
 ## AI agent workspace
@@ -242,15 +252,31 @@ Studio and never shipped. It's plain markdown, grouped by folder:
 |---|---|
 | `README.md` | The agent rules: a quick map, a start-here checklist, one section per folder, how to write notes, analytics sync |
 | `workflow/v_1_0_alpha/` | Bug lists and feedback rounds, one `phase_N.md` each, plus `overview.md` |
-| `plan/` | Plans (`make:plan <name>`: one `.md` file) and re-apply bundles (`make:bundle <feature> --since <tag>`), indexed in `plan/MASTER_OVERVIEW.md` |
+| `plan/` | Plans (`make:plan <name>`: one `.md` file, its stage set with `plan:set`) and re-apply bundles (`make:bundle <feature> --since <tag>`), indexed in `plan/MASTER_OVERVIEW.md` |
 | `event/event.md` | Every `firebaseEvent(...)` call, pre-filled from the app, one table per screen |
 | `event/event_sheet.xlsx` | The same events as a simple sheet for product and QA (Event Name, Description). Generated, never edited by hand |
-| `skill/` | Reusable how-tos every project gets: `firebase_module.md`, `logging.md`, `permission.md`, `analytics_events.md`, `crash_hardening.md` |
+| `skill/` | Reusable how-tos every project gets: `workflow.md` (how work is tracked), `firebase_module.md`, `logging.md`, `permission.md`, `analytics_events.md`, `crash_hardening.md` |
 | `scripts/` | Helper scripts agents run (rules in its README; `recolor.py` makes theme image variants) |
 | `assets/` | Screenshots and recordings |
 
 It asks only for the version folder. Run `make:ai` again in a project that already has the workspace: it adds only the missing skills, scripts and sheet. `make:ai --refresh-skills` also brings existing skills up to date. A skill you edited is never overwritten: the
 new version goes next to it as `.new`.
+
+**Your agent knows the app.** `artisan install:skills` puts the same skills where coding agents look for them, in
+the project (never your global folders):
+
+| Agent | Where |
+|---|---|
+| Claude Code | `.claude/skills/artisan-<name>/SKILL.md` |
+| Codex and other `AGENTS.md` agents | `.agents/skills/artisan-<name>/SKILL.md` and a list in `AGENTS.md` (only artisan's block is touched) |
+| Cursor | `.cursor/rules/artisan-<name>.mdc` |
+
+- Only the skills for what the project has: the ads skills when there's an ads module, the app map and feature skill
+  in a `make:app` app. Plus an `artisan` skill: which generator to run instead of hand-writing a screen or module,
+  the checks before a commit, the phone commands. `--all` installs every one, `--agent cursor` only one agent.
+- Once installed they stay current: `make:app`, `make:ads`, `make:firebase` and `make:ai` add the new module's skills
+  and refresh the ones you didn't edit. An edited one is kept; the new text goes next to it as `.new`.
+- `artisan purge skills` removes them.
 
 **A whole app in one run.** `make:app` turns a new Android Studio project ("Empty Views Activity") into the app
 setup you'd otherwise copy from your last one.
@@ -270,6 +296,23 @@ setup you'd otherwise copy from your last one.
 - **The `:ai` workspace** too: skills, plans and every event in `event.md`.
 - **Levels:** compileSdk and targetSdk 36, minSdk 26, in the app and every module. It ends with a build.
 - The walk-through, every line of the wiring: [Your first app](https://ravisorathiya.github.io/kotlin-artisan/#/guide/first-app) and [Architecture](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/lifecycle).
+
+**One app or many modules.** After the colour, `make:app` asks **Multi-module?** (Enter = no, today's single app).
+
+- **Yes:** `:app` is the launcher (App.kt, Splash, Language, Settings, the update dialog), Main is `:feature:main`,
+  and the shared business logic is in `:domain` (models, repository interfaces, `Locator`) and `:data` (their
+  implementations). A feature never depends on another feature or on the app.
+- **Routes, not dependencies:** a screen of another module opens with `open(Routes.SETTINGS)`. `App.kt` maps each
+  route to its Activity once, in `Bootstrap.setRoutes { }`.
+- **No DI library:** a data module provides each repository to `Locator`; a screen builds its ViewModel with
+  `screenViewModel { handle -> EditorViewModel(handle, Locator.get()) }`. The ViewModel gets its `SavedStateHandle`
+  (the Intent's extras, kept through process death) and its dependencies, with no factory class.
+- **`make:feature editor`** writes `:feature:editor` (or `feature/editor` in a single-module app): `EditorActivity`,
+  `EditorViewModel`, `EditorState`, `EditorAction`, `EditorEvent`, the layout with view binding, the manifest entry,
+  its texts and events, the include, the app dependency and `Routes.EDITOR`. `--layers` adds its own `domain` and
+  `data` modules; `--context` makes the ViewModel a `BaseAndroidViewModel` (it gets the Application).
+- **`make:screen preview`** writes one screen into the module you pick. `purge feature editor` takes a feature out.
+- The guide: [Modules and features](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/modules).
 
 **Events out of the box.**
 

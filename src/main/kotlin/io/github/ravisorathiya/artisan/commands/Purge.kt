@@ -14,8 +14,8 @@ import java.io.File
 
 /*
  * artisan purge: removes what artisan generated. It never edits code you wrote: when your code still calls into what's
- * being removed, it stops and lists the lines. Before deleting it shows everything, asks, and needs those files
- * committed (so `git checkout` undoes it).
+ * being removed, it stops and lists the lines. Before deleting it shows everything and asks, then copies every file it
+ * touches to .gradle/artisan-purge/ so `artisan purge undo` brings them back (PurgeBackup.kt). No git needed.
  */
 
 internal val PURGE_KINDS = listOf(
@@ -26,6 +26,8 @@ internal val PURGE_KINDS = listOf(
     "notes" to "The notes/ workspace (init notes): your own notes",
     "hooks" to "artisan's git hooks (yours come back)",
     "config" to "artisan.json, artisan/stubs/ and the .gradle/artisan cache",
+    "skills" to "The agent skills install:skills wrote (.claude/skills, .agents/skills + AGENTS.md block, .cursor/rules)",
+    "feature" to "A feature make:feature wrote: purge feature <name> (its module or package, route, events)",
 )
 
 /** What purging one thing does. */
@@ -38,7 +40,7 @@ internal class PurgePlan(val kind: String, val title: String) {
     val blockers = mutableListOf<String>()
     /** What else happens or stays, for the summary. */
     val kept = mutableListOf<String>()
-    /** Done after the files (hooks, the event sheet). Not covered by the git check. */
+    /** Done after the files (hooks, the event sheet). Not in the backup. */
     val after = mutableListOf<Pair<String, () -> Unit>>()
 }
 
@@ -196,6 +198,7 @@ internal fun purgeable(p: Project): List<Pair<String, String>> {
     plainNotes(p)?.let { out += "notes" to p.rel(it) + "/ (your notes)" }
     HOOKS.keys.filter { isOurs(File(hooksDir(p), it)) }.takeIf { it.isNotEmpty() }?.let { out += "hooks" to "git hooks: ${it.joinToString(", ")}" }
     configFiles(p).takeIf { it.isNotEmpty() }?.let { fs -> out += "config" to fs.joinToString(", ") { p.rel(it) } }
+    installedSkillFiles(p.root).takeIf { it.isNotEmpty() }?.let { fs -> out += "skills" to "${fs.size} agent skill file(s) from install:skills" }
     return out
 }
 
@@ -377,6 +380,15 @@ internal fun planPurge(run: PurgeRun, kind: String): PurgePlan {
             plan.after += "git hooks removed: ${ours.joinToString(", ")}" to { uninstallHooks(dir) }
         }
         "config" -> plan.delete += configFiles(p).ifEmpty { throw CliError("No artisan.json, artisan/stubs or .gradle/artisan here.") }
+        "skills" -> {
+            val agents = File(p.root, "AGENTS.md")
+            val block = agents.isFile && AGENTS_BLOCK_START in run.text(agents)
+            plan.delete += installedSkillFiles(p.root).ifEmpty { if (block) emptyList() else throw CliError("No agent skills from install:skills here.") }
+            if (block) {
+                val left = withAgentsBlock(run.text(agents), null)
+                if (left.isBlank() || left.trim() == "# AGENTS.md") plan.delete += agents else run.edit(plan, agents, left)
+            }
+        }
     }
     return plan
 }
@@ -389,17 +401,6 @@ internal fun planPurgeRun(p: Project, kinds: Collection<String>): PurgeRun {
     if ("firebase" in kinds) firebaseModule(p)?.let { run.deleting += it.first.dir }
     for (k in PURGE_KINDS.map { it.first }.filter { it in kinds }) run.plans += planPurge(run, k)
     return run
-}
-
-/** Paths among [files] git couldn't bring back: changed, new or untracked. Null when [root] isn't in a git repository. */
-internal fun unsafePaths(root: File, files: List<File>): List<String>? {
-    if (!Proc.run("git", "rev-parse", "--is-inside-work-tree", dir = root).ok) return null
-    val rels = files.filter { it.exists() }.map { it.relativeTo(root).invariantSeparatorsPath }.distinct()
-    if (rels.isEmpty()) return emptyList()
-    val r = Proc.run("git", "status", "--porcelain", "--untracked-files=all", "--", *rels.toTypedArray(), dir = root)
-    // `XY path` (the output may come trimmed, so the first line can lose its leading space); renames: `a -> b`
-    return r.out.lines().filter { it.isNotBlank() }
-        .mapNotNull { Regex("""^\s*\S{1,2}\s+(.+)$""").find(it)?.groupValues?.get(1)?.substringAfter(" -> ")?.trim('"') }
 }
 
 /** Writes [run]: changed files, then deletions, then the extra steps. */
@@ -420,13 +421,15 @@ internal fun applyPurge(run: PurgeRun) {
 
 fun registerPurge() {
     Registry.add(
-        "purge", "purge [ai|ads|firebase|permission|notes|hooks|config|all] [--dry-run] [--force]",
+        "purge", "purge [ai|ads|firebase|permission|notes|hooks|config|skills|feature <name>|all|undo] [--dry-run]",
         "Remove what artisan generated (a module, the :ai workspace, hooks...): shows everything first, stops if your code still uses it",
         PURGE_KINDS,
     ) { purge(it) }
 }
 
 private fun purge(ctx: Ctx) {
+    if (ctx.arg(0)?.lowercase() == "feature") return purgeFeature(ctx)
+    if (ctx.arg(0)?.lowercase() == "undo") return purgeUndo(ctx)
     val p = ctx.project
     val present = purgeable(p)
     if (present.isEmpty()) { Ui.say("Nothing here was generated by artisan.", Tone.OK); return }
@@ -457,18 +460,12 @@ private fun purge(ctx: Ctx) {
     }
     if (ctx.has("--dry-run")) { Ui.say("Dry run: nothing removed.", Tone.OK); return }
 
-    if (!ctx.has("--force")) {
-        val unsafe = unsafePaths(p.root, run.plans.flatMap { it.delete } + run.texts.keys)
-            ?: throw CliError("Not a git repository, so a purge couldn't be undone. Commit the project to git first, or pass --force.")
-        if (unsafe.isNotEmpty()) {
-            Ui.table("Not committed: git couldn't bring these back", listOf("File"), unsafe.map { Row(it) })
-            throw CliError("Commit or stash them first, or pass --force. Nothing removed.")
-        }
-    }
     if (!Ui.confirm("Delete and change the files above?")) throw Cancelled
+    // the undo: every file it deletes or changes, copied first (no git needed)
+    val backup = backupForPurge(p.root, run.plans.flatMap { it.delete } + run.texts.keys, "purge ${run.plans.joinToString(" ") { it.kind }}")
     applyPurge(run)
     Ui.say("Purged: ${run.plans.joinToString(", ") { it.kind }}.", Tone.OK)
     run.plans.flatMap { it.after }.forEach { Ui.say("  ${it.first}", Tone.DIM) }
-    if (!ctx.has("--force")) Ui.say("  Undo: git checkout -- .   (every file it touched was committed)", Tone.DIM)
+    Ui.say("  Undo: artisan purge undo   (a copy of every file it touched is in ${p.rel(backup)}/)", Tone.DIM)
     if (run.plans.any { it.kind in setOf("ads", "firebase", "ai") }) Ui.say("  Sync Gradle in Android Studio.", Tone.DIM)
 }

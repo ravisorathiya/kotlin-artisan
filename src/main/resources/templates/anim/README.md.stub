@@ -58,7 +58,7 @@ Developer options › "Remove animations" (animator scale 0) always wins.
 | `view` | `slideIn(Edge.BOTTOM)`, `slideOut(Edge.END)` | slide + fade; START / END follow RTL |
 | `view` | `popIn()`, `popOut()` | springy appear / shrink away (FABs, badges) |
 | `view` | `reveal()`, `conceal()` | circular reveal (fade before layout) |
-| `view` | `showAnimated(visible)` | the animated `visibleIf` |
+| `view` | `showAnimated(visible)` | the animated `isVisible` |
 | `view` | `enter(Entrance.POP)` | a named entrance (`FADE`, `SLIDE_UP`, `SLIDE_START`, `POP`, `ZOOM`) |
 | `view` | `crossfade(a, b)`, `swapContent { }`, `textView.swapText("…")`, `imageView.swapImage(R.drawable.x)` | one thing becomes another |
 | `view` | `showState(loading, content, empty, State.EMPTY)` | crossfade between loading / content / empty / error |

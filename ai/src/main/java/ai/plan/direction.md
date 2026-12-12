@@ -25,6 +25,11 @@ It doesn't belong when it adds or edits **one item**: one string, one event row,
 developer writes those in the code; checks (`check:strings`, `check:events`) keep them honest. That's why 0.21.0
 removed `make:string`, `make:event`, `make:screen` + `stub:publish` and `make:permission`.
 
+**Screens and features are setups (2026-12-12, 0.25.0).** `make:screen` and `make:feature` came back: a screen
+is now five classes (Activity, ViewModel, State, Action, Event), a layout with ViewBinding, the manifest entry, its
+texts in every language and its events; a feature is a module wired in with a route. That's a whole setup, not one
+item. One string or one event row still isn't a command.
+
 What stays besides the generators, because people use it every day:
 
 - the phone switches for QA (`app:`);

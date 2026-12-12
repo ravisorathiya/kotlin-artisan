@@ -1,4 +1,9 @@
-# make:worker — `[ ]` 0.27.0
+# make:worker
+
+Version: 0.29.0
+Workflow: v_0_17
+Summary: `make:worker`: a WorkManager worker + its schedule
+Status: `[ ]`
 
 `artisan make:worker [Name] [--periodic 15m|1h|1d] [--network] [--module :x]`: a WorkManager worker and the code
 that schedules it. Asked 2026-11-06.

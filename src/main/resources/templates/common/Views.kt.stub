@@ -7,20 +7,10 @@ import android.view.inputmethod.InputMethodManager
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║ 🧱 VIEWS · one-liners every screen writes                    ║
-// ║ 👁 visibleIf / invisibleIf → VISIBLE or GONE / INVISIBLE      ║
 // ║ 👆 onClick → click listener that ignores double taps          ║
 // ║ ⌨️ showKeyboard / hideKeyboard                                 ║
+// ║ 👁 show / hide: core-ktx isVisible / isInvisible / isGone     ║
 // ╚══════════════════════════════════════════════════════════════╝
-
-/** VISIBLE when [visible], else GONE. */
-fun View.visibleIf(visible: Boolean) {
-    visibility = if (visible) View.VISIBLE else View.GONE
-}
-
-/** VISIBLE when [visible], else INVISIBLE (keeps its space). */
-fun View.invisibleIf(visible: Boolean) {
-    visibility = if (visible) View.VISIBLE else View.INVISIBLE
-}
 
 /** A click listener that ignores taps within [debounceMs] of the last one (no double screens, no double ads). */
 fun View.onClick(debounceMs: Long = 600L, action: (View) -> Unit) {

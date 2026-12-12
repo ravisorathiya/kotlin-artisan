@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?><!-- {{Title}} (artisan {{COMMAND}}): a toolbar with back, then the content. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/{{name}}_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context="{{PKG}}.{{Name}}Activity">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/{{name}}_toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationContentDescription="@string/{{name}}_back"
+        app:navigationIcon="?attr/homeAsUpIndicator"
+        app:navigationIconTint="?attr/appIconTint"
+        app:title="@string/{{name}}_title" />
+
+    <FrameLayout
+        android:id="@+id/{{name}}_content"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/{{name}}_message"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="?attr/appTextPrimary"
+            tools:text="{{Title}}" />
+    </FrameLayout>
+</LinearLayout>

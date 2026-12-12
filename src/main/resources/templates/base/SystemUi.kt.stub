@@ -8,25 +8,33 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 /**
- * Navigation and status bars shown or hidden, and light or dark bar icons for the theme in use (AppCompat's night mode is already
- * in this activity's configuration). A [BaseActivity] takes both from its [ScreenConfig].
+ * Navigation and status bars shown or hidden, and light or dark bar icons. A [BaseActivity] takes both from its
+ * [ScreenConfig] (systemBars, barIcons); another Activity passes [forceDark] (light icons) / [hideNavigation].
+ * AUTO icons follow the theme in use (AppCompat's night mode is already in this activity's configuration).
  */
 fun Activity.updateSystemUI(forceDark: Boolean = false, hideNavigation: Boolean = false) {
     val config = (this as? BaseActivity)?.screenConfig
     val controller = WindowCompat.getInsetsController(window, window.decorView)
+    val bars = config?.systemBars ?: if (hideNavigation) SystemBars.HIDE_NAVIGATION else SystemBars.SHOWN
 
     controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-    if (hideNavigation || config?.hideNavigationBar == true) controller.hide(WindowInsetsCompat.Type.navigationBars())
-    else controller.show(WindowInsetsCompat.Type.navigationBars())
-    if (config?.hideStatusBar == true) controller.hide(WindowInsetsCompat.Type.statusBars())
+    if (hideNavigation || bars == SystemBars.HIDE_NAVIGATION || bars == SystemBars.IMMERSIVE) {
+        controller.hide(WindowInsetsCompat.Type.navigationBars())
+    } else controller.show(WindowInsetsCompat.Type.navigationBars())
+    if (bars == SystemBars.HIDE_STATUS || bars == SystemBars.IMMERSIVE) controller.hide(WindowInsetsCompat.Type.statusBars())
     else controller.show(WindowInsetsCompat.Type.statusBars())
 
-    val isDark = forceDark || config?.forceDarkStatusAndNavBar == true ||
-            (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    val themeDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    val lightIcons = when {
+        forceDark -> true
+        config?.barIcons == BarIcons.LIGHT -> true
+        config?.barIcons == BarIcons.DARK -> false
+        else -> themeDark
+    }
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         window.isNavigationBarContrastEnforced = false
     }
-    controller.isAppearanceLightStatusBars = !isDark
-    controller.isAppearanceLightNavigationBars = !isDark
+    controller.isAppearanceLightStatusBars = !lightIcons
+    controller.isAppearanceLightNavigationBars = !lightIcons
 }

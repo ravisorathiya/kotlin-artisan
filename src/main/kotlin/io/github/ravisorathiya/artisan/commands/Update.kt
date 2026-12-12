@@ -85,10 +85,18 @@ private fun selfUpdate(ctx: Ctx) {
         Ui.say("Already up to date: $VERSION.", Tone.OK)
         return
     }
-    val zipUrl = latest.zipUrl ?: throw CliError("Release ${latest.version} has no kotlin-artisan zip attached.")
     Ui.say("Update available: $VERSION -> ${latest.version}" + (latest.page?.let { "   ($it)" } ?: ""), Tone.WARN)
     if (!Ui.confirm("Install ${latest.version} into $home?")) throw Cancelled
+    installRelease(latest, home, rerun = null)
+}
 
+/**
+ * Downloads [latest] and swaps it into [home]. With [rerun] (the command line of the command that asked), the same
+ * command runs again on the new version afterwards: right away on macOS / Linux, and on Windows by the user (the swap
+ * finishes after this process exits). Returns the exit code of the re-run, or null when nothing was re-run.
+ */
+internal fun installRelease(latest: Release, home: File, rerun: List<String>?): Int? {
+    val zipUrl = latest.zipUrl ?: throw CliError("Release ${latest.version} has no kotlin-artisan zip attached.")
     // Download + unpack next to nothing important: a temp dir.
     val tmp = Files.createTempDirectory("kotlin-artisan-update").toFile()
     val zip = File(tmp, "release.zip")
@@ -121,7 +129,8 @@ private fun selfUpdate(ctx: Ctx) {
             .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD)
             .start()
         Ui.say("Updating to ${latest.version} - it finishes a second after this command exits.", Tone.OK)
-        Ui.say("Then run: artisan version", Tone.DIM)
+        Ui.say(if (rerun != null) "Then run it again: artisan ${rerun.joinToString(" ") { quoteArg(it) }}" else "Then run: artisan version", Tone.DIM)
+        return null
     } else {
         // Unix can replace files that are in use.
         listOf("lib", "bin").forEach { File(home, it).deleteRecursively() }
@@ -129,8 +138,23 @@ private fun selfUpdate(ctx: Ctx) {
         File(home, "bin").listFiles()?.forEach { it.setExecutable(true) }
         tmp.deleteRecursively()
         Ui.say("Updated to ${latest.version}.", Tone.OK)
+        if (rerun == null) return null
+        Ui.say("Running it again on ${latest.version}: artisan ${rerun.joinToString(" ") { quoteArg(it) }}", Tone.DIM)
+        return ProcessBuilder(listOf(File(home, "bin/artisan").absolutePath) + rerun).inheritIO().start().waitFor()
     }
 }
+
+private fun quoteArg(a: String) = if (a.isEmpty() || a.any { it.isWhitespace() || it == '"' }) "\"" + a.replace("\"", "\\\"") + "\"" else a
+
+/** Commands that write a setup: a newer artisan writes newer templates, so they offer to update first. */
+internal fun updatesBefore(command: String) = command.startsWith("make:") || command == "install:skills"
+
+/**
+ * Whether to offer the update before [command]: a newer release is known, the person didn't say no to that version,
+ * and a person is at the keyboard (never for -y, scripts, agents or CI).
+ */
+internal fun shouldAskBefore(command: String, latest: String?, version: String, skipped: String?, canAsk: Boolean): Boolean =
+    updatesBefore(command) && canAsk && version != "dev" && latest != null && latest != skipped && compareVersions(latest, version) > 0
 
 private fun unzip(zip: File, dest: File) {
     val root = dest.canonicalFile
@@ -165,10 +189,13 @@ object UpdateCheck {
 
     private fun read(): JsonObject? = runCatching { Json.parseToJsonElement(stateFile.readText()).jsonObject }.getOrNull()
 
-    fun remember(version: String) {
+    fun remember(version: String, skipped: String? = read()?.get("skipped")?.jsonPrimitive?.content) {
         runCatching {
             stateFile.parentFile.mkdirs()
-            stateFile.writeText(buildJsonObject { put("checkedAt", System.currentTimeMillis()); put("latest", version) }.toString())
+            stateFile.writeText(buildJsonObject {
+                put("checkedAt", System.currentTimeMillis()); put("latest", version)
+                if (skipped != null) put("skipped", skipped)
+            }.toString())
         }
     }
 
@@ -186,6 +213,32 @@ object UpdateCheck {
             runCatching { fetchLatest(timeoutMs = 3000).version }.onSuccess { latest = it; remember(it) }
                 .onFailure { remember(latest ?: VERSION) } // offline: don't retry on every command today
         }.apply { isDaemon = true; start() }
+    }
+
+    /**
+     * Call before a generator runs: when a newer release is out, offers to update first and run the same command on
+     * it. Returns the exit code to end with when it updated (the command must not run on this old copy), else null.
+     */
+    fun gate(command: String, argv: List<String>): Int? {
+        if (disabled || !updatesBefore(command)) return null
+        worker?.join(1500)
+        val l = latest
+        val skipped = runCatching { read()?.get("skipped")?.jsonPrimitive?.content }.getOrNull()
+        if (!shouldAskBefore(command, l, VERSION, skipped, Ui.canAsk) || l == null) return null
+        val home = installDir() ?: return null
+        if (!Ui.offer("artisan $l is out (you have $VERSION). $command writes newer templates on it. Update first?")) {
+            remember(l, skipped = l)
+            Ui.say("Not asked again for $l. Update any time: artisan self:update", Tone.DIM)
+            return null
+        }
+        val release = try {
+            fetchLatest()
+        } catch (e: Exception) {
+            Ui.say("Couldn't reach GitHub (${e.message}); running $command on $VERSION.", Tone.WARN)
+            return null
+        }
+        if (compareVersions(release.version, VERSION) <= 0) return null
+        return installRelease(release, home, rerun = argv) ?: 0
     }
 
     /** Call at the end of a command: one dim line on stderr when a newer release exists. */

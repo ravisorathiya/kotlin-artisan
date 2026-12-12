@@ -1,4 +1,9 @@
-# check:release — `[ ]` 0.28.0
+# check:release
+
+Version: 0.30.0
+Workflow: v_0_17
+Summary: `check:release` + gate in `build:release`
+Status: `[ ]`
 
 PASS / WARN / FAIL table; `build:release` runs it first and stops on FAIL (`--force` skips).
 

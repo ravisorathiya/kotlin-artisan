@@ -1,0 +1,12 @@
+# :domain
+
+The app's business logic, shared by every feature (artisan make:app). Yours from now on.
+
+- **Models** (data classes), **repository interfaces**, **use cases**: what the app does, not how it's stored.
+- **Plain Kotlin only.** No Android types (Context, View, Bundle) and no SDKs here: that's what keeps it testable.
+- **Locator** gives each repository to the screens without a DI library: a data module calls `Locator.provide(...)`,
+  a ViewModel factory calls `Locator.get()`.
+
+Who uses it: every `:feature:*` module and `:data`. It uses nothing.
+
+Code only one feature needs goes in that feature's own `:feature:<name>:domain` (`artisan make:feature <name> --layers`).

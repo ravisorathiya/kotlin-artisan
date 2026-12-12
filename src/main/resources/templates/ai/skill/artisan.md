@@ -1,0 +1,63 @@
+# Skill: Use artisan in this project
+
+This Android app was set up with **artisan**, a command-line tool that generates whole setups (a module and its
+wiring) and checks the project. Use this skill before you write a new screen, feature or module by hand, before a
+commit, and when you need the app running on a phone. A generator writes the files the same way every time and
+wires them in; hand-written copies drift.
+
+Run `artisan list` for every command, and `artisan <command>` with a value left out to have it ask. When the output
+goes to an agent it prints compact tab-separated rows (`== Title ==`, a header line, the rows).
+
+## 1. Generate, don't hand-write
+
+| You need | Run | Then |
+|---|---|---|
+| A new screen (Activity, ViewModel, State, Action, Event, layout, manifest, texts, events) | `artisan make:screen <Name>` | fill in the ViewModel and layout (see the feature skill) |
+| A new feature module wired in with a route | `artisan make:feature <name>` | open it from another screen through its route |
+| The Firebase module (events, Crashlytics, Remote Config keys) | `artisan make:firebase` | keys go in `AdsConstant` |
+| The ads module (every format, More Apps fallback) | `artisan make:ads` | one line per placement in `AdPlacements.kt` |
+| Every language with every string | `artisan make:lang [codes]` | |
+| The `:ai` agent workspace (plans, events sheet, skills) | `artisan make:ai` | |
+
+Re-running a generator **updates** the files artisan owns and never overwrites the ones the app owns
+(`AdsConstant` values, `AdPlacements.kt`, `Routes.kt`, `Bootstrap.kt`, `app_colors.xml`). So after an artisan update,
+re-run the generator instead of editing generated files by hand.
+
+Don't add a command for one item: one string, one event row or one permission is written in the code, and the
+checks below keep it honest.
+
+## 2. Check before a commit
+
+| Check | Run |
+|---|---|
+| Every string translated in every language | `artisan check:strings` |
+| Every `firebaseEvent` documented in the events table, and the sheet current | `artisan check:events` |
+| What's staged (strings, events, links, assets) | `artisan check:staged` |
+| Broken links in Markdown, unused assets | `artisan check:links`, `artisan check:assets` |
+| Java, SDK, adb, phone and project health | `artisan doctor` |
+
+## 3. Drive the phone
+
+`artisan app:install` builds and installs, `app:logcat [tag]` shows the app's log, `app:shot [name]` takes a
+screenshot, `app:dark on|off`, `app:lang <code>`, `app:font <scale>` and `app:rotate` switch the phone for a check,
+`app:clear` clears the app's data, `app:grant` / `app:revoke` handle permissions.
+
+## 4. Undo and update
+
+- `artisan purge <what>` removes what a generator wrote (`ads`, `firebase`, `ai`, `feature <name>`, `skills`). It
+  shows everything first and stops if your code still uses it; `artisan purge undo` brings it back.
+- `artisan self:update` installs the latest artisan. Before a generator, artisan offers to update first.
+- `artisan install:skills` refreshes these agent skills (after an update, or when a new module came in).
+
+## Checklist
+
+1. New UI or module: the generator first (`make:screen`, `make:feature`, `make:ads`...), then your code.
+2. Follow the skill for the area (app map, feature, ads, Firebase, theme, logging).
+3. `artisan check:strings` and `artisan check:events` before the commit.
+4. Try it on a phone with `app:install`, `app:logcat`, `app:shot`.
+
+## Gotchas
+
+- Editing a file artisan owns: the next generator run replaces it. Put app code in the files the app owns.
+- `-y` answers yes to every confirmation; don't pass it to `purge` unless the user asked for that purge.
+- A command that needs a value asks for it at a terminal; from an agent, pass the value on the command line.

@@ -1,0 +1,9 @@
+package {{PKG}}.domain
+
+/**
+ * Where {{Title}} gets its data. The screen sees only this interface; `{{Name}}RepositoryImpl` (the data module) is
+ * the real one, provided to [{{APP}}.domain.Locator] from App.kt.
+ */
+interface {{Name}}Repository {
+    suspend fun load(): {{Name}}Item
+}

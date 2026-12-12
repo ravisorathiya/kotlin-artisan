@@ -2,5 +2,10 @@ root src/main/AndroidManifest.xml
 src AppLocale.kt
 src BaseActivity.kt
 src BaseViewModel.kt
+src BaseAndroidViewModel.kt
+src ScreenStore.kt
 src ScreenConfig.kt
 src SystemUi.kt
+src vm/ScreenViewModels.kt
+src nav/Navigator.kt
+src nav/Routes.kt

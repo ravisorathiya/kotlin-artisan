@@ -1,5 +1,8 @@
 # 0.24.1: no rotation (nosensor), clean ad events, Main native, splash bar, remote_config.json, Performance
 
+Version: 0.24.1
+Workflow: v_0_17
+Summary: make:app polish: nosensor + `ScreenConfig` switches, ad events `<where>_<ad>_<what>` once each, `admob_init`, `TEST_AD_IDS`, Main SMALL native, app-open loads from Main, splash bar in the ViewModel, no backup, network config, wait loader in AppSwitches, `remote_config.json` export, firebase-perf
 Status: `[x]` published (2026-12-11), tag v0.24.1. The device test below is still the user's.
 
 ## What the user asked (2026-12-11)

@@ -1,0 +1,15 @@
+package {{APP}}.data
+
+import android.content.Context
+
+/**
+ * Provides the shared repositories (the interfaces live in :domain). Called once from App.kt: `Data.provide(this)`.
+ *
+ *     Locator.provide(SettingsRepository::class) { SettingsRepositoryImpl(app) }
+ */
+object Data {
+    fun provide(context: Context) {
+        @Suppress("UNUSED_VARIABLE") val app = context.applicationContext
+        // Locator.provide(XRepository::class) { XRepositoryImpl(app) }
+    }
+}

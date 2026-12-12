@@ -1,6 +1,9 @@
 # 0.22.0: make:app, a whole app in one run
 
-Status: `[x] DONE` (published in 0.24.0, 2026-12-10) (2026-12-08). Asked 2026-12-08. Direction: [direction.md](direction.md).
+Version: 0.22.0
+Workflow: v_0_17
+Summary: `make:app`: a new Studio project becomes the whole app (5 core modules from ArtisanPlay, Splash / Language / Main / Settings, SDK 36/36/26); make:firebase and make:ads on the same templates
+Status: `[x]` (published in 0.24.0, 2026-12-10) (2026-12-08). Asked 2026-12-08. Direction: [direction.md](direction.md).
 
 ## Why
 

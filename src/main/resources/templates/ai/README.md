@@ -14,11 +14,11 @@ Written by agents for agents: it doesn't need polish, but it must be accurate, s
 | Where | What goes there | artisan |
 |---|---|---|
 | [`workflow/<version>/`](#workflow) | Bug lists, feature requests, crash fixes, QA/manager feedback — one folder per release | `make:version`, `make:phase`, `make:bug`, `list:verify`, `status` |
-| [`plan/`](#plan) | One file per plan; re-apply bundles for porting a shipped feature | `make:plan`, `list:plans`, `make:bundle` |
+| [`plan/`](#plan) | One file per plan; re-apply bundles for porting a shipped feature | `make:plan`, `plan:set`, `plan:sync`, `list:plans`, `make:bundle` |
 | [`event/`](#event) | `event.md`: every active `firebaseEvent`, one table per screen · `event_sheet.xlsx`: the same as a sheet (generated) | `check:events`, `event:sheet` |
 | `core/integration/firebase/` (a Gradle module) | All of Firebase: `firebaseEvent`, remote keys in `AdsConstant`, Crashlytics, push, Timber. Not part of `:ai` | `make:firebase`, `event:box`, `app:logcat RemoteConfigAudit` |
 | `core/integration/ads/` (a Gradle module) | Every ad: banner, native, interstitial, app open, splash, More Apps fallback. Not part of `:ai` | `make:ads` |
-| [`skill/`](#skill) | Reusable how-tos: logging, permission flow, analytics events, crash hardening | `make:firebase`, `make:ads` |
+| [`skill/`](#skill) | Reusable how-tos: the workflow itself, logging, permission flow, analytics events, crash hardening | `make:firebase`, `make:ads` |
 | [`scripts/`](#scripts) | Helper scripts agents run (resource variants, bulk edits, checks) | |
 | [`assets/`](#assets) | Screenshots, mockups, screen recordings | `app:shot`, `app:record`, `make:bug --shot` |
 | `README.md` | These rules | `check:links` |
@@ -34,7 +34,10 @@ Before changing production code:
 3. Open the newest `workflow/v_*` folder: its `overview.md`, then the relevant `phase_N.md`. Read the whole task entry.
 4. Open any screenshots it references, then the actual production code, earlier notes and pending verification.
    If the task is a kind `skill/` covers, read that skill too:
+   - a new screen, feature or module, a check before a commit, the phone (the artisan commands): `skill/artisan.md`;
+   - starting, moving or finishing any piece of work (plans, stages, release folders): `skill/workflow.md`;
    - how the app fits together, a new screen, where a thing goes (`make:app` apps): `skill/app_map.md`;
+   - a new screen or feature, a route between modules, a repository (`make:feature`, `make:screen`): `skill/feature.md`;
    - Firebase, a remote key, push: `skill/firebase_module.md`;
    - anything the core modules do (`make:app`: events, logs, ads, share / rate, update / review, helpers): `skill/bootstrap.md`;
    - placing an ad in a screen: `skill/wire_ad.md`;
@@ -74,8 +77,9 @@ create folders ahead of time. The developer may rename, move, add or remove fold
   - New list from the developer/manager/QA → new `phase_N+1.md`.
   - Follow-up on an existing item → update that item in place; don't duplicate it.
 - **`overview.md`** — the release summary: phase table (phase / file / summary / status), highlights of what changed
-  and why, and what's still open. Update it when items change status. If it holds a release-level list (e.g. the
-  crash-fix list with its Crashlytics link), track those items there.
+  and why, and what's still open. If it holds a release-level list (e.g. the crash-fix list with its Crashlytics
+  link), track those items there. Its **Plans** table (between the `artisan:plans` markers) is written by
+  `artisan plan:sync` from the plan files: never edit it by hand.
 - Keep an item's original wording (it may be in another language); add your notes after it
   (` — root cause / change / VERIFY ON DEVICE`), never in place of it.
 
@@ -83,14 +87,17 @@ create folders ahead of time. The developer may rename, move, add or remove fold
 
 **What goes here:** plans and re-apply bundles.
 
-- **Plan** — one file, `plan/<name>.md` (`artisan make:plan <name>`): goal, context, steps, verification, notes for
-  the next agent.
+- **Plan** — one file, `plan/<name>.md` (`artisan make:plan <name>`): a header (Version, Workflow, Status, Summary),
+  then goal, decisions, steps, what was done and verified. **The plan file is the only place its status is written:**
+  `artisan plan:set <name> <stage>` changes it and rewrites the plan tables in the release overview and
+  `MASTER_OVERVIEW.md`. [skill/workflow.md](skill/workflow.md) has the stages and the header.
 - **Re-apply bundle** — `artisan make:bundle <feature> --since <tag>`: everything needed to port a shipped feature into
   a new copy of this project without re-designing it. Each one is `plan/<feature>/`:
   - `overview.md` — self-contained guide: new files, modified files and their changes, preconditions, device checklist.
   - `reference/` — final source of every new/modified file, with a `.txt` suffix so it never compiles.
   - `apply_bundle.ps1` (optional) — dry run by default.
-- **`MASTER_OVERVIEW.md`** — the entry point for bundles: feature index, apply order, which snapshot wins.
+- **`MASTER_OVERVIEW.md`** — the entry point for bundles: feature index, apply order, which snapshot wins, and every
+  plan with its status (written by `plan:sync`).
 - Update a bundle when its feature changes. Never put secrets in snapshots.
 
 ### event
@@ -108,6 +115,8 @@ create folders ahead of time. The developer may rename, move, add or remove fold
 
 **What goes here:** reusable how-tos, one file per kind of task. A skill gives the rules, the code shape, the event names, the checklist and the gotchas. [skill/README.md](skill/README.md) lists them.
 
+- `workflow.md`: how work is tracked here: a plan per feature, its stage set with `plan:set`, the tables artisan writes.
+- `feature.md`: a new screen or feature (`make:screen`, `make:feature`), routes between modules, `Locator`, the ViewModel's SavedStateHandle.
 - `permission.md`: runtime permissions (ask → 1st deny → 2nd deny → back → Settings) with events, by hand.
 - `analytics_events.md`: `firebaseEvent` wiring, naming, and keeping event.md and the sheet in sync.
 - `crash_hardening.md`: fixing a stack trace without changing behaviour (guard, narrow catch, log, fallback).

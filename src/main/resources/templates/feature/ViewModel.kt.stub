@@ -1,0 +1,25 @@
+package {{PKG}}
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import {{APP}}.base.BaseViewModel
+{{VM_IMPORTS}}import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * {{Title}}'s logic: [onAction] turns what the user did into a new [{{Name}}State] or a [{{Name}}Event].
+ * [handle] holds the Intent's extras (`handle.get<String>("id")`) and keeps what you put in it through process death.
+ * Dependencies are constructor parameters, so a test passes `SavedStateHandle()` and a fake.
+ */
+class {{Name}}ViewModel(
+    private val handle: SavedStateHandle,{{VM_PARAMS}}
+) : BaseViewModel<{{Name}}State, {{Name}}Action, {{Name}}Event>({{Name}}State()) {
+
+    override fun onAction(action: {{Name}}Action) {
+        when (action) {
+            {{Name}}Action.Load -> viewModelScope.launch {
+{{LOAD}}
+            }
+        }
+    }
+}

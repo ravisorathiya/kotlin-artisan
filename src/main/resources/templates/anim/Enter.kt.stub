@@ -21,7 +21,7 @@ import kotlin.math.hypot
 // ║ ➡️ slideIn(Edge) · slideOut(Edge)   (START / END follow RTL) ║
 // ║ 🎈 popIn · popOut                                            ║
 // ║ ⭕ reveal · conceal   (circular, from the centre or a point)  ║
-// ║ 👁 showAnimated(visible) → the animated visibleIf            ║
+// ║ 👁 showAnimated(visible) → the animated isVisible            ║
 // ║ 🎭 enter(Entrance.X) → any entrance by name (lists, groups)  ║
 // ╟──────────────────────────────────────────────────────────────╢
 // ║ 📌 In → VISIBLE first · Out → GONE (or INVISIBLE) at the end ║
@@ -110,7 +110,7 @@ fun View.conceal(
     onEnd: () -> Unit = {},
 ): AnimHandle = play(Circular(show = false, x, y, gone), Spec(duration, 0L, Ease.EMPHASIZED), onEnd)
 
-/** The animated `visibleIf`: fades in when [visible], else fades out to GONE. Nothing when already there. */
+/** The animated `isVisible`: fades in when [visible], else fades out to GONE. Nothing when already there. */
 fun View.showAnimated(visible: Boolean, duration: Long = Duration.SHORT, onEnd: () -> Unit = {}): AnimHandle =
     if (visible) fadeIn(duration, onEnd = onEnd) else fadeOut(duration, onEnd = onEnd)
 

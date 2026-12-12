@@ -1,0 +1,30 @@
+package {{APP}}.domain
+
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.reflect.KClass
+
+/**
+ * The app's dependencies without a DI library: the data modules provide each repository once (App.kt calls their
+ * `provide()`), and a screen gets it in its ViewModel factory:
+ *
+ *     Locator.provide(EditorRepository::class) { EditorRepositoryImpl(app) }                  // data module
+ *     private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Locator.get()) }  // the screen
+ *
+ * Each one is made the first time it is asked for, then kept. The ViewModel takes it as a constructor parameter, so a
+ * test passes a fake and never touches the Locator.
+ */
+object Locator {
+    private val makers = ConcurrentHashMap<KClass<*>, Lazy<Any>>()
+
+    /** [type] is made by [create], once, the first time it is asked for. A second provide replaces it (tests, previews). */
+    fun <T : Any> provide(type: KClass<T>, create: () -> T) {
+        makers[type] = lazy(create)
+    }
+
+    /** The one provided for [type]; nothing provided is a wiring mistake, so it says where to fix it. */
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> get(type: KClass<T>): T = makers[type]?.value as? T
+        ?: error("Nothing provided for ${type.simpleName}: add Locator.provide(${type.simpleName}::class) { ... } to a data module's provide(), called from App.kt")
+
+    inline fun <reified T : Any> get(): T = get(T::class)
+}

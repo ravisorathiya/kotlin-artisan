@@ -7,9 +7,13 @@ import android.widget.ImageView
 import {{APP}}.ads.AdColors
 import {{APP}}.ads.AdTexts
 import {{APP}}.base.BaseActivity
+import {{APP}}.base.nav.Routes
 import {{APP}}.bootstrap.Bootstrap
 import {{APP}}.common.context.themeColor
 import {{APP}}.feature.language.AppLanguage
+import {{APP}}.feature.language.LanguageActivity
+import {{APP}}.feature.main.MainActivity
+import {{APP}}.feature.settings.SettingsActivity
 import {{APP}}.feature.update.UpdateDialog
 import {{APP}}.firebase.Analytics
 import {{APP}}.firebase.log.logDebug
@@ -36,6 +40,12 @@ class App : Application() {
         // logging / Remote Config wait, then PlayStore)
         Bootstrap
             .setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme) // the saved light / dark / system, before any screen
+            .setRoutes { // the screens other modules open: open(Routes.SETTINGS), from any module
+                route(Routes.MAIN, MainActivity::class.java)
+                route(Routes.SETTINGS, SettingsActivity::class.java)
+                route(Routes.LANGUAGE, LanguageActivity::class.java)
+                // artisan make:feature adds a route here
+            }
             .setAnalytics {
                 setIcon(R.drawable.ic_event_box) // events glyph, not the app icon
                     .setBubbleIconScaleType(ImageView.ScaleType.CENTER_INSIDE)

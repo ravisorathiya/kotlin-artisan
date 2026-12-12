@@ -256,19 +256,19 @@ internal fun buildStatement(text: String, keyword: String, topLevel: Boolean = f
 }
 
 /** The lines inside the build file's `plugins { }` block. */
-private fun pluginLines(build: String): List<String> =
+internal fun pluginLines(build: String): List<String> =
     buildStatement(build, "plugins\\s*\\{", topLevel = true)?.lines()?.drop(1)?.dropLast(1)?.map { it.trim() }?.filter { it.isNotEmpty() && !it.startsWith("//") }
         ?: Regex("""(?m)^\s*apply\s+plugin:\s*['"]([^'"]+)['"]""").findAll(build).map { "id '${it.groupValues[1]}'" }.toList()
 
 /** The plugin id a plugins-block line applies: `id 'x'`, `id("x")`, `kotlin("android")`, or an alias resolved through the catalog. */
-private fun pluginIdOf(line: String, toml: String?): String? {
+internal fun pluginIdOf(line: String, toml: String?): String? {
     Regex("""\bid\s*\(?\s*["']([^"']+)["']""").find(line)?.let { return it.groupValues[1] }
     Regex("""\bkotlin\s*\(\s*["']([^"']+)["']\s*\)""").find(line)?.let { return "org.jetbrains.kotlin.${it.groupValues[1]}" }
     Regex("""alias\s*\(\s*libs\.plugins\.([\w.]+)\s*\)""").find(line)?.let { return aliasId(toml, it.groupValues[1]) }
     return null
 }
 
-private val KOTLIN_ANDROID = setOf("org.jetbrains.kotlin.android", "kotlin-android", "com.android.built-in-kotlin")
+internal val KOTLIN_ANDROID = setOf("org.jetbrains.kotlin.android", "kotlin-android", "com.android.built-in-kotlin")
 
 /** True when the module's build applies an Android plugin (application or library), directly or through the catalog. */
 internal fun isAndroidModule(build: String, toml: String?): Boolean =
@@ -296,7 +296,7 @@ internal enum class ModuleKind(
     FIREBASE(":core:integration:firebase", ":core:firebase", "firebase", "analytics", setOf("AppSwitches.kt", "remote/AdsConstant.kt")),
     ADS(":core:integration:ads", ":core:ads", "ads", "ads", setOf("AdPlacements.kt", "preload/NativePreload.kt", "exit/ExitSheetLook.kt")),
     PLAYSTORE(":core:integration:playstore", ":core:playstore", "playstore", "playstore"),
-    BASE(":core:platform:base", null, "base", "base"),
+    BASE(":core:platform:base", null, "base", "base", setOf("nav/Routes.kt")),
     BOOTSTRAP(":core:platform:bootstrap", ":core:bootstrap", "bootstrap", "bootstrap", setOf("Bootstrap.kt"));
 
     /** Both places this module may be: today's layered path, then the old flat one. */
@@ -331,6 +331,7 @@ internal val CORE_FALLBACKS = mapOf(
     "com.google.android.material:material" to "1.14.0",
     "androidx.recyclerview:recyclerview" to "1.4.0",
     "androidx.lifecycle:lifecycle-viewmodel-ktx" to "2.11.1",
+    "androidx.lifecycle:lifecycle-viewmodel-savedstate" to "2.11.1",
     "androidx.lifecycle:lifecycle-runtime-ktx" to "2.11.1",
     "com.google.android.ump:user-messaging-platform" to "3.2.0",
     "com.google.android.play:app-update" to "2.1.0",
@@ -487,78 +488,18 @@ internal fun planAnalyticsModule(
     if (File(p.root, dir).exists()) throw CliError("$dir/ already exists.")
     if (p.modules.any { it.name == module }) throw CliError("$module is already included in ${p.settingsFile.name}.")
 
-    val namespace = Gradle.namespace(appBuild) ?: p.packageName ?: throw CliError("No namespace in ${app.name}.")
-    val kts = appBuildFile.name.endsWith(".kts")
-    val tomlFile = File(p.root, "gradle/libs.versions.toml").takeIf { it.isFile }
-    var toml = tomlFile?.readText()
-    val rootBuildFile = listOf("build.gradle.kts", "build.gradle").map { File(p.root, it) }.firstOrNull { it.isFile }
-    var rootBuild = rootBuildFile?.readText()
     val notes = mutableListOf<String>()
-    fun q(s: String) = if (kts) "\"$s\"" else "'$s'"
-
-    // plugins, in the app's own style
-    val appPlugins = pluginLines(appBuild)
-    val appLine = appPlugins.firstOrNull { pluginIdOf(it, toml) == "com.android.application" }
-        ?: throw CliError("Can't find the com.android.application plugin in ${p.rel(appBuildFile)}.")
-    val libLine: String
-    val aliasMatch = Regex("""libs\.plugins\.([\w.]+)""").find(appLine)
-    if (aliasMatch != null && toml != null) {
-        val appAcc = aliasMatch.groupValues[1]
-        val key = pluginKey(toml, "com.android.library") ?: run {
-            val appEntry = tomlEntries(toml!!, "plugins").entries.first { catalogAccessor(it.key) == appAcc }
-            val newKey = if (tomlEntries(toml!!, "plugins").containsKey("android-library")) "android-library-module" else "android-library"
-            toml = addTomlEntry(toml!!, "plugins", "$newKey = ${appEntry.value.replace("com.android.application", "com.android.library")}")
-            newKey
-        }
-        val libAcc = catalogAccessor(key)
-        libLine = "alias(libs.plugins.$libAcc)"
-        // the root declares every plugin with `apply false`
-        if (rootBuild != null && "libs.plugins.$libAcc" !in rootBuild!!) {
-            val rootLine = Regex("""(?m)^([ \t]*)alias\(libs\.plugins\.${Regex.escape(appAcc)}\)(.*)$""").find(rootBuild!!)
-            if (rootLine != null) {
-                val nl = if ("\r\n" in rootBuild!!) "\r\n" else "\n"
-                val end = rootLine.range.last + 1
-                rootBuild = rootBuild!!.substring(0, end) + nl + rootLine.groupValues[1] + "alias(libs.plugins.$libAcc)" + rootLine.groupValues[2].trimEnd('\r') + rootBuild!!.substring(end)
-            }
-        }
-    } else {
-        libLine = appLine.replace("com.android.application", "com.android.library").let { if (it.startsWith("apply")) "id ${q("com.android.library")}" else it }
-        // `id 'com.android.application' version 'x' apply false` in the root -> the same for the library
-        if (rootBuild != null && "com.android.library" !in rootBuild!!) {
-            val rootLine = Regex("""(?m)^([ \t]*)(id\s*\(?\s*["']com\.android\.application["'].*)$""").find(rootBuild!!)
-            if (rootLine != null && "version" in rootLine.groupValues[2]) {
-                val nl = if ("\r\n" in rootBuild!!) "\r\n" else "\n"
-                val end = rootLine.range.last + 1
-                rootBuild = rootBuild!!.substring(0, end) + nl + rootLine.groupValues[1] + rootLine.groupValues[2].trimEnd('\r').replace("com.android.application", "com.android.library") + rootBuild!!.substring(end)
-            }
-        }
-    }
-    val kotlinLine = appPlugins.firstOrNull { pluginIdOf(it, toml) in KOTLIN_ANDROID }
-
-    // android { } copied from the app
-    val compileSdk = buildStatement(appBuild, "compileSdk(?:Version)?") ?: (if (kts) "compileSdk = 36" else "compileSdk 36").also { notes += "No compileSdk in the app; used 36." }
-    val minSdk = buildStatement(appBuild, "minSdk(?:Version)?") ?: (if (kts) "minSdk = 24" else "minSdk 24").also { notes += "No minSdk in the app; used 24." }
-    val compileOptions = buildStatement(appBuild, "compileOptions\\s*\\{")
-    val kotlinOptions = buildStatement(appBuild, "kotlinOptions\\s*\\{")
-    // the Kotlin JVM target: `kotlin { ... }` or `configure<KotlinAndroidProjectExtension> { ... }` (must match compileOptions)
-    val kotlinBlock = buildStatement(appBuild, "kotlin\\s*\\{|configure<\\w*Kotlin\\w*>\\s*\\{", topLevel = true)
-    val imports = if (kotlinBlock != null) Regex("""(?m)^import\s+.+$""").findAll(appBuild).map { it.value }.toList() else emptyList()
-
-    // dependencies: one Firebase BOM for everything Firebase, plus Timber, coroutines and Event Box.
-    // Every version is the latest stable one, fetched now; the project's own version only when offline.
-    val depsBlock = buildStatement(appBuild, "dependencies\\s*\\{", topLevel = true) ?: ""
-    val catalogDeps = toml != null && Regex("""\blibs\.(?!plugins\.)[\w.]+""").containsMatchIn(depsBlock)
-
-    /** The app's own version of `group:name`: a coordinate in its build file, or its catalog entry. */
-    fun appVersion(lib: String): String? {
-        Regex(Regex.escape(lib) + """:([\w.\-]+)""").find(appBuild)?.groupValues?.get(1)?.let { return it }
-        return toml?.let { catalogVersion(it, lib) }
-    }
-
-    /** The latest stable from [url], else the app's version, else [fallback] (with a note). */
-    fun resolve(lib: String, url: String, fallback: String): String =
-        latest(url) ?: appVersion(lib)?.also { notes += "Offline: $lib kept at the app's $it." }
-            ?: fallback.also { notes += "Offline: $lib pinned to $it; run again online for the latest." }
+    val style = moduleStyle(p, latest, notes)
+    val namespace = style.namespace
+    val kts = style.kts
+    val tomlFile = style.tomlFile
+    var toml by style::toml
+    val rootBuildFile = style.rootBuildFile
+    var rootBuild by style::rootBuild
+    val catalogDeps = style.catalogDeps
+    fun q(s: String) = style.q(s)
+    fun appVersion(lib: String): String? = style.appVersion(lib)
+    fun resolve(lib: String, url: String, fallback: String): String = style.resolve(lib, url, fallback)
 
     val bumped = mutableListOf<String>()
 
@@ -581,9 +522,8 @@ internal fun planAnalyticsModule(
     }
 
     /** An AndroidX / Google library the app may already have: its catalog entry as it is, else added at the latest. */
-    fun lib(config: String, lib: String, key: String): String =
-        dep(config, lib, key, appVersion(lib) ?: resolve(lib, mavenMetadata(lib), CORE_FALLBACKS.getValue(lib)), bump = false)
-    fun project(config: String, path: String) = "$config(project(${q(path)}))"
+    fun lib(config: String, lib: String, key: String): String = style.lib(config, lib, key)
+    fun project(config: String, path: String) = style.project(config, path)
 
     var appBom: String? = null
     var bom = ""
@@ -634,9 +574,16 @@ internal fun planAnalyticsModule(
             project("api", core(ModuleKind.PREFS)),
             "// Ads.setNoAppOpenOn (ScreenConfig.showAppOpenAd), logging",
             project("implementation", core(ModuleKind.ADS)),
+            "// ScreenConfig.transition is an anim Screen (screenMotion)",
+            project("api", core(ModuleKind.ANIM)),
+            "// edgeToEdge (ScreenConfig.insets / keyboard)",
+            project("implementation", core(ModuleKind.COMMON)),
             "",
             lib("api", "androidx.appcompat:appcompat", "androidx-appcompat"),
             lib("api", "androidx.lifecycle:lifecycle-viewmodel-ktx", "androidx-lifecycle-viewmodel-ktx"),
+            "// screenViewModel { handle -> ... }: the SavedStateHandle and by viewModels { } (vm/ScreenViewModels)",
+            lib("api", "androidx.lifecycle:lifecycle-viewmodel-savedstate", "androidx-lifecycle-viewmodel-savedstate"),
+            lib("api", "androidx.activity:activity-ktx", "androidx-activity-ktx"),
             lib("implementation", "androidx.core:core-ktx", "androidx-core-ktx"),
         )
         ModuleKind.PLAYSTORE -> listOf(
@@ -720,37 +667,19 @@ internal fun planAnalyticsModule(
 
     // the module's build file
     val ns = coreNamespace(namespace, module)
-    fun block(s: String?) = s?.prependIndent("    ")
-    val build = buildString {
-        if (imports.isNotEmpty()) append(imports.joinToString("\n")).append("\n\n")
-        append(when (kind) {
-            ModuleKind.COMMON -> "// Stateless helpers for every module: pure functions and extensions, no global state, no project dependency (artisan make:app). See README.md.\n"
-            ModuleKind.PREFS -> "// Saved settings for every module: PrefStore (one prefs file, typed one-line prefs, each with a StateFlow) and AppPrefs\n// (the settings several modules read). Ready before Application.onCreate (App Startup): no init call (artisan make:app).\n"
-            ModuleKind.THEME -> "// The design system: the app's theme for every module. Resources: the ?attr/app* scheme (attrs.xml), its light / dark\n// palette (app_colors.xml: rebrand there), Base.AppTheme / AppTheme. Kotlin: AppTheme (mode, colours, the crossfaded switch) (artisan make:app).\n"
-            ModuleKind.ANIM -> "// Motion for every module: one Anim API (enter / exit, attention, loops, lists, screen transitions, the guide tour,\n// the radar loader), switched from AppSwitches through Bootstrap (artisan make:app). See README.md.\n"
-            ModuleKind.BASE -> "// What every screen extends, in any module: BaseActivity (saved language, app-open switch, bar icons), BaseViewModel,\n// ScreenConfig, AppLocale (artisan make:app).\n"
-            ModuleKind.FIREBASE -> "// Firebase for every module: events, Crashlytics, Performance, Messaging, Remote Config, Timber (artisan make:firebase). See README.md.\n"
-            ModuleKind.ADS -> "// Ads for every module: banner, native, interstitial, app open, splash, exit sheet, GDPR, More Apps fallback (artisan make:ads). See README.md.\n"
-            ModuleKind.PLAYSTORE -> "// Google Play in-app update and in-app review for every module; logs and sends events through the Firebase module (artisan make:app). See README.md.\n"
-            ModuleKind.BOOTSTRAP -> "// The glue between the core modules and the app: Bootstrap.setTheme(...).setAnalytics { }.setAnim { }.setAds { }.setPlayStore { }.init(this) (artisan make:app). See README.md.\n"
-        })
-        append("// Use it: implementation(project(${q(module)}))\n")
-        append("plugins {\n    $libLine\n").append(kotlinLine?.let { "    $it\n" } ?: "").append("}\n\n")
-        append("android {\n")
-        append("    namespace ${if (kts) "= " else ""}${q(ns)}\n")
-        append(block(compileSdk)).append("\n\n")
-        append("    defaultConfig {\n").append(minSdk.prependIndent("        ")).append("\n")
-        // R8 strips logDebug / Timber calls from the app's release build (consumer-rules.pro)
-        if (kind == ModuleKind.FIREBASE) append("        consumerProguardFiles(${q("consumer-rules.pro")})\n")
-        append("    }\n")
-        compileOptions?.let { append("\n").append(block(it)).append("\n") }
-        kotlinOptions?.let { append("\n").append(block(it)).append("\n") }
-        // every ad layout (native, More Apps, shimmer, exit sheet, wait loader) is inflated through its generated binding
-        if (kind == ModuleKind.ADS) append("\n    buildFeatures {\n        viewBinding ${if (kts) "= " else ""}true\n    }\n")
-        append("}\n")
-        kotlinBlock?.let { append("\n").append(it).append("\n") }
-        append("\ndependencies {\n").append(deps.joinToString("") { if (it.isEmpty()) "\n" else "    $it\n" }).append("}\n")
+    val header = when (kind) {
+        ModuleKind.COMMON -> "// Stateless helpers for every module: pure functions and extensions, no global state, no project dependency (artisan make:app). See README.md.\n"
+        ModuleKind.PREFS -> "// Saved settings for every module: PrefStore (one prefs file, typed one-line prefs, each with a StateFlow) and AppPrefs\n// (the settings several modules read). Ready before Application.onCreate (App Startup): no init call (artisan make:app).\n"
+        ModuleKind.THEME -> "// The design system: the app's theme for every module. Resources: the ?attr/app* scheme (attrs.xml), its light / dark\n// palette (app_colors.xml: rebrand there), Base.AppTheme / AppTheme. Kotlin: AppTheme (mode, colours, the crossfaded switch) (artisan make:app).\n"
+        ModuleKind.ANIM -> "// Motion for every module: one Anim API (enter / exit, attention, loops, lists, screen transitions, the guide tour,\n// the radar loader), switched from AppSwitches through Bootstrap (artisan make:app). See README.md.\n"
+        ModuleKind.BASE -> "// What every screen extends, in any module: BaseActivity (saved language, edge-to-edge, ScreenConfig switches), BaseViewModel /\n// BaseAndroidViewModel, screenViewModel { }, ScreenConfig, AppLocale, and the routes between modules (Navigator) (artisan make:app).\n"
+        ModuleKind.FIREBASE -> "// Firebase for every module: events, Crashlytics, Performance, Messaging, Remote Config, Timber (artisan make:firebase). See README.md.\n"
+        ModuleKind.ADS -> "// Ads for every module: banner, native, interstitial, app open, splash, exit sheet, GDPR, More Apps fallback (artisan make:ads). See README.md.\n"
+        ModuleKind.PLAYSTORE -> "// Google Play in-app update and in-app review for every module; logs and sends events through the Firebase module (artisan make:app). See README.md.\n"
+        ModuleKind.BOOTSTRAP -> "// The glue between the core modules and the app: Bootstrap.setTheme(...).setAnalytics { }.setAnim { }.setAds { }.setPlayStore { }.init(this) (artisan make:app). See README.md.\n"
     }
+    // every ad layout (native, More Apps, shimmer, exit sheet, wait loader) is inflated through its generated binding
+    val build = style.buildFile(header, module, ns, deps, viewBinding = kind == ModuleKind.ADS, consumerRules = kind == ModuleKind.FIREBASE)
 
     // the code: <app package>.<suffix>, one subpackage (folder) per feature; files from templates/<kind.templates>
     val pkg = "$namespace.${kind.pkgSuffix}"

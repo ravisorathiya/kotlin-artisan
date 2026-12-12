@@ -1,0 +1,7 @@
+package {{PKG}}.domain
+
+/** One thing {{Title}} shows. Plain Kotlin: no Android types in a domain module. */
+data class {{Name}}Item(
+    val id: Long,
+    val title: String,
+)

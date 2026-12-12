@@ -1,0 +1,9 @@
+# :data
+
+How the app stores and loads what :domain describes (artisan make:app). Yours from now on.
+
+- One `XRepositoryImpl` per repository interface of :domain: files, a database, the network, prefs.
+- `Data.provide(context)` registers each one in `Locator`; App.kt calls it once, before any screen.
+- Work off the main thread (`withContext(Dispatchers.IO)`); the screens call these from `viewModelScope`.
+
+Who uses it: only `:app` (to call `provide`). Features see :domain, never :data.

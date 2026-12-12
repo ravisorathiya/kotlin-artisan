@@ -1,0 +1,47 @@
+package {{APP}}.base.nav
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import {{APP}}.firebase.log.logError
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Opens a screen of another module by its route ([Routes]), so a feature module never depends on another one, or on
+ * the app. The app names every screen once, in App.kt (it is the only module that sees them all):
+ *
+ *     Bootstrap.setRoutes {
+ *         route(Routes.MAIN, MainActivity::class.java)
+ *         route(Routes.EDITOR, EditorActivity::class.java)
+ *     }
+ *
+ * Then, from any module: `open(Routes.EDITOR)`, or `open(Routes.EDITOR) { putExtra("id", id) }`.
+ * A screen in the same module opens directly: `start<PreviewActivity>()`.
+ */
+object Navigator {
+    private val routes = ConcurrentHashMap<String, Class<out Activity>>()
+
+    /** [screen] opens for [route]. */
+    fun route(route: String, screen: Class<out Activity>): Navigator = apply { routes[route] = screen }
+
+    /** The screen of [route], or null when the app didn't register it. */
+    fun classOf(route: String): Class<out Activity>? = routes[route]
+
+    /** The screen of [route]; a missing route is a wiring mistake, so it says where to fix it. */
+    fun screen(route: String): Class<out Activity> = routes[route]
+        ?: error("No screen for route \"$route\": add route(Routes.X, XActivity::class.java) to Bootstrap.setRoutes { } in App.kt")
+
+    /** An Intent for [route], or null when it isn't registered. */
+    fun intent(context: Context, route: String): Intent? = classOf(route)?.let { Intent(context, it) }
+}
+
+/** Opens the screen of [route]; [extras] fills the intent. False (and a log line) when no screen is registered for it. */
+fun Context.open(route: String, extras: Intent.() -> Unit = {}): Boolean {
+    val intent = Navigator.intent(this, route) ?: run {
+        logError("Navigator: no screen for route \"$route\" (Bootstrap.setRoutes in App.kt)")
+        return false
+    }
+    if (this !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    startActivity(intent.apply(extras))
+    return true
+}

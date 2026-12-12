@@ -1,5 +1,8 @@
 # 0.21.0: artisan is a generator
 
+Version: 0.21.0
+Workflow: v_0_17
+Summary: artisan is a generator: make:string, make:event, make:screen, stub:publish, make:permission removed; docs lead with the generators, module pages are wiring guides
 Status: `[x]` published in v0.21.0 (2026-12-02). Asked 2026-12-02. Direction: [direction.md](direction.md).
 
 ## Decisions (the user)

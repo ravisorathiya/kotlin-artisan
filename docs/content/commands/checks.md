@@ -42,6 +42,8 @@ Skip modules with `ignoreModules`, and count more file types with `extraSources`
 ```sh
 artisan status                 # version, phase table and every open item
 artisan list:plans             # every plan with its status
+artisan plan:set dark_mode installed   # a plan's stage, and the plan tables with it
+artisan plan:sync              # just the plan tables, from the plan files
 artisan list:verify            # every VERIFY ON DEVICE item as a checklist
 artisan list:verify -md        # as markdown, for a PR
 artisan check:links            # links in the notes to a missing file

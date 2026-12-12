@@ -14,7 +14,9 @@ import io.github.ravisorathiya.artisan.commands.removeEventRows
 import io.github.ravisorathiya.artisan.commands.removeInclude
 import io.github.ravisorathiya.artisan.commands.removeProjectDependency
 import io.github.ravisorathiya.artisan.commands.removeUnusedLibraries
-import io.github.ravisorathiya.artisan.commands.unsafePaths
+import io.github.ravisorathiya.artisan.commands.backupForPurge
+import io.github.ravisorathiya.artisan.commands.latestPurgeBackup
+import io.github.ravisorathiya.artisan.commands.restorePurgeBackup
 import io.github.ravisorathiya.artisan.commands.unwireAnalytics
 import io.github.ravisorathiya.artisan.core.Proc
 import io.github.ravisorathiya.artisan.project.Project
@@ -112,7 +114,9 @@ class PurgeTest {
         val p = generated()
         val run = planPurgeRun(p, listOf("ads", "firebase"))
         assertTrue(run.plans.all { it.blockers.isEmpty() }, run.plans.flatMap { it.blockers }.toString())
-        assertEquals(emptyList(), unsafePaths(tmp, run.plans.flatMap { it.delete } + run.texts.keys), "everything is committed")
+        val touched = run.plans.flatMap { it.delete } + run.texts.keys
+        val before = touched.flatMap { f -> if (f.isDirectory) f.walkTopDown().filter { it.isFile }.toList() else listOf(f) }.associate { it.path to it.readText() }
+        backupForPurge(tmp, touched, "purge ads firebase")
         applyPurge(run)
 
         assertFalse(File(tmp, "core").exists(), "both module folders are gone")
@@ -125,14 +129,28 @@ class PurgeTest {
         val toml = read("gradle/libs.versions.toml")
         assertFalse(Regex("""firebase|timber|coroutines|event-box|ads-mobile""").containsMatchIn(toml), toml)
         assertTrue("androidx-core = " in toml, "the app's own entries stay")
+
+        // purge undo: every file comes back as it was, no git involved
+        val backup = assertNotNull(latestPurgeBackup(tmp))
+        restorePurgeBackup(tmp, backup)
+        for ((path, text) in before) assertEquals(text, File(path).readText(), path)
+        assertFalse(backup.exists(), "the backup is used up")
     }
 
     @Test
-    fun `uncommitted changes are reported`() {
+    fun `a purge backup keeps uncommitted edits, and the newest one is undone first`() {
         val p = generated()
-        write("core/integration/ads/README.md", "edited")
+        write("core/integration/ads/README.md", "edited, never committed")
         val run = planPurgeRun(p, listOf("ads"))
-        assertEquals(listOf("core/integration/ads/README.md"), unsafePaths(tmp, run.plans.flatMap { it.delete } + run.texts.keys))
+        val first = backupForPurge(tmp, run.plans.flatMap { it.delete } + run.texts.keys, "purge ads", java.time.LocalDateTime.of(2026, 1, 1, 10, 0))
+        applyPurge(run)
+        assertFalse(File(tmp, "core/integration/ads").exists())
+        val second = backupForPurge(tmp, listOf(File(tmp, "settings.gradle.kts")), "purge config", java.time.LocalDateTime.of(2026, 1, 1, 11, 0))
+        assertEquals(second, latestPurgeBackup(tmp))
+        restorePurgeBackup(tmp, second)
+        assertEquals(first, latestPurgeBackup(tmp))
+        restorePurgeBackup(tmp, first)
+        assertEquals("edited, never committed", read("core/integration/ads/README.md"))
     }
 
     @Test

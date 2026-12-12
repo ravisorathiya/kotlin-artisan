@@ -16,8 +16,7 @@ if (!isOnline { logging("Main.isOnline", it) }) toast(R.string.offline)
 
 | Package | Helper | Use |
 |---|---|---|
-| `ui` | `edgeToEdge(binding.root)` | edge to edge, the system bars and the display cutout as padding |
-| `ui` | `view.visibleIf(x)` / `invisibleIf(x)` | VISIBLE or GONE / INVISIBLE |
+| `ui` | `edgeToEdge(view, top, bottom, keyboard)` | edge to edge, the system bars, the cutout and an open keyboard as padding. `BaseActivity` calls it from `ScreenConfig.insets`: call it yourself only for one view |
 | `ui` | `view.onClick { }` (`debounceMs = 600`) | a click that ignores double taps |
 | `ui` | `view.showKeyboard()` / `hideKeyboard()` | the soft keyboard |
 | `ui` | `16.dp`, `1.5f.dp` | dp → px |
@@ -30,6 +29,9 @@ if (!isOnline { logging("Main.isOnline", it) }) toast(R.string.offline)
 | `text` | `maskNumber(phone)`, `"splashOnCreate".camelToSnake()` | "•••••••123", "splash_on_create" |
 | `text` | `size.toReadableSize()`, `millis.toClock()`, `millis.toDate()` | "1.2 MB", "01:23", "08 Dec 2026" |
 | `func` | `once { value -> }` | a callback that runs at most once |
+
+Show and hide with core-ktx: `view.isVisible = x` (GONE when false), `view.isInvisible = x`. Common doesn't repeat
+what core-ktx has.
 
 ## Add a helper
 

@@ -10,8 +10,8 @@ human or a real Android project. The next agent (or model) can pick a task up co
 
 | Where | What goes there | artisan |
 |---|---|---|
-| [`workflow/<version>/`](workflow/) | The roadmap for each release: `overview.md` (one row per feature) + `phase_N.md` (checklists) | `status`, `list:verify` |
-| [`plan/`](plan/MASTER_OVERVIEW.md) | One file per feature: goal, decisions the user made, steps, what was verified | `make:plan`, `list:plans` |
+| [`workflow/<version>/`](workflow/) | The roadmap for each release: `overview.md` (its feature table is written by `plan:sync`) + `phase_N.md` (bugs, notes that belong to no plan) | `status`, `list:verify` |
+| [`plan/`](plan/MASTER_OVERVIEW.md) | One file per feature: header (Version, Workflow, Summary, Status), decisions the user made, steps, what was verified | `make:plan`, `plan:set`, `list:plans` |
 | [`skill/`](skill/README.md) | How this repo does a recurring task: add a command, update the docs site, change the `:ai` templates, release | |
 | `assets/` | Screenshots of the CLI output, when a task needs one | |
 
@@ -43,14 +43,16 @@ Checklist states: `[ ]` not done · `[~]` in progress · `[x]` done · `[-]` blo
 
 ## Stages of a feature
 
-Every version goes through four stages. The plan file, its overview row and `MASTER_OVERVIEW.md` show the stage.
+Every version goes through four stages. **The stage is written in the plan file only**, with
+`artisan plan:set <plan> <stage>`; that also rewrites the tables in the overview and `MASTER_OVERVIEW.md` (between
+the `artisan:plans` markers: never edit those rows by hand). [skill/workflow.md](skill/workflow.md) has the details.
 
 | Stage | Marker | What happens | Who moves it on |
 |---|---|---|---|
-| 1. Planned | `[ ]` | The plan file has the decisions and steps | the user says "go ahead" |
-| 2. Building | `[~]` | Code, tests, docs, CHANGELOG, version bump | the agent, when `./gradlew test` passes |
-| 3. Installed locally | `[~] INSTALLED LOCALLY` | The build replaces the user's installed artisan ([release.md](skill/release.md)); the user tries it on their own projects | the user says "publish" |
-| 4. Published | `[x]` | Commit, push, tag; the Release workflow is green | done |
+| 1. Planned (`planned`) | `[ ]` | The plan file has the decisions and steps | the user says "go ahead" |
+| 2. Building (`building`) | `[~]` | Code, tests, docs, CHANGELOG, version bump | the agent, when `./gradlew test` passes |
+| 3. Installed locally (`installed`) | `[~] INSTALLED LOCALLY` | The build replaces the user's installed artisan ([release.md](skill/release.md)); the user tries it on their own projects | the user says "publish" |
+| 4. Published (`published`) | `[x]` | Commit, push, tag; the Release workflow is green | done |
 
 - Stage 3 is the end of a "go ahead". Stop there and say what to try. Nothing is committed or pushed yet.
 - Feedback from the user's test goes into the plan's **Done** (`still open: ...`) and gets fixed in stage 3: rebuild,
@@ -58,5 +60,6 @@ Every version goes through four stages. The plan file, its overview row and `MAS
 - "Publish" (or "push", "release") is the only thing that moves a feature to stage 4.
 - `[~] INSTALLED LOCALLY` still counts as open in `artisan status`, on purpose: it isn't out yet.
 
-A plan file has: the command and its flags, **Decisions** (with the date the user made them), **Steps**, **Done**
-(files changed, what was verified, what's still open). Say what changed and why, not a log of commands.
+A plan file has: the header (`Version`, `Workflow`, `Summary`, `Status`), the command and its flags, **Decisions**
+(with the date the user made them), **Steps**, **Done** (files changed, what was verified, what's still open). Say
+what changed and why, not a log of commands.

@@ -1,0 +1,26 @@
+package {{APP}}.base.vm
+
+import androidx.activity.ComponentActivity
+import androidx.activity.viewModels
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+
+/**
+ * A screen's ViewModel with its [SavedStateHandle] and its dependencies, with no factory class to write:
+ *
+ *     private val viewModel by screenViewModel { handle -> EditorViewModel(handle) }
+ *     private val viewModel by screenViewModel { handle -> EditorViewModel(application, handle) }     // BaseAndroidViewModel
+ *     private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Locator.get()) }   // a repository
+ *
+ * The handle already holds the Intent's extras (`handle.get<String>("id")`) and keeps what you put in it through
+ * process death (`handle["query"] = text`, `handle.getStateFlow("query", "")`). [create] runs once per ViewModel,
+ * not on every rotation.
+ */
+inline fun <reified VM : ViewModel> ComponentActivity.screenViewModel(
+    noinline create: (SavedStateHandle) -> VM,
+): Lazy<VM> = viewModels {
+    viewModelFactory { initializer { create(createSavedStateHandle()) } }
+}

@@ -1,4 +1,9 @@
-# purge — `[x]` 0.18.0
+# purge
+
+Version: 0.18.0
+Workflow: v_0_17
+Summary: `purge`: remove what artisan generated (:ai, :core:firebase, :core:ads, ...)
+Status: `[x]`
 
 `artisan purge [ai|ads|firebase|permission|notes|hooks|config|all] [--dry-run] [--force]` (asked 2026-11-05:
 "remove artisan-generated stuff, whether it's the ai package or a module").

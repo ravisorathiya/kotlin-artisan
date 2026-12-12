@@ -1,0 +1,13 @@
+package {{PKG}}.data
+
+import android.content.Context
+import {{APP}}.domain.Locator
+import {{PKG}}.domain.{{Name}}Repository
+
+/** Provides {{Title}}'s repositories. Called once from App.kt: `{{Name}}Data.provide(this)`. */
+object {{Name}}Data {
+    fun provide(context: Context) {
+        val app = context.applicationContext
+        Locator.provide({{Name}}Repository::class) { {{Name}}RepositoryImpl(app) }
+    }
+}

@@ -37,15 +37,15 @@ artisan version      # must print the new version
 ```
 
 Then:
-- The plan, its overview row and `MASTER_OVERVIEW.md`: `[~] INSTALLED LOCALLY`. The plan's **Done** lists what
-  changed and what was verified.
+- `artisan plan:set <plan> installed` (the plan, its overview row and `MASTER_OVERVIEW.md` in one go). The plan's
+  **Done** lists what changed and what was verified.
 - Tell the user it's installed, the version, and what to try (the commands, one line each). Then stop.
 - Don't commit, push or tag. Feedback from the user's test: fix, `./gradlew test installDist`, install again.
 
 ## 3. Publish (only when the user says "publish" / "push" / "release")
 
-1. This workspace: the plan's **Done**, the overview row and `MASTER_OVERVIEW.md` → `[x]`; `plan/next.md` rewritten
-   for the next version.
+1. This workspace: `artisan plan:set <plan> published`, the plan's **Done** final; `plan/next.md` rewritten for the
+   next version.
 2. One commit per version, message `x.y.z: <headline>`.
 3. `git tag vX.Y.Z && git push origin main vX.Y.Z`. The Release workflow builds the zip; the tag must match the version.
 4. Watch the Release workflow (`gh run watch`) and say when it's green. Others get it with `artisan self:update`.

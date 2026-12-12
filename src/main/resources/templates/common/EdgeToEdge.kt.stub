@@ -6,12 +6,23 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
-/** Edge-to-edge with the system bars and the display cutout (notch, in landscape) as padding on [root] (a binding's root). */
-fun ComponentActivity.edgeToEdge(root: View) {
+/**
+ * Edge-to-edge with the system bars and the display cutout (notch, in landscape) as padding on [root] (a binding's
+ * root). [top] / [bottom] false: no padding on that side (the content runs under that bar). [keyboard] true: an open
+ * keyboard pads the bottom too, so nothing hides behind it.
+ * A BaseActivity screen gets this from its ScreenConfig (insets, keyboard); call it yourself for one view of the screen.
+ */
+fun ComponentActivity.edgeToEdge(root: View, top: Boolean = true, bottom: Boolean = true, keyboard: Boolean = false) {
     enableEdgeToEdge()
     ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
         val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-        v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+        val bottomPad = when {
+            keyboard && ime > 0 -> ime
+            bottom -> bars.bottom
+            else -> 0
+        }
+        v.setPadding(bars.left, if (top) bars.top else 0, bars.right, bottomPad)
         insets
     }
 }

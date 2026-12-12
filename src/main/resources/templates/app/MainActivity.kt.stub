@@ -8,15 +8,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import {{APP}}.R
+import {{R}}.R
 import {{APP}}.ads.AdPlacements
 import {{APP}}.ads.Ads
 import {{APP}}.ads.exit.ExitAdDialog
-import {{APP}}.common.context.start
-import {{APP}}.common.ui.edgeToEdge
 import {{APP}}.base.BaseActivity
-import {{APP}}.databinding.ActivityMainBinding
-import {{APP}}.feature.settings.SettingsActivity
+import {{APP}}.base.nav.Routes
+import {{APP}}.base.nav.open
+import {{R}}.databinding.ActivityMainBinding
 import {{APP}}.firebase.events.firebaseEvent
 import {{APP}}.playstore.update.InAppUpdate
 import {{APP}}.prefs.AppPrefs
@@ -27,7 +26,7 @@ import {{APP}}.prefs.AppPrefs
  * - the SMALL native banner at the bottom ([AdPlacements.main]);
  * - the resume app-open ad loads from here ([Ads.loadAppOpen]);
  * - back opens the exit sheet with the exit native ([AdPlacements.exit]).
- * An interstitial before a screen: `Ads.inter(this, "main_open_x") { start<XActivity>() }`.
+ * An interstitial before a screen: `Ads.inter(this, "main_open_x") { open(Routes.X) }`.
  * Also: the Play in-app update check, and the notification permission asked once (Android 13+).
  */
 class MainActivity : BaseActivity() {
@@ -44,7 +43,7 @@ class MainActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        edgeToEdge(binding.root)
+        binding.mainToolbar.title = applicationInfo.loadLabel(packageManager) // the app's name, from any module
 
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
@@ -72,7 +71,7 @@ class MainActivity : BaseActivity() {
             when (item.itemId) {
                 R.id.menu_settings -> {
                     firebaseEvent("main_settings_click")
-                    start<SettingsActivity>()
+                    open(Routes.SETTINGS) // a route: Main may live in its own module (:feature:main)
                     true
                 }
 

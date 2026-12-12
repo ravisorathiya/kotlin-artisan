@@ -15,7 +15,7 @@ fun registerAi() {
 
 /** Files every workspace gets from templates/ai/ (also added to an existing workspace when missing). */
 internal val AI_TEMPLATE_FILES = listOf(
-    "skill/README.md", "skill/app_map.md", "skill/firebase_module.md", "skill/ads.md", "skill/bootstrap.md", "skill/wire_ad.md", "skill/theme.md", "skill/logging.md", "skill/permission.md", "skill/analytics_events.md", "skill/crash_hardening.md",
+    "skill/README.md", "skill/artisan.md", "skill/app_map.md", "skill/feature.md", "skill/firebase_module.md", "skill/ads.md", "skill/bootstrap.md", "skill/wire_ad.md", "skill/theme.md", "skill/logging.md", "skill/permission.md", "skill/analytics_events.md", "skill/crash_hardening.md", "skill/workflow.md",
     "scripts/README.md", "scripts/recolor.py",
 )
 
@@ -30,7 +30,7 @@ private fun aiTemplate(path: String): String =
  */
 private val MANAGED = Regex("""^<!-- artisan:managed ([0-9a-f]{12}) -->\r?\n""")
 
-private fun shortHash(text: String): String =
+internal fun shortHash(text: String): String =
     java.security.MessageDigest.getInstance("SHA-256").digest(text.replace("\r\n", "\n").toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }.take(12)
 
@@ -396,6 +396,13 @@ internal fun aiOverview(p: Project, version: String): String {
         || Phase | File | Summary | Status |
         ||---|---|---|---|
         || 1 | [phase_1.md](phase_1.md) | _(fill when phase starts)_ | `[~]` |
+        |
+        |## Plans
+        |
+        |$PLANS_START
+        || Version | What | Plan | Status |
+        ||---|---|---|---|
+        |$PLANS_END
         |""".trimMargin()
 }
 
@@ -472,4 +479,11 @@ internal fun planIndexDoc(p: Project): String = """
     |## 2. Apply order and why
     |
     |_(list the bundles in dependency order; for a file several bundles touch, the later bundle's snapshot wins)_
+    |
+    |## 3. Every plan and its status
+    |
+    |$PLANS_START
+    || Plan | Version | Status |
+    ||---|---|---|
+    |$PLANS_END
     |""".trimMargin()

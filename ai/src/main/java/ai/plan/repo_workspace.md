@@ -1,4 +1,9 @@
-# Repo AI workspace — `[x]` (internal, no release)
+# Repo AI workspace
+
+Version: (internal)
+Workflow: v_0_17
+Summary: Repo AI workspace (`ai/`, CLAUDE.md) + DocsSyncTest
+Status: `[x]`
 
 **Goal:** a new command can't ship without its docs, and an agent opening this repo cold knows where the work stands.
 

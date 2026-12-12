@@ -17,6 +17,7 @@ const SIDEBAR = [
   { text: 'Architecture', section: 'architecture', items: [
     { text: 'The lifecycle', path: '/architecture/lifecycle', file: 'architecture/lifecycle.md' },
     { text: 'The structure', path: '/architecture/structure', file: 'architecture/structure.md' },
+    { text: 'Modules and features', path: '/architecture/modules', file: 'architecture/modules.md' },
     { text: 'Conventions', path: '/architecture/conventions', file: 'architecture/conventions.md' },
   ] },
   { text: 'The basics', section: 'basics', items: [

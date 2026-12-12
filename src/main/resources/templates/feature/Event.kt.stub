@@ -1,0 +1,6 @@
+package {{PKG}}
+
+/** One-time things the ViewModel asks the screen to do, sent once (not kept in the state). */
+sealed interface {{Name}}Event {
+    data class Toast(val text: String) : {{Name}}Event
+}

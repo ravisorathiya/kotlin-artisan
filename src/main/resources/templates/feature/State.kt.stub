@@ -1,0 +1,7 @@
+package {{PKG}}
+
+/** What {{Title}} shows. A data class: the ViewModel changes it with `_state.update { it.copy(...) }`. */
+data class {{Name}}State(
+    val loading: Boolean = false,
+    val message: String = "",
+)

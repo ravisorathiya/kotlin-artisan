@@ -136,7 +136,6 @@ private fun bundleFolder(notes: Notes, feature: String): File {
         if (!File(dir, "overview.md").isFile) throw CliError("plan/$feature exists but has no overview.md.")
         return dir
     }
-    val where = notes.versionFolders().lastOrNull()?.let { v -> phaseFiles(v).lastOrNull()?.let { "${v.name}/${it.nameWithoutExtension}" } ?: v.name } ?: "-"
-    createPlanBundle(notes, feature, where)
+    createPlanBundle(notes, feature, notes.versionFolders().lastOrNull()?.name)
     return dir
 }

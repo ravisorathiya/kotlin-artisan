@@ -11,10 +11,8 @@ import androidx.lifecycle.lifecycleScope
 import {{APP}}.R
 import {{APP}}.ads.actions.AppActions
 import {{APP}}.common.ui.onClick
-import {{APP}}.common.ui.visibleIf
 import {{APP}}.base.BaseActivity
 import {{APP}}.base.ScreenConfig
-import {{APP}}.common.ui.edgeToEdge
 import {{APP}}.databinding.ActivitySettingsBinding
 import {{APP}}.feature.language.LanguageActivity
 import {{APP}}.firebase.events.firebaseEvent
@@ -41,7 +39,6 @@ class SettingsActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        edgeToEdge(binding.root)
 
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
@@ -130,8 +127,8 @@ class SettingsActivity : BaseActivity() {
         if (!AppActions.isPrivacyOptionsRequired) {
             val row = binding.settingsRowPrivacyOptions.root
             val group = row.parent as ViewGroup
-            group.getChildAt(group.indexOfChild(row) - 1)?.visibleIf(false)
-            row.visibleIf(false)
+            group.getChildAt(group.indexOfChild(row) - 1)?.isVisible = false
+            row.isVisible = false
         }
 
         // the version: plain text at the bottom, it never changes while the app runs

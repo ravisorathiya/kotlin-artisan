@@ -1,4 +1,9 @@
-# make:billing — `[ ]` 0.24.0
+# make:billing
+
+Version: 0.26.0
+Workflow: v_0_17
+Summary: `make:billing`: `:core:integration:billing`, Premium turns off ads
+Status: `[ ]`
 
 `:core:billing`, built like `make:ads` (plan → apply → verify → document); offers `make:firebase` first.
 

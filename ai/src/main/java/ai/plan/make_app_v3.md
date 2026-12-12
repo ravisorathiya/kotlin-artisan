@@ -1,6 +1,9 @@
 # make:app v3 (0.24.0): the reference app, as it is now
 
-Status: `[x] DONE` (published 2026-12-10). The device test is the user's, after release.
+Version: 0.24.0
+Workflow: v_0_17
+Summary: `make:app` v3: the reference app as it is now (9 modules with `anim`, the update dialog, every fix), one brand colour in both modes, ad layouts without `ads_`, `skill/app_map.md`, Laravel-style docs in red
+Status: `[x]` (published 2026-12-10). The device test is the user's, after release.
 
 ## What the user asked (2026-12-10)
 

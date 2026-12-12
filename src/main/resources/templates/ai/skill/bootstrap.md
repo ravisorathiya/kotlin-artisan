@@ -165,8 +165,8 @@ Import and call, nothing to set up. Rules and full list: `core/foundation/common
 | You want                         | Write                                                           | Import from          |
 |----------------------------------|-----------------------------------------------------------------|----------------------|
 | a click (ignores double taps)    | `binding.save.onClick { ... }` (`debounceMs = 600`)             | `common.ui`          |
-| show / hide                      | `view.visibleIf(cond)` (GONE), `view.invisibleIf(cond)`         | `common.ui`          |
-| edge-to-edge                     | `edgeToEdge(binding.root)` in `onCreate`                        | `common.ui`          |
+| show / hide                      | `view.isVisible = cond` (GONE), `view.isInvisible = cond`       | `androidx.core.view` |
+| edge-to-edge                     | nothing: BaseActivity, from `ScreenConfig.insets`               | `base`               |
 | dp → px                          | `16.dp`, `1.5f.dp`                                              | `common.ui`          |
 | keyboard                         | `view.showKeyboard()`, `view.hideKeyboard()`                    | `common.ui`          |
 | a toast                          | `toast(R.string.saved)`, `toast("Saved", long = true)`          | `common.context`     |

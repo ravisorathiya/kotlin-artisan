@@ -1,4 +1,9 @@
-# make:firebase files in the boxed region style — `[x]` 0.20.0
+# make:firebase files in the boxed region style
+
+Version: 0.20.0
+Workflow: v_0_17
+Summary: `make:firebase` files in the boxed region style; `ENABLE_EVENT_BOX` + `ENABLE_LIVE_AD` instead of `QA_BUILD`
+Status: `[x]`
 
 Asked 2026-11-28: the user pointed at their own `:core:firebase` (an app of theirs, version 1.9: `DebugConfig.kt`,
 `remote/AdsConstant.kt`) and said "format our code scaffold like that, improve if needed, the whole scaffold intuitive

@@ -47,7 +47,8 @@ copy in the scratch folder.
    and the workspace `README.md`).
 7. ✔ `CHANGELOG.md` entry `## x.y.z: ...` = `version` in `build.gradle.kts` (one version per feature).
 8. A test for parsing / detection / file-editing logic.
-9. `ai/`: the plan's **Done**, the workflow overview row, `plan/MASTER_OVERVIEW.md`.
+9. `ai/`: the plan's **Done**, and its stage with `artisan plan:set <plan> <stage>` (that rewrites the overview row
+   and `plan/MASTER_OVERVIEW.md`; never edit those tables by hand). `ai/.../skill/workflow.md` has the rules.
 
 Internal-only changes (tests, refactors, the workspace) need no version bump.
 

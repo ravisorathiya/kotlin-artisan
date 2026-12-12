@@ -1,4 +1,9 @@
-# deps:outdated / deps:update — `[ ]` 0.29.0
+# deps:outdated / deps:update
+
+Version: 0.31.0
+Workflow: v_0_17
+Summary: `deps:outdated` / `deps:update`
+Status: `[ ]`
 
 - Move the catalog/version helpers from AnalyticsModule.kt to commands/Deps.kt (`tomlEntries`, `catalogVersion`,
   `bumpCatalogVersion`, `refUses`, `detachVersion`, `stableVersions`, `minorStepDowns`, `aarMetadataProblem`,

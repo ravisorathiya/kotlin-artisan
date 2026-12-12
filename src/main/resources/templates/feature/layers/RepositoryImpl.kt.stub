@@ -1,0 +1,15 @@
+package {{PKG}}.data
+
+import android.content.Context
+import {{PKG}}.domain.{{Name}}Item
+import {{PKG}}.domain.{{Name}}Repository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** The real [{{Name}}Repository]: files, a database or the network go here, off the main thread. */
+internal class {{Name}}RepositoryImpl(private val context: Context) : {{Name}}Repository {
+
+    override suspend fun load(): {{Name}}Item = withContext(Dispatchers.IO) {
+        {{Name}}Item(id = 1, title = "{{Title}}")
+    }
+}

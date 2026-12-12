@@ -5,6 +5,7 @@ import androidx.annotation.StyleRes
 import {{APP}}.ads.Ads
 import {{APP}}.anim.Anim
 import {{APP}}.anim.Category
+import {{APP}}.base.nav.Navigator
 import {{APP}}.firebase.Analytics
 import {{APP}}.firebase.AppSwitches
 import {{APP}}.firebase.events.firebaseEvent
@@ -25,6 +26,8 @@ import {{APP}}.theme.AppTheme
 // ║    Ads ← app id, Firebase events, logging, Remote Config     ║
 // ║    PlayStore → Ads.noAppOpen() over the Play screens         ║
 // ║    Anim ← AppSwitches (ENABLE_ANIMATIONS...), events, logging║
+// ║ 🧭 setRoutes { route(Routes.X, XActivity) }: the screens     ║
+// ║    other modules open with open(Routes.X)                    ║
 // ║ 🚀 Order: Theme → Analytics → Anim → Ads → PlayStore         ║
 // ╟──────────────────────────────────────────────────────────────╢
 // ║ ⛔ Glue only: no ad / analytics logic, no wrappers. Screens  ║
@@ -40,6 +43,7 @@ object Bootstrap {
     private var ads: (Ads.() -> Unit)? = null
     private var playStore: (PlayStore.() -> Unit)? = null
     private var anim: Anim.() -> Unit = {}
+    private var routes: Navigator.() -> Unit = {}
     private var started = false
 
     // region 🎨 Theme (core:theme)
@@ -93,6 +97,15 @@ object Bootstrap {
     fun setPlayStore(setup: PlayStore.() -> Unit = {}): Bootstrap = apply { playStore = setup }
     // endregion
 
+    // region 🧭 Routes (core:platform:base)
+    // ┌────────────────────────────┐
+    // │ 🧭 Routes                  │
+    // └────────────────────────────┘
+    // 📌 the app names each screen another module opens; a feature calls open(Routes.X), never the Activity
+    /** The screens behind [Routes]: `route(Routes.MAIN, MainActivity::class.java)`, one line each. */
+    fun setRoutes(setup: Navigator.() -> Unit): Bootstrap = apply { routes = setup }
+    // endregion
+
     // region 🚀 Init
     // ┌────────────────────────────┐
     // │ 🚀 Init                    │
@@ -105,6 +118,9 @@ object Bootstrap {
         // 🎨 first: the other modules' setups read their colours from it
         check(themeStyle != 0) { "Bootstrap: call setTheme(R.style.AppTheme, mode) before init" }
         AppTheme.init(app, themeStyle, themeMode)
+
+        // 🧭 before any screen opens
+        Navigator.apply(routes)
 
         // 📊 first: everything else logs, sends events and reads Remote Config through it
         Analytics.apply(analytics).init(app)

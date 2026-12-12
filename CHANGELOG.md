@@ -1,5 +1,92 @@
 # Changelog
 
+## 0.25.1: install:skills, update before a generator
+
+This release also ships 0.24.2, 0.24.3 and 0.25.0 below (built and tested locally, not released on their own).
+
+- **`artisan install:skills`** puts the project's agent skills where agents load them by themselves:
+  `.claude/skills/artisan-<name>/SKILL.md` (Claude Code), `.agents/skills/artisan-<name>/SKILL.md` and a block in
+  `AGENTS.md` (Codex and other AGENTS.md agents), `.cursor/rules/artisan-<name>.mdc` (Cursor). Project level only.
+  - Only the skills for what the project has (ads skills with the ads module, app map and feature in a `make:app`
+    app); `--all` for every one, `--agent claude|codex|cursor` for one agent.
+  - A new `artisan` skill: which generator to run instead of hand-writing a screen or module, the checks before a
+    commit, the phone commands. Also in the `:ai` workspace's `skill/`.
+  - Re-running refreshes the skills you didn't edit; an edited one keeps your text and gets a `.new`. `make:app`,
+    `make:ads`, `make:firebase` and `make:ai` do it by themselves once skills are installed.
+  - `artisan purge skills` removes them (and only artisan's block in `AGENTS.md`).
+- **Update before a generator.** `make:*` and `install:skills` ask "Update first?" when a newer artisan is out. Enter
+  updates and runs the same command on the new version (Windows prints the line to run again). `n` isn't asked
+  again for that version. Never with `-y`, scripts, agents or CI.
+
+## 0.25.0: make:app multi-module, make:feature, make:screen
+
+- **`make:app` asks "Multi-module?"** after the colour (Enter = no: the app as before). `--multi` / `--single` skip
+  the question.
+  - Yes: `:app` is the launcher (App.kt, Splash, Language, Settings, the update dialog). Main moves to
+    `:feature:main`, with its own layout, menu and strings.
+  - `:domain` (models, repository interfaces, `Locator`) and `:data` (their implementations, `Data.provide(this)` in
+    App.kt) at the top level. A feature depends on bootstrap and `:domain`, never on another feature.
+  - settings.gradle gets a `// feature:` and a `// data:` group.
+- **Routes between modules.** `:core:platform:base` has `Navigator` and `Routes.kt` (yours). App.kt maps each route
+  to its Activity in `Bootstrap.setRoutes { }`; any module opens a screen with `open(Routes.SETTINGS)`. Main,
+  Splash and Language use routes now, in both layouts.
+- **`make:feature <name>`**: `<Name>Activity`, `<Name>ViewModel`, `<Name>State`, `<Name>Action`, `<Name>Event`, the
+  layout (view binding), the manifest entry, its title in every language folder and its events in `event.md`.
+  - In a multi-module app it's a module `:feature:<name>` in the app's build style, included, added to `:app`, with
+    `Routes.<NAME>` and its App.kt line. In a single-module app it's `feature/<name>/` in `:app`.
+  - `--layers` adds `:feature:<name>:domain` and `:feature:<name>:data` (a repository, provided in App.kt).
+  - With no name it asks. `photo editor`, `PhotoEditor`, `photo-editor` and `photo_editor` all give
+    `:feature:photo-editor`, `PhotoEditorActivity`, `Routes.PHOTO_EDITOR`.
+- **`make:screen <name>`** is back as a generator: the same five classes and layout, in the module you pick (`:app`
+  or a `:feature:*` module; `--module`), with `viewBinding = true` added when the module lacks it. `--route` also
+  adds a route.
+- **`screenViewModel { handle -> EditorViewModel(handle, Locator.get()) }`**: every ViewModel gets its
+  `SavedStateHandle` (the Intent's extras, kept through process death) and its dependencies, with no factory class.
+- **`BaseAndroidViewModel`** for a ViewModel that needs a Context (`context` is the Application). make:feature and
+  make:screen ask, or take `--context`.
+- **`purge feature <name>`** takes a feature out: its module or package, includes, dependency, route, strings and
+  events.
+- **`purge` no longer needs git.** Before it deletes or changes anything, it copies every file it touches to
+  `.gradle/artisan-purge/<time>/`; **`purge undo`** puts the newest copy back. Uncommitted files and projects
+  without git are fine now. `--force` is gone (there's nothing to skip).
+- New docs page [Modules and features](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/modules), and
+  a new `:ai` skill, `skill/feature.md`.
+
+## 0.24.3: a plan's status is written once; artisan writes the tables
+
+- **The plan file is the only place a status is written.** Its header holds `Version`, `Workflow` (the release
+  folder), `Status` and a one-line `Summary`. `make:plan` and `make:bundle` write it.
+- **`plan:set <plan> <stage>`**: `planned`, `building`, `installed`, `published` or `blocked`. It rewrites the plan's
+  `Status:` line with the date, then the plan tables. No plan or stage given: it asks.
+- **`plan:sync`**: writes the plan table in each `workflow/<v>/overview.md` and in `plan/MASTER_OVERVIEW.md` from the
+  plan headers, between `<!-- artisan:plans -->` markers. The rest of those files is left as written. An older
+  workspace gets a `## Plans` section on the first run.
+- `status` lists the open plans; `list:plans` shows each plan's version and full stage.
+- New `:ai` skill `skill/workflow.md`: how an agent tracks work (a plan per feature, `plan:set`, bug lists in
+  `phase_N.md`, release folders). Existing workspaces get it with `make:ai` again.
+
+## 0.24.2: make:app: ScreenConfig v2, every screen switch in one line
+
+- **`ScreenConfig` has enums for the "one of N" switches, each with a default that keeps a plain screen as it was:**
+  - `orientation`: `NOSENSOR` (default) · `SENSOR` · `PORTRAIT` · `LANDSCAPE`.
+  - `systemBars`: `SHOWN` (default) · `HIDE_NAVIGATION` · `HIDE_STATUS` · `IMMERSIVE`.
+  - `barIcons`: `AUTO` (default, follows the theme) · `LIGHT` · `DARK`.
+- **New switches:**
+  - `insets`: `ALL` (default) · `TOP_ONLY` · `BOTTOM_ONLY` · `NONE`. `BaseActivity` applies edge-to-edge after
+    `setContentView`: screens no longer call `edgeToEdge(binding.root)`.
+  - `transition`: an anim `Screen` (`SLIDE`, `RISE`, `FADE`, `ZOOM`, `NONE`); `null` (default) is the app-wide one.
+  - `themeLock`: `FOLLOW_APP` (default) · `ALWAYS_DARK` · `ALWAYS_LIGHT`, for this screen only.
+  - `cutout`: `DEFAULT` · `SHORT_EDGES` · `NEVER`.
+  - `keyboard`: `RESIZE` (default: the content pads above the keyboard) · `PAN` · `SHOW_ON_OPEN`.
+  - `brightness`: `SYSTEM` (default) · `MAX`.
+- **Renamed:** `allowRotation = true` → `orientation = Orientation.SENSOR`; `hideNavigationBar` / `hideStatusBar` →
+  `systemBars`; `forceDarkStatusAndNavBar = true` → `barIcons = BarIcons.LIGHT`.
+- `edgeToEdge(view, top, bottom, keyboard)` in common: one side can be left unpadded, and an open keyboard can pad the
+  bottom.
+- `:core:platform:base` depends on `:core:foundation:anim` and `:core:foundation:common`.
+- Language sets `insets = Insets.NONE` and pads its content itself (the radar loader covers the bars).
+- common: `visibleIf` / `invisibleIf` are gone. Use core-ktx `isVisible` / `isInvisible`.
+
 ## 0.24.1: make:app: no rotation, clean ad events, a native on Main, a splash bar that never sticks
 
 - **No rotation.** Every screen is `nosensor` (the device's natural orientation, portrait on a phone) in the

@@ -18,10 +18,10 @@ import {{APP}}.ads.app.ActivityStack
 import {{APP}}.ads.preload.preload
 import {{APP}}.base.BaseActivity
 import {{APP}}.base.ScreenConfig
-import {{APP}}.common.ui.edgeToEdge
+import {{APP}}.base.nav.Navigator
+import {{APP}}.base.nav.Routes
 import {{APP}}.databinding.ActivitySplashBinding
 import {{APP}}.feature.language.LanguageActivity
-import {{APP}}.feature.main.MainActivity
 import {{APP}}.feature.update.UpdateDialog
 import {{APP}}.firebase.events.firebaseEvent
 import kotlinx.coroutines.flow.launchIn
@@ -49,7 +49,6 @@ class SplashActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySplashBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        edgeToEdge(binding.root)
         onBackPressedDispatcher.addCallback(this) { firebaseEvent("splash_on_backpress") }
 
         lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -115,14 +114,16 @@ class SplashActivity : BaseActivity() {
             SplashDestination.LANGUAGE -> firebaseEvent("splash_to_lang")
             SplashDestination.MAIN -> firebaseEvent("splash_to_main")
         }
+        // Main by its route: it may live in its own module (:feature:main)
+        val main = Navigator.screen(Routes.MAIN)
         // Main already running (the splash opened again, e.g. from a notification): back to it, no second copy
-        if (destination == SplashDestination.MAIN && ActivityStack.isOpen(MainActivity::class.java)) {
-            ActivityStack.finishAllExcept(MainActivity::class.java)
+        if (destination == SplashDestination.MAIN && ActivityStack.isOpen(main)) {
+            ActivityStack.finishAllExcept(main)
             return
         }
         val target = when (destination) {
             SplashDestination.LANGUAGE -> LanguageActivity::class.java
-            SplashDestination.MAIN -> MainActivity::class.java
+            SplashDestination.MAIN -> main
         }
         startActivity(
             Intent(this, target).putExtra(

@@ -8,7 +8,7 @@ the same `core/` folder in your next app.
                  :app  ──implementation──▶  :core:platform:bootstrap
                                                  │ api (re-exports every module below)
   ┌─ platform ────────────────────────────────────────────────────────────────┐
-  │   base        BaseActivity, BaseViewModel, ScreenConfig, AppLocale        │
+  │   base        BaseActivity, BaseViewModel, ScreenConfig, routes           │
   │   bootstrap   the one init chain                                          │
   └───────────────────────────────────────────────────────────────────────────┘
   ┌─ integration (one SDK each, wrapped) ─────────────────────────────────────┐
@@ -33,7 +33,7 @@ the same `core/` folder in your next app.
 | `:core:integration:firebase` | `<app>.firebase` | `firebaseEvent`, `logging`, `Crash`, `RemoteConfig`, `AdsConstant`, `AppSwitches` | [Firebase](#/integrations/firebase) |
 | `:core:integration:ads` | `<app>.ads` | `Ads.*`, `AdPlacements`, the exit sheet, GDPR, More Apps, `AppActions` | [Ads](#/integrations/ads) |
 | `:core:integration:playstore` | `<app>.playstore` | `InAppUpdate`, `InAppReview` | [Play Store](#/integrations/playstore) |
-| `:core:platform:base` | `<app>.base` | `BaseActivity`, `BaseViewModel`, `ScreenConfig`, `AppLocale` | [Screens](#/basics/screens) |
+| `:core:platform:base` | `<app>.base` | `BaseActivity`, `BaseViewModel`, `BaseAndroidViewModel`, `screenViewModel { }`, `ScreenConfig`, `AppLocale`, the routes (`Navigator`, `Routes`) | [Screens](#/basics/screens) |
 | `:core:platform:bootstrap` | `<app>.bootstrap` | `Bootstrap`: starts and connects the others | [The lifecycle](#/architecture/lifecycle) |
 
 The Kotlin package is `<app>.<module>`. The Gradle namespace (where `R` and the bindings live) is
@@ -56,6 +56,9 @@ MyApp/
 ```
 
 Each core module has a `README.md` in its folder: the same reference as its page here, next to the code.
+
+A multi-module app (`make:app --multi`) adds `feature/main/` (Main), `domain/` and `data/` next to `core/`, and
+`make:feature` adds a folder under `feature/` for each feature. See [Modules and features](#/architecture/modules).
 
 ## Three rules
 
