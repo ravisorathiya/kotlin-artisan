@@ -27,8 +27,8 @@ events, the paid hook, the app-open skip after a click, and the ad destroyed wit
 **Before:** each screen copied the pipeline.
 
 ```kotlin
-if (AdsConstant.onlyShowMoreAppNativeBanner == "yes" && moreApps.isNotEmpty()) showMoreAppsCard(binding.flNative)
-else if (AdsConstant.showHomeNativeAd == "yes") {
+if (AdsConstant.onlyShowMoreAppNativeBanner.isOn && moreApps.isNotEmpty()) showMoreAppsCard(binding.flNative)
+else if (AdsConstant.showHomeNativeAd.isOn) {
     binding.shimmer.visibility = View.VISIBLE
     firebaseEvent("home_nat_load")
     NativeAdLoader.load(request, object : NativeAdLoaderCallback {
@@ -61,7 +61,8 @@ Ads.native(this, AdPlacements.home, binding.flNative)
 ├── exit/                  ExitAdDialog (entry: attach, show, exit) · ExitAd (the native in the sheet)
 │                          · ExitSheetLook (colours, card, button, behaviour)
 ├── AdEventParams.kt       shared: failParams / fromParams event bundles, Context.isOnline()
-├── moreapps/              the More Apps feed (moreAppUrl + moreAccountName) and its views
+├── moreapps/              the More Apps feed (moreAppUrl + moreAccountName, Retrofit through
+│                          :core:foundation:network) and its views
 └── compose/AdsCompose.kt  BannerAd(placement), NativeAd(placement) (when the module has Compose)
 
 res/layout                 native_<size>, shimmer_native_<size>, more_apps_<size>, more_apps_banner,

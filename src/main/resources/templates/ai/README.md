@@ -46,7 +46,12 @@ Before changing production code:
    - any code you write or change (how and where to log): `skill/logging.md`;
    - analytics events: `skill/analytics_events.md`;
    - permissions: `skill/permission.md`;
-   - a crash: `skill/crash_hardening.md`.
+   - a crash: `skill/crash_hardening.md`; a crash only in release, a class read by reflection: `skill/r8_keep.md`;
+   - adding or reading a Remote Config key (`AdsConstant`): `skill/remote_keys.md`;
+   - updating libraries: `skill/dependency_update.md`; AGP / Gradle / Kotlin / targetSdk: `skill/upgrade.md`;
+   - data from a server (Retrofit, `safeCall`): `skill/network.md`;
+   - a release APK or AAB, signing: `skill/release_build.md`;
+   - unit tests for a ViewModel: `skill/testing.md`.
 5. Only then change code. Search for an existing implementation, utility or earlier fix first — extend, don't duplicate.
 
 **Source of truth, in order:** (1) the developer's current instruction, (2) repo `AGENTS.md`/`CLAUDE.md`,
@@ -273,8 +278,10 @@ from {{PROD_LIST}} or any other production module:
   integration. Real functionality goes in a real module.
 - A real AI feature in the app is production code in its own module (`:ai-core`, `:feature-ai`, ...). `:ai` stays a
   workspace. If a change would make `:ai` a runtime dependency, **stop and ask the developer**.
-- **Never store secrets here**: no API keys, tokens, passwords, keystores, signing passwords or credentials, in any
-  file or asset. Ask the developer how credentials should be provided.
+- **Never store secrets here**: no API keys, tokens, passwords or credentials, in any file or asset. Ask the
+  developer how credentials should be provided. The one exception is `release/`: `artisan make:apk` / `make:aab`
+  keep the signing key and `signing.properties` there, and its `.gitignore` keeps them out of git. Never copy them
+  anywhere else, never print the passwords, and never commit them.
 
 ### Working rules
 

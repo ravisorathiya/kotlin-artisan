@@ -22,10 +22,12 @@ internal val PURGE_KINDS = listOf(
     "ai" to "The :ai agent workspace module (make:ai)",
     "ads" to "The :core:ads module (make:ads)",
     "firebase" to "The :core:firebase module (make:firebase) and the Analytics wiring in your Application",
+    "network" to "The :core:foundation:network module (make:network): stops while your code or the ads module uses it",
     "permission" to "PermissionFlow.kt (made by make:permission before 0.21.0)",
     "notes" to "The notes/ workspace (init notes): your own notes",
     "hooks" to "artisan's git hooks (yours come back)",
     "config" to "artisan.json, artisan/stubs/ and the .gradle/artisan cache",
+    "release" to "The signing and proguardFiles lines make:apk / make:aab added to the app's build file (the key in release/ stays)",
     "skills" to "The agent skills install:skills wrote (.claude/skills, .agents/skills + AGENTS.md block, .cursor/rules)",
     "feature" to "A feature make:feature wrote: purge feature <name> (its module or package, route, events)",
 )
@@ -179,6 +181,7 @@ private val FIREBASE_LIBS = listOf(
     "com.google.firebase:firebase-messaging", "com.google.firebase:firebase-config", "com.google.firebase:firebase-perf", "com.jakewharton.timber:timber",
     "org.jetbrains.kotlinx:kotlinx-coroutines-android", "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", EVENT_BOX_GROUP,
 )
+private val NETWORK_LIBS = listOf("com.squareup.retrofit2:retrofit", "com.squareup.retrofit2:converter-gson", "com.squareup.okhttp3:okhttp", "com.squareup.okhttp3:logging-interceptor", "org.jetbrains.kotlinx:kotlinx-coroutines-android")
 private val ADS_LIBS = listOf(ADS_SDK, "androidx.lifecycle:lifecycle-process", SHIMMER, "androidx.compose:compose-bom", "androidx.compose.ui:ui")
 
 private fun permissionFlowFiles(p: Project) = p.modules.flatMap { sourceFiles(it, listOf(Regex("""^PermissionFlow\.kt$"""))) }
@@ -194,10 +197,12 @@ internal fun purgeable(p: Project): List<Pair<String, String>> {
     if (p.modules.any { it.name == ":ai" }) out += "ai" to "ai/ (the :ai workspace)"
     adsModule(p)?.let { out += "ads" to "${it.first.name} (${it.second})" }
     firebaseModule(p)?.let { out += "firebase" to "${it.first.name} (${it.second})" }
+    ModuleKind.NETWORK.pathIn(p)?.let { out += "network" to it }
     permissionFlowFiles(p).takeIf { it.isNotEmpty() }?.let { fs -> out += "permission" to fs.joinToString(", ") { p.rel(it) } }
     plainNotes(p)?.let { out += "notes" to p.rel(it) + "/ (your notes)" }
     HOOKS.keys.filter { isOurs(File(hooksDir(p), it)) }.takeIf { it.isNotEmpty() }?.let { out += "hooks" to "git hooks: ${it.joinToString(", ")}" }
     configFiles(p).takeIf { it.isNotEmpty() }?.let { fs -> out += "config" to fs.joinToString(", ") { p.rel(it) } }
+    p.appModule?.buildFile?.takeIf { it.readText().let { t -> SIGNING_MARK in t || RULES_MARK in t } }?.let { out += "release" to "signing in ${p.rel(it)}" }
     installedSkillFiles(p.root).takeIf { it.isNotEmpty() }?.let { fs -> out += "skills" to "${fs.size} agent skill file(s) from install:skills" }
     return out
 }
@@ -250,6 +255,7 @@ private fun planModule(run: PurgeRun, plan: PurgePlan, module: Module, libs: Lis
  * left uses it (no module depends on it, no code imports its package). Otherwise it stays, and the plan says why.
  */
 private fun planCommonPurge(run: PurgeRun, plan: PurgePlan, pkg: String) {
+    planFoundationPurge(run, plan, ModuleKind.NETWORK, pkg.substringBeforeLast('.') + ".network")
     planFoundationPurge(run, plan, ModuleKind.THEME, pkg.substringBeforeLast('.') + ".theme")
     planFoundationPurge(run, plan, ModuleKind.ANIM, pkg.substringBeforeLast('.') + ".anim")
     planFoundationPurge(run, plan, ModuleKind.COMMON, pkg)
@@ -268,7 +274,7 @@ private fun planFoundationPurge(run: PurgeRun, plan: PurgePlan, kind: ModuleKind
         return
     }
     run.deleting += mod.dir
-    planModule(run, plan, mod, emptyList(), emptySet())
+    planModule(run, plan, mod, if (kind == ModuleKind.NETWORK) NETWORK_LIBS else emptyList(), emptySet())
 }
 
 /** The Firebase module in your code: the Application wiring make:firebase added is undone; any other use blocks. */
@@ -340,6 +346,10 @@ internal fun planPurge(run: PurgeRun, kind: String): PurgePlan {
             val m = p.modules.firstOrNull { it.name == ":ai" } ?: throw CliError("No :ai module here.")
             plan.delete += m.dir
             run.edit(plan, p.settingsFile, removeInclude(run.text(p.settingsFile), ":ai"))
+            // the signing key can't be made again: never delete it with the workspace
+            File(m.dir, "src/main/java/ai/release").takeIf { it.isDirectory }?.walkTopDown()
+                ?.filter { it.isFile && it.extension in setOf("jks", "keystore") }?.toList()?.takeIf { it.isNotEmpty() }
+                ?.let { keys -> plan.blockers += "${keys.joinToString(", ") { p.rel(it) }}: your signing key (make:apk / make:aab). Move it and signing.properties out of ai/ first" }
         }
         "ads" -> {
             val (m, pkg) = adsModule(p) ?: throw CliError("No module made by make:ads here.")
@@ -351,6 +361,19 @@ internal fun planPurge(run: PurgeRun, kind: String): PurgePlan {
             planModule(run, plan, m, ADS_LIBS, events.toSet())
             planAdsManifest(run, plan)
             plan.kept += "AdsConstant keeps its ad keys (it belongs to the Firebase module)"
+        }
+        "network" -> {
+            val m = ModuleKind.NETWORK.pathIn(p)?.let { n -> p.modules.firstOrNull { it.name == n } } ?: throw CliError("No module made by make:network here.")
+            val app = p.packageName ?: throw CliError("No app package found.")
+            if (run.deleting.any { isInside(m.dir, it) }) { plan.kept += "${m.name}: removed with the ads module"; return plan }
+            val dep = Regex("""project\(\s*["']${Regex.escape(m.name)}["']\s*\)""")
+            val coreUsers = ModuleKind.entries.filter { it != ModuleKind.NETWORK }.flatMap { it.paths }.toSet()
+            // the ads module (More Apps) needs it: purge ads first; other modules only lose the dependency line
+            p.modules.filter { it != m && it.name in coreUsers && it.buildFile?.let { f -> dep.containsMatchIn(run.text(f)) } == true && run.deleting.none { d -> isInside(it.dir, d) } }
+                .forEach { plan.blockers += "${it.name} uses it (More Apps): artisan purge ads network" }
+            block(codeLines(p, usesPackage("$app.network"), run.deleting + m.dir + p.modules.filter { it.name in coreUsers }.map { it.dir }))
+            run.deleting += m.dir
+            planModule(run, plan, m, NETWORK_LIBS, emptySet())
         }
         "firebase" -> {
             val (m, pkg) = firebaseModule(p) ?: throw CliError("No module made by make:firebase here.")
@@ -380,6 +403,12 @@ internal fun planPurge(run: PurgeRun, kind: String): PurgePlan {
             plan.after += "git hooks removed: ${ours.joinToString(", ")}" to { uninstallHooks(dir) }
         }
         "config" -> plan.delete += configFiles(p).ifEmpty { throw CliError("No artisan.json, artisan/stubs or .gradle/artisan here.") }
+        "release" -> {
+            val build = p.appModule?.buildFile?.takeIf { run.text(it).let { t -> SIGNING_MARK in t || RULES_MARK in t } } ?: throw CliError("No signing lines from make:apk / make:aab here.")
+            run.edit(plan, build, removeProguardFiles(removeSigningConfig(run.text(build))))
+            plan.kept += "The release/ folder stays: the key and signing.properties can't be made again. Delete it yourself after a backup."
+            plan.kept += "app/proguard-rules.pro stays (it's yours); without the proguardFiles line release builds no longer read it"
+        }
         "skills" -> {
             val agents = File(p.root, "AGENTS.md")
             val block = agents.isFile && AGENTS_BLOCK_START in run.text(agents)
@@ -421,7 +450,7 @@ internal fun applyPurge(run: PurgeRun) {
 
 fun registerPurge() {
     Registry.add(
-        "purge", "purge [ai|ads|firebase|permission|notes|hooks|config|skills|feature <name>|all|undo] [--dry-run]",
+        "purge", "purge [ai|ads|firebase|permission|notes|hooks|config|release|skills|feature <name>|all|undo] [--dry-run]",
         "Remove what artisan generated (a module, the :ai workspace, hooks...): shows everything first, stops if your code still uses it",
         PURGE_KINDS,
     ) { purge(it) }

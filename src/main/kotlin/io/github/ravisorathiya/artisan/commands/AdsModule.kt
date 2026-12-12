@@ -275,7 +275,7 @@ internal fun refreshAdsModule(p: Project, module: Module, pkg: String, fm: Fireb
         val f = File(src, owned)
         if (!f.exists()) { f.parentFile.mkdirs(); f.writeText(tpl(owned.substringAfterLast('/'))); row(f, "added (yours from now on)", Tone.OK) }
     }
-    module.buildFile?.let { b -> upgradeAdsBuild(p, b, latest)?.let { text -> b.writeText(text); row(b, "what the newer module needs: common, theme, UMP, material, activity, view binding", Tone.WARN) } }
+    module.buildFile?.let { b -> upgradeAdsBuild(p, b, latest)?.let { text -> b.writeText(text); row(b, "what the newer module needs: common, theme, network, UMP, material, activity, view binding", Tone.WARN) } }
     if (File(src, "compose/AdsCompose.kt").isFile) notes += "compose/AdsCompose.kt is from an older make:ads: the module is views only now. Delete it, or keep it as your own code."
     badPlacementNames(placements.readText()).forEach { notes += "AdPlacements.kt: $it" }
     return AdsRefresh(rows, notes, placements)
@@ -317,7 +317,7 @@ internal fun upgradeAdsBuild(p: Project, buildFile: File, latest: (String) -> St
     val tomlFile = File(p.root, "gradle/libs.versions.toml")
     val catalog = tomlFile.isFile && Regex("""\blibs\.(?!plugins\.)[\w.]+""").containsMatchIn(build)
     var toml = if (catalog) tomlFile.readText() else ""
-    for (kind in listOf(ModuleKind.COMMON, ModuleKind.THEME)) {
+    for (kind in listOf(ModuleKind.COMMON, ModuleKind.THEME, ModuleKind.NETWORK)) {
         val path = kind.pathIn(p) ?: continue
         if (!Regex("""project\(\s*["']${Regex.escape(path)}["']\s*\)""").containsMatchIn(build)) {
             build = addDependencyLine(build, "implementation(project(${if (kts) "\"$path\"" else "'$path'"}))")
@@ -353,13 +353,16 @@ internal fun updateAdsModule(ctx: Ctx, p: Project, module: Module, pkg: String) 
     val fm = findFirebaseModule(p) ?: throw io.github.ravisorathiya.artisan.core.CliError("No Firebase module: the ads module reads its keys from it.")
     Ui.say("${module.name} is already here: bringing it up to this artisan (AdPlacements.kt and AdsConstant stay yours).", Tone.DIM)
     // today's Ads.kt reads the app's theme (setColors { }): the theme module comes first when it's missing
-    val theme = ensureCommonModule(p) + ensureCoreModule(Project.find(p.root) ?: p, ModuleKind.THEME)
+    // and More Apps fetches through :core:foundation:network (Retrofit, OkHttp)
+    val theme = ensureCommonModule(p) + ensureCoreModule(Project.find(p.root) ?: p, ModuleKind.THEME) + ensureCoreModule(Project.find(p.root) ?: p, ModuleKind.NETWORK)
     theme.forEach { Ui.say("  $it: created (a core module today's ads code uses)", Tone.OK) }
-    refreshCoreCode(Project.find(p.root) ?: p, ModuleKind.COMMON).forEach { (f, what) -> Ui.say("  $f: $what (the common module today's code uses)", Tone.OK) }
+    for (k in listOf(ModuleKind.COMMON, ModuleKind.NETWORK)) {
+        refreshCoreCode(Project.find(p.root) ?: p, k).forEach { (f, what) -> Ui.say("  $f: $what (the ${k.pkgSuffix} module today's code uses)", Tone.OK) }
+    }
     val r = refreshAdsModule(Project.find(p.root) ?: p, module, pkg, fm)
     p.notes?.dir?.takeIf { File(it, "skill").isDirectory }?.let { ws ->
-        val a = refreshAiTemplates(ws, listOf("skill/ads.md", "skill/README.md"))
-        (a.added + a.updated).forEach { Ui.say("  ${p.rel(it)}: ${if (it in a.added) "added" else "updated"} (the ads skill for agents)", Tone.DIM) }
+        val a = refreshAiTemplates(ws, listOf("skill/ads.md", "skill/network.md", "skill/README.md"))
+        (a.added + a.updated).forEach { Ui.say("  ${p.rel(it)}: ${if (it in a.added) "added" else "updated"} (skills for agents)", Tone.DIM) }
     }
     // 0.24.1 renamed the ad events (<prefix>_<format>_<stage>): the old rows go first
     dropOldAdEvents(p)?.let { Ui.say("  event.md: $it old ad event rows removed (now <placement>_native_show, <screen>_inter_show ...)", Tone.DIM) }

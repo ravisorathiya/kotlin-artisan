@@ -2,10 +2,10 @@
 
 Version: 0.30.0
 Workflow: v_0_17
-Summary: `check:release` + gate in `build:release`
+Summary: `check:release` + gate in `make:apk` / `make:aab --release`
 Status: `[ ]`
 
-PASS / WARN / FAIL table; `build:release` runs it first and stops on FAIL (`--force` skips).
+PASS / WARN / FAIL table; `make:apk` / `make:aab --release` run it first and stops on FAIL (`--force` skips).
 
 - versionCode > the one at the last git tag (`git show <tag>:<app build file>`)
 - `DebugConfig.ENABLE_EVENT_BOX == false` in `:core:firebase`

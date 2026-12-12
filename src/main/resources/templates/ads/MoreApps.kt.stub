@@ -8,18 +8,25 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.LruCache
 import android.widget.ImageView
+import androidx.annotation.Keep
 import {{APP}}.ads.Ads
 import {{APP}}.firebase.log.logging
 import {{APP}}.firebase.remote.AdsConstant
+import {{APP}}.network.ApiResult
+import {{APP}}.network.Network
+import {{APP}}.network.safeCall
+import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
+import okhttp3.Request
+import retrofit2.http.Field
+import retrofit2.http.FormUrlEncoded
+import retrofit2.http.POST
+import retrofit2.http.Url
 
-/** One app of the More Apps feed (your own cross-promotion). */
+/** One app of the More Apps feed (your own cross-promotion). Kept whole by R8 (@Keep): it's feed data. */
+@Keep
 data class MoreApp(
     val id: Int,
     val name: String,
@@ -30,11 +37,39 @@ data class MoreApp(
     val screenshot: String,
 )
 
+/** The feed's answer: `{"MESSAGE":..,"STATUS":..,"DATA":[...]}`. Kept whole by R8 (@Keep): Gson fills it by name. */
+@Keep
+data class MoreAppsResponse(
+    @SerializedName("MESSAGE") val message: String? = null,
+    @SerializedName("STATUS") val status: String? = null,
+    @SerializedName("DATA") val data: List<MoreAppDto>? = null,
+)
+
+/** One app as the feed sends it. Every field may be missing: nulls are dropped in [MoreApps]. */
+@Keep
+data class MoreAppDto(
+    @SerializedName("id") val id: Int? = null,
+    @SerializedName("app_name") val name: String? = null,
+    @SerializedName("app_description") val description: String? = null,
+    @SerializedName("app_link") val link: String? = null,
+    @SerializedName("app_icon") val icon: String? = null,
+    @SerializedName("app_banner") val banner: String? = null,
+    @SerializedName("app_screenshot") val screenshot: String? = null,
+)
+
+/** The feed's endpoint (Retrofit). [url] is the full address: AdsConstant.moreAppUrl + index.php. */
+interface MoreAppsApi {
+    @FormUrlEncoded
+    @POST
+    suspend fun feed(@Url url: String, @Field("account_name") account: String): MoreAppsResponse
+}
+
 /**
  * The More Apps feed: `POST <AdsConstant.moreAppUrl>index.php` with `account_name = AdsConstant.moreAccountName`,
  * answering `{"MESSAGE":..,"STATUS":..,"DATA":[{"id","app_name","app_description","app_link","app_icon",
  * "app_banner","app_screenshot"}]}`. Loaded by Ads.init after Remote Config answers; every placement takes the next
- * app in turn ([next]), so the apps rotate. No Retrofit / Gson / Glide: plain HTTP, org.json and a small image cache.
+ * app in turn ([next]), so the apps rotate. Fetched with Retrofit through the network module ([safeCall]: retries,
+ * no internet, never a crash); images through the same OkHttp client into a small memory cache (no Glide).
  */
 object MoreApps {
     @Volatile
@@ -75,63 +110,47 @@ object MoreApps {
         if (loading) return
         loading = true
         Ads.event("more_apps_load")
+        val base = url.trim()
+        val name = account.trim()
+        // a URL ending in .php is the endpoint itself; else index.php under it
+        val endpoint = if (base.endsWith(".php")) base else base.trimEnd('/') + "/index.php"
         Ads.scope.launch {
-            val result =
-                withContext(Dispatchers.IO) { runCatching { fetch(url.trim(), account.trim()) } }
+            val result = safeCall("MoreApps.load") {
+                Network.api<MoreAppsApi>(endpoint.substringBeforeLast('/') + "/").feed(endpoint, name)
+            }
             loading = false
-            result.onSuccess { list ->
-                apps = list
-                lastFailed = false
-                loadedFor = "${url.trim()}|${account.trim()}"
-                Ads.event(
-                    "more_apps_success",
-                    android.os.Bundle().apply { putInt("count", list.size) })
-            }.onFailure { e ->
-                lastFailed = true
-                Ads.event("more_apps_fail")
-                logging("MoreApps.load", e)
+            when (result) {
+                is ApiResult.Success -> {
+                    val list = toApps(result.data)
+                    apps = list
+                    lastFailed = false
+                    loadedFor = "$base|$name"
+                    Ads.event("more_apps_success", android.os.Bundle().apply { putInt("count", list.size) })
+                }
+                is ApiResult.Failure -> {
+                    lastFailed = true
+                    Ads.event("more_apps_fail")
+                    // safeCall logged the error already (Network.onError); no internet isn't an error
+                }
             }
         }
     }
 
-    private fun fetch(url: String, account: String): List<MoreApp> {
-        val endpoint = if (url.endsWith(".php")) url else url.trimEnd('/') + "/index.php"
-        val c = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 15_000
-            readTimeout = 15_000
-            doOutput = true
-            setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-        }
-        try {
-            c.outputStream.use {
-                it.write(
-                    "account_name=${
-                        URLEncoder.encode(
-                            account,
-                            "UTF-8"
-                        )
-                    }".toByteArray()
-                )
-            }
-            if (c.responseCode !in 200..299) error("HTTP ${c.responseCode}")
-            val body = c.inputStream.bufferedReader().use { it.readText() }
-            val data = JSONObject(body).optJSONArray("DATA") ?: return emptyList()
-            val own = Ads.currentActivity?.packageName.orEmpty()
-            return (0 until data.length()).mapNotNull { i ->
-                val o = data.optJSONObject(i) ?: return@mapNotNull null
-                MoreApp(
-                    id = o.optInt("id"),
-                    name = o.optString("app_name"),
-                    description = o.optString("app_description"),
-                    link = o.optString("app_link"),
-                    icon = o.optString("app_icon"),
-                    banner = o.optString("app_banner"),
-                    screenshot = o.optString("app_screenshot"),
-                ).takeIf { it.link.isNotBlank() && (own.isEmpty() || own !in it.link) }
-            }
-        } finally {
-            c.disconnect()
+    /** The feed's apps with a store link, this app itself left out. */
+    private fun toApps(response: MoreAppsResponse): List<MoreApp> {
+        val own = Ads.currentActivity?.packageName.orEmpty()
+        return response.data.orEmpty().mapNotNull { d ->
+            val link = d.link?.trim().orEmpty()
+            if (link.isEmpty() || (own.isNotEmpty() && own in link)) return@mapNotNull null
+            MoreApp(
+                id = d.id ?: 0,
+                name = d.name.orEmpty(),
+                description = d.description.orEmpty(),
+                link = link,
+                icon = d.icon.orEmpty(),
+                banner = d.banner.orEmpty(),
+                screenshot = d.screenshot.orEmpty(),
+            )
         }
     }
 
@@ -151,7 +170,7 @@ object MoreApps {
         }
     }
 
-    // ---------- images (icons, banners): a small in-memory cache, no image library ----------
+    // ---------- images (icons, banners): the shared OkHttp client (its disk cache) + a small memory cache ----------
 
     private val images = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
@@ -164,9 +183,13 @@ object MoreApps {
         images.get(url)?.let { view.setImageBitmap(it); return }
         Ads.scope.launch {
             val bitmap = withContext(Dispatchers.IO) {
-                runCatching {
-                    URL(url).openStream().use { BitmapFactory.decodeStream(it) }
-                }.getOrNull()
+                try {
+                    Network.client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+                        if (r.isSuccessful) r.body?.byteStream()?.let { BitmapFactory.decodeStream(it) } else null
+                    }
+                } catch (e: Exception) {
+                    null // a missing icon isn't worth a log line: the view keeps its placeholder
+                }
             } ?: return@launch
             images.put(url, bitmap)
             if (view.tag == url) view.setImageBitmap(bitmap)

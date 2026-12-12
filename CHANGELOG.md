@@ -1,5 +1,93 @@
 # Changelog
 
+## 0.25.8: build names with your name and the date
+
+- `make:apk` / `make:aab` name each build `<YourName>_<AppName>_v_<versionName>_DD_MM_YYYY.apk` (`.aab`; a debug
+  build ends in `_debug`, the universal APK in `_universal.apk`). The versionName comes from the app's build file.
+- Your developer name is asked on the first build and kept in `release/developer.properties` (git-ignored, one
+  line: `name=...`). Change it there.
+
+## 0.25.7: `make:network`, More Apps on Retrofit
+
+- **`:core:foundation:network`** (`make:network`; `make:app` and `make:ads` write it too): Retrofit + its Gson
+  converter, OkHttp + the logging interceptor, coroutines. `Network.api<T>(baseUrl)` keeps one Retrofit per base URL on
+  one OkHttp client (15 s timeouts, a 10 MB cache, the request log in debug builds only).
+- `safeCall { }` runs a call on the IO dispatcher and gives an `ApiResult`: `Success(data)` or `Failure(reason)`
+  (`NoInternet`, `Timeout`, `Http(code)`, `Parse`, `Io`). It never throws, retries timeouts and 5xx twice, answers
+  "no internet" at once, and sends the last error to `logging`.
+- The module's `consumer-rules.pro` keeps what Retrofit (suspend functions included), Gson and OkHttp need in
+  release builds, for every app that uses it.
+- OkHttp is the newest version that builds against the app's compileSdk (5.5 needs compileSdk 37, so a 36 app gets
+  5.4.0).
+- **More Apps** fetches its feed with Retrofit (`MoreAppsApi`, `@Keep` DTOs with `@SerializedName`) through
+  `safeCall`, and its images through the same client. `make:ads` on an existing app adds the module and updates
+  `MoreApps.kt` when you haven't changed it.
+- A `network` agent skill (`install:skills`), the [Network](https://ravisorathiya.github.io/kotlin-artisan/#/basics/network)
+  page, and `purge network`.
+
+## 0.25.6: release rules, an obfuscation dictionary, the Language back button
+
+- **`app/proguard-rules.pro`**: `make:app` writes the app's R8 rules, and `make:apk` / `make:aab --release` add them to
+  an app that has none (or only Studio's comment-only file). They keep what Retrofit, Gson, enums, Lifecycle and
+  Glide need, silence Firebase / OkHttp / Kotlin warnings, and drop `android.util.Log` calls. An app with its own
+  rules keeps them: artisan's go next to them as `proguard-rules.pro.new`.
+- **Obfuscation**: class names come from a dictionary (`O0o0O...`) in the `:ai` workspace's `release/` folder,
+  generated for each app and committed (not git-ignored), so every PC and CI builds the same. The app's classes move
+  into its own package (`-repackageclasses`). Tested on a phone with the 0.25.5 Kotlin rule.
+- The release build type gets `proguardFiles(...)`. It works next to the AGP 9 `optimization { }` block. A build with
+  R8 off (`isMinifyEnabled = false`) is told so. `purge release` takes the line out again.
+- `MoreApp` (the More Apps feed data) has `@Keep`.
+- **Language screen**: its header is the same toolbar as Settings, so the back arrow, its ripple and its padding
+  match. (Existing apps keep their Language screen: it's the app's file.)
+
+## 0.25.5: a make:app release no longer crashes on launch
+
+- A new Android Studio project (AGP 9) optimizes only some packages in release:
+  `optimization { packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**") }`. R8 then moved a package-private
+  part of `kotlin.text` into another package, and the release crashed on launch:
+  `IllegalAccessError: Class kotlin.text.k extended by class ... is inaccessible`. So did every `make:app` app built
+  on such a project.
+- The Firebase module's `consumer-rules.pro` now keeps Kotlin's classes in their packages (R8 still shrinks and
+  renames them; the APK is the same size). Existing projects: `artisan make:firebase` again.
+- `make:apk --release` / `make:aab --release` warn when the build has `packageScope` and no such rule, with the fix.
+- Skills: `r8_keep` (this crash and its rule), `upgrade` (the block AGP 9's new project writes).
+
+## 0.25.4: make:apk and make:aab build into the :ai release folder
+
+- **`artisan make:apk --release|--debug`** and **`artisan make:aab --release|--debug`** replace `build:release`.
+  The build is copied into the `:ai` workspace's `release/` folder (`apk/`, `aab/`), named
+  `<app>-<versionName>-<versionCode>-release.apk`.
+- The signing key lives in the same folder. The first release build creates a key (keytool) or copies yours in, and
+  writes `signing.properties` (alias, passwords). The app's build file gets a `signingConfigs` block that reads it
+  (`// artisan:signing`); without the file the release builds unsigned, as before. A build file with its own
+  signing is left alone.
+- `release/.gitignore` keeps the key, the passwords and the builds out of git. Back them up yourself.
+- Then it prints `adb install -r "<path>"` and offers to install the build on the connected phone (`--install`
+  doesn't ask). `make:aab` also writes a universal APK next to the bundle with bundletool (downloaded once), so you
+  can install what you upload.
+- `artisan purge release` takes the signing lines out of the build file and keeps the key. `purge ai` stops while a
+  key is still inside the workspace.
+- The `:ai` README's secrets rule now names `release/` as the one place for the signing key.
+
+## 0.25.3: six more agent skills, safer Remote Config switches
+
+- **New skills** in the `:ai` workspace and in `install:skills`:
+  - `r8_keep`: `@Keep` on the class for anything read by reflection (Gson, Firestore, enums by name), and what to do
+    about a crash that only happens in release;
+  - `remote_keys`: reading an `AdsConstant` key so no console value breaks the app (`.isOn`, clamped numbers, checked
+    URLs and JSON, `legacyKeys`);
+  - `dependency_update`: libraries one group at a time, the compileSdk check, a build after each, roll back what fails;
+  - `upgrade`: AGP, Gradle, Kotlin, KSP, JDK in order, and targetSdk one level at a time with its behaviour changes;
+  - `release_build`: version, release switches, live ids, signing, testing the build that ships;
+  - `testing`: unit tests for a screen's ViewModel (fakes, SavedStateHandle, the Main dispatcher rule).
+  - Run `artisan install:skills` (or `make:ai --refresh-skills`) to get them.
+- **`.isOn`** in the Firebase module (`remote/RemoteValue.kt`): `if (AdsConstant.showHomeNativeAd.isOn)` takes `yes`,
+  `Yes `, `true`, `1` or `on`. The READMEs and skills use it instead of `== "yes"`, which turned a placement off when
+  someone typed `Yes` in the console. The ads module and the update dialog take the same values.
+- Two properties with the same Remote Config key still stop a debug build at start-up. A release build now logs it
+  and keeps the first one, instead of crashing on launch.
+- Existing projects: `make:firebase` / `make:ads` again refresh the files you didn't edit.
+
 ## 0.25.2: make:feature --layers puts presentation, domain and data side by side
 
 - **`make:feature editor --layers`** writes `feature/editor/` as a folder with three modules next to each other:

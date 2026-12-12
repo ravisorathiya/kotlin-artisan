@@ -19,6 +19,13 @@ shape, the event names, the checklist and the traps. It isn't tied to one bug or
 | [permission.md](permission.md) | A screen asks for runtime permissions (ask → 1st deny → 2nd deny → back → Settings, with events) |
 | [analytics_events.md](analytics_events.md) | You add, rename or remove a `firebaseEvent`, or wire analytics into a new app |
 | [crash_hardening.md](crash_hardening.md) | A Crashlytics / Play Console stack trace comes in, or a screen must be made crash-safe |
+| [r8_keep.md](r8_keep.md) | A class read by reflection (Gson, Firestore, an enum by name): `@Keep` on the class; a crash only in release |
+| [remote_keys.md](remote_keys.md) | You add or read an `AdsConstant` key: `.isOn`, clamped numbers, URLs, JSON, renames, so a console value can't break the app |
+| [dependency_update.md](dependency_update.md) | Updating libraries (Firebase BOM, AdMob, AndroidX...) one group at a time, without breaking the build |
+| [upgrade.md](upgrade.md) | Moving AGP, Gradle, Kotlin, KSP, the JDK, or raising compileSdk / targetSdk (the behaviour changes per level) |
+| [network.md](network.md) | Data from a server: a Retrofit API, `@Keep` response classes, `safeCall`, `ApiResult` errors on screen |
+| [release_build.md](release_build.md) | A release APK / AAB: version, switches, live ids, signing in `release/`, `make:aab`, testing the build that ships |
+| [testing.md](testing.md) | Unit tests for a screen's ViewModel: fakes, SavedStateHandle, the Main dispatcher rule, the event Channel |
 
 ## Writing a new skill
 

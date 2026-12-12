@@ -77,6 +77,7 @@ class PurgeTest {
         git("init", "-q"); git("add", "-A"); git("commit", "-qm", "base"); git("tag", "base")
         ensureCommonModule(assertNotNull(Project.find(tmp)), latest)
         ensureCoreModule(assertNotNull(Project.find(tmp)), ModuleKind.THEME, latest)
+        ensureCoreModule(assertNotNull(Project.find(tmp)), ModuleKind.NETWORK, latest)
         var p = assertNotNull(Project.find(tmp))
         val fb = planAnalyticsModule(p, latest = latest)
         val wiring = planAppWiring(p, fb.pkg, fb.changed)

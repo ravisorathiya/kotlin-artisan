@@ -59,6 +59,9 @@ Console stack trace, a "make this safe" request, or a crash-fix list in `workflo
 | `NumberFormatException` / JSON | user, server or remote-config text | `toIntOrNull() ?: default`, `runCatching { fromJson }` |
 | `OutOfMemoryError` | full-size bitmaps | `inSampleSize` or Glide/Coil sizing. Catching `OutOfMemoryError` is OK only around decoding |
 
+A crash only in the release build (renamed classes, `ClassNotFoundException`, Gson fields that are null): R8 removed
+or renamed a class read by reflection. Follow [r8_keep.md](r8_keep.md).
+
 ## Rules
 
 - **Preserve behaviour.** No refactors, renames or reformatting in a crash fix. The diff should be easy to review.

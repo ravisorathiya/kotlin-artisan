@@ -1,0 +1,6 @@
+root consumer-rules.pro
+root README.md
+root src/main/AndroidManifest.xml
+src Network.kt
+src ApiResult.kt
+src SafeCall.kt

@@ -19,6 +19,7 @@ import {{APP}}.ads.gdpr.GDPRConsentManager
 import {{APP}}.ads.inter.Interstitial
 import {{APP}}.ads.moreapps.MoreApps
 import {{APP}}.ads.nativead.NativeAds
+import {{APP}}.network.Network
 import {{APP}}.theme.AppTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -199,6 +200,8 @@ object Ads {
         val appId =
             checkNotNull(appIdOrNull?.takeIf { it.isNotBlank() }) { "Ads: call setAppId(...) before init" }
         started = true
+        // the shared HTTP client (More Apps fetches through it): its cache, and its errors into the app's logging
+        Network.init(app) { tag, e -> log(tag, e) }
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
                 current = WeakReference(activity)
@@ -445,8 +448,8 @@ object Ads {
         else -> Source.NONE
     }
 
-    internal fun String.isYes() =
-        trim().equals("yes", ignoreCase = true) || trim().equals("true", ignoreCase = true)
+    /** Same rule as the Firebase module's `isOn`: yes / true / 1 / on, trimmed, any case. */
+    internal fun String.isYes() = trim().lowercase() in setOf("yes", "true", "1", "on")
 
     internal tailrec fun Context.findActivity(): Activity? = when (this) {
         is Activity -> this

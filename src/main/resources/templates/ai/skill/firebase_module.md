@@ -57,9 +57,10 @@ existed then; a module added later needs this line).
    var showHomeNativeAd by remoteString("yes")
    ```
    The property name is the Firebase key: camelCase, `<screen><Thing><Kind>`, `show<Screen><Thing>` for switches.
-2. Read it where it's used: `if (AdsConstant.showHomeNativeAd == "yes") load(AdsConstant.homeNativeAd)`. A screen that
+2. Read it where it's used: `if (AdsConstant.showHomeNativeAd.isOn) load(AdsConstant.homeNativeAd)`. A screen that
    decides at start (splash) waits first: `RemoteConfig.awaitFetch()`. A screen that should react to a console change:
-   `RemoteConfig.onApplied { ... }`.
+   `RemoteConfig.onApplied { ... }`. Switches are read with `.isOn` (`import <app>.firebase.remote.isOn`), never
+   `== "yes"`; numbers are clamped where used. What breaks at run time and the guard for each: [remote_keys.md](remote_keys.md).
 3. Tell the developer the key to add in the Firebase console (same name, same type), and its default. The next build
    writes it to this workspace's `assets/remote_config.json` (every key with its default), which they can publish in the
    console (Remote Config › Publish from a file). A value only set locally, never from the console, is a

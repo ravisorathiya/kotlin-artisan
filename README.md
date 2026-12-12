@@ -65,7 +65,7 @@ Run artisan anywhere inside your Android project. It finds the modules, the app,
 artisan make:app          # asks for one brand colour, then one module or many
 ```
 
-You get 9 core modules by layer (foundation, integration, platform), Firebase, ads, Play update and review, a theme
+You get 10 core modules by layer (foundation, integration, platform), Firebase, ads, Play update and review, a theme
 for light and dark, 4 connected screens, one `Bootstrap` chain in `App.kt` and the `:ai` workspace. It ends with a build.
 Walk-through: [Your first app](https://ravisorathiya.github.io/kotlin-artisan/#/guide/first-app).
 
@@ -86,6 +86,7 @@ app, other modules open the feature with `open(Routes.EDITOR)`. Guide: [Modules 
 |---|---|---|
 | `make:firebase` | `:core:integration:firebase`: events, Crashlytics, Performance, Remote Config from one-line keys, logging, the Event Box | [Firebase](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/firebase) |
 | `make:ads` | `:core:integration:ads`: banner, native, interstitial, app open, splash, exit sheet, GDPR, More Apps fallback. One line per placement | [Ads](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/ads) |
+| `make:network` | `:core:foundation:network`: Retrofit, OkHttp, Gson, coroutines; `safeCall { }` never crashes, retries, knows "no internet". More Apps uses it | [Network](https://ravisorathiya.github.io/kotlin-artisan/#/basics/network) |
 | `make:lang [codes]` | Every string in 11 languages (or the ones you name) and the Android 13 locale config | [Languages](https://ravisorathiya.github.io/kotlin-artisan/#/basics/languages) |
 
 **4. Keep it current.** Run a generator again after an artisan update: it refreshes the files artisan owns and
@@ -101,6 +102,20 @@ artisan app:install       # build, install and launch on the phone
 artisan app:dark on       # dark mode on the phone (app:font 1.3, app:rotate land, app:lang ar...)
 artisan app:shot          # screenshot
 ```
+
+### Build and install
+
+```sh
+artisan make:apk --release   # or --debug
+artisan make:aab --release   # the bundle for Play, + a universal APK to install
+```
+
+The build goes in the `:ai` workspace's `release/` folder (`apk/`, `aab/`), named
+`<YourName>_<App>_v_<versionName>_<DD_MM_YYYY>.apk` (your name is asked once). The signing key and its passwords (`signing.properties`) are in the
+same folder: the first release build creates a key or copies yours in, and the app's build file reads it from there.
+The folder's `.gitignore` keeps the key, the passwords and the builds out of git, so back them up yourself. Then it
+prints `adb install -r "<path>"` and offers to install the build on the connected phone. A release also gets the
+app's R8 rules (`app/proguard-rules.pro`) and an obfuscation dictionary in `release/`, if the app has none.
 
 ## AI agents
 
@@ -120,6 +135,8 @@ artisan make:ai           # the :ai workspace: plans, events sheet, release fold
 - One skill per area the project has: placing an ad, adding a screen or feature, Firebase keys, logging, theme,
   permissions, crash fixes, and an `artisan` skill that tells the agent which generator to run instead of
   hand-writing code.
+- And the jobs that break apps: updating libraries and the toolchain without breaking the build, `@Keep` on classes
+  read by reflection, Remote Config values that can't crash the app, a release build, ViewModel tests.
 - They stay current: generators refresh them, and a skill you edited is kept (the new text goes next to it as `.new`).
 - When an agent runs artisan, tables print as compact tab-separated rows, and every value can be passed on the
   command line.
@@ -133,7 +150,7 @@ More: [AI workspace](https://ravisorathiya.github.io/kotlin-artisan/#/workspace/
 | — | `find [words]` `list` `version` `doctor` `setup` `completion [shell]` `hotkeys` `hooks` `bump` `init [notes]` `status` `stats` `purge [what]` |
 | `self:` | `update` |
 | `install:` | `skills [--agent claude\|codex\|cursor] [--all]` |
-| `make:` | `app` `feature [name]` `screen [name]` `firebase` `ads` `lang [codes]` `bundle` `plan` `version` `phase` `bug [--shot]` `ai` |
+| `make:` | `app` `feature [name]` `screen [name]` `firebase` `ads` `network` `lang [codes]` `apk [--release\|--debug]` `aab [--release\|--debug]` `bundle` `plan` `version` `phase` `bug [--shot]` `ai` |
 | `event:` | `sheet` `box [version]` |
 | `del:` | `asset` |
 | `check:` | `strings [lang] [-v]` `events` `staged` `links` `assets` |
@@ -141,7 +158,6 @@ More: [AI workspace](https://ravisorathiya.github.io/kotlin-artisan/#/workspace/
 | `plan:` | `set [plan] [stage]` `sync` |
 | `app:` | `install` `logcat [tag]` `clean` `shot [name]` `record [name] [sec]` `lang [code]` `dark [on\|off]` `light` `font [scale]` `rotate [land\|port\|auto]` `text` `open` `grant` `revoke` `reset-perms` `clear` `demo` `mirror` |
 | `open:` | `firebase [overview\|crash\|config\|analytics]` `play` `admob` `app` `studio` `report` `folder` |
-| `build:` | `release [apk\|aab]` |
 
 `artisan list` shows them all; `artisan <command>` with a value left out asks for it; plain `artisan` searches as
 you type. Flags: `-y` answers yes, `-v` shows details. Every command with an example: [Commands](https://ravisorathiya.github.io/kotlin-artisan/#/commands/).

@@ -16,6 +16,7 @@ fun registerAi() {
 /** Files every workspace gets from templates/ai/ (also added to an existing workspace when missing). */
 internal val AI_TEMPLATE_FILES = listOf(
     "skill/README.md", "skill/artisan.md", "skill/app_map.md", "skill/feature.md", "skill/firebase_module.md", "skill/ads.md", "skill/bootstrap.md", "skill/wire_ad.md", "skill/theme.md", "skill/logging.md", "skill/permission.md", "skill/analytics_events.md", "skill/crash_hardening.md", "skill/workflow.md",
+    "skill/r8_keep.md", "skill/remote_keys.md", "skill/dependency_update.md", "skill/upgrade.md", "skill/release_build.md", "skill/testing.md", "skill/network.md",
     "scripts/README.md", "scripts/recolor.py",
 )
 

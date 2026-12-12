@@ -33,14 +33,57 @@ artisan open:app                   # the app's info screen on the phone
 | `reports` | Gradle reports |
 | `root` | The project folder |
 
-## Release builds
+## make:apk
+
+A debug or release APK, copied into the `:ai` workspace's `release/` folder with its version in the name. Then the
+`adb install` line, and an offer to install it on the connected phone.
 
 ```sh
-artisan build:release aab          # bundle for the Play Store
-artisan build:release apk
+artisan make:apk --release         # signed with your key from release/
+artisan make:apk --debug           # no key needed
+artisan make:apk --release --install   # install on the phone without asking
 ```
 
-It prints the output path and the size. Signing comes from your Gradle config.
+```text
+ai/src/main/java/ai/release/
+├── .gitignore            the key, signing.properties, apk/ and aab/ stay out of git
+├── README.md
+├── signing.properties    storeFile, storePassword, keyAlias, keyPassword
+├── upload.jks
+├── developer.properties                           (your name for the file names: asked once, git-ignored)
+├── apk/Ravi_MyApp_v_1.2.0_12_12_2026.apk          (a debug build: ..._debug.apk)
+└── aab/Ravi_MyApp_v_1.2.0_12_12_2026.aab          (+ Ravi_MyApp_v_1.2.0_12_12_2026_universal.apk)
+```
+
+The first `--release` build asks: **create a new key** (keytool: alias, password, your name) or **use one you
+have** (its path and passwords; it's copied in). It writes `signing.properties`, and the app's build file gets a
+`signingConfigs` block that reads it, marked `// artisan:signing`. Without the file (CI, another checkout) the
+release builds unsigned, as before. A build file that already has its own `signingConfig` is left alone.
+
+A release build also makes sure the app has R8 rules: `app/proguard-rules.pro` (Retrofit, Gson, enums, Lifecycle,
+Glide, no `android.util.Log`, classes moved into the app's package) and `release/obfuscation-dictionary.txt`, the
+names R8 gives the classes (`O0o0O...`). The dictionary is committed, so every PC builds the same. The release
+build type gets `proguardFiles(...)`. A `proguard-rules.pro` with your own rules is kept; artisan's goes next to it
+as `proguard-rules.pro.new`.
+
+`adb install -r "<path>"` is printed with the full path. If the phone has the app signed with another key (a debug
+build), artisan offers to uninstall it first; that removes the app's data on the phone. `artisan purge release`
+takes the signing lines out of the build file. The folder stays, since a lost key can't be made again.
+
+::: warning Back up the key
+`release/` is git-ignored on purpose. Copy the `.jks` and `signing.properties` somewhere safe: without the key, Play
+takes no more updates of the app.
+:::
+
+## make:aab
+
+The bundle for the Play Store, in `release/aab/`. Next to it goes a universal APK made with bundletool, signed with
+the same key, so you can install exactly what you upload. bundletool is downloaded once into artisan's own folder.
+
+```sh
+artisan make:aab --release
+artisan make:aab --debug
+```
 
 ## Setup and updates
 
@@ -71,6 +114,13 @@ artisan install:skills --all            # every skill, even for modules not adde
 | Claude Code | `.claude/skills/artisan-<name>/SKILL.md` |
 | Codex, other `AGENTS.md` agents | `.agents/skills/artisan-<name>/SKILL.md` + the `<!-- artisan:skills -->` block in `AGENTS.md` |
 | Cursor | `.cursor/rules/artisan-<name>.mdc` |
+
+Besides one skill per module (ads, Firebase, theme, screens), every project gets: `r8-keep` (`@Keep` on classes
+read by reflection, release-only crashes), `dependency-update` (libraries one group at a time), `upgrade` (AGP,
+Gradle, Kotlin, targetSdk and its behaviour changes), `release-build` (switches, live ids, signing, the build that
+ships), and with Firebase `remote-keys` (console values that can't break the app); a `make:app` app also gets
+`testing` (ViewModel unit tests), and an app with the network module gets `network` (Retrofit APIs, `safeCall`,
+`ApiResult` on screen).
 
 Run it again after an update: unedited skills are refreshed, an edited one is kept and the new text goes next to it
 as `.new`. `make:app`, `make:ads`, `make:firebase` and `make:ai` refresh installed skills by themselves.

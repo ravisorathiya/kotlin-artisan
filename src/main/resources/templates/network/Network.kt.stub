@@ -1,0 +1,93 @@
+package {{APP}}.network
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import {{APP}}.common.net.isOnline
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import okhttp3.Cache
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🌐 NETWORK · one OkHttp client, one Retrofit per base URL    ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * The app's HTTP setup, shared by every module:
+ * - one [client] (15 s timeouts, a 10 MB HTTP cache, the request log in debug builds only);
+ * - [api]: a Retrofit service for a base URL with the Gson converter, made once and kept.
+ *
+ * Call [init] once at app start (Ads.init does it; Bootstrap too). Used before that it still works, without the cache.
+ * Fetch through [safeCall]: it never throws, and gives an [ApiResult].
+ *
+ * ```
+ * interface WeatherApi { @GET("today") suspend fun today(@Query("city") city: String): WeatherDto }
+ * val result = safeCall { Network.api<WeatherApi>("https://api.example.com/").today("Surat") }
+ * ```
+ */
+object Network {
+    @Volatile
+    private var appContext: Context? = null
+
+    @Volatile
+    private var debug = false
+
+    /** Where failures go (safeCall's last error): the app points it at its logging in [init]. Never throws. */
+    @Volatile
+    var onError: (tag: String, error: Throwable) -> Unit = { _, _ -> }
+        private set
+
+    /** Once, at app start. A second call does nothing (the first one's [onError] stays). */
+    fun init(context: Context, onError: ((tag: String, error: Throwable) -> Unit)? = null): Network {
+        if (appContext != null) return this
+        appContext = context.applicationContext
+        debug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        onError?.let { this.onError = it }
+        return this
+    }
+
+    /** The Gson every service uses (and your own parsing, when you need it). */
+    val gson: Gson by lazy { GsonBuilder().create() }
+
+    /** The one OkHttp client: share it (a client per call wastes threads, sockets and the cache). */
+    val client: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .apply {
+                appContext?.let { cache(Cache(File(it.cacheDir, "http"), 10L * 1024 * 1024)) }
+                // the request log (method, URL, code, time) in debug builds only: release builds log nothing
+                if (debug) addInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BASIC))
+            }
+            .build()
+    }
+
+    private val retrofits = ConcurrentHashMap<String, Retrofit>()
+    private val services = ConcurrentHashMap<String, Any>()
+
+    /** The Retrofit for [baseUrl] (a `/` is added at the end when it's missing). */
+    fun retrofit(baseUrl: String): Retrofit {
+        val base = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
+        return retrofits.getOrPut(base) {
+            Retrofit.Builder().baseUrl(base).client(client).addConverterFactory(GsonConverterFactory.create(gson)).build()
+        }
+    }
+
+    /** The service [T] for [baseUrl], made once and kept: `Network.api<MyApi>("https://api.example.com/")`. */
+    inline fun <reified T : Any> api(baseUrl: String): T = service(baseUrl, T::class.java)
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> service(baseUrl: String, type: Class<T>): T =
+        services.getOrPut("$baseUrl|${type.name}") { retrofit(baseUrl).create(type) } as T
+
+    /** True when there's internet (true too before [init]: never blocks a call by mistake). */
+    fun isOnline(): Boolean = appContext?.isOnline { onError("Network.isOnline", it) } ?: true
+}

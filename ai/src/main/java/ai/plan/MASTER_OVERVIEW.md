@@ -25,6 +25,11 @@ One file per feature. The roadmap and the order are in [workflow/v_0_17/overview
 | [multi_module.md](multi_module.md) | 0.25.0 | `[x]` |
 | [install_skills.md](install_skills.md) | 0.25.1 | `[x]` |
 | [feature_layers.md](feature_layers.md) | 0.25.2 | `[x]` |
+| [skills_v2.md](skills_v2.md) | 0.25.3 | `[x]` |
+| [make_apk.md](make_apk.md) | 0.25.4 | `[x]` |
+| [r8_package_scope.md](r8_package_scope.md) | 0.25.5 | `[x]` |
+| [release_rules.md](release_rules.md) | 0.25.6 | `[x]` |
+| [network_module.md](network_module.md) | 0.25.7 | `[x]` |
 | [make_billing.md](make_billing.md) | 0.26.0 | `[ ]` |
 | [make_update.md](make_update.md) | 0.27.0 | `[ ]` |
 | [make_notify.md](make_notify.md) | 0.28.0 | `[ ]` |

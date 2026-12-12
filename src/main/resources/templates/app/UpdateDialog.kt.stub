@@ -15,6 +15,7 @@ import {{APP}}.databinding.DialogUpdateBinding
 import {{APP}}.firebase.events.firebaseEvent
 import {{APP}}.firebase.log.logging
 import {{APP}}.firebase.remote.AdsConstant
+import {{APP}}.firebase.remote.isOn
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 
@@ -36,9 +37,7 @@ object UpdateDialog {
 
     /** Remote Config asks every user to update now. */
     val isForced: Boolean
-        get() = AdsConstant.updateNow.trim().let {
-            it.equals("yes", ignoreCase = true) || it.equals("true", ignoreCase = true)
-        }
+        get() = AdsConstant.updateNow.isOn
 
     private val shown = WeakHashMap<Activity, Dialog>()
     private var current = WeakReference<Activity>(null)

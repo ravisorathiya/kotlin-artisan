@@ -195,7 +195,7 @@ Read it anywhere,
 like a normal property:
 
 ```kotlin
-if (AdsConstant.showHomeNativeAd == "yes") loadNative(AdsConstant.homeNativeAd)
+if (AdsConstant.showHomeNativeAd.isOn) loadNative(AdsConstant.homeNativeAd)
 ```
 
 What happens:
@@ -261,9 +261,9 @@ uses the same ones:
 
 ```kotlin
 when {
-    AdsConstant.onlyShowMoreAppBanner == "yes" -> showMoreAppsBanner()
-    AdsConstant.showHomeBannerAd == "yes" -> loadBanner(AdsConstant.homeBannerAd, onFailed = {
-        if (AdsConstant.showMoreAppBanner == "yes") showMoreAppsBanner()
+    AdsConstant.onlyShowMoreAppBanner.isOn -> showMoreAppsBanner()
+    AdsConstant.showHomeBannerAd.isOn -> loadBanner(AdsConstant.homeBannerAd, onFailed = {
+        if (AdsConstant.showMoreAppBanner.isOn) showMoreAppsBanner()
     })
 }
 ```
@@ -276,7 +276,7 @@ host, so use `https://`, or allow the host in the config.
   the new one is empty.
 - **Splash screen:** wait for the first fetch, at most `AppSwitches.AWAIT_REMOTE_FETCH_MILLIS`:
   ```kotlin
-  lifecycleScope.launch { RemoteConfig.awaitFetch(); if (AdsConstant.showSplashAppOpenAd == "yes") showAppOpen() }
+  lifecycleScope.launch { RemoteConfig.awaitFetch(); if (AdsConstant.showSplashAppOpenAd.isOn) showAppOpen() }
   ```
 - **React to changes:** `RemoteConfig.onApplied { refreshAds() }` runs on the main thread after each
   fetch and live update.

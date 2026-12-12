@@ -1,0 +1,72 @@
+# artisan: the app's R8 rules for release builds (artisan make:app / make:apk --release).
+# Yours from now on: artisan never overwrites this file (a newer version goes next to it as proguard-rules.pro.new).
+# Your own models read by Gson / Firestore / reflection: @Keep on each class (the r8-keep skill), not a package keep here.
+
+# Annotations, generics and exceptions (Retrofit, Gson TypeToken)
+-keepattributes *Annotation*
+-keepattributes Signature
+-keepattributes Exceptions
+
+# Retrofit: the interfaces' annotated methods
+-keepclasseswithmembers interface * {
+    @retrofit2.http.* <methods>;
+}
+
+# Gson
+-keepclassmembers class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+-keep class * implements com.google.gson.TypeAdapterFactory
+-keep class * implements com.google.gson.JsonSerializer
+-keep class * implements com.google.gson.JsonDeserializer
+
+# Enums read by name (valueOf, Gson, Firestore)
+-keepclassmembers enum * { *; }
+
+# Lifecycle
+-keepclassmembers enum androidx.lifecycle.Lifecycle$Event {
+    <fields>;
+}
+-keep !interface * implements androidx.lifecycle.LifecycleObserver {
+}
+-keep class * implements androidx.lifecycle.GeneratedAdapter {
+    <init>(...);
+}
+-keepclassmembers class ** {
+    @androidx.lifecycle.OnLifecycleEvent *;
+}
+-keepclassmembers class androidx.lifecycle.ReportFragment$LifecycleCallbacks { *; }
+
+# Kotlin
+-keepclassmembers class kotlin.SafePublicationLazyImpl {
+    java.lang.Object _value;
+}
+-keep class kotlin.Metadata { *; }
+-dontwarn kotlin.**
+-dontwarn kotlinx.**
+
+# Firebase, Play services, OkHttp
+-dontwarn com.google.firebase.**
+-dontwarn com.google.android.gms.**
+-dontwarn okhttp3.**
+-dontwarn okio.**
+
+# Glide (when the app uses it)
+-keep public class * extends com.bumptech.glide.module.AppGlideModule
+-keep public class * implements com.bumptech.glide.module.GlideModule
+
+# No android.util.Log calls in release (errors stay)
+-assumenosideeffects class android.util.Log {
+    public static int d(...);
+    public static int v(...);
+    public static int i(...);
+    public static int w(...);
+}
+
+# Obfuscation: names from the dictionary (O0o0O...), the app's classes moved into one package.
+# The dictionary is in the :ai workspace's release/ folder (committed, so every PC and CI builds the same).
+-obfuscationdictionary {{DICTIONARY}}
+-classobfuscationdictionary {{DICTIONARY}}
+-packageobfuscationdictionary {{DICTIONARY}}
+-mergeinterfacesaggressively
+-repackageclasses "{{APP}}"

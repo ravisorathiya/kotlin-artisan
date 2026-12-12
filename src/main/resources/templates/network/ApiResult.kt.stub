@@ -1,0 +1,44 @@
+package {{APP}}.network
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📦 API RESULT · the data, or why there's none                ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** What [safeCall] gives: [Success] with the data, or [Failure] with the reason. Map it to the screen's state. */
+sealed interface ApiResult<out T> {
+    data class Success<T>(val data: T) : ApiResult<T>
+    data class Failure(val reason: Reason, val error: Throwable? = null) : ApiResult<Nothing>
+
+    /** Why a call failed: each one is a different message on screen. */
+    sealed interface Reason {
+        /** No internet when the call started (not tried). */
+        data object NoInternet : Reason
+
+        /** The server didn't answer in time (tried again first). */
+        data object Timeout : Reason
+
+        /** The server answered with an error code: 4xx (your request) or 5xx (the server; tried again first). */
+        data class Http(val code: Int) : Reason
+
+        /** The answer wasn't what the response class expects. */
+        data object Parse : Reason
+
+        /** The connection broke (tried again first). */
+        data object Io : Reason
+
+        data object Unknown : Reason
+    }
+}
+
+/** The data, or null on a failure. */
+fun <T> ApiResult<T>.getOrNull(): T? = (this as? ApiResult.Success)?.data
+
+/** [transform] on the data; a failure stays as it is. */
+inline fun <T, R> ApiResult<T>.map(transform: (T) -> R): ApiResult<R> = when (this) {
+    is ApiResult.Success -> ApiResult.Success(transform(data))
+    is ApiResult.Failure -> this
+}
+
+inline fun <T> ApiResult<T>.onSuccess(block: (T) -> Unit): ApiResult<T> = also { if (it is ApiResult.Success) block(it.data) }
+
+inline fun <T> ApiResult<T>.onFailure(block: (ApiResult.Failure) -> Unit): ApiResult<T> = also { if (it is ApiResult.Failure) block(it) }

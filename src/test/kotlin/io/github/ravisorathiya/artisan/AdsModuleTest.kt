@@ -13,6 +13,7 @@ import io.github.ravisorathiya.artisan.commands.badPlacementNames
 import io.github.ravisorathiya.artisan.commands.documentPlacementEvents
 import io.github.ravisorathiya.artisan.commands.ensureCommonModule
 import io.github.ravisorathiya.artisan.commands.ensureCoreModule
+import io.github.ravisorathiya.artisan.commands.upgradeAdsBuild
 import io.github.ravisorathiya.artisan.commands.parsePlacements
 import io.github.ravisorathiya.artisan.commands.placementEvents
 import io.github.ravisorathiya.artisan.commands.refreshAdsModule
@@ -40,6 +41,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AdsModuleTest {
@@ -92,9 +94,51 @@ class AdsModuleTest {
         write("domain/build.gradle.kts", "plugins {\n    alias(libs.plugins.jetbrains.kotlin.jvm)\n}\n")
         ensureCommonModule(assertNotNull(Project.find(tmp)), latest)
         ensureCoreModule(assertNotNull(Project.find(tmp)), ModuleKind.THEME, latest)
+        ensureCoreModule(assertNotNull(Project.find(tmp)), ModuleKind.NETWORK, latest)
         val p = assertNotNull(Project.find(tmp))
         applyAnalyticsModule(p, planAnalyticsModule(p, latest = latest))
         return assertNotNull(Project.find(tmp))
+    }
+
+    @Test
+    fun `OkHttp steps down to the newest version the app's compileSdk builds`() {
+        val min = mapOf("5.5.1" to 37, "5.5.0" to 37, "5.4.0" to 36, "5.3.2" to 1)
+        val versions = listOf("5.3.2", "5.4.0", "5.5.0", "5.5.1")
+        assertEquals("5.4.0", io.github.ravisorathiya.artisan.commands.newestFitting(versions, "5.5.1", 36) { min[it] })
+        assertEquals("5.5.1", io.github.ravisorathiya.artisan.commands.newestFitting(versions, "5.5.1", 37) { min[it] })
+        assertEquals("5.3.2", io.github.ravisorathiya.artisan.commands.newestFitting(versions, "5.5.1", 35) { min[it] })
+        assertEquals(null, io.github.ravisorathiya.artisan.commands.newestFitting(versions, "5.5.1", 30) { 40 })
+    }
+
+    @Test
+    fun `the network module has Retrofit, OkHttp, its R8 rules, and More Apps fetches through it`() {
+        val p = project()
+        val net = read("core/foundation/network/build.gradle.kts")
+        listOf("api(libs.retrofit)", "api(libs.retrofit.converter.gson)", "api(libs.okhttp)", "implementation(libs.okhttp.logging.interceptor)",
+            "implementation(project(\":core:foundation:common\"))", "consumerProguardFiles(\"consumer-rules.pro\")").forEach { assertTrue(it in net, "$it\n$net") }
+        val toml = read("gradle/libs.versions.toml")
+        assertTrue("retrofit = { module = \"com.squareup.retrofit2:retrofit\", version = \"3.0.0\" }" in toml, toml)
+        val rules = read("core/foundation/network/consumer-rules.pro")
+        assertTrue("@retrofit2.http.* <methods>" in rules && "kotlin.coroutines.Continuation" in rules && "SerializedName" in rules && "-dontwarn okhttp3.**" in rules)
+        val src = "core/foundation/network/src/main/java/com/demo/fx/network"
+        assertTrue("import com.demo.fx.common.net.isOnline" in read("$src/Network.kt"))
+        assertTrue("throw e" in read("$src/SafeCall.kt") && "sealed interface ApiResult" in read("$src/ApiResult.kt"))
+        assertTrue("android.permission.INTERNET" in read("core/foundation/network/src/main/AndroidManifest.xml"))
+
+        val plan = planAnalyticsModule(p, ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS)
+        applyAnalyticsModule(p, plan)
+        val ads = read("core/integration/ads/build.gradle.kts")
+        assertTrue("implementation(project(\":core:foundation:network\"))" in ads, ads)
+        val more = read("core/integration/ads/src/main/java/com/demo/fx/ads/moreapps/MoreApps.kt")
+        assertTrue("import com.demo.fx.network.safeCall" in more && "interface MoreAppsApi" in more && "@Keep\ndata class MoreAppDto" in more, more)
+        assertFalse("HttpURLConnection" in more || "org.json" in more)
+        assertTrue("Network.init(app)" in read("core/integration/ads/src/main/java/com/demo/fx/ads/Ads.kt"))
+
+        // an ads module from before 0.25.7 gets the network line on update
+        val old = File(tmp, "core/integration/ads/build.gradle.kts")
+        old.writeText(ads.replace("    implementation(project(\":core:foundation:network\"))\n", ""))
+        val upgraded = assertNotNull(upgradeAdsBuild(assertNotNull(Project.find(tmp)), old, latest))
+        assertTrue("implementation(project(\":core:foundation:network\"))" in upgraded, upgraded)
     }
 
     @Test

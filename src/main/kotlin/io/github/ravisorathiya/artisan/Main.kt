@@ -12,6 +12,8 @@ import io.github.ravisorathiya.artisan.commands.registerApp
 import io.github.ravisorathiya.artisan.commands.registerCode
 import io.github.ravisorathiya.artisan.commands.registerCustom
 import io.github.ravisorathiya.artisan.commands.registerMisc
+import io.github.ravisorathiya.artisan.commands.registerBuild
+import io.github.ravisorathiya.artisan.commands.registerNetwork
 import io.github.ravisorathiya.artisan.commands.registerNotes
 import io.github.ravisorathiya.artisan.commands.registerOpen
 import io.github.ravisorathiya.artisan.commands.registerPurge
@@ -36,6 +38,8 @@ val VERSION: String = Ctx::class.java.`package`?.implementationVersion ?: "dev"
 /** Every built-in command, in `list` order. Tests call it too (DocsSyncTest). */
 fun registerBuiltIns() {
     registerMisc()
+    registerBuild()
+    registerNetwork()
     registerNotes()
     registerAi()
     registerCode()

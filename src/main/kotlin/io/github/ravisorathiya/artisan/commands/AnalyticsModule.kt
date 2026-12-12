@@ -293,6 +293,7 @@ internal enum class ModuleKind(
     PREFS(":core:foundation:prefs", null, "prefs", "prefs", setOf("AppPrefs.kt")),
     THEME(":core:foundation:theme", null, "theme", "theme", setOf("values/app_colors.xml")),
     ANIM(":core:foundation:anim", null, "anim", "anim"),
+    NETWORK(":core:foundation:network", null, "network", "network"),
     FIREBASE(":core:integration:firebase", ":core:firebase", "firebase", "analytics", setOf("AppSwitches.kt", "remote/AdsConstant.kt")),
     ADS(":core:integration:ads", ":core:ads", "ads", "ads", setOf("AdPlacements.kt", "preload/NativePreload.kt", "exit/ExitSheetLook.kt")),
     PLAYSTORE(":core:integration:playstore", ":core:playstore", "playstore", "playstore"),
@@ -337,6 +338,10 @@ internal val CORE_FALLBACKS = mapOf(
     "com.google.android.play:app-update" to "2.1.0",
     "com.google.android.play:review" to "2.0.2",
     "junit:junit" to "4.13.2",
+    "com.squareup.retrofit2:retrofit" to "3.0.0",
+    "com.squareup.retrofit2:converter-gson" to "3.0.0",
+    "com.squareup.okhttp3:okhttp" to "5.3.2",
+    "com.squareup.okhttp3:logging-interceptor" to "5.3.2",
 )
 
 /** Maven metadata of [lib]: Google Maven for Google / AndroidX groups, else Maven Central. */
@@ -479,7 +484,7 @@ internal fun planAnalyticsModule(
         // a Firebase module from before :core:common gets it when it's there; make:firebase writes it first
         else -> ModuleKind.COMMON.pathIn(p)
     }
-    if (kind in setOf(ModuleKind.ADS, ModuleKind.THEME) && common == null) core(ModuleKind.COMMON)
+    if (kind in setOf(ModuleKind.ADS, ModuleKind.THEME, ModuleKind.NETWORK) && common == null) core(ModuleKind.COMMON)
     val app = p.appModule ?: throw CliError("No app module (com.android.application) found.")
     val appBuildFile = app.buildFile ?: throw CliError("${app.name} has no build file.")
     val appBuild = appBuildFile.readText().replace("\r\n", "\n")
@@ -544,6 +549,23 @@ internal fun planAnalyticsModule(
             lib("implementation", "androidx.startup:startup-runtime", "androidx-startup-runtime"),
             "// AppPrefs.theme's default (AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, a constant: nothing of AppCompat ships)",
             lib("compileOnly", "androidx.appcompat:appcompat", "androidx-appcompat"),
+        )
+        ModuleKind.NETWORK -> listOf(
+            "// isOnline (safeCall answers NoInternet at once)",
+            project("implementation", core(ModuleKind.COMMON)),
+            "",
+            "// Retrofit and its Gson converter: the API interfaces, the response classes",
+            lib("api", "com.squareup.retrofit2:retrofit", "retrofit"),
+            lib("api", "com.squareup.retrofit2:converter-gson", "retrofit-converter-gson"),
+            "",
+            "// OkHttp: the one client (cache, timeouts), the request log in debug builds",
+            // (the newest that builds against the app's compileSdk; both at the same version)
+            *(appVersion(OKHTTP) ?: okhttpVersion(p, latest(mavenMetadata(OKHTTP)))).let { v ->
+                arrayOf(dep("api", OKHTTP, "okhttp", v), dep("implementation", "com.squareup.okhttp3:logging-interceptor", "okhttp-logging-interceptor", v))
+            },
+            "",
+            "// suspend calls, safeCall on Dispatchers.IO",
+            dep("api", "org.jetbrains.kotlinx:kotlinx-coroutines-android", "kotlinx-coroutines-android", resolve("org.jetbrains.kotlinx:kotlinx-coroutines-android", MAVEN_COROUTINES, COROUTINES_FALLBACK)),
         )
         ModuleKind.THEME -> listOf(
             "// themed / themeColor",
@@ -648,6 +670,9 @@ internal fun planAnalyticsModule(
             "// the app's theme: setColors { } runs on it in light and dark",
             project("implementation", core(ModuleKind.THEME)),
             "",
+            "// More Apps fetches its feed with Retrofit through the shared client (Network.init in Ads.init)",
+            project("implementation", core(ModuleKind.NETWORK)),
+            "",
             "// Google Mobile Ads (next-gen SDK) and the app-open lifecycle",
             dep("api", ADS_SDK, "ads-mobile-sdk", resolve(ADS_SDK, MAVEN_ADS_SDK, ADS_SDK_FALLBACK)),
             dep("implementation", "androidx.lifecycle:lifecycle-process", "androidx-lifecycle-process", resolve("androidx.lifecycle:lifecycle-process", MAVEN_LIFECYCLE_PROCESS, LIFECYCLE_FALLBACK)),
@@ -671,6 +696,7 @@ internal fun planAnalyticsModule(
         ModuleKind.COMMON -> "// Stateless helpers for every module: pure functions and extensions, no global state, no project dependency (artisan make:app). See README.md.\n"
         ModuleKind.PREFS -> "// Saved settings for every module: PrefStore (one prefs file, typed one-line prefs, each with a StateFlow) and AppPrefs\n// (the settings several modules read). Ready before Application.onCreate (App Startup): no init call (artisan make:app).\n"
         ModuleKind.THEME -> "// The design system: the app's theme for every module. Resources: the ?attr/app* scheme (attrs.xml), its light / dark\n// palette (app_colors.xml: rebrand there), Base.AppTheme / AppTheme. Kotlin: AppTheme (mode, colours, the crossfaded switch) (artisan make:app).\n"
+        ModuleKind.NETWORK -> "// Data from an API for every module: one OkHttp client, Retrofit per base URL, safeCall { } -> ApiResult\n// (no crash, retries, no internet) (artisan make:network). See README.md.\n"
         ModuleKind.ANIM -> "// Motion for every module: one Anim API (enter / exit, attention, loops, lists, screen transitions, the guide tour,\n// the radar loader), switched from AppSwitches through Bootstrap (artisan make:app). See README.md.\n"
         ModuleKind.BASE -> "// What every screen extends, in any module: BaseActivity (saved language, edge-to-edge, ScreenConfig switches), BaseViewModel /\n// BaseAndroidViewModel, screenViewModel { }, ScreenConfig, AppLocale, and the routes between modules (Navigator) (artisan make:app).\n"
         ModuleKind.FIREBASE -> "// Firebase for every module: events, Crashlytics, Performance, Messaging, Remote Config, Timber (artisan make:firebase). See README.md.\n"
@@ -679,7 +705,7 @@ internal fun planAnalyticsModule(
         ModuleKind.BOOTSTRAP -> "// The glue between the core modules and the app: Bootstrap.setTheme(...).setAnalytics { }.setAnim { }.setAds { }.setPlayStore { }.init(this) (artisan make:app). See README.md.\n"
     }
     // every ad layout (native, More Apps, shimmer, exit sheet, wait loader) is inflated through its generated binding
-    val build = style.buildFile(header, module, ns, deps, viewBinding = kind == ModuleKind.ADS, consumerRules = kind == ModuleKind.FIREBASE)
+    val build = style.buildFile(header, module, ns, deps, viewBinding = kind == ModuleKind.ADS, consumerRules = kind == ModuleKind.FIREBASE || kind == ModuleKind.NETWORK)
 
     // the code: <app package>.<suffix>, one subpackage (folder) per feature; files from templates/<kind.templates>
     val pkg = "$namespace.${kind.pkgSuffix}"

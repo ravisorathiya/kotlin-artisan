@@ -32,10 +32,15 @@ updated in the same change (`DocsSyncTest` checks it).
 | 0.25.0 | make:app asks multi-module (:app launcher, :feature:main, :domain, :data); make:feature / make:screen; routes, Locator, screenViewModel, BaseAndroidViewModel | [multi_module.md](../../plan/multi_module.md) | `[x]` |
 | 0.25.1 | `install:skills` writes the project's agent skills (Claude Code, Codex / AGENTS.md, Cursor) for the modules it has; generators offer to update artisan first | [install_skills.md](../../plan/install_skills.md) | `[x]` |
 | 0.25.2 | `make:feature --layers`: `feature/<name>/` holds `:presentation`, `:domain`, `:data` as siblings (screens no longer in the parent module) | [feature_layers.md](../../plan/feature_layers.md) | `[x]` |
+| 0.25.3 | Skills `r8_keep`, `remote_keys`, `dependency_update`, `upgrade`, `release_build`, `testing` (`:ai` + `install:skills`); `.isOn` for switches; a duplicate key no longer crashes a release | [skills_v2.md](../../plan/skills_v2.md) | `[x]` |
+| 0.25.4 | `make:apk` / `make:aab --release\|--debug` (replace `build:release`): builds, key and passwords in the `:ai` `release/` folder (git-ignored), then `adb install` | [make_apk.md](../../plan/make_apk.md) | `[x]` |
+| 0.25.5 | Kotlin keep rule in the Firebase module's `consumer-rules.pro` against AGP 9's `packageScope` crash (`IllegalAccessError ... kotlin.text`); `make:apk --release` warns | [r8_package_scope.md](../../plan/r8_package_scope.md) | `[x]` |
+| 0.25.6 | `app/proguard-rules.pro` (from the user's production rules) + an obfuscation dictionary in `:ai` `release/` + `proguardFiles` wiring (make:app, make:apk --release); `@Keep` on `MoreApp`; Language's toolbar = Settings' | [release_rules.md](../../plan/release_rules.md) | `[x]` |
+| 0.25.7 | `:core:foundation:network` (Retrofit, OkHttp, Gson, coroutines, `safeCall` → `ApiResult`, consumer R8 rules); More Apps fetches through it; `make:network`; 0.25.8: `<Dev>_<App>_v_<versionName>_DD_MM_YYYY` build names | [network_module.md](../../plan/network_module.md) | `[x]` |
 | 0.26.0 | `make:billing`: `:core:integration:billing`, Premium turns off ads | [make_billing.md](../../plan/make_billing.md) | `[ ]` |
 | 0.27.0 | `make:update`: in-app update + review in `:core:firebase` | [make_update.md](../../plan/make_update.md) | `[ ]` |
 | 0.28.0 | `make:notify`: push (FirebaseMessagingService) + Notifier in `:core:firebase` | [make_notify.md](../../plan/make_notify.md) | `[ ]` |
 | 0.29.0 | `make:worker`: a WorkManager worker + its schedule | [make_worker.md](../../plan/make_worker.md) | `[ ]` |
-| 0.30.0 | `check:release` + gate in `build:release` | [check_release.md](../../plan/check_release.md) | `[ ]` |
+| 0.30.0 | `check:release` + gate in `make:apk` / `make:aab --release` | [check_release.md](../../plan/check_release.md) | `[ ]` |
 | 0.31.0 | `deps:outdated` / `deps:update` | [deps.md](../../plan/deps.md) | `[ ]` |
 <!-- /artisan:plans -->

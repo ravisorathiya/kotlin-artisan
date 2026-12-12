@@ -58,7 +58,8 @@ More in [Phone](#/commands/phone).
 | `make:lang [codes...] [--module :x]` | Add languages: each values-xx/strings.xml gets every string, in English to translate, + the Android 13 locale config |
 | `make:firebase [--path :core:integration:firebase] [--build] [--no-verify]` | A :core:integration:firebase module for all of Firebase, Timber and the Event Box, wired into every Android module (alias `make:analytics`) |
 | `make:ads [--path :core:integration:ads] [--no-verify]` | A :core:integration:ads module: banner, native, interstitial, app open, splash, the exit sheet, GDPR consent, More Apps fallback |
-| `make:app [--color <name\|#RRGGBB>] [--multi\|--single] [--no-verify]` | A new Studio project becomes the whole app: 9 core modules by layer, a theme from one colour, Splash, Language, Main, Settings, the update dialog and the `:ai` workspace, wired; one app module or many (`:feature:main`, `:domain`, `:data`) |
+| `make:network` | A :core:foundation:network module: one OkHttp client, Retrofit per base URL, `safeCall { }` -> `ApiResult` (retries, no internet, no crash), its R8 rules |
+| `make:app [--color <name\|#RRGGBB>] [--multi\|--single] [--no-verify]` | A new Studio project becomes the whole app: 10 core modules by layer, a theme from one colour, Splash, Language, Main, Settings, the update dialog and the `:ai` workspace, wired; one app module or many (`:feature:main`, `:domain`, `:data`) |
 | `make:feature [name] [--layers] [--context]` | A feature: its module (or a package in a one-module app) with Activity, ViewModel, State, Action, Event and layout, wired with a route. `--layers`: presentation, domain and data modules side by side |
 | `make:screen [name] [--module <path>] [--context] [--route]` | One screen in the module you pick, with its manifest entry, texts and events |
 | `make:bundle [feature] --since <tag\|commit>` | Snapshot what changed into a plan/&lt;feature&gt;/ re-apply bundle with its apply_bundle.ps1 |
@@ -101,6 +102,7 @@ More in [Checks and lists](#/commands/checks).
 | `open:studio` | This project in Android Studio |
 | `open:report` | Latest Gradle test/build report in the browser |
 | `open:folder [which]` | A project folder in the file manager: apk, bundle, assets, workflow, plan, res, reports, root |
-| `build:release [apk\|aab]` | Release APK or AAB + output path and size |
+| `make:apk [--release\|--debug] [--install]` | Debug or release APK into the :ai `release/` folder (signing key there too), then install it |
+| `make:aab [--release\|--debug] [--install]` | Play Store bundle into the :ai `release/` folder, + a universal APK to install |
 
 More in [Open, build, tools](#/commands/tools).

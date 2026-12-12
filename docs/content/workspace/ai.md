@@ -20,7 +20,7 @@ It asks only for the version folder (Enter keeps the suggestion). No Firebase ye
 | `plan/` | Plans (`make:plan <name>`: one `.md` file, its stage set with `plan:set`) and re-apply bundles (`make:bundle`), indexed in `plan/MASTER_OVERVIEW.md` |
 | `event/event.md` | Every `firebaseEvent(...)` call, pre-filled from the app, one table per screen |
 | `event/event_sheet.xlsx` | The same events as a sheet for product and QA. Generated, never edited by hand |
-| `skill/` | Reusable how-tos: `workflow.md` (plans, stages, release folders), `firebase_module.md`, `ads.md`, `logging.md` (how and where to log), `permission.md`, `analytics_events.md`, `crash_hardening.md` |
+| `skill/` | Reusable how-tos: `workflow.md` (plans, stages, release folders), `firebase_module.md`, `ads.md`, `logging.md` (how and where to log), `permission.md`, `analytics_events.md`, `crash_hardening.md`, `r8_keep.md` (`@Keep` on classes read by reflection), `remote_keys.md` (Remote Config values that can't break the app), `dependency_update.md`, `upgrade.md` (AGP, Kotlin, targetSdk), `release_build.md`, `testing.md` (ViewModel tests) |
 | `scripts/` | Helper scripts agents run (rules in its README; `recolor.py` makes theme image variants) |
 | `assets/` | Screenshots and recordings (`app:shot`, `app:record`), and `remote_config.json`: every Remote Config key with its default, rewritten by each build, to publish in the console. Don't edit it by hand |
 

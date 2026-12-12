@@ -8,7 +8,6 @@ import android.view.ViewGroup
 import androidx.activity.addCallback
 import androidx.activity.viewModels
 import androidx.core.os.bundleOf
-import androidx.core.view.isVisible
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
@@ -96,8 +95,8 @@ class LanguageActivity : BaseActivity() {
 
         binding.langList.layoutManager = LinearLayoutManager(this)
         binding.langList.adapter = adapter
-        binding.langBack.isVisible = !fromSplash
-        binding.langBack.onClick { onBackPressedDispatcher.onBackPressed() }
+        if (fromSplash) binding.langToolbar.navigationIcon = null // first launch: no way back
+        else binding.langToolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.langDone.onClick {
 
             val selected = viewModel.state.value.selected

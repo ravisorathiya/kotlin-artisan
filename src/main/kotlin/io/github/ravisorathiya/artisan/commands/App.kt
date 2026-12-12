@@ -68,7 +68,7 @@ internal fun gradle(p: Project, vararg tasks: String) {
 /** `:app` -> `:app:installDebug` */
 private fun task(p: Project, name: String) = (p.appModule?.name ?: ":app") + ":" + name
 
-private fun launch(pkg: String) {
+internal fun launch(pkg: String) {
     adbShell("monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1")
 }
 

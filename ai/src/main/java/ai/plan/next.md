@@ -11,8 +11,13 @@ wiring), not single items, and every module docs page is a wiring guide.
 Every plan's stage: `artisan list:plans` (or the table in [MASTER_OVERVIEW.md](MASTER_OVERVIEW.md), written from the
 plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/workflow.md](../skill/workflow.md)).
 
-- **Published:** 0.25.2 on 2026-12-12 (`v0.25.2`: `make:feature --layers` side by side), after 0.25.1 (with 0.24.2,
-  0.24.3, 0.25.0). Nothing is waiting to publish. The device tests below are still open.
+- **Published:** 0.25.8 on 2026-12-12 (`v0.25.8`), with 0.25.3 [skills_v2.md](skills_v2.md) (six more skills,
+  `.isOn`), 0.25.4 [make_apk.md](make_apk.md) (`make:apk` / `make:aab` into `release/`), 0.25.5
+  [r8_package_scope.md](r8_package_scope.md) (the Kotlin keep rule against AGP 9's `packageScope` crash), 0.25.6
+  [release_rules.md](release_rules.md) (`app/proguard-rules.pro`, the obfuscation dictionary, the Language toolbar),
+  0.25.7 and 0.25.8 [network_module.md](network_module.md) (`make:network`, More Apps on Retrofit; build names
+  `<Dev>_<App>_v_<version>_<date>`). Before: 0.25.2 (`make:feature --layers`).
+- Their **Verify** lists still need the user's own projects (ASASASS: `make:ads`, then a release with More Apps).
 - 0.25.0 changed the make:app templates on purpose (routes in Main / Splash / Language, `{{R}}` in Main, base's
   ScreenStore / BaseAndroidViewModel / screenViewModel / Navigator): an ArtisanPlay re-import must keep them.
 - ArtisanPlay (the template source, `scripts/import_core.py`) doesn't have the 0.24.1 template changes yet: a later
@@ -36,7 +41,8 @@ setup and its wiring-guide page.
 
 0.27.0 [make_update.md](make_update.md) (Play update is in `:core:integration:playstore` and the update dialog now:
 check what's left) → 0.28.0 [make_notify.md](make_notify.md) → 0.29.0 [make_worker.md](make_worker.md) → 0.30.0
-[check_release.md](check_release.md) → 0.31.0 [deps.md](deps.md).
+[check_release.md](check_release.md) (now a gate in `make:apk` / `make:aab --release`, not `build:release`) → 0.31.0
+[deps.md](deps.md) (the `dependency_update` skill points at it).
 
 Each generator ships with its wiring-guide page. Each version: build → install locally → the user tests → publish
 only when the user says so ([../skill/release.md](../skill/release.md), stages in

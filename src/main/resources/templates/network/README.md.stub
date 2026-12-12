@@ -1,0 +1,58 @@
+# `:core:foundation:network`: data from an API, for every module
+
+Retrofit + OkHttp + Gson + coroutines, set up once. Every module that fetches data uses the same client:
+one connection pool, one HTTP cache, one request log. More Apps (the ads module) fetches through it too.
+
+Created by `artisan make:network` (and by `make:app` / `make:ads`). Code: package `{{APP}}.network`.
+
+## What you write
+
+| Where          | What                                                                         | Once     |
+|----------------|------------------------------------------------------------------------------|----------|
+| the data layer | an API interface (Retrofit annotations, `suspend` functions)                  | per API  |
+| the data layer | the response classes: `@Keep`, `@SerializedName` on each field               | per API  |
+| a repository   | `safeCall { Network.api<MyApi>(BASE_URL).call() }`, returning `ApiResult<T>` | per call |
+| the ViewModel  | `viewModelScope.launch { }`, the result mapped to the screen's state         | per call |
+
+```kotlin
+@Keep
+data class QuoteDto(@SerializedName("text") val text: String, @SerializedName("author") val author: String)
+
+interface QuotesApi {
+    @GET("quotes/today")
+    suspend fun today(): QuoteDto
+}
+
+class QuotesRepository {
+    suspend fun today(): ApiResult<QuoteDto> = safeCall("Quotes.today") { Network.api<QuotesApi>(BASE_URL).today() }
+}
+
+// in the ViewModel
+viewModelScope.launch {
+    when (val r = repository.today()) {
+        is ApiResult.Success -> state.value = State.Ready(r.data)
+        is ApiResult.Failure -> state.value = State.Error(r.reason)   // NoInternet, Timeout, Http(code), Parse, Io
+    }
+}
+```
+
+## What the module does
+
+| File           | What                                                                                       |
+|----------------|--------------------------------------------------------------------------------------------|
+| `Network.kt`   | `Network.init(context, onError)`, the one `OkHttpClient`, `Network.api<T>(baseUrl)` (kept) |
+| `SafeCall.kt`  | `safeCall { }`: IO dispatcher, never throws, no internet → at once, retries timeouts / 5xx |
+| `ApiResult.kt` | `Success(data)` / `Failure(reason, error)`, `map`, `onSuccess`, `onFailure`, `getOrNull`   |
+
+- **The log.** Debug builds log each request (method, URL, code, time) in Logcat, tag `OkHttp`.
+  Release builds log nothing.
+- **R8.** `consumer-rules.pro` keeps what Retrofit, Gson and OkHttp need in release builds. Your response classes
+  need `@Keep` (R8 renames fields Gson reads by name).
+- **Errors.** The last failure of a `safeCall` goes to `onError` (Ads.init points it at `logging`): Crashlytics
+  sees it, the app doesn't crash.
+
+## Don't
+
+- A Retrofit or OkHttp client per call (use `Network.api`, it keeps one).
+- `GlobalScope` or `runBlocking`: `viewModelScope` / `lifecycleScope` cancel the call when the screen goes.
+- Catching `CancellationException` yourself.

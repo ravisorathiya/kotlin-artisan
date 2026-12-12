@@ -1,6 +1,8 @@
 package {{APP}}.firebase.remote
 
+import {{APP}}.firebase.Analytics
 import {{APP}}.firebase.AppSwitches
+import {{APP}}.firebase.log.logging
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
@@ -8,7 +10,7 @@ import kotlin.reflect.KProperty
 // ║ 🔑 REMOTE VALUE · Remote Config keys as properties                       ║
 // ║ 🏷️ Property name = Firebase key · value = default until the fetch        ║
 // ║ 💰 var homeNativeAd by remoteAdUnit(test = "...", live = "...")          ║
-// ║ 🔘 var showHomeNativeAd by remoteString("yes")                           ║
+// ║ 🔘 var showHomeNativeAd by remoteString("yes") · read: .isOn             ║
 // ║ 🔢 var interGapSeconds by remoteInt(30, invalidFallback = 30)            ║
 // ║ ✍️ Properties stay writable (tests, local overrides)                     ║
 // ╟──────────────────────────────────────────────────────────────────────────╢
@@ -42,13 +44,12 @@ object RemoteRegistry {
 
     val all: Map<String, RemoteValue<*>> get() = synchronized(values) { LinkedHashMap(values) }
 
+    /** A duplicate key stops a debug build at start-up; a release build logs it and keeps the first one. */
     internal fun put(key: String, value: RemoteValue<*>) = synchronized(values) {
-        check(
-            values.put(
-                key,
-                value
-            ) == null
-        ) { "Duplicate Remote Config key: $key (two properties with the same name)" }
+        if (values.putIfAbsent(key, value) == null) return@synchronized
+        val error = IllegalStateException("Duplicate Remote Config key: $key (two properties with the same name)")
+        if (Analytics.debuggable) throw error
+        logging("RemoteRegistry.put", error)
     }
 
     /** Applies Firebase's string for each key (or the first non-empty legacy key). */
@@ -172,6 +173,15 @@ fun remoteDouble(defaultValue: Double, invalidFallback: Double = defaultValue) =
     RemoteDelegate(RemoteValue(defaultValue) { raw, current ->
         if (raw.isEmpty()) current else raw.toDoubleOrNull() ?: invalidFallback
     })
+
+/**
+ * A "yes" / "no" switch read safely: `if (AdsConstant.showHomeNativeAd.isOn)`. Trims and ignores case, so a console
+ * value of `Yes`, `YES `, `true`, `1` or `on` is on; anything else is off. Never compare with `== "yes"`.
+ */
+val String.isOn: Boolean
+    get() = trim().lowercase() in ON_VALUES
+
+private val ON_VALUES = setOf("yes", "true", "1", "on")
 
 /** true / false. Also takes "yes" / "no" and "1" / "0". Empty keeps the current value. */
 fun remoteBoolean(defaultValue: Boolean) =

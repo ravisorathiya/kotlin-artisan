@@ -124,7 +124,7 @@ runs. Events still go to Firebase either way.
 ### Build once and read the release guard
 
 ```sh
-artisan build:release aab      # or: artisan build:release apk
+artisan make:aab --release     # or: artisan make:apk --release
 ```
 
 Every release build runs two checks from `core/integration/firebase/debug_config.gradle`:
@@ -159,7 +159,17 @@ artisan bump minor             # 1.7 -> 1.8, versionCode +1
 | `bump code` | versionCode 41 | versionCode 42 only |
 
 With a notes or `:ai` workspace, it also starts the next workflow folder (`workflow/v_1_8/`). Build again after the
-bump: `artisan build:release aab` prints the output path and size, and `artisan open:folder bundle` shows it.
+bump: `artisan make:aab --release` puts the bundle in the `:ai` workspace's `release/aab/`, named
+`<YourName>_<App>_v_<versionName>_DD_MM_YYYY.aab`, signed with the key in `release/` (the first run creates or copies
+the key, and asks your name once: it's kept in `release/developer.properties`).
+
+### R8 rules and obfuscation
+
+A release build makes sure the app has `app/proguard-rules.pro` (Retrofit, Gson, enums, Lifecycle, Glide, no
+`android.util.Log` calls, classes moved into the app's package) and `release/obfuscation-dictionary.txt`, the names R8
+gives the classes (`O0o0O...`, committed). A file with your own rules is kept; artisan's goes next to it as
+`proguard-rules.pro.new`. Classes read by reflection (Gson / Firestore models) need `@Keep`: the `r8-keep` skill.
+Try the release on a phone before you upload: `artisan make:apk --release --install`.
 
 ### Upload
 

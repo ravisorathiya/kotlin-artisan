@@ -1,6 +1,6 @@
 # The structure
 
-A make:app project is the app plus nine core modules in three layers. **A module depends only on its own layer or
+A make:app project is the app plus ten core modules in three layers. **A module depends only on its own layer or
 the ones below it**: platform → integration → foundation. That one rule keeps every module small, and lets you reuse
 the same `core/` folder in your next app.
 
@@ -16,9 +16,10 @@ the same `core/` folder in your next app.
   │   ads ──▶ firebase       every ad format, AppActions, ActivityStack       │
   │   playstore ──▶ firebase in-app update, in-app review                     │
   └───────────────────────────────────────────────────────────────────────────┘
-  ┌─ foundation (no SDKs) ────────────────────────────────────────────────────┐
+  ┌─ foundation (no ad / Firebase SDKs) ──────────────────────────────────────┐
   │   common      stateless helpers         prefs   saved settings            │
   │   anim        every animation           theme ──▶ anim, common            │
+  │   network ──▶ common   Retrofit, OkHttp, safeCall (ads: More Apps)        │
   └───────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -29,6 +30,7 @@ the same `core/` folder in your next app.
 | `:core:foundation:common` | `<app>.common` | `onClick`, `toast`, `16.dp`, `start<X>()`, `edgeToEdge`, `isOnline`, `themeColor` | [Helpers](#/basics/helpers) |
 | `:core:foundation:prefs` | `<app>.prefs` | `PrefStore`, `AppPrefs` | [Preferences](#/basics/preferences) |
 | `:core:foundation:anim` | `<app>.anim` | `fadeIn`, `pulse`, `startWith`, `animateItems`, the guide tour, `RadarLoader` | [Animation](#/basics/animation) |
+| `:core:foundation:network` | `<app>.network` | `Network.api<T>(baseUrl)`, `safeCall { }`, `ApiResult` (Retrofit, OkHttp, Gson) | [Network](#/basics/network) |
 | `:core:foundation:theme` | `<app>.theme` | the `?attr/app*` scheme, `app_colors.xml`, `AppTheme` | [Theme](#/basics/theme) |
 | `:core:integration:firebase` | `<app>.firebase` | `firebaseEvent`, `logging`, `Crash`, `RemoteConfig`, `AdsConstant`, `AppSwitches` | [Firebase](#/integrations/firebase) |
 | `:core:integration:ads` | `<app>.ads` | `Ads.*`, `AdPlacements`, the exit sheet, GDPR, More Apps, `AppActions` | [Ads](#/integrations/ads) |

@@ -1,0 +1,57 @@
+package {{APP}}.network
+
+import com.google.gson.JsonParseException
+import com.google.gson.stream.MalformedJsonException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import retrofit2.HttpException
+import java.io.IOException
+import java.net.SocketTimeoutException
+import kotlin.coroutines.cancellation.CancellationException
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🛟 SAFE CALL · a request that never crashes the app          ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * Runs [block] (a Retrofit call) on the IO dispatcher and gives an [ApiResult]; it never throws.
+ * - No internet: [ApiResult.Reason.NoInternet] at once, not tried.
+ * - A timeout, a broken connection or a 5xx: tried again [retries] times, after 0.5 s, then 1 s.
+ * - A 4xx or an answer that doesn't parse: not tried again.
+ * The last failure goes to [Network.onError] with [tag]. Cancelling the coroutine (the screen closed) still cancels.
+ */
+suspend fun <T> safeCall(tag: String = "safeCall", retries: Int = 2, block: suspend () -> T): ApiResult<T> =
+    withContext(Dispatchers.IO) {
+        if (!Network.isOnline()) return@withContext ApiResult.Failure(ApiResult.Reason.NoInternet)
+        var attempt = 0
+        var result: ApiResult<T>? = null
+        while (result == null) {
+            try {
+                result = ApiResult.Success(block())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val reason = reasonOf(e)
+                val again = attempt < retries && (reason == ApiResult.Reason.Timeout || reason == ApiResult.Reason.Io ||
+                    (reason is ApiResult.Reason.Http && reason.code >= 500))
+                if (again) {
+                    delay(500L shl attempt)
+                    attempt++
+                } else {
+                    Network.onError(tag, e)
+                    result = ApiResult.Failure(reason, e)
+                }
+            }
+        }
+        result ?: ApiResult.Failure(ApiResult.Reason.Unknown)
+    }
+
+/** Why [e] happened, as an [ApiResult.Reason]. */
+fun reasonOf(e: Throwable): ApiResult.Reason = when (e) {
+    is HttpException -> ApiResult.Reason.Http(e.code())
+    is SocketTimeoutException -> ApiResult.Reason.Timeout
+    is MalformedJsonException, is JsonParseException -> ApiResult.Reason.Parse
+    is IOException -> ApiResult.Reason.Io
+    else -> ApiResult.Reason.Unknown
+}

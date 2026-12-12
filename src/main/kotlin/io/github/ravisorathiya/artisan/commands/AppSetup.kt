@@ -25,7 +25,7 @@ import java.io.File
 
 /** The core modules, in the order they're written (each uses the ones before it). */
 internal val CORE_ORDER = listOf(
-    ModuleKind.COMMON, ModuleKind.PREFS, ModuleKind.ANIM, ModuleKind.THEME,
+    ModuleKind.COMMON, ModuleKind.PREFS, ModuleKind.ANIM, ModuleKind.THEME, ModuleKind.NETWORK,
     ModuleKind.FIREBASE, ModuleKind.ADS, ModuleKind.PLAYSTORE,
     ModuleKind.BASE, ModuleKind.BOOTSTRAP,
 )
@@ -457,8 +457,9 @@ internal fun groupCoreIncludes(settings: String, kts: Boolean): String {
         "",
         "// core, by layer. A module depends only on its own group or the ones below it: platform → integration → foundation.",
         "",
-        "// foundation: no SDKs, what everything stands on (pure helpers, saved state, the theme, the animations)",
+        "// foundation: what everything stands on (pure helpers, saved state, the theme, the animations, HTTP)",
         inc(ModuleKind.COMMON.defaultPath), inc(ModuleKind.PREFS.defaultPath), inc(ModuleKind.THEME.defaultPath), inc(ModuleKind.ANIM.defaultPath),
+        inc(ModuleKind.NETWORK.defaultPath),
         "",
         "// integration: one third-party SDK each, wrapped",
         inc(ModuleKind.FIREBASE.defaultPath), inc(ModuleKind.ADS.defaultPath), inc(ModuleKind.PLAYSTORE.defaultPath),
@@ -521,7 +522,7 @@ private fun fitCompileSdk(p: Project, plans: List<AnalyticsModulePlan>): Boolean
 internal fun registerAppSetup() {
     Registry.add(
         "make:app", "make:app [--color <name|#RRGGBB>] [--multi|--single] [--no-verify]",
-        "A whole app on a fresh project: 8 core modules by layer, a theme from one colour, Splash, Language, Main and Settings screens and the :ai workspace, wired",
+        "A whole app on a fresh project: 10 core modules by layer, a theme from one colour, Splash, Language, Main and Settings screens and the :ai workspace, wired",
     ) { makeApp(it) }
 }
 
@@ -584,9 +585,11 @@ private fun makeApp(ctx: Ctx) {
         val fresh = Project.find(root) ?: p
         scaffoldAi(fresh, v, firebaseEvents(fresh)).also { p = Project.find(root) ?: fresh }
     }
+    // the app's R8 rules + the obfuscation dictionary (in the workspace's release/ folder when there is one)
+    val releaseRules = (Project.find(root) ?: p).let { fresh -> fresh.appModule?.let { ensureReleaseRules(fresh, it) } }.orEmpty()
     // the workspace's skills for the core modules, and the modules' own events in event.md
     p.notes?.dir?.takeIf { File(it, "skill").isDirectory || File(it, "event").isDirectory }?.let { ws ->
-        val r = refreshAiTemplates(ws, listOf("skill/app_map.md", "skill/feature.md", "skill/bootstrap.md", "skill/wire_ad.md", "skill/ads.md", "skill/firebase_module.md", "skill/logging.md", "skill/theme.md", "skill/README.md"))
+        val r = refreshAiTemplates(ws, listOf("skill/app_map.md", "skill/feature.md", "skill/bootstrap.md", "skill/wire_ad.md", "skill/ads.md", "skill/firebase_module.md", "skill/logging.md", "skill/theme.md", "skill/network.md", "skill/README.md"))
         (r.added + r.updated).forEach { Ui.say("  ${p.rel(it)}: ${if (it in r.added) "added" else "updated"} (skills for agents)", Tone.DIM) }
         for (plan in plans.filter { it.pkg.endsWith(".firebase") || it.pkg.endsWith(".ads") }) documentModuleEvents(p, plan)
         plans.firstOrNull { it.pkg.endsWith(".ads") }?.created?.keys?.firstOrNull { it.endsWith("/$AD_PLACEMENTS") }?.let { documentPlacementEvents(p, File(p.root, it)) }
@@ -604,6 +607,7 @@ private fun makeApp(ctx: Ctx) {
             screens.deleted.map { Row(listOf(it, "removed (feature/main/MainActivity replaces it)"), colors = listOf(null, Tone.WARN)) } +
             screens.kept.map { Row(listOf(it, "yours, kept"), colors = listOf(Tone.DIM, Tone.DIM)) },
     )
+    releaseRules.forEach { Ui.say("  $it", if ("R8 is off" in it) Tone.WARN else Tone.DIM) }
     if (aiFiles != null) Ui.say("Workspace: ai/ (${aiFiles.size} files, version folder $aiVersion), the :ai include. Agents start at ai/src/main/java/ai/README.md.", Tone.OK)
     if (modules != null) Ui.table(
         "make:app: the modules", listOf("File", "What"),

@@ -24,10 +24,7 @@ fun registerMisc() {
     Registry.add("version", "version", "kotlin-artisan and project versions") { version(it) }
     Registry.add("doctor", "doctor", "Check Java, SDK, adb, phone, git, notes") { doctor(it) }
     Registry.add("init", "init [notes]", "Create artisan.json (or a notes workspace with: init notes)", listOf("notes" to "Create a notes workspace instead")) { init(it) }
-    Registry.add("build:release", "build:release [apk|aab]", "Release APK or AAB + output path and size", RELEASE_KINDS) { buildRelease(it) }
 }
-
-private val RELEASE_KINDS = listOf("apk" to "Installable APK", "aab" to "Play Store bundle")
 
 /** Commands from artisan.json `commands`: { "deploy:beta": { "description": "...", "run": "./gradlew ..." } } */
 fun registerCustom(p: Project) {
@@ -136,21 +133,3 @@ private fun init(ctx: Ctx) {
     Ui.say("Created ${file.name}. Every key is optional; see https://github.com/ravisorathiya/kotlin-artisan#configuration-optional for the rest (logcat.tags, commands, ...).", Tone.OK)
 }
 
-private fun buildRelease(ctx: Ctx) {
-    val p = ctx.project
-    val kind = ctx.arg(0) ?: RELEASE_KINDS[Ui.pick("Release build", RELEASE_KINDS)].first
-    val aab = kind == "aab"
-    val module = p.appModule ?: throw CliError("No app module found.")
-    val taskName = module.name + ":" + if (aab) "bundleRelease" else "assembleRelease"
-    Ui.say("Building $taskName (versionName ${p.versionName ?: "?"}, versionCode ${p.versionCode ?: "?"}) - this takes a while...", Tone.DIM)
-    gradle(p, taskName)
-    val dir = File(module.dir, if (aab) "build/outputs/bundle/release" else "build/outputs/apk/release")
-    val files = (dir.listFiles() ?: emptyArray()).filter { it.extension in setOf("apk", "aab") }
-    Ui.table("Output", listOf("File", "Size"), files.map { Row(p.rel(it), "%.1f MB".format(it.length() / 1048576.0)) }, right = setOf(1),
-        empty = "nothing found in ${p.rel(dir)}")
-    files.forEach { Ui.sayFile(it.extension.uppercase(), it) }
-    if (files.isNotEmpty()) {
-        Ui.sayFile("folder", dir)
-        Ui.offerReveal(ctx, files.maxBy { it.lastModified() }, ask = true)
-    }
-}

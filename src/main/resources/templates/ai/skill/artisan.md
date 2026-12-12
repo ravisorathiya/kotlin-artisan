@@ -38,7 +38,8 @@ checks below keep it honest.
 
 ## 3. Drive the phone
 
-`artisan app:install` builds and installs, `app:logcat [tag]` shows the app's log, `app:shot [name]` takes a
+`artisan app:install` builds and installs the debug app, `make:apk --debug|--release` / `make:aab --release` build
+into `ai/src/main/java/ai/release/` (signing key included, see [release_build.md](release_build.md)), `app:logcat [tag]` shows the app's log, `app:shot [name]` takes a
 screenshot, `app:dark on|off`, `app:lang <code>`, `app:font <scale>` and `app:rotate` switch the phone for a check,
 `app:clear` clears the app's data, `app:grant` / `app:revoke` handle permissions.
 

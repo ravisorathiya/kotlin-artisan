@@ -26,6 +26,7 @@ const SIDEBAR = [
     { text: 'Animation', path: '/basics/animation', file: 'basics/animation.md' },
     { text: 'Preferences', path: '/basics/preferences', file: 'basics/preferences.md' },
     { text: 'Helpers', path: '/basics/helpers', file: 'basics/helpers.md' },
+    { text: 'Network', path: '/basics/network', file: 'basics/network.md' },
     { text: 'Languages', path: '/basics/languages', file: 'basics/languages.md' },
   ] },
   { text: 'Integrations', section: 'integrations', items: [
@@ -227,7 +228,7 @@ createApp({
     },
     terminal: [
       { cmd: 'artisan make:app --color red', note: '  # a new Studio project' },
-      { c: '  ✓ 9 core modules: foundation · integration · platform' },
+      { c: '  ✓ 10 core modules: foundation · integration · platform' },
       { c: '  ✓ App.kt: Bootstrap.setTheme().setAnalytics{}.setAds{}.init(this)' },
       { c: '  ✓ Splash → Language → Main ↔ Settings, 12 languages' },
       { c: '  ✓ :app:assembleDebug OK' },
@@ -237,7 +238,7 @@ createApp({
     layers: [
       { name: 'platform', modules: ['base', 'bootstrap'], text: 'What every screen plugs into: BaseActivity, BaseViewModel, the one init chain.' },
       { name: 'integration', modules: ['firebase', 'ads', 'playstore'], text: 'One SDK each, wrapped: events, logs, Remote Config, every ad format, update and review.' },
-      { name: 'foundation', modules: ['common', 'prefs', 'anim', 'theme'], text: 'No SDKs: helpers, saved settings, every animation, the colour scheme.' },
+      { name: 'foundation', modules: ['common', 'prefs', 'anim', 'theme', 'network'], text: 'No SDKs: helpers, saved settings, every animation, the colour scheme.' },
     ],
     features: [
       { icon: '🏗️', title: 'A whole app in one command', text: 'Splash, Language, Main and Settings, wired to Firebase, ads, in-app update and review, in 12 languages. It builds before it says done.', link: '/guide/first-app' },

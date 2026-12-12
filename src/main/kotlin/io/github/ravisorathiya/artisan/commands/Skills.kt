@@ -52,6 +52,20 @@ internal val AGENT_SKILLS = listOf(
         "Use when a screen asks for runtime permissions: ask, first deny, second deny, back, Settings, with events.") { true },
     AgentSkill("crash-hardening", "crash_hardening",
         "Use when a Crashlytics or Play Console stack trace comes in, or a screen must be made crash-safe.") { true },
+    AgentSkill("r8-keep", "r8_keep",
+        "Use when you write a class read by reflection (a Gson / Moshi / Firestore model, an enum read by name) or a crash happens only in the release build: @Keep on the class, the mapping file.") { true },
+    AgentSkill("network", "network",
+        "Use when code fetches data from a server: a Retrofit API, @Keep response classes, a repository with safeCall, ApiResult errors on screen (the network module).", ::hasNetwork),
+    AgentSkill("remote-keys", "remote_keys",
+        "Use when you add or read a Remote Config key in AdsConstant: .isOn for switches, clamped numbers, checked URLs and JSON, legacyKeys for renames, so a console value can't break the app.", ::hasFirebase),
+    AgentSkill("dependency-update", "dependency_update",
+        "Use to update libraries (Firebase BOM, AdMob, AndroidX, others) without breaking the build: one group at a time, compileSdk checks, build after each, roll back what fails.") { true },
+    AgentSkill("upgrade", "upgrade",
+        "Use to move AGP, Gradle, Kotlin, KSP or the JDK, or to raise compileSdk / targetSdk: the compatibility order and the behaviour changes per Android level.") { true },
+    AgentSkill("release-build", "release_build",
+        "Use for a release APK or AAB: versionCode, the AppSwitches release switches, live ad ids, signing from the :ai release folder, artisan make:aab / make:apk, testing the build that ships.") { true },
+    AgentSkill("testing", "testing",
+        "Use to write unit tests for a screen's ViewModel: fake repositories, SavedStateHandle, the Main dispatcher rule, reading the event Channel.", ::hasApp),
 )
 
 /** Where one agent keeps project skills. */

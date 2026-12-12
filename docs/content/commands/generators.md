@@ -22,7 +22,7 @@ artisan make:app --multi            # multi-module: :app is the launcher, Main i
 artisan make:app --single           # one app module, no question
 ```
 
-In a new Android Studio project ("Empty Views Activity"), it writes 9 core modules in 3 layers
+In a new Android Studio project ("Empty Views Activity"), it writes 10 core modules in 3 layers
 (`:core:foundation:{common,prefs,anim,theme}`, `:core:integration:{firebase,ads,playstore}`,
 `:core:platform:{base,bootstrap}`), a theme from the colour (the brand the same in light and dark, see
 [Theme](#/basics/theme)), 4 connected screens (Splash, Language, Main and Settings), the force-update dialog and the
@@ -119,6 +119,18 @@ google-services, Crashlytics and Performance (`com.google.firebase.firebase-perf
 (catalog alias or `id(...)`). Without the json it adds none and says which to add: the build would fail without it.
 On an update it also adds Performance Monitoring to an older module, and moves the wait loader to
 `AppSwitches.INTER_WAIT_*` (see [Keep a project up to date](#/recipes/update)).
+
+## make:network
+
+```sh
+artisan make:network           # :core:foundation:network: Retrofit, OkHttp, Gson, coroutines, safeCall
+```
+
+One OkHttp client for the app, a Retrofit per base URL, and `safeCall { }`, which gives an `ApiResult`: retries,
+"no internet" at once, never a crash. Its `consumer-rules.pro` keeps what Retrofit, Gson and OkHttp need in release
+builds. Every Android module gets `implementation(project(":core:foundation:network"))`. `make:app` and `make:ads`
+write it too: More Apps fetches its feed through it. Run again, it updates the module's code. The page:
+[Network](#/basics/network).
 
 ## make:lang
 

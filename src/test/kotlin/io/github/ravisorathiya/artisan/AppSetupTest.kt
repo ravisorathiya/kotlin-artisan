@@ -133,7 +133,7 @@ class AppSetupTest {
             assertTrue(File(tmp, "core/$m/build.gradle.kts").isFile, m)
             assertTrue(p.modules.any { it.name == path }, m)
         }
-        assertTrue("// foundation: no SDKs" in settings && settings.indexOf(":core:foundation:common") < settings.indexOf(":core:platform:bootstrap"), settings)
+        assertTrue("// foundation: what everything stands on" in settings && ":core:foundation:network" in settings && settings.indexOf(":core:foundation:common") < settings.indexOf(":core:platform:bootstrap"), settings)
         // the app reaches them through bootstrap only
         val app = read("app/build.gradle.kts")
         assertTrue("implementation(project(\":core:platform:bootstrap\"))" in app, app)

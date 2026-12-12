@@ -18,3 +18,11 @@
     public *** wtf(...);
     public *** log(...);
 }
+
+# Kotlin's classes keep their packages. A new Android Studio project (AGP 9) optimizes only some packages in release
+# (optimization { packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**") }), and R8 then moved a
+# package-private part of kotlin.text into another package. Code outside that scope (the event box, the app's own
+# code) crashed on launch: IllegalAccessError: Class kotlin.text.k extended by class ... is inaccessible.
+# R8 may still shrink, optimize and rename these classes: the APK stays the same size.
+-keep,allowshrinking,allowoptimization,allowobfuscation class kotlin.** { }
+-keep,allowshrinking,allowoptimization,allowobfuscation class kotlinx.** { }

@@ -41,14 +41,14 @@ class SkillsTest {
     @Test
     fun `only the skills for the modules the project has`() {
         val plain = names(project(":app"))
-        assertEquals(setOf("artisan", "permission", "crash-hardening"), plain)
+        assertEquals(setOf("artisan", "permission", "crash-hardening", "r8-keep", "dependency-update", "upgrade", "release-build"), plain)
 
         val app = names(project(":app", ":core:platform:base", ":core:platform:bootstrap"))
-        assertTrue(setOf("app-map", "feature", "bootstrap", "theme").all { it in app }, app.toString())
+        assertTrue(setOf("app-map", "feature", "bootstrap", "theme", "testing").all { it in app }, app.toString())
         assertFalse("ads" in app)
 
         val ads = names(project(":app", ":core:integration:firebase", ":core:integration:ads"))
-        assertTrue(setOf("firebase", "analytics-events", "logging", "ads", "wire-ad").all { it in ads }, ads.toString())
+        assertTrue(setOf("firebase", "analytics-events", "logging", "ads", "wire-ad", "remote-keys").all { it in ads }, ads.toString())
 
         assertEquals(AGENT_SKILLS.size, skillsFor(project(":app"), all = true).size)
     }

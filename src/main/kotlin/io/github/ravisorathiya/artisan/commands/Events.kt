@@ -316,14 +316,15 @@ internal fun makeAds(ctx: Ctx) {
     findFirebaseModule(p2)?.let { fm -> renameDebugConfig(p2, fm).takeIf { it.isNotEmpty() }?.let { Ui.say("  DebugConfig renamed AppSwitches (${it.size} file(s)), as today's module code reads it.", Tone.OK) } }
     adsModule(p2)?.let { (m, pkg) -> updateAdsModule(ctx, p2, m, pkg); return }
     // the ads use :core:foundation:common (isOnline, once) and :core:foundation:theme (setColors { }): written first when missing
-    val common = ensureCommonModule(p2) + ensureCoreModule(Project.find(p2.root) ?: p2, ModuleKind.THEME)
+    val common = ensureCommonModule(p2) + ensureCoreModule(Project.find(p2.root) ?: p2, ModuleKind.THEME) +
+        ensureCoreModule(Project.find(p2.root) ?: p2, ModuleKind.NETWORK)
     val p3 = Project.find(p2.root) ?: p2
     Ui.say("Fetching the latest versions (ads SDK, lifecycle, UMP, shimmer)...", Tone.DIM)
     val plan = planAnalyticsModule(p3, ctx.option("--path") ?: ModuleKind.ADS.defaultPath, kind = ModuleKind.ADS)
     applyAnalyticsModule(p3, plan)
     p2.notes?.dir?.takeIf { File(it, "skill").isDirectory || File(it, "event").isDirectory }?.let { ws ->
-        val r = refreshAiTemplates(ws, listOf("skill/ads.md", "skill/README.md"))
-        (r.added + r.updated).forEach { Ui.say("  ${p2.rel(it)}: ${if (it in r.added) "added" else "updated"} (the ads skill for agents)", Tone.DIM) }
+        val r = refreshAiTemplates(ws, listOf("skill/ads.md", "skill/network.md", "skill/README.md"))
+        (r.added + r.updated).forEach { Ui.say("  ${p2.rel(it)}: ${if (it in r.added) "added" else "updated"} (skills for agents)", Tone.DIM) }
         r.newCopies.forEach { Ui.say("  ${p2.rel(it)}: the skill list has a new row for ads.md; merge it into your skill/README.md", Tone.WARN) }
     }
     documentModuleEvents(p2, plan)?.let { Ui.say("  event.md: the ads module's own events ($it added, the sheet too)", Tone.DIM) }
