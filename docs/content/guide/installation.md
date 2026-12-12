@@ -77,6 +77,14 @@ kotlin-artisan 0.17.0 is available (you have 0.16.2). Update: artisan self:updat
 
 The check never slows a command by more than about 1.5 s. It stays quiet when you're offline and is off on CI. Turn it off with `ARTISAN_NO_UPDATE_CHECK=1`.
 
+**Before a generator** (`make:*`, `install:skills`) artisan asks first, because a newer artisan writes newer templates:
+
+```text
+artisan 0.26.0 is out (you have 0.25.1). make:app writes newer templates on it. Update first? [Y/n]
+```
+
+Enter updates and runs the same command on the new version (on Windows it prints the line to run again, because the update finishes after the command exits). `n` runs it on your version and doesn't ask again for that release. It never asks with `-y`, from scripts, agents or CI.
+
 ::: info Updated artisan? Update the modules it made too
 Run `artisan make:firebase` again in a project that has the Firebase module. It brings the module to the new version and keeps your edits. See [Keep a project up to date](#/recipes/update).
 :::
