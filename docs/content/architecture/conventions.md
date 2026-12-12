@@ -3,14 +3,18 @@
 A make:app project does the same thing the same way everywhere. Learn these once and every screen, module and
 generator reads the same.
 
-## A screen is four files
+## A screen is five files
+
+`artisan make:screen editor` (or `make:feature editor`) writes them, with the layout, the manifest entry, the texts
+and the events:
 
 ```text
 app/src/main/java/<pkg>/feature/editor/
 ├── EditorActivity.kt     extends BaseActivity: view binding, draws the state, sends actions
-├── EditorViewModel.kt    extends BaseViewModel<EditorState, EditorAction, Nothing>: the logic
+├── EditorViewModel.kt    extends BaseViewModel<EditorState, EditorAction, EditorEvent>: the logic
 ├── EditorState.kt        data class: everything the screen draws
-└── EditorAction.kt       sealed interface: everything the user can do
+├── EditorAction.kt       sealed interface: everything the user can do
+└── EditorEvent.kt        sealed interface: one-time effects (a toast, open another screen)
 ```
 
 The Activity draws `viewModel.state` and sends clicks as `viewModel.onAction(EditorAction.Save)`. The ViewModel owns
@@ -24,7 +28,7 @@ the logic and survives rotation, theme and language changes. Layouts are XML wit
 | **artisan's** | first line `// artisan:managed <hash>` (`<!-- -->` in XML) | updated when you didn't change it; when you did, the new version goes next to it as `.new` |
 | **yours** | no marker | never touched again |
 
-Yours: `App.kt` and everything in `:app`, `Bootstrap.kt`, `AppSwitches.kt`, `AdsConstant.kt`, `AdPlacements.kt`,
+Yours: `App.kt` and everything in `:app`, the `:feature:*`, `:domain` and `:data` modules, `Routes.kt`, `Bootstrap.kt`, `AppSwitches.kt`, `AdsConstant.kt`, `AdPlacements.kt`,
 `AppPrefs.kt`, `app_colors.xml`, `ExitSheetLook.kt`. Everything else in `core/` is artisan's library code. To change
 how an ad looks, copy its layout into the app instead of editing the module (see [Ads](#/integrations/ads#the-look)).
 

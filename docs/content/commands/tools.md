@@ -97,6 +97,7 @@ artisan purge undo                  # put back what the last purge removed
 | `notes` | The notes workspace (your own notes) |
 | `hooks` | artisan's git hooks (your own hooks come back) |
 | `config` | `artisan.json`, `artisan/stubs/`, the `.gradle/artisan` cache |
+| `skills` | What `install:skills` wrote: `.claude/skills/artisan-*`, `.agents/skills/artisan-*`, `.cursor/rules/artisan-*.mdc`, and artisan's block in `AGENTS.md` (the rest of the file stays) |
 | `feature <name>` | A feature from `make:feature`: its module (or `feature/<name>/` package, layout, strings, manifest entry), includes, the app dependency, the route and provide lines in App.kt, its events |
 
 It's careful by design:

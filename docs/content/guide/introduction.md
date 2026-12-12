@@ -7,6 +7,7 @@ then build your own screens.
 
 ```sh
 artisan make:app --color blue     # a new Studio project becomes the whole app
+artisan make:feature editor       # a feature module or screen, wired in with a route
 artisan make:firebase             # or one piece at a time, in an existing app
 artisan make:ads
 artisan make:lang hi ar de        # every language at once
@@ -20,11 +21,12 @@ It's written in Kotlin and runs anywhere a JDK runs: Windows, macOS and Linux.
 |---|---|
 | 🏗️ **A whole app** | Splash, Language, Main and Settings, wired to Firebase, every ad format, in-app update and review, saved settings, light and dark, 12 languages. |
 | 🧱 **Modules in layers** | foundation (helpers, prefs, theme, animation) → integration (Firebase, ads, Play) → platform (screen bases, the one init chain). The app depends on one of them. |
+| 🧩 **Features and screens** | One app module or many. `make:feature` writes a feature module (or package) wired in with a route; `make:screen` writes one screen: Activity, ViewModel, State, Action, Event, layout, texts, events. |
 | 🎨 **One colour, both modes** | Pick a brand colour. It stays the same in light and dark; only the surfaces change. |
 | 🔁 **Kept up to date** | artisan's files carry a marker. Running a generator again updates the ones you didn't change and leaves a `.new` next to the ones you did. |
 | 📱 **Phone switches for QA** | Dark mode, font scale, per-app language, screenshots, recordings, logcat, permissions: `artisan app:*`. |
 | 🩺 **Checks** | Missing translations, events in code vs in `event.md`, release switches left on. |
-| 🤖 **Made for AI agents too** | An `:ai` workspace with skills that explain how the app fits together, plus event docs and plans. |
+| 🤖 **Made for AI agents too** | `install:skills` gives Claude Code, Codex and Cursor a skill for each module the app has. The `:ai` workspace adds plans and event docs. |
 
 ## How to read these docs
 
@@ -35,7 +37,7 @@ It's written in Kotlin and runs anywhere a JDK runs: Windows, macOS and Linux.
 ### Architecture
 How the pieces connect: [the lifecycle](#/architecture/lifecycle) (what runs when the app starts),
 [the structure](#/architecture/structure) (the layers and what each module owns), and [the conventions](#/architecture/conventions)
-(a screen's four files, which files are yours).
+(a screen's five files, which files are yours).
 
 ### The basics and the integrations
 One page per module: screens, theme, animation, preferences, helpers, languages; then Firebase, ads and the

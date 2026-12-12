@@ -72,7 +72,7 @@ shows every event as it fires.
 
 ### Build your first screen
 
-Read [Screens](#/basics/screens): a screen is four files in `feature/<name>/`. Then add an ad slot with
+Read [Screens](#/basics/screens): a screen is five files in `feature/<name>/`, and `artisan make:screen <name>` writes them. Then add an ad slot with
 [Ads](#/integrations/ads#placements-adplacements-kt), and an event with [Firebase](#/integrations/firebase#events).
 :::
 

@@ -56,6 +56,16 @@ What `make:firebase` and `make:ads` do on a project from 0.24.0 or older:
 - **Ad events:** `make:ads` swaps the old rows in event.md (`_nat_*`, `inter_*`, `splash_ad_*`, `ads_init`) for the
   `<where>_<ad>_<what>` names, and `check:events` knows them. See [Ads › Events](#/integrations/ads).
 
+### From 0.24.1
+
+- **Routes:** an app made before 0.25.0 has no `Routes.kt`, so `make:feature` and `make:screen --route` add no
+  route there. They say so, and you open the screen with `start<EditorActivity>()` from its module.
+- **ScreenConfig v2** is in apps made with 0.24.2 or newer; an older app keeps its own `:core:platform:base`. The
+  renames, if you move a screen to it: `allowRotation = true` → `orientation = Orientation.SENSOR`;
+  `hideNavigationBar` / `hideStatusBar` → `systemBars`; `forceDarkStatusAndNavBar = true` → `barIcons = BarIcons.LIGHT`;
+  `edgeToEdge(binding.root)` goes (BaseActivity does it); `visibleIf` → `isVisible`.
+- **Agent skills:** run `artisan install:skills` once. After that, generators keep them current.
+
 ### Merge any .new files
 
 Compare `FirebaseEvents.kt` with `FirebaseEvents.kt.new`, take what you need, then delete the `.new`.
@@ -65,6 +75,7 @@ Compare `FirebaseEvents.kt` with `FirebaseEvents.kt.new`, take what you need, th
 ```sh
 artisan make:ai                     # adds missing skills, scripts and the sheet
 artisan make:ai --refresh-skills    # also brings existing skills up to date
+artisan install:skills              # the agents' own copies (.claude, .agents, .cursor)
 ```
 
 A skill you edited is kept, with the new version next to it as `.new`.
