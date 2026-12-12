@@ -31,6 +31,7 @@ updated in the same change (`DocsSyncTest` checks it).
 | 0.24.3 | `plan:set` / `plan:sync`: the plan file holds the status, artisan writes the overview and MASTER tables; `skill/workflow.md` | [workflow_sync.md](../../plan/workflow_sync.md) | `[x]` |
 | 0.25.0 | make:app asks multi-module (:app launcher, :feature:main, :domain, :data); make:feature / make:screen; routes, Locator, screenViewModel, BaseAndroidViewModel | [multi_module.md](../../plan/multi_module.md) | `[x]` |
 | 0.25.1 | `install:skills` writes the project's agent skills (Claude Code, Codex / AGENTS.md, Cursor) for the modules it has; generators offer to update artisan first | [install_skills.md](../../plan/install_skills.md) | `[x]` |
+| 0.25.2 | `make:feature --layers`: `feature/<name>/` holds `:presentation`, `:domain`, `:data` as siblings (screens no longer in the parent module) | [feature_layers.md](../../plan/feature_layers.md) | `[x]` |
 | 0.26.0 | `make:billing`: `:core:integration:billing`, Premium turns off ads | [make_billing.md](../../plan/make_billing.md) | `[ ]` |
 | 0.27.0 | `make:update`: in-app update + review in `:core:firebase` | [make_update.md](../../plan/make_update.md) | `[ ]` |
 | 0.28.0 | `make:notify`: push (FirebaseMessagingService) + Notifier in `:core:firebase` | [make_notify.md](../../plan/make_notify.md) | `[ ]` |

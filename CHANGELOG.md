@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.25.2: make:feature --layers puts presentation, domain and data side by side
+
+- **`make:feature editor --layers`** writes `feature/editor/` as a folder with three modules next to each other:
+  `:feature:editor:presentation` (Activity, ViewModel, State, Action, Event, layout, strings; package
+  `<app>.feature.editor.presentation`), `:feature:editor:domain` and `:feature:editor:data`. Before, the screens sat
+  in `:feature:editor` itself, with domain and data nested inside its folder.
+- `:app` depends on `:feature:editor:presentation` and `:feature:editor:data`; the route points at
+  `...presentation.EditorActivity`. `make:screen` offers the presentation module.
+- Without `--layers` nothing changes: one `:feature:editor` module.
+- `purge feature editor` takes out either layout; its picker lists layered features too. Features made by 0.25.0 or
+  0.25.1 keep their layout.
+
 ## 0.25.1: install:skills, update before a generator
 
 This release also ships 0.24.2, 0.24.3 and 0.25.0 below (built and tested locally, not released on their own).

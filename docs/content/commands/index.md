@@ -59,7 +59,7 @@ More in [Phone](#/commands/phone).
 | `make:firebase [--path :core:integration:firebase] [--build] [--no-verify]` | A :core:integration:firebase module for all of Firebase, Timber and the Event Box, wired into every Android module (alias `make:analytics`) |
 | `make:ads [--path :core:integration:ads] [--no-verify]` | A :core:integration:ads module: banner, native, interstitial, app open, splash, the exit sheet, GDPR consent, More Apps fallback |
 | `make:app [--color <name\|#RRGGBB>] [--multi\|--single] [--no-verify]` | A new Studio project becomes the whole app: 9 core modules by layer, a theme from one colour, Splash, Language, Main, Settings, the update dialog and the `:ai` workspace, wired; one app module or many (`:feature:main`, `:domain`, `:data`) |
-| `make:feature [name] [--layers] [--context]` | A feature: its module (or a package in a one-module app) with Activity, ViewModel, State, Action, Event and layout, wired with a route |
+| `make:feature [name] [--layers] [--context]` | A feature: its module (or a package in a one-module app) with Activity, ViewModel, State, Action, Event and layout, wired with a route. `--layers`: presentation, domain and data modules side by side |
 | `make:screen [name] [--module <path>] [--context] [--route]` | One screen in the module you pick, with its manifest entry, texts and events |
 | `make:bundle [feature] --since <tag\|commit>` | Snapshot what changed into a plan/&lt;feature&gt;/ re-apply bundle with its apply_bundle.ps1 |
 | `make:ai [x.y] [stage] [--refresh-skills]` | Add the :ai agent-workspace module; on an existing one, add what's missing |

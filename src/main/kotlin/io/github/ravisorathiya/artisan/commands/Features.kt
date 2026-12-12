@@ -229,12 +229,14 @@ internal data class ScreenSpec(
     val routed: Boolean,
     /** What wrote it, for the comments: make:feature photo-editor. */
     val command: String,
+    /** The feature's package, where its domain / data packages are (the screen's own with --layers' presentation). */
+    val featurePkg: String = pkg,
 )
 
 /** The screen's five classes and its layout: (path from the project root, text). */
 internal fun screenFiles(s: ScreenSpec): LinkedHashMap<String, String> {
     val n = s.name
-    val repoType = "${s.pkg}.domain.${n.pascal}Repository"
+    val repoType = "${s.featurePkg}.domain.${n.pascal}Repository"
     val values = mapOf(
         "{{IMPORTS}}" to (if (s.repository) "import ${s.app}.domain.Locator\n" else ""),
         "{{NEW_VM}}" to buildList {
@@ -414,7 +416,11 @@ internal fun planFeature(
     }
 
     val path = ":feature:${n.kebab}"
-    if (p.modules.any { it.name == path }) throw CliError("$path is already here.")
+    if (p.modules.any { it.name == path || it.name.startsWith("$path:") }) throw CliError("$path is already here.")
+    // --layers: presentation, domain and data side by side in feature/<name>/ (a plain folder); else one module
+    val ui = if (layers) "$path:presentation" else path
+    val uiPkg = if (layers) "$pkg.presentation" else pkg
+    val uiFqn = "$uiPkg.${n.pascal}Activity"
     val style = moduleStyle(p, latest, plan.notes)
     val bootstrap = bootstrapPath(p)
     val domain = p.modules.firstOrNull { it.name == ":domain" }?.name
@@ -429,18 +435,18 @@ internal fun planFeature(
         addAll(featureLibs(style))
     }
     val dir = plan.libraryModule(
-        style, path, pkg,
-        "// The ${n.title} feature: its screens, on :domain and the core modules, never on another feature (artisan $command).\n" +
+        style, ui, uiPkg,
+        "// The ${n.title} feature${if (layers) "'s presentation" else ""}: its screens, on :domain and the core modules, never on another feature (artisan $command).\n" +
             "// Its screens open from any module with open(Routes.${n.route}).\n",
         deps, viewBinding = true,
-        manifest = addActivity(null, fqn),
+        manifest = addActivity(null, uiFqn),
     )
-    val code = "$dir/src/main/java/${pkg.replace('.', '/')}"
-    screenFiles(ScreenSpec(n, ns, pkg, pkg, code, "$dir/src/main/res", context, layers, true, command)).forEach { (k, v) -> plan.put(k, v) }
+    val code = "$dir/src/main/java/${uiPkg.replace('.', '/')}"
+    screenFiles(ScreenSpec(n, ns, uiPkg, uiPkg, code, "$dir/src/main/res", context, layers, true, command, featurePkg = pkg)).forEach { (k, v) -> plan.put(k, v) }
     plan.putStrings("$dir/src/main/res", languages, n)
-    plan.include(path, "feature", FEATURE_GROUP)
-    plan.depend(app.name, path)
-    plan.routeInApp(n.route, fqn)
+    plan.include(ui, "feature", FEATURE_GROUP)
+    plan.depend(app.name, ui)
+    plan.routeInApp(n.route, uiFqn)
 
     if (layers) {
         fun fillLayer(t: String) = fillCore(t.replace("{{PKG}}", pkg).replace("{{Name}}", n.pascal).replace("{{Title}}", n.title), ns, pkg)
@@ -643,9 +649,9 @@ internal fun registerFeatures() {
         plan.apply()
         report("make:feature ${n.kebab}", plan)
         documentScreen(p, plan, n)
-        val where = if (multi) ":feature:${n.kebab}" else "${p.appModule?.name ?: ":app"} (feature/${n.pkg})"
+        val where = if (multi && layers) ":feature:${n.kebab}:presentation" else if (multi) ":feature:${n.kebab}" else "${p.appModule?.name ?: ":app"} (feature/${n.pkg})"
         Ui.say("${n.pascal}Activity, ${n.pascal}ViewModel (${if (context) "BaseAndroidViewModel" else "BaseViewModel"}), ${n.pascal}State, ${n.pascal}Action, ${n.pascal}Event in $where.", Tone.OK)
-        if (layers) Ui.say("Its own :feature:${n.kebab}:domain (${n.pascal}Repository) and :data (${n.pascal}RepositoryImpl, provided in App.kt).", Tone.OK)
+        if (layers) Ui.say("Next to it in feature/${n.kebab}/: :feature:${n.kebab}:domain (${n.pascal}Repository) and :data (${n.pascal}RepositoryImpl, provided in App.kt).", Tone.OK)
         if (routesFile(p) != null) Ui.say("Open it from any module: open(Routes.${n.route})", Tone.OK)
         else Ui.say("Open it: start<${n.pascal}Activity>()", Tone.OK)
         Ui.say("  Sync Gradle in Android Studio. Its texts are in English in every language folder: translate them there.", Tone.DIM)
@@ -703,7 +709,8 @@ internal fun planFeaturePurge(p: Project, n: FeatureName): FeaturePurge {
     val path = ":feature:${n.kebab}"
     val modules = p.modules.filter { it.name == path || it.name.startsWith("$path:") }
     if (modules.isNotEmpty()) {
-        delete += modules.first { it.name == path }.dir
+        // the feature's folder: one module, or presentation / domain / data side by side (--layers)
+        delete += modules.firstOrNull { it.name == path }?.dir ?: File(p.root, path.trimStart(':').replace(':', '/'))
         for (m in modules) {
             edit(p.settingsFile, removeInclude(text(p.settingsFile), m.name))
             for (other in p.modules.filter { o -> modules.none { it == o } }) other.buildFile?.let { edit(it, removeProjectDependency(text(it), m.name)) }
@@ -736,7 +743,8 @@ internal fun planFeaturePurge(p: Project, n: FeatureName): FeaturePurge {
 internal fun purgeFeature(ctx: Ctx) {
     val p = ctx.project
     val raw = ctx.args.drop(1).joinToString(" ").takeIf { it.isNotBlank() } ?: run {
-        val features = p.modules.map { it.name }.filter { it.startsWith(":feature:") && it.count { c -> c == ':' } == 2 && it != ":feature:main" }
+        val features = p.modules.map { it.name }.filter { it.startsWith(":feature:") }
+            .map { ":feature:" + it.removePrefix(":feature:").substringBefore(':') }.distinct().filter { it != ":feature:main" }
         if (features.isEmpty() || !Ui.canAsk) throw CliError("Which feature? artisan purge feature <name>")
         features[Ui.pick("artisan purge feature: which one", features.map { it to "its module, include, route and events" })].substringAfterLast(':')
     }

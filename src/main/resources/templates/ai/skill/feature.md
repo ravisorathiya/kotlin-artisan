@@ -11,7 +11,7 @@ module structure of a `make:app` app (one module, or `:app` + `:feature:*` + `:d
 ```
 :app                 launcher: App.kt, Splash, Language, Settings, update dialog, the route table
 :feature:<name>      one feature's screens; depends on :core:platform:bootstrap and :domain only
-:feature:<name>:domain / :data   (optional, --layers) code only that feature uses
+:feature:<name>:presentation / :domain / :data   (--layers) side by side in feature/<name>/: screens, then code only that feature uses
 :domain              shared models, repository interfaces, use cases, Locator: plain Kotlin, no Android types
 :data                shared repository implementations; Data.provide(context) registers them
 ```
@@ -23,7 +23,7 @@ module structure of a `make:app` app (one module, or `:app` + `:feature:*` + `:d
 
 ```sh
 artisan make:feature editor            # a feature (module, or package in a one-module app), wired with Routes.EDITOR
-artisan make:feature editor --layers   # plus its own domain and data modules
+artisan make:feature editor --layers   # feature/editor/{presentation,domain,data}: screens in :presentation
 artisan make:screen preview            # one screen in a module you pick (--module :feature:editor)
 artisan make:screen gallery --context  # the ViewModel gets the Application (BaseAndroidViewModel)
 ```

@@ -73,6 +73,7 @@ Walk-through: [Your first app](https://ravisorathiya.github.io/kotlin-artisan/#/
 
 ```sh
 artisan make:feature editor   # :feature:editor: Activity, ViewModel, State, Action, Event, layout, route
+artisan make:feature gallery --layers   # feature/gallery/: :presentation, :domain and :data side by side
 artisan make:screen preview   # one screen in the module you pick
 ```
 

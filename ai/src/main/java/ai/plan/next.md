@@ -11,8 +11,8 @@ wiring), not single items, and every module docs page is a wiring guide.
 Every plan's stage: `artisan list:plans` (or the table in [MASTER_OVERVIEW.md](MASTER_OVERVIEW.md), written from the
 plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/workflow.md](../skill/workflow.md)).
 
-- **Published:** 0.25.1 on 2026-12-12 (`v0.25.1`), with 0.24.2, 0.24.3 and 0.25.0 in the same release. Nothing is
-  waiting to publish. The device tests below are still open.
+- **Published:** 0.25.2 on 2026-12-12 (`v0.25.2`: `make:feature --layers` side by side), after 0.25.1 (with 0.24.2,
+  0.24.3, 0.25.0). Nothing is waiting to publish. The device tests below are still open.
 - 0.25.0 changed the make:app templates on purpose (routes in Main / Splash / Language, `{{R}}` in Main, base's
   ScreenStore / BaseAndroidViewModel / screenViewModel / Navigator): an ArtisanPlay re-import must keep them.
 - ArtisanPlay (the template source, `scripts/import_core.py`) doesn't have the 0.24.1 template changes yet: a later

@@ -273,19 +273,29 @@ class FeaturesTest {
     fun `make feature with layers and a Context`() {
         val p = makeApp(multi = true)
         planFeature(p, featureName("editor"), layers = true, context = true, latest = latest).apply()
-        val code = "feature/editor/src/main/java/com/demo/fx/feature/editor"
+        // presentation, domain and data side by side; feature/editor is only a folder
+        val code = "feature/editor/presentation/src/main/java/com/demo/fx/feature/editor/presentation"
+        assertFalse(exists("feature/editor/build.gradle.kts") || exists("feature/editor/src"))
         val activity = read("$code/EditorActivity.kt")
+        assertTrue("package com.demo.fx.feature.editor.presentation" in activity, activity)
+        assertTrue("import com.demo.fx.feature.editor.presentation.databinding.ActivityEditorBinding" in activity, activity)
         assertTrue("screenViewModel { handle -> EditorViewModel(application, handle, Locator.get()) }" in activity && "import com.demo.fx.domain.Locator" in activity, activity)
         val vm = read("$code/EditorViewModel.kt")
         assertTrue("BaseAndroidViewModel<EditorState, EditorAction, EditorEvent>(app, EditorState())" in vm && "private val repository: EditorRepository," in vm, vm)
         assertTrue("import com.demo.fx.feature.editor.domain.EditorRepository" in vm, vm)
         assertTrue("interface EditorRepository" in read("feature/editor/domain/src/main/java/com/demo/fx/feature/editor/domain/EditorRepository.kt"))
         assertTrue("class EditorRepositoryImpl" in read("feature/editor/data/src/main/java/com/demo/fx/feature/editor/data/EditorRepositoryImpl.kt"))
-        assertTrue("project(\":feature:editor:domain\")" in read("feature/editor/build.gradle.kts"))
+        val ui = read("feature/editor/presentation/build.gradle.kts")
+        assertTrue("project(\":feature:editor:domain\")" in ui && "namespace = \"com.demo.fx.feature.editor.presentation\"" in ui, ui)
+        assertTrue("com.demo.fx.feature.editor.presentation.EditorActivity" in read("feature/editor/presentation/src/main/AndroidManifest.xml"))
+        assertTrue(exists("feature/editor/presentation/src/main/res/layout/activity_editor.xml"))
         val settings = read("settings.gradle.kts")
-        assertTrue("include(\":feature:editor:domain\")" in settings && "include(\":feature:editor:data\")" in settings, settings)
-        assertTrue("implementation(project(\":feature:editor:data\"))" in read("app/build.gradle.kts"))
-        assertTrue("EditorData.provide(this)" in read("app/src/main/java/com/demo/fx/App.kt"))
+        assertTrue(listOf("presentation", "domain", "data").all { "include(\":feature:editor:$it\")" in settings }, settings)
+        assertFalse("include(\":feature:editor\")" in settings, settings)
+        val appBuild = read("app/build.gradle.kts")
+        assertTrue("implementation(project(\":feature:editor:presentation\"))" in appBuild && "implementation(project(\":feature:editor:data\"))" in appBuild, appBuild)
+        val appKt = read("app/src/main/java/com/demo/fx/App.kt")
+        assertTrue("EditorData.provide(this)" in appKt && "import com.demo.fx.feature.editor.presentation.EditorActivity" in appKt, appKt)
         assertFalse(read("feature/editor/domain/build.gradle.kts").contains("viewBinding"))
     }
 
@@ -307,13 +317,13 @@ class FeaturesTest {
         val p = makeApp(multi = true)
         planFeature(p, featureName("editor"), layers = true, context = false, latest = latest).apply()
         val q = assertNotNull(Project.find(tmp))
-        assertEquals(listOf(":app", ":feature:editor", ":feature:main"), screenModules(q), "no domain / data modules")
-        planScreen(q, featureName("preview"), ":feature:editor", context = false, route = false).apply()
-        val code = "feature/editor/src/main/java/com/demo/fx/feature/editor/preview"
+        assertEquals(listOf(":app", ":feature:editor:presentation", ":feature:main"), screenModules(q), "no domain / data modules")
+        planScreen(q, featureName("preview"), ":feature:editor:presentation", context = false, route = false).apply()
+        val code = "feature/editor/presentation/src/main/java/com/demo/fx/feature/editor/presentation/preview"
         val activity = read("$code/PreviewActivity.kt")
-        assertTrue("package com.demo.fx.feature.editor.preview" in activity && "import com.demo.fx.feature.editor.databinding.ActivityPreviewBinding" in activity, activity)
+        assertTrue("package com.demo.fx.feature.editor.presentation.preview" in activity && "import com.demo.fx.feature.editor.presentation.databinding.ActivityPreviewBinding" in activity, activity)
         assertTrue("start<PreviewActivity>()" in activity, "opened from its module")
-        assertTrue("com.demo.fx.feature.editor.preview.PreviewActivity" in read("feature/editor/src/main/AndroidManifest.xml"))
+        assertTrue("com.demo.fx.feature.editor.presentation.preview.PreviewActivity" in read("feature/editor/presentation/src/main/AndroidManifest.xml"))
         assertFalse("PREVIEW" in read("core/platform/base/src/main/java/com/demo/fx/base/nav/Routes.kt"), "no route unless asked")
 
         planScreen(assertNotNull(Project.find(tmp)), featureName("gallery"), ":app", context = true, route = true).apply()

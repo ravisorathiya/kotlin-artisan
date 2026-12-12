@@ -50,7 +50,7 @@ It refuses a project that already has a core module or its own Application class
 artisan make:feature editor                 # :feature:editor, wired in
 artisan make:feature "photo editor"         # :feature:photo-editor, PhotoEditorActivity, Routes.PHOTO_EDITOR
 artisan make:feature                        # asks the name
-artisan make:feature editor --layers        # plus :feature:editor:domain and :feature:editor:data
+artisan make:feature editor --layers        # feature/editor/: :presentation, :domain and :data side by side
 artisan make:feature editor --context       # EditorViewModel gets the Application (BaseAndroidViewModel)
 ```
 
@@ -65,9 +65,10 @@ Feature is dropped; up to 20 characters.
   activity in the module's manifest, its title in every language folder, the include in the feature group,
   `implementation(project(":feature:editor"))` in `:app`, `Routes.EDITOR` and its `route(...)` line in App.kt, its
   events in `event.md`. Open it from any module: `open(Routes.EDITOR)`.
-- **`--layers`** (or yes to the question): its own `:feature:editor:domain` (`EditorRepository`, `EditorItem`) and
-  `:feature:editor:data` (`EditorRepositoryImpl`, `EditorData.provide(this)` in App.kt). For code only this
-  feature uses; shared code goes in `:domain` / `:data`.
+- **`--layers`** (or yes to the question): `feature/editor/` becomes a folder with three modules side by side:
+  `:feature:editor:presentation` (the screens, package `...feature.editor.presentation`), `:feature:editor:domain`
+  (`EditorRepository`, `EditorItem`) and `:feature:editor:data` (`EditorRepositoryImpl`, `EditorData.provide(this)`
+  in App.kt). For code only this feature uses; shared code goes in `:domain` / `:data`.
 - **Single-module app:** the same files in `app/.../feature/editor/`, the activity in the app manifest, and a route.
 
 `artisan purge feature editor` takes it out again.

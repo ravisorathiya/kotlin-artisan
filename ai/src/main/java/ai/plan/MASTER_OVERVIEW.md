@@ -24,6 +24,7 @@ One file per feature. The roadmap and the order are in [workflow/v_0_17/overview
 | [workflow_sync.md](workflow_sync.md) | 0.24.3 | `[x]` |
 | [multi_module.md](multi_module.md) | 0.25.0 | `[x]` |
 | [install_skills.md](install_skills.md) | 0.25.1 | `[x]` |
+| [feature_layers.md](feature_layers.md) | 0.25.2 | `[x]` |
 | [make_billing.md](make_billing.md) | 0.26.0 | `[ ]` |
 | [make_update.md](make_update.md) | 0.27.0 | `[ ]` |
 | [make_notify.md](make_notify.md) | 0.28.0 | `[ ]` |

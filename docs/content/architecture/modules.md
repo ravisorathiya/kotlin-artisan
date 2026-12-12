@@ -12,18 +12,21 @@ MyApp/
 ├── app/                      the launcher: App.kt, Splash, Language, Settings, the update dialog
 ├── feature/
 │   ├── main/                 MainActivity (make:app)
-│   └── editor/               make:feature editor
-│       ├── domain/           --layers: EditorRepository, EditorItem
-│       └── data/             --layers: EditorRepositoryImpl, EditorData.provide()
+│   ├── editor/               make:feature editor: one module, its screens
+│   └── gallery/              make:feature gallery --layers: a folder with three modules side by side
+│       ├── presentation/     GalleryActivity, ViewModel, State, Action, Event, layout, strings
+│       ├── domain/           GalleryRepository, GalleryItem (plain Kotlin)
+│       └── data/             GalleryRepositoryImpl, GalleryData.provide()
 ├── domain/                   shared: models, repository interfaces, Locator (plain Kotlin)
 ├── data/                     shared: the repository implementations, Data.provide()
 └── core/                     the 9 core modules (the same in every app)
 ```
 
 ```text
-            :app ──▶ :feature:main, :feature:editor, :data, :feature:editor:data
+            :app ──▶ :feature:main, :feature:editor, :feature:gallery:presentation, :data, :feature:gallery:data
               │
    :feature:* ──▶ :core:platform:bootstrap (every core module), :domain, its own :domain
+     its :data ──▶ its :domain, :domain
         :data ──▶ :domain
 ```
 
@@ -37,7 +40,7 @@ artisan make:app                          # asks the colour, then "Multi-module?
 artisan make:app --multi                  # multi-module, no question
 artisan make:feature editor               # a feature: its module (or feature/editor in a one-module app)
 artisan make:feature "photo editor"       # :feature:photo-editor, PhotoEditorActivity, Routes.PHOTO_EDITOR
-artisan make:feature editor --layers      # plus :feature:editor:domain and :feature:editor:data
+artisan make:feature editor --layers      # feature/editor/: :presentation, :domain and :data side by side
 artisan make:screen preview               # one screen, in the module you pick
 artisan make:screen gallery --context     # its ViewModel gets the Application
 ```
@@ -50,8 +53,8 @@ With no name, `make:feature` and `make:screen` ask for one. Every form of a name
 | File | Change |
 |---|---|
 | `settings.gradle(.kts)` | `// feature:` and `// data:` groups of includes, after the core block |
-| `app/build.gradle(.kts)` | `implementation(project(":feature:<name>"))`, `implementation(project(":data"))` |
-| `feature/<name>/build.gradle(.kts)` | a library module in the app's style (plugins, compileSdk, minSdk, JVM target, catalog), `viewBinding = true` |
+| `app/build.gradle(.kts)` | `implementation(project(":feature:<name>"))` (with `--layers`: `:feature:<name>:presentation` and `:feature:<name>:data`), `implementation(project(":data"))` |
+| `feature/<name>/build.gradle(.kts)` (with `--layers`: `feature/<name>/presentation/`, `domain/`, `data/`) | a library module in the app's style (plugins, compileSdk, minSdk, JVM target, catalog), `viewBinding = true` |
 | `feature/<name>/src/main/AndroidManifest.xml` | the feature's activity (`nosensor`, like every screen) |
 | `core/platform/base/.../nav/Routes.kt` | `const val EDITOR = "editor"` (yours: never overwritten) |
 | `app/.../App.kt` | `route(Routes.EDITOR, EditorActivity::class.java)` in `Bootstrap.setRoutes { }`; `EditorData.provide(this)` with `--layers` |
