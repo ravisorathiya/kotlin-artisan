@@ -23,18 +23,30 @@ The Activity draws `viewModel.state` and sends clicks as `viewModel.onAction(Edi
 the logic, loads the screen's data itself in `onStart()`, and survives rotation, theme and language changes. Layouts are XML with view binding. Details:
 [Screens](#/basics/screens).
 
-<div class="orbit-wrap">
-<div class="orbit" role="img" aria-label="The screen loop, one way round: the Activity sends an action, the ViewModel updates the state, the state reaches the Activity, which draws it.">
-<span class="orbit-ring"></span>
-<span class="orbit-spin" aria-hidden="true"><i></i></span>
-<span class="orbit-node top" style="--n:0"><b>Activity</b><small>draws, sends clicks</small></span>
-<span class="orbit-node right" style="--n:1"><b>onAction()</b><small>EditorAction.Save</small></span>
-<span class="orbit-node bottom" style="--n:2"><b>ViewModel</b><small>_state.update { }</small></span>
-<span class="orbit-node left" style="--n:3"><b>state</b><small>onStart { }.stateIn()</small></span>
-<span class="orbit-core">one way<br>round</span>
+<div class="mvi" role="img" aria-label="One tap, played out: the Activity sends EditorAction.Save, the ViewModel updates the state to saved = true, the new state flows back, and the screen draws Saved.">
+<div class="mvi-grid">
+<div class="mvi-phone">
+<span class="mvi-tag">EditorActivity</span>
+<span class="mvi-title">My note</span>
+<span class="mvi-lines"><i></i><i></i><i></i></span>
+<span class="mvi-btn"><span class="mvi-save">Save</span><span class="mvi-saved">Saved ✓</span><span class="mvi-tap"></span></span>
+<span class="mvi-num n4">4</span>
+</div>
+<div class="mvi-lanes">
+<div class="mvi-lane to"><span class="mvi-lane-label"><b>1</b> an action</span><span class="mvi-track"></span><code class="mvi-chip">EditorAction.Save</code></div>
+<div class="mvi-lane back"><span class="mvi-lane-label"><b>3</b> the new state</span><span class="mvi-track"></span><code class="mvi-chip">saved = true</code></div>
+</div>
+<div class="mvi-vm">
+<span class="mvi-tag">EditorViewModel</span>
+<code class="mvi-fn">onAction(Save)</code>
+<code class="mvi-fn">_state.update { it.copy(saved = true) }</code>
+<span class="mvi-state"><span class="mvi-tag small">EditorState</span><code>title = "My note"</code><code>saved = <span class="mvi-flip"><span class="v-false">false</span><span class="v-true">true</span></span></code></span>
+<span class="mvi-num n2">2</span>
 </div>
 </div>
-<p class="cap" style="text-align:center">Data goes one way round. The Activity never changes the state; the ViewModel never touches a view.</p>
+</div>
+<div class="mvi-steps"><span class="st1"><b>1</b> tap: an action</span><span class="st2"><b>2</b> state updated</span><span class="st3"><b>3</b> state flows back</span><span class="st4"><b>4</b> screen redraws</span></div>
+<p class="cap" style="text-align:center">One way round. The Activity never changes the state; the ViewModel never touches a view. On open, <code>onStart()</code> loads the same way: down lane 3.</p>
 
 ## artisan's files and yours
 

@@ -53,11 +53,10 @@ plumbing in every app, and spend your time on the code that is yours.
 </div>
 
 <div class="shad">
-<p class="shad-head"><span class="shad-tag">Same idea as</span><a href="https://ui.shadcn.com" target="_blank" rel="noopener noreferrer">shadcn/ui</a><span>taken</span><mark>beyond UI</mark></p>
+<p class="shad-head">Same idea as <a href="https://ui.shadcn.com" target="_blank" rel="noopener noreferrer">shadcn/ui</a>, taken <strong>beyond UI</strong>.</p>
 <div class="shad-pair">
-<div class="win"><div class="win-bar"><i></i><i></i><i></i><span>shadcn/ui</span></div><code class="win-cmd"><b>$</b> npx shadcn add button</code><span class="win-out"><i style="--k:1">components/ui/button.tsx</i></span><span class="win-cap">one component</span></div>
-<span class="shad-arrow" aria-hidden="true">→</span>
-<div class="win big"><div class="win-bar"><i></i><i></i><i></i><span>kotlin-artisan</span></div><code class="win-cmd"><b>$</b> artisan make:ads</code><span class="win-out"><i style="--k:1">core/integration/ads/ (a module)</i><i style="--k:2">Ads.kt, AdPlacements.kt, layouts</i><i style="--k:3">wired into App.kt and Gradle</i><i style="--k:4">events added to event.md</i><i style="--k:5">README.md and an agent skill</i></span><span class="win-cap">a whole feature</span></div>
+<div class="win"><div class="win-bar"><i></i><i></i><i></i><span>shadcn/ui</span></div><code class="win-cmd"><b>$</b> npx shadcn add button</code><span class="win-out"><i style="--k:1">components/ui/button.tsx</i></span><span class="win-cap"><span class="scope" style="--w:22%"></span>one component</span></div>
+<div class="win big"><div class="win-bar"><i></i><i></i><i></i><span>kotlin-artisan</span></div><code class="win-cmd"><b>$</b> artisan make:ads</code><span class="win-out"><i style="--k:1">core/integration/ads/</i><i style="--k:2">Ads.kt, AdPlacements.kt</i><i style="--k:3">wired into App.kt, Gradle</i><i style="--k:4">events in event.md</i><i style="--k:5">README.md, an agent skill</i></span><span class="win-cap"><span class="scope" style="--w:100%"></span>a whole feature</span></div>
 </div>
 <div class="shad-facts"><span>✓ You own the code</span><span>✓ No runtime dependency</span><span>✓ Copied in, not installed</span></div>
 </div>

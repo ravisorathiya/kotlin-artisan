@@ -31,6 +31,12 @@
       if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
     })();
   </script>
+  <!-- the page's own colours before Tailwind (built in the browser) arrives: no white flash on reload -->
+  <style>
+    html { background: #fff; color-scheme: light; }
+    html.dark { background: #161615; color-scheme: dark; }
+    [v-cloak] { display: none; }
+  </style>
 
   <script src="https://cdn.tailwindcss.com/3.4.16?plugins=typography"></script>
   <script>
@@ -258,7 +264,15 @@
                    v-html="html"></article>
           </transition>
 
-          <div v-if="!loading && page" class="mt-14 border-t border-slate-200 pt-6 dark:border-white/10">
+          <!-- the latest release, and the one command that gets it: a small terminal -->
+          <div v-if="!loading && page" class="update-term mt-14">
+            <div class="update-term-bar"><i></i><i></i><i></i><span>update</span><button class="update-term-copy" @click="copy('artisan self:update', 'self-update')">{{ copied === 'self-update' ? 'Copied' : 'Copy' }}</button></div>
+            <code class="update-term-line"><span class="update-term-prompt">$</span> artisan self:update</code>
+            <span class="update-term-comment"># latest <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a><template v-if="releasedText"> · {{ releasedText }}</template> · <a href="#/changelog">what's new →</a></span>
+            <span class="update-term-next" aria-hidden="true"><span class="update-term-prompt">$</span><i></i></span>
+          </div>
+
+          <div v-if="!loading && page" class="mt-8 border-t border-slate-200 pt-6 dark:border-white/10">
             <a v-if="page.file" :href="editUrl" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">
               <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>
               Edit this page on GitHub

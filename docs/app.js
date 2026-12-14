@@ -3,7 +3,7 @@ const { createApp, nextTick } = Vue;
 
 const REPO = 'https://github.com/ravisorathiya/kotlin-artisan';
 const RAW = 'https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/';
-const FALLBACK_VERSION = 'v0.24.0';
+const FALLBACK_VERSION = 'v0.25.10';
 
 /* Search and social metadata. index.html holds the same values for crawlers that don't run JavaScript. */
 const SITE_URL = 'https://ravisorathiya.github.io/kotlin-artisan/';
@@ -93,6 +93,29 @@ const slug = s => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '
 const escapeHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const LANG_ALIAS = { sh: 'bash', shell: 'bash', zsh: 'bash', console: 'bash', ps: 'powershell', ps1: 'powershell', kt: 'kotlin', kts: 'kotlin', text: 'plaintext', txt: 'plaintext', toml: 'ini' };
+
+/* A step-by-step walk-through (.walk, radio tabs) plays by itself, a step every 5 s, until the reader clicks or
+   presses a key in it. Never with reduced motion. One timer: a new page stops the old one. */
+let walkTimer = null;
+function startWalks(root) {
+  clearInterval(walkTimer);
+  walkTimer = null;
+  const walk = root && root.querySelector('.walk');
+  if (!walk || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const radios = [...walk.querySelectorAll('input[type="radio"]')];
+  const bar = walk.querySelector('.walk-progress i');
+  const restartBar = () => { if (!bar) return; bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; };
+  const stop = () => { clearInterval(walkTimer); walkTimer = null; walk.classList.add('is-manual'); };
+  walk.addEventListener('pointerdown', stop, { once: true });
+  walk.addEventListener('keydown', stop, { once: true });
+  restartBar();
+  walkTimer = setInterval(() => {
+    if (!walk.isConnected) { clearInterval(walkTimer); walkTimer = null; return; }
+    const i = radios.findIndex((r) => r.checked);
+    radios[(i + 1) % radios.length].checked = true;
+    restartBar();
+  }, 5000);
+}
 
 /** GitHub's file octicon, for a code block's title. */
 const FILE_ICON = '<svg class="code-file" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>';
@@ -257,6 +280,7 @@ createApp({
     menuOpen: false,
     dark: document.documentElement.classList.contains('dark'),
     version: FALLBACK_VERSION,
+    released: '',          // the latest release's date (ISO), for the update card
     searchOpen: false,
     query: '',
     results: [],
@@ -304,6 +328,15 @@ createApp({
     next() { const i = PAGES.indexOf(this.page); return i >= 0 && i < PAGES.length - 1 ? PAGES[i + 1] : null; },
     editUrl() { return this.page && this.page.file ? `${REPO}/edit/main/docs/content/${this.page.file}` : REPO; },
     releaseUrl() { return `${REPO}/releases/latest`; },
+    releasedText() {
+      if (!this.released) return '';
+      const d = new Date(this.released);
+      if (isNaN(d)) return '';
+      const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+      const ago = days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 30 ? days + ' days ago' : '';
+      const date = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      return ago ? date + ' · ' + ago : date;
+    },
   },
   watch: {
     async query(q) {
@@ -352,6 +385,7 @@ createApp({
         // the page's own description: its first real paragraph (not a tip's title)
         const lead = document.querySelector('.doc p:not(.custom-block-title)');
         setSeo(`${page.text} · kotlin-artisan`, lead?.textContent || SEO_HOME.desc, `#${page.path}`);
+        startWalks(this.$refs.article);
       }
       await nextTick();
       if (anchor) setTimeout(() => this.scrollTo(anchor, false), 180);
@@ -410,12 +444,22 @@ createApp({
       this.query = '';
       location.hash = r.path + (r.id ? '#' + r.id : '');
     },
+    /** The latest release: its tag (the header badge) and its date (the update card). Once per tab session. */
     async fetchVersion() {
-      const saved = sessionStorage.getItem('artisan-version');
-      if (saved) { this.version = saved; return; }
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('artisan-release') || 'null');
+        if (saved && saved.tag) { this.version = saved.tag; this.released = saved.date || ''; return; }
+      } catch (e) { /* an old or broken entry: fetch again */ }
       try {
         const r = await fetch('https://api.github.com/repos/ravisorathiya/kotlin-artisan/releases/latest');
-        if (r.ok) { const j = await r.json(); if (j.tag_name) { this.version = j.tag_name; sessionStorage.setItem('artisan-version', j.tag_name); } }
+        if (r.ok) {
+          const j = await r.json();
+          if (j.tag_name) {
+            this.version = j.tag_name;
+            this.released = j.published_at || '';
+            sessionStorage.setItem('artisan-release', JSON.stringify({ tag: j.tag_name, date: this.released }));
+          }
+        }
       } catch (e) { /* offline: keep the fallback */ }
     },
   },
