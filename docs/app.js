@@ -396,6 +396,7 @@ createApp({
         const lead = document.querySelector('.doc p:not(.custom-block-title)');
         setSeo(`${page.text} · kotlin-artisan`, lead?.textContent || SEO_HOME.desc, `#${page.path}`);
         startWalks(this.$refs.article);
+        window.animDemos?.(this.$refs.article); // the Animation page's live demos (anim-demos.js)
       }
       await nextTick();
       if (anchor) setTimeout(() => this.scrollTo(anchor, false), 180);
