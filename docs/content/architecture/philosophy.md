@@ -12,57 +12,67 @@ same generators, and the same care for the developer's time.
 
 ## Not a library, on purpose
 
-<div class="inspired">
-<span class="tag">Same idea as</span>
-<a href="https://ui.shadcn.com" target="_blank" rel="noopener noreferrer"><strong>shadcn/ui</strong></a>
-<span>copy the code in, own it. artisan takes it <em>beyond UI</em>: whole features.</span>
+artisan is a tool, not a library. It writes the setup into your project, then steps away. You stop rebuilding the same
+plumbing in every app, and spend your time on the code that is yours.
+
+<div class="versus">
+<div class="vs lib">
+<p class="vs-title"><span>✕</span> A library</p>
+<div class="vs-visual" aria-hidden="true">
+<span class="vs-app">your app</span>
+<span class="vs-wire"><i></i></span>
+<span class="blackbox">🔒 some-sdk:2.3.1<small>compiled, closed</small></span>
+</div>
+<ul>
+<li>You depend on its version for as long as you use it.</li>
+<li>You can't change what happens inside; a fix waits for its next release.</li>
+<li>It decides your structure.</li>
+</ul>
+</div>
+<div class="vs tool">
+<p class="vs-title"><span>✓</span> artisan</p>
+<div class="vs-visual term" aria-hidden="true">
+<code class="term-line">$ artisan make:ads</code>
+<span class="tree"><i style="--k:0">core/integration/ads/</i><i class="in" style="--k:1">Ads.kt</i><i class="in" style="--k:2">AdPlacements.kt</i><i class="in" style="--k:3">NativeAd.kt</i><i class="in" style="--k:4">README.md</i></span>
+</div>
+<ul>
+<li>The code lands in your project. Read it, change it, delete it.</li>
+<li>No dependency: remove artisan and the app still builds.</li>
+<li>An update is a diff: a <code>.new</code> sits next to any file you changed.</li>
+</ul>
+</div>
 </div>
 
-A tool that scaffolds the setup you would otherwise rebuild in every app, not a library. The point: you stop
-reinventing the same plumbing, and spend your time on the code that is yours.
+<p class="cmds-title">Every <code>make:</code> command works this way, and writes a whole feature, beyond UI:</p>
+<div class="cmds">
+<div class="cmd" style="--n:0"><code>make:screen</code><span class="chips"><i>Activity</i><i>ViewModel</i><i>State</i><i>Action</i><i>Event</i></span><span class="cap">five files, layout, strings, events</span></div>
+<div class="cmd" style="--n:1"><code>make:firebase</code><span class="chips"><i>Crashlytics</i><i>Remote Config</i><i>events</i></span><span class="cap">one module, wired into every module</span></div>
+<div class="cmd" style="--n:2"><code>make:ads</code><span class="chips"><i>banner</i><i>native</i><i>interstitial</i><i>app open</i></span><span class="cap">every format, with a More Apps fallback</span></div>
+<div class="cmd" style="--n:3"><code>make:network</code><span class="chips"><i>Retrofit</i><i>OkHttp</i><i>safeCall</i></span><span class="cap">one client, retries, a no-internet check</span></div>
+<div class="cmd" style="--n:4"><code>make:lang</code><span class="chips"><i>12 languages</i><i>strings</i><i>locale config</i></span><span class="cap">every string, in every language</span></div>
+</div>
 
+<div class="shad">
+<p class="shad-head"><span class="shad-tag">Same idea as</span><a href="https://ui.shadcn.com" target="_blank" rel="noopener noreferrer">shadcn/ui</a><span>taken</span><mark>beyond UI</mark></p>
+<div class="shad-pair">
+<div class="win"><div class="win-bar"><i></i><i></i><i></i><span>shadcn/ui</span></div><code class="win-cmd"><b>$</b> npx shadcn add button</code><span class="win-out"><i style="--k:1">components/ui/button.tsx</i></span><span class="win-cap">one component</span></div>
+<span class="shad-arrow" aria-hidden="true">→</span>
+<div class="win big"><div class="win-bar"><i></i><i></i><i></i><span>kotlin-artisan</span></div><code class="win-cmd"><b>$</b> artisan make:ads</code><span class="win-out"><i style="--k:1">core/integration/ads/ (a module)</i><i style="--k:2">Ads.kt, AdPlacements.kt, layouts</i><i style="--k:3">wired into App.kt and Gradle</i><i style="--k:4">events added to event.md</i><i style="--k:5">README.md and an agent skill</i></span><span class="win-cap">a whole feature</span></div>
+</div>
+<div class="shad-facts"><span>✓ You own the code</span><span>✓ No runtime dependency</span><span>✓ Copied in, not installed</span></div>
+</div>
+
+::: details Side by side, as a table
 | | shadcn/ui | kotlin-artisan |
 |---|---|---|
 | Copies | a component | a whole feature: module, wiring, routes, events, docs page |
 | Command | `npx shadcn add button` | `artisan make:ads` |
 | You own the code | yes | yes |
 | Runtime dependency | none | none |
+:::
 
-<div class="why-row">
-<div class="why no">
-<p class="why-title">✕ A library is a black box</p>
-<ul>
-<li>You depend on its version, for as long as you use it.</li>
-<li>You can't change what happens inside.</li>
-<li>A fix waits for the next release.</li>
-<li>It decides your structure.</li>
-</ul>
-</div>
-<div class="feature-cycle" role="img" aria-label="What artisan writes: a screen, Firebase, ads, networking, languages. Code lands in your project.">
-<img class="bridge-logo" src="assets/logo.svg" alt="" width="56" height="56">
-<div class="cycle-stage">
-<div class="cycle-item" style="--n:0"><code>make:screen</code><span class="drops"><i style="--k:0">Activity</i><i style="--k:1">ViewModel</i><i style="--k:2">State</i><i style="--k:3">Action</i><i style="--k:4">Event</i></span><span class="cap">five files, layout, strings, events</span></div>
-<div class="cycle-item" style="--n:1"><code>make:firebase</code><span class="drops"><i style="--k:0">Crashlytics</i><i style="--k:1">Remote Config</i><i style="--k:2">events</i></span><span class="cap">one module, wired into every module</span></div>
-<div class="cycle-item" style="--n:2"><code>make:ads</code><span class="drops"><i style="--k:0">banner</i><i style="--k:1">native</i><i style="--k:2">interstitial</i><i style="--k:3">app open</i></span><span class="cap">every format, with a More Apps fallback</span></div>
-<div class="cycle-item" style="--n:3"><code>make:network</code><span class="drops"><i style="--k:0">Retrofit</i><i style="--k:1">OkHttp</i><i style="--k:2">safeCall</i></span><span class="cap">one client, retries, a no-internet check</span></div>
-<div class="cycle-item" style="--n:4"><code>make:lang</code><span class="drops"><i style="--k:0">12 languages</i><i style="--k:1">strings</i><i style="--k:2">locale config</i></span><span class="cap">every string, in every language</span></div>
-</div>
-</div>
-<div class="why yes">
-<p class="why-title">✓ artisan gives you the code</p>
-<ul>
-<li>Code lands in your project.</li>
-<li>No dependency: remove artisan and the app still builds.</li>
-<li>Updates are a diff: a <code>.new</code> file sits next to any file you changed.</li>
-<li>Whole features, beyond UI.</li>
-</ul>
-</div>
-</div>
-
-Read every generated file, change it, delete it. Files without the `artisan:managed` marker are never touched again.
-
-Two framework inspirations sit behind this: Rails and Laravel both give you generators that write code you keep. The same
-conventions teach your agent too: [Agent skills](#/workspace/skills).
+Rails and Laravel work the same way: their generators write code you keep. The same conventions teach your agent too:
+[Agent skills](#/workspace/skills).
 
 ## Who we learn from
 
@@ -124,7 +134,7 @@ artisan tells you how to do certain things, and it says so. It is not neutral.
 | The way we do it | Why | Escape hatch |
 |---|---|---|
 | A screen is five files: Activity, ViewModel, State, Action, Event | every screen reads the same | write the extra files you need next to them |
-| State is a data class, and the ViewModel loads it in `onStart()` | no `savedInstanceState` checks in the Activity | override `onStart()` for a different load |
+| State is a data class, and the ViewModel loads it in `onStart()` | no `savedInstanceState` checks in the Activity | one line of `viewModelConfig`, or override `state` |
 | One-time things (a toast, a navigation) are events | they fire once, not on every rotation | none needed |
 | Logs go through `logDebug`, never `Log.d` | release builds stay clean | none needed |
 | Colours are `?attr/app*` only | light and dark stay one system | copy the layout into the app |
@@ -134,9 +144,107 @@ artisan tells you how to do certain things, and it says so. It is not neutral.
 
 If you follow it, the generators, the checks and the docs all fit. If you don't, nothing breaks, but you are on your own.
 
+### Three steps of control
+
+An opinion is a starting point, not a wall. Take only the step you need:
+
+<div class="ctl">
+<input type="radio" name="ctl" id="ctl-1" checked aria-label="Step 1: do nothing"><input type="radio" name="ctl" id="ctl-2" aria-label="Step 2: one switch"><input type="radio" name="ctl" id="ctl-3" aria-label="Step 3: your own code">
+<div class="ctl-tabs">
+<label for="ctl-1"><b>1</b><span><strong>Do nothing</strong><small>the default works</small></span></label>
+<label for="ctl-2"><b>2</b><span><strong>One switch</strong><small>one line, like screenConfig</small></span></label>
+<label for="ctl-3"><b>3</b><span><strong>Your own code</strong><small>override the part you need</small></span></label>
+</div>
+<div class="ctl-win">
+<div class="gh-head"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg><span class="gh-name">feature/editor/EditorViewModel.kt</span><span class="gh-meta"><span class="s1">14 lines · Kotlin</span><span class="s2"><b>+3</b> · Kotlin</span><span class="s3"><b>+12</b> · Kotlin</span></span></div>
+<pre class="ctl-pane p1"><code><span class="ln"><span class="k">class</span> <span class="t">EditorViewModel</span>(</span>
+<span class="ln">    <span class="k">private val</span> repo: <span class="t">EditorRepository</span>,</span>
+<span class="ln">) : <span class="t">BaseViewModel</span>&lt;<span class="t">EditorState</span>, <span class="t">EditorAction</span>, <span class="t">EditorEvent</span>&gt;(</span>
+<span class="ln">    <span class="t">EditorState</span>(),</span>
+<span class="ln">) {</span>
+<span class="ln"></span>
+<span class="ln">    <span class="c">// The default: loads when the screen shows,</span></span>
+<span class="ln">    <span class="c">// not again on a rotation, again after 5 s out of sight.</span></span>
+<span class="ln">    <span class="k">override suspend fun</span> <span class="f">onStart</span>() = load()</span>
+<span class="ln"></span>
+<span class="ln">    <span class="k">private suspend fun</span> <span class="f">load</span>() {</span>
+<span class="ln">        _state.update { it.copy(title = repo.title()) }</span>
+<span class="ln">    }</span>
+<span class="ln">}</span></code></pre>
+<pre class="ctl-pane p2"><code><span class="ln"><span class="k">class</span> <span class="t">EditorViewModel</span>(</span>
+<span class="ln">    <span class="k">private val</span> repo: <span class="t">EditorRepository</span>,</span>
+<span class="ln">) : <span class="t">BaseViewModel</span>&lt;<span class="t">EditorState</span>, <span class="t">EditorAction</span>, <span class="t">EditorEvent</span>&gt;(</span>
+<span class="ln">    <span class="t">EditorState</span>(),</span>
+<span class="ln">) {</span>
+<span class="ln"></span>
+<span class="ln add" style="--k:0">    <span class="c">// One switch: load once, never again.</span></span>
+<span class="ln add" style="--k:1">    <span class="k">override val</span> viewModelConfig <span class="k">get</span>() =</span>
+<span class="ln add" style="--k:2">        <span class="k">super</span>.viewModelConfig.copy(sharing = <span class="t">StateSharing</span>.<span class="n">ONCE</span>)</span>
+<span class="ln"></span>
+<span class="ln">    <span class="k">override suspend fun</span> <span class="f">onStart</span>() = load()</span>
+<span class="ln"></span>
+<span class="ln">    <span class="k">private suspend fun</span> <span class="f">load</span>() {</span>
+<span class="ln">        _state.update { it.copy(title = repo.title()) }</span>
+<span class="ln">    }</span>
+<span class="ln">}</span></code></pre>
+<pre class="ctl-pane p3"><code><span class="ln"><span class="k">class</span> <span class="t">EditorViewModel</span>(</span>
+<span class="ln">    <span class="k">private val</span> repo: <span class="t">EditorRepository</span>,</span>
+<span class="ln add" style="--k:0">    <span class="k">private val</span> settings: <span class="t">Settings</span>,</span>
+<span class="ln">) : <span class="t">BaseViewModel</span>&lt;<span class="t">EditorState</span>, <span class="t">EditorAction</span>, <span class="t">EditorEvent</span>&gt;(</span>
+<span class="ln">    <span class="t">EditorState</span>(),</span>
+<span class="ln">) {</span>
+<span class="ln"></span>
+<span class="ln add" style="--k:1">    <span class="c">// Your own chain: mix the font size into the state.</span></span>
+<span class="ln add" style="--k:2">    <span class="k">override val</span> state: <span class="t">StateFlow</span>&lt;<span class="t">EditorState</span>&gt; =</span>
+<span class="ln add" style="--k:3">        combine(_state, settings.fontSize) { s, size -&gt;</span>
+<span class="ln add" style="--k:4">            s.copy(fontSize = size)</span>
+<span class="ln add" style="--k:5">        }</span>
+<span class="ln add" style="--k:6">            .onStart { load() }</span>
+<span class="ln add" style="--k:7">            .stateIn(</span>
+<span class="ln add" style="--k:8">                viewModelScope,</span>
+<span class="ln add" style="--k:9">                <span class="t">SharingStarted</span>.<span class="f">WhileSubscribed</span>(<span class="n">5_000</span>),</span>
+<span class="ln add" style="--k:10">                _state.value,</span>
+<span class="ln add" style="--k:11">            )</span>
+<span class="ln"></span>
+<span class="ln">    <span class="k">private suspend fun</span> <span class="f">load</span>() {</span>
+<span class="ln">        _state.update { it.copy(title = repo.title()) }</span>
+<span class="ln">    }</span>
+<span class="ln">}</span></code></pre>
+<div class="ctl-foot">
+<span class="ctl-say s1">Loads when the screen shows, not again on a rotation, again after 5 s out of sight.</span>
+<span class="ctl-say s2">Same screen, one switch: it loads once and never again. Every ViewModel spells it the same way.</span>
+<span class="ctl-say s3">Your own chain: mix in another flow. The rest of the setup stays artisan's.</span>
+<span class="ctl-meter" aria-hidden="true"><em></em></span>
+<span class="ctl-you"><span class="s1">you write: <strong>nothing</strong></span><span class="s2">you write: <strong>one switch</strong></span><span class="s3">you write: <strong>the part you replace</strong></span></span>
+</div>
+</div>
+</div>
+
 ## The idea
 
 You decide only what is unusual. Everything else has a default that works.
+
+<div class="why-row two decide">
+<div class="why no">
+<p class="why-title">✕ Configuration: you type it all</p>
+<div class="cfg-lines">
+<span class="cfg" style="--k:0">screen.activity = "EditorActivity"</span>
+<span class="cfg" style="--k:1">screen.viewModel = "EditorViewModel"</span>
+<span class="cfg" style="--k:2">screen.layout = "activity_editor.xml"</span>
+<span class="cfg" style="--k:3">strings.prefix = "editor_"</span>
+<span class="cfg" style="--k:4">events.prefix = "editor_"</span>
+<span class="cfg" style="--k:5">routes.key = "EDITOR"</span>
+</div>
+<p class="cap">in every app, for every screen, and one typo breaks it</p>
+</div>
+<div class="why yes">
+<p class="why-title">✓ Convention: the name decides</p>
+<code class="decide-cmd">artisan make:screen <mark>editor</mark></code>
+<p class="cap decide-arrow">↓ writes, in the one expected place and shape</p>
+<span class="derive"><i style="--k:0">EditorActivity</i><i style="--k:1">EditorViewModel</i><i style="--k:2">activity_editor.xml</i><i style="--k:3">editor_title</i><i style="--k:4">editor_save_click</i><i style="--k:5">Routes.EDITOR</i></span>
+<p class="cap">one word in, nothing to look up</p>
+</div>
+</div>
 
 ## The rules artisan follows
 
@@ -151,7 +259,7 @@ You decide only what is unusual. Everything else has a default that works.
 5. **Generated, not configured.** A command writes the whole setup, in your project's own style (Kotlin or Groovy,
    version catalog or not). You don't learn a config file first.
 6. **Escape hatches stay open.** The `artisan:managed` marker keeps your files yours. A screen changes its behaviour with
-   one line of `screenConfig`.
+   one line of `screenConfig`, its ViewModel with one line of `viewModelConfig`.
 7. **Checks instead of prose rules.** `check:strings`, `check:events` and `doctor` keep the conventions honest, so you
    don't have to remember them.
 

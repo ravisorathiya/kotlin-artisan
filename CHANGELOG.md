@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.25.10: a ViewModel's state, with a default and control
+
+- **A sensible default, in the open.** `BaseViewModel` and `BaseAndroidViewModel` build `state` as
+  `_state.onStart { onStart() }.stateIn(viewModelScope, ...)`, written in the class instead of a hidden `ScreenStore`.
+  The KDoc says when `onStart()` runs: when the screen shows, not again after a rotation, again after 5 s out of sight.
+- **`ViewModelConfig`**, like `ScreenConfig`: one line changes a ViewModel's state.
+  `override val viewModelConfig get() = super.viewModelConfig.copy(sharing = StateSharing.ONCE)` loads once;
+  `loadOnStart = false` waits for a button; `stopTimeoutMs` sets the 5 s.
+- **Full control.** `state` is open: a ViewModel can write its own chain, for example `combine` another flow in.
+- **`make:feature` and `make:screen` bring the base module up to date** first: unedited base files are updated,
+  `ViewModelConfig.kt` is added, an edited file gets a `.new`.
+- **Projects made by 0.25.9 keep an unused `ScreenStore.kt`.** It compiles and does nothing; it is safe to delete.
+- **Docs.** The architecture pages draw their diagrams: the layers, the start-up order, the module graph and the screen
+  loop, animated. The philosophy page shows configuration against convention, a library against artisan, and the three
+  steps of control as real code you can switch between.
+
 ## 0.25.9: screens load their own data, agent skills and docs
 
 - **Screens load their own data.** A generated ViewModel loads in `onStart()`, the first time the screen shows. The

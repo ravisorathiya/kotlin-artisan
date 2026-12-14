@@ -38,9 +38,8 @@ core/foundation/theme/src/main/
 dark, so the app looks like itself either way. Only the primary *containers*, the backgrounds, the cards and the text
 change per mode.
 
-```xml
-<!-- core/foundation/theme/src/main/res/values/app_colors.xml (Blue) -->
-<!-- brand: both modes -->
+```xml title="core/foundation/theme/src/main/res/values/app_colors.xml"
+<!-- the Blue preset. brand: both modes -->
 <color name="primary">#FF1E88E5</color>
 <color name="on_primary">#FFFFFFFF</color>
 <color name="accent">#FFFFB300</color>

@@ -8,13 +8,18 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 
 /**
- * [BaseViewModel] with a Context: the same state, actions, events and [onStart], plus [context] (the Application, never
- * an Activity, so nothing leaks after a rotation). For files, resources, a content resolver, system services.
+ * [BaseViewModel] with a Context: the same state, actions, events, [onStart], [viewModelConfig] and [state] override,
+ * plus [context] (the Application, never an Activity, so nothing leaks after a rotation). For files, resources, a
+ * content resolver, system services. When [onStart] runs and how to take control: see [BaseViewModel].
  *
  *     class GalleryViewModel(app: Application, private val handle: SavedStateHandle) :
  *         BaseAndroidViewModel<GalleryState, GalleryAction, GalleryEvent>(app, GalleryState()) {
+ *         override val viewModelConfig get() = super.viewModelConfig.copy(sharing = StateSharing.ONCE)  // scan once
  *         override suspend fun onStart() {
  *             val resolver = context.contentResolver
  *         }
@@ -25,18 +30,30 @@ import kotlinx.coroutines.flow.StateFlow
  */
 abstract class BaseAndroidViewModel<S, A, E>(app: Application, initial: S) : AndroidViewModel(app) {
 
-    private val store = ScreenStore<S, E>(viewModelScope, initial) { onStart() }
+    /** The state's switches. Override with a getter: `override val viewModelConfig get() = super.viewModelConfig.copy(...)`. */
+    open val viewModelConfig: ViewModelConfig get() = ViewModelConfig()
 
-    protected val _state: MutableStateFlow<S> get() = store.mutableState
-    val state: StateFlow<S> = store.state
+    /** The state the ViewModel changes with `_state.update { it.copy(...) }`. Not exposed to the screen. */
+    protected val _state = MutableStateFlow(initial)
 
-    protected val _event: Channel<E> get() = store.channel
-    val event: Flow<E> = store.events
+    /**
+     * What the screen draws: [_state] with [onStart] in front, shared as [viewModelConfig] says. Built on first read
+     * (after construction, so an overridden [viewModelConfig] is in place). Override it for a chain of your own.
+     */
+    open val state: StateFlow<S> by lazy {
+        val config = viewModelConfig
+        (if (config.loadOnStart) _state.onStart { onStart() } else _state)
+            .stateIn(viewModelScope, config.sharing.started(config.stopTimeoutMs), initial)
+    }
+
+    /** One-time events. Buffered, so an event sent before the screen collects is not lost. */
+    protected val _event = Channel<E>(Channel.BUFFERED)
+    val event: Flow<E> = _event.receiveAsFlow()
 
     /** The Application context: safe to keep, unlike an Activity. */
     protected val context: Context get() = getApplication()
 
-    /** Loads the screen's data: runs once when the screen first shows its state. Does nothing by default. */
+    /** Loads the screen's data. Runs when the screen starts collecting `state`. Does nothing by default. */
     protected open suspend fun onStart() {}
 
     abstract fun onAction(action: A)

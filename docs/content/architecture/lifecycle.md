@@ -4,6 +4,20 @@ What runs, in order, from the moment the app starts until the user is on Main. O
 look for anything: a setting goes into the chain, a screen decision into its ViewModel, and shared wiring into
 `Bootstrap`.
 
+<div class="flow chain" style="--steps:10" role="img" aria-label="Start-up order: Application.onCreate, App.kt, then Bootstrap.init starts Theme, Analytics, Anim, Ads, PlayStore, then Splash, then Main.">
+<span class="flow-node" style="--n:0"><b>1</b>Application.onCreate</span>
+<span class="flow-node" style="--n:1"><b>2</b>App.kt chain</span>
+<span class="flow-node" style="--n:2"><b>3</b>Theme</span>
+<span class="flow-node" style="--n:3"><b>4</b>Analytics</span>
+<span class="flow-node" style="--n:4"><b>5</b>Anim</span>
+<span class="flow-node" style="--n:5"><b>6</b>Ads</span>
+<span class="flow-node" style="--n:6"><b>7</b>PlayStore</span>
+<span class="flow-node" style="--n:7"><b>8</b>Splash</span>
+<span class="flow-node" style="--n:8"><b>9</b>Main</span>
+</div>
+<p class="cap chain-cap" style="text-align:center">Watch the order: 3 to 7 run inside <code>Bootstrap.init</code>, each only if its <code>setX { }</code> is in the chain. Language comes between Splash and Main on the first launch only.</p>
+
+::: details The same, as text
 ```text
 Application.onCreate
   └─ App.kt ── Bootstrap.setTheme().setAnalytics{}.setAds{}.setPlayStore{}.init(this)
@@ -12,12 +26,13 @@ SplashActivity ──first launch──▶ LanguageActivity ──Done──▶ 
        └──────────────── later launches ────────────────────▶┘
 UpdateDialog: over any screen while Remote Config says updateNow = yes
 ```
+:::
 
 ## 1. `App.kt`: the app's part
 
 `App.kt` is yours. artisan writes it once and never changes it.
 
-```kotlin
+```kotlin title="app/src/main/java/<pkg>/App.kt"
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
@@ -69,9 +84,47 @@ What Bootstrap passes for you, the same in every app:
 | Anim | `setEnabled`, `setCategory`, `setSpeed` from `AppSwitches` | motion switched from one file |
 | PlayStore | `onExternalFlow = { Ads.noAppOpen() }` | no app-open ad over Play's update and review screens |
 
-To add a module of your own (say `:core:integration:billing`): include it in its layer, add
-`api(project(":core:integration:billing"))` to bootstrap's build file, then one `setBilling { }` step and one line in
-`init`.
+### Add a module of your own
+
+Say `:core:integration:billing`. Four small edits, and every screen can call it:
+
+```kotlin title="settings.gradle.kts" diff
+  // integration: one third-party SDK each, wrapped
+  include(":core:integration:firebase")
+  include(":core:integration:ads")
+  include(":core:integration:playstore")
++ include(":core:integration:billing")
+```
+
+```kotlin title="core/platform/bootstrap/build.gradle.kts" diff
+  dependencies {
+      api(project(":core:integration:playstore"))
++     api(project(":core:integration:billing"))   // api: every module that uses bootstrap sees it
+  }
+```
+
+```kotlin title="core/platform/bootstrap/.../Bootstrap.kt" diff
+  object Bootstrap {
+      private var playStore: (PlayStore.() -> Unit)? = null
++     private var billing: (Billing.() -> Unit)? = null
+
+      fun setPlayStore(setup: PlayStore.() -> Unit = {}): Bootstrap = apply { playStore = setup }
++     fun setBilling(setup: Billing.() -> Unit): Bootstrap = apply { billing = setup }
+
+      fun init(app: Application) {
+          // ... Theme, Analytics, Anim, Ads, PlayStore
++         billing?.let { Billing.apply(it).init(app) }
+      }
+  }
+```
+
+```kotlin title="app/src/main/java/<pkg>/App.kt" diff
+  Bootstrap
+      .setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme)
+      .setPlayStore { setTexts(PlayTexts(...)) }
++     .setBilling { setProducts("premium_monthly") }   // the app's part, like every setX { }
+      .init(this)
+```
 
 ## 3. Splash
 

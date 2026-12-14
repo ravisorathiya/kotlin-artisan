@@ -7,8 +7,8 @@ import {{APP}}.base.BaseViewModel
 import kotlinx.coroutines.launch
 
 /**
- * {{Title}}'s logic. [onStart] loads the screen when it first shows (no call from the Activity); [onAction] turns what
- * the user did into a new [{{Name}}State] or a [{{Name}}Event].
+ * {{Title}}'s logic. [onStart] loads the screen when it starts collecting `state` (no call from the Activity);
+ * [onAction] turns what the user did into a new [{{Name}}State] or a [{{Name}}Event].
  * [handle] holds the Intent's extras (`handle.get<String>("id")`) and keeps what you put in it through process death.
  * Dependencies are constructor parameters, so a test passes `SavedStateHandle()` and a fake.
  */
@@ -16,6 +16,9 @@ class {{Name}}ViewModel(
     private val handle: SavedStateHandle,{{VM_PARAMS}}
 ) : BaseViewModel<{{Name}}State, {{Name}}Action, {{Name}}Event>({{Name}}State()) {
 
+    // The state's default: loads when the screen shows, not again on a rotation, again after 5 s out of sight.
+    // Change it in one line:  override val viewModelConfig get() = super.viewModelConfig.copy(sharing = StateSharing.ONCE)
+    // Or write the chain:     override val state = _state.onStart { load() }.stateIn(viewModelScope, ..., _state.value)
     override suspend fun onStart() = load()
 
     override fun onAction(action: {{Name}}Action) {

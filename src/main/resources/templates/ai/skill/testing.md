@@ -17,8 +17,10 @@ class EditorViewModel(
 ```
 
 - `state: StateFlow<S>`: read `viewModel.state.value` after an action.
-- `onStart()` loads on the first collect of `state`. A test that checks loaded data collects it first:
-  `backgroundScope.launch { vm.state.collect { } }`, then asserts.
+- `onStart()` loads on the first collect of `state`, and again after 5 s with no collector (`WhileSubscribed(5_000)`).
+  A test that checks loaded data collects it first: `backgroundScope.launch { vm.state.collect { } }`, then asserts.
+  To test the reload, cancel that collector, advance 5 s of virtual time, collect again. A ViewModel with
+  `viewModelConfig` `sharing = StateSharing.ONCE` loads once only; with `loadOnStart = false`, send `Refresh` first.
 - `event: Flow<E>`: a Channel. Read the next one with `viewModel.event.first()` inside `runTest`.
 - Dependencies are constructor parameters, so a test passes a **fake**. Never call `Locator` in a test.
 

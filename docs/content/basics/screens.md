@@ -63,6 +63,51 @@ class EditorViewModel(
 }
 ```
 
+### How `state` and `onStart()` run
+
+The base class gives `state` a sensible default: `_state` with `onStart()` in front, shared with `stateIn`.
+
+```kotlin
+// BaseViewModel
+protected val _state = MutableStateFlow(initial)        // what the ViewModel changes
+
+open val state: StateFlow<S> by lazy {                  // what the screen draws: a new StateFlow, returned by stateIn
+    val config = viewModelConfig
+    (if (config.loadOnStart) _state.onStart { onStart() } else _state)
+        .stateIn(viewModelScope, config.sharing.started(config.stopTimeoutMs), initial)
+}
+```
+
+`onStart()` is part of the flow, so it runs when the screen starts collecting `state`, not when the ViewModel is made.
+With the default (`WHILE_VISIBLE`, 5 s):
+
+```text
+screen opens        first collect      -> onStart() runs -> the state reaches the screen
+rotation (< 5 s)    collector leaves,  -> state stays alive -> onStart() does NOT run again
+                    comes back
+out of sight > 5 s  last collector      -> the state stops; a load still running is cancelled
+next time it shows  collects again      -> onStart() runs again: fresh data
+screen finished     ViewModel cleared   -> everything stops
+```
+
+### Take control when a screen needs it
+
+The default fits most screens. When one doesn't, change it in that ViewModel only, from light to full:
+
+```kotlin
+// one switch, like screenConfig (see ViewModelConfig below)
+override val viewModelConfig get() = super.viewModelConfig.copy(sharing = StateSharing.ONCE)   // a heavy fetch: load once
+override val viewModelConfig get() = super.viewModelConfig.copy(loadOnStart = false)          // a button loads
+
+// the whole chain: mix in another flow, pick the initial value
+override val state: StateFlow<GalleryState> =
+    combine(_state, settings.sortOrder) { s, order -> s.copy(items = s.items.sortedBy(order)) }
+        .onStart { load() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), _state.value)
+```
+
+The Activity doesn't change either way: it collects `viewModel.state`.
+
 ### The Activity
 
 ```kotlin
@@ -145,13 +190,30 @@ No screen rotates. `make:app` writes `android:screenOrientation="nosensor"` for 
 sets it again unless the screen sets another `orientation`. `nosensor` keeps the device's natural orientation (portrait on a phone)
 and ignores the rotation sensor. On Android 16+, large screens (600dp and wider) ignore it: that's a platform rule.
 
+## `ViewModelConfig`
+
+What `ScreenConfig` is to the Activity, `ViewModelConfig` is to the ViewModel: switches for its `state`, every default
+what a plain screen wants. Write it with `get()`, like `screenConfig`.
+
+```kotlin
+override val viewModelConfig get() = super.viewModelConfig.copy(sharing = StateSharing.ONCE)
+override val viewModelConfig get() = super.viewModelConfig.copy(stopTimeoutMs = 30_000)   // a long call, then back
+```
+
+| Field | Default | Values |
+|---|---|---|
+| `sharing` | `WHILE_VISIBLE` | `WHILE_VISIBLE` (`WhileSubscribed`): loads when the screen shows, again after `stopTimeoutMs` out of sight · `ONCE` (`Lazily`): loads at the first show, never again · `EAGER` (`Eagerly`): loads when the ViewModel is made, before the screen shows |
+| `stopTimeoutMs` | `5_000` | `WHILE_VISIBLE` only: how long the state outlives the screen. 5 s covers a rotation |
+| `loadOnStart` | `true` | `false`: `onStart()` doesn't run by itself; the screen starts with the initial state and a `Refresh` loads |
+
 ## `BaseViewModel` and `BaseAndroidViewModel`
 
 | Member | What it is |
 |---|---|
-| `state` | a `StateFlow<S>` the screen draws, kept through rotation, theme and language changes |
+| `state` | a `StateFlow<S>` the screen draws, kept through rotation, theme and language changes. Open: override it for a chain of your own |
 | `_state` | the ViewModel's writable copy: `_state.update { it.copy(...) }` |
-| `onStart()` | loads the screen's data. It runs by itself the first time the state is collected, so there is no `savedInstanceState` check and no load call in the Activity. It runs again only after the screen has been gone for 5 s |
+| `viewModelConfig` | the state's switches (above) |
+| `onStart()` | loads the screen's data. It runs by itself when the screen starts collecting the state, so there is no `savedInstanceState` check and no load call in the Activity. With the default it runs again after the screen has been gone for 5 s |
 | `onAction(action)` | what the user did (a retry button sends `Refresh`, which calls the same load) |
 | `event` | one-time things the screen handles once (a toast, a navigation), as a `Flow<E>` |
 | `context` | `BaseAndroidViewModel` only: the Application (files, resources, a content resolver). Never an Activity, so nothing leaks |

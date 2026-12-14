@@ -23,12 +23,33 @@ The Activity draws `viewModel.state` and sends clicks as `viewModel.onAction(Edi
 the logic, loads the screen's data itself in `onStart()`, and survives rotation, theme and language changes. Layouts are XML with view binding. Details:
 [Screens](#/basics/screens).
 
+<div class="orbit-wrap">
+<div class="orbit" role="img" aria-label="The screen loop, one way round: the Activity sends an action, the ViewModel updates the state, the state reaches the Activity, which draws it.">
+<span class="orbit-ring"></span>
+<span class="orbit-spin" aria-hidden="true"><i></i></span>
+<span class="orbit-node top" style="--n:0"><b>Activity</b><small>draws, sends clicks</small></span>
+<span class="orbit-node right" style="--n:1"><b>onAction()</b><small>EditorAction.Save</small></span>
+<span class="orbit-node bottom" style="--n:2"><b>ViewModel</b><small>_state.update { }</small></span>
+<span class="orbit-node left" style="--n:3"><b>state</b><small>onStart { }.stateIn()</small></span>
+<span class="orbit-core">one way<br>round</span>
+</div>
+</div>
+<p class="cap" style="text-align:center">Data goes one way round. The Activity never changes the state; the ViewModel never touches a view.</p>
+
 ## artisan's files and yours
 
 | Whose | How you tell | What happens on the next `make:firebase` / `make:ads` |
 |---|---|---|
 | **artisan's** | first line `// artisan:managed <hash>` (`<!-- -->` in XML) | updated when you didn't change it; when you did, the new version goes next to it as `.new` |
 | **yours** | no marker | never touched again |
+
+```kotlin title="core/integration/ads/.../Ads.kt"
+// artisan:managed 4f9c2a1e7b03     ← the first line: the hash of what artisan wrote
+package com.demo.app.ads
+```
+
+Change anything below that line and artisan treats the file as yours to merge: the next version arrives as
+`Ads.kt.new`, next to it. Delete the marker line and the file is yours for good.
 
 Yours: `App.kt` and everything in `:app`, the `:feature:*`, `:domain` and `:data` modules, `Routes.kt`, `Bootstrap.kt`, `AppSwitches.kt`, `AdsConstant.kt`, `AdPlacements.kt`,
 `AppPrefs.kt`, `app_colors.xml`, `ExitSheetLook.kt`. Everything else in `core/` is artisan's library code. To change
@@ -45,7 +66,7 @@ Two files hold every value you'd want to change, both in the Firebase module:
 
 A Remote Config key is one line: the property name is the key, the value is the default.
 
-```kotlin
+```kotlin title="core/integration/firebase/.../remote/AdsConstant.kt"
 var showEditorNativeAd by remoteString("yes")
 var editorNativeAd by remoteAdUnit(test = "/21775744923/example/native", live = "")
 ```
@@ -70,3 +91,19 @@ Every event the code fires has a row in `ai/.../event/event.md`. `artisan check:
   of their own: the app passes its ids (`AdTexts`, `PlayTexts`). `artisan check:strings` lists what's missing.
 - **Logs**: `logDebug(...)`, or `logging("Where", e)` for a caught error. Never `Log.d`, `println` or
   `printStackTrace`: a release build fails on them.
+
+```kotlin diff
+- Log.d("Editor", "saved $id")
++ logDebug("saved $id")                 // tag = the calling class; R8 strips it in release
+  try { save() } catch (e: IOException) {
+-     e.printStackTrace()
++     logging("Editor.save", e)         // logcat in debug, Crashlytics in release
+  }
+```
+
+```xml diff
+  <TextView
+-     android:textColor="#222222"
++     android:textColor="?attr/appTextPrimary"
+      android:text="@string/editor_title" />
+```

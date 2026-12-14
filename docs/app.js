@@ -94,6 +94,9 @@ const escapeHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/
 
 const LANG_ALIAS = { sh: 'bash', shell: 'bash', zsh: 'bash', console: 'bash', ps: 'powershell', ps1: 'powershell', kt: 'kotlin', kts: 'kotlin', text: 'plaintext', txt: 'plaintext', toml: 'ini' };
 
+/** GitHub's file octicon, for a code block's title. */
+const FILE_ICON = '<svg class="code-file" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>';
+
 function renderMarkdown(src, fromRepo) {
   src = src.replace(/\r\n?/g, '\n');   // files saved on Windows
   const used = {};
@@ -105,15 +108,33 @@ function renderMarkdown(src, fromRepo) {
     if (depth === 1) return `<h1 id="${id}">${text}</h1>`;
     return `<h${depth} id="${id}"><a class="anchor" href="#${id}" data-anchor="${id}" aria-hidden="true">#</a>${text}</h${depth}>`;
   };
+  // ```kotlin title="path/File.kt" diff
+  //   title: a file header (where the code goes). diff: "+ " added, "- " removed, "  " unchanged (what changes).
   renderer.code = function ({ text, lang }) {
-    const raw = (lang || '').trim().split(/\s+/)[0].toLowerCase();
+    const info = (lang || '').trim();
+    const raw = info.split(/\s+/)[0].toLowerCase();
     const name = LANG_ALIAS[raw] || raw || 'plaintext';
-    let body;
-    try { body = hljs.getLanguage(name) && name !== 'plaintext' ? hljs.highlight(text, { language: name }).value : escapeHtml(text); }
-    catch (e) { body = escapeHtml(text); }
+    const title = (info.match(/\btitle="([^"]+)"/) || [])[1];
+    const diff = /(^|\s)diff(\s|$)/.test(info.replace(/\btitle="[^"]*"/, '').replace(/^\S+/, ''));
+    const hl = (s) => {
+      try { return hljs.getLanguage(name) && name !== 'plaintext' ? hljs.highlight(s, { language: name }).value : escapeHtml(s); }
+      catch (e) { return escapeHtml(s); }
+    };
+    let body = '', copy = text;
+    if (diff) {
+      const rows = text.split('\n').map((line) => {
+        const m = /^([+-])(?: |$)(.*)$/.exec(line);
+        return m ? { kind: m[1] === '+' ? 'add' : 'del', code: m[2] } : { kind: 'ctx', code: line.replace(/^ {2}/, '') };
+      });
+      copy = rows.filter((r) => r.kind !== 'del').map((r) => r.code).join('\n');   // the code as it ends up
+      body = rows.map((r) => `<span class="diff-line ${r.kind}">${hl(r.code) || ' '}</span>`).join('');
+    } else body = hl(text);
     const label = raw && raw !== 'text' ? raw : '';
-    return `<div class="code-block"><div class="code-head"><span>${label}</span><button class="copy-btn" data-copy>Copy</button></div>` +
-      `<pre><code class="hljs language-${name}">${body}</code></pre><textarea class="hidden" aria-hidden="true">${escapeHtml(text)}</textarea></div>`;
+    const head = title
+      ? `<div class="code-head code-title">${FILE_ICON}<span class="code-path">${escapeHtml(title)}</span><button class="copy-btn" data-copy>Copy</button></div>`
+      : `<div class="code-head"><span>${label}</span><button class="copy-btn" data-copy>Copy</button></div>`;
+    return `<div class="code-block${diff ? ' is-diff' : ''}${title ? ' has-title' : ''}">${head}` +
+      `<pre><code class="hljs language-${name}">${body}</code></pre><textarea class="hidden" aria-hidden="true">${escapeHtml(copy)}</textarea></div>`;
   };
   renderer.link = function ({ href, title, tokens }) {
     const text = this.parser.parseInline(tokens);

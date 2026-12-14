@@ -22,6 +22,31 @@ MyApp/
 └── core/                     the 10 core modules (the same in every app)
 ```
 
+<figure class="mods">
+<svg viewBox="0 0 640 270" role="img" aria-label="The app depends on each feature. Every feature depends on the shared domain and on the core modules through bootstrap. Data depends on domain. Features never depend on each other: they open each other by route.">
+<defs><marker id="mods-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow-head" d="M0 0L10 5L0 10z"/></marker></defs>
+<path class="edge" d="M320 50 L105 106" marker-end="url(#mods-arrow)"/>
+<path class="edge" d="M320 50 L320 106" marker-end="url(#mods-arrow)"/>
+<path class="edge" d="M320 50 L535 106" marker-end="url(#mods-arrow)"/>
+<path class="edge" d="M105 146 L105 182 L535 182"/>
+<path class="edge" d="M320 146 L320 182"/>
+<path class="edge" d="M535 146 L535 182"/>
+<path class="edge" d="M105 182 L105 216" marker-end="url(#mods-arrow)"/>
+<path class="edge" d="M535 182 L535 216" marker-end="url(#mods-arrow)"/>
+<path class="edge" d="M255 238 L174 238" marker-end="url(#mods-arrow)"/>
+<g class="no-link"><path d="M388 128 L467 128"/><text class="no-x" x="427" y="134">✕</text><text class="no-label" x="427" y="104">by route only</text></g>
+<g class="node app" style="--n:0"><rect x="250" y="14" width="140" height="36" rx="9"/><text x="320" y="37">:app</text></g>
+<g class="node" style="--n:1"><rect x="40" y="110" width="130" height="36" rx="9"/><text x="105" y="133">:feature:main</text></g>
+<g class="node" style="--n:2"><rect x="255" y="110" width="130" height="36" rx="9"/><text x="320" y="133">:feature:editor</text></g>
+<g class="node" style="--n:3"><rect x="470" y="110" width="130" height="36" rx="9"/><text x="535" y="133">:feature:gallery</text></g>
+<g class="node shared" style="--n:4"><rect x="40" y="220" width="130" height="36" rx="9"/><text x="105" y="243">:domain</text></g>
+<g class="node shared" style="--n:5"><rect x="255" y="220" width="130" height="36" rx="9"/><text x="320" y="243">:data</text></g>
+<g class="node core" style="--n:6"><rect x="470" y="220" width="130" height="36" rx="9"/><text x="535" y="243">:core (bootstrap)</text></g>
+</svg>
+<figcaption>Arrows flow the way dependencies point. Features meet only below them, in <code>:domain</code> and the core; never each other.</figcaption>
+</figure>
+
+::: details The same, as text
 ```text
             :app ──▶ :feature:main, :feature:editor, :feature:gallery:presentation, :data, :feature:gallery:data
               │
@@ -29,6 +54,7 @@ MyApp/
      its :data ──▶ its :domain, :domain
         :data ──▶ :domain
 ```
+:::
 
 Why `:domain` and `:data` aren't under `core/`: core is infrastructure that's the same in every app (theme, ads,
 Firebase). `domain` and `data` are this app's own logic.

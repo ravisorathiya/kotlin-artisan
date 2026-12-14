@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "io.github.ravisorathiya"
-version = "0.25.9"
+version = "0.25.10"
 
 repositories {
     mavenCentral()

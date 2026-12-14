@@ -33,6 +33,21 @@ if (!isOnline { logging("Main.isOnline", it) }) toast(R.string.offline)
 Show and hide with core-ktx: `view.isVisible = x` (GONE when false), `view.isInvisible = x`. Common doesn't repeat
 what core-ktx has.
 
+In a screen, they read like the sentence they do:
+
+```kotlin title="feature/editor/EditorActivity.kt"
+binding.save.onClick {                                   // a double tap saves once
+    if (!isOnline { logging("Editor.isOnline", it) }) {
+        toast(R.string.offline)                          // a string id or plain text
+        return@onClick
+    }
+    viewModel.onAction(EditorAction.Save)
+}
+binding.share.onClick { copyToClipboard(binding.title.text) }
+binding.settings.onClick { start<SettingsActivity>() }   // or start<X> { putExtra("id", id) }
+binding.card.updatePadding(top = 16.dp)                  // dp → px
+```
+
 ## Add a helper
 
 Generic and stateless? It goes here, in the file for its topic, with a line in the module's `README.md`. Keep the rules:

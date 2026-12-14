@@ -4,6 +4,16 @@ A make:app project is the app plus ten core modules in three layers. **A module 
 the ones below it**: platform → integration → foundation. That one rule keeps every module small, and lets you reuse
 the same `core/` folder in your next app.
 
+<div class="stack" role="img" aria-label="Four layers, top to bottom: your app, platform, integration, foundation. A module depends only on the layers below it.">
+<div class="stack-row is-app" style="--n:0"><span class="stack-name">your app</span><span class="stack-chips"><i style="--k:0">:app</i><i style="--k:1">App.kt</i><i style="--k:2">:feature:*</i></span><span class="stack-note">depends on bootstrap only</span></div>
+<div class="stack-row is-platform" style="--n:1"><span class="stack-name">platform</span><span class="stack-chips"><a href="#/basics/screens" style="--k:0">base</a><a href="#/architecture/lifecycle" style="--k:1">bootstrap</a></span><span class="stack-note">screen bases, the one init chain</span></div>
+<div class="stack-row is-integration" style="--n:2"><span class="stack-name">integration</span><span class="stack-chips"><a href="#/integrations/firebase" style="--k:0">firebase</a><a href="#/integrations/ads" style="--k:1">ads</a><a href="#/integrations/playstore" style="--k:2">playstore</a></span><span class="stack-note">one SDK each, wrapped</span></div>
+<div class="stack-row is-foundation" style="--n:3"><span class="stack-name">foundation</span><span class="stack-chips"><a href="#/basics/helpers" style="--k:0">common</a><a href="#/basics/preferences" style="--k:1">prefs</a><a href="#/basics/theme" style="--k:2">theme</a><a href="#/basics/animation" style="--k:3">anim</a><a href="#/basics/network" style="--k:4">network</a></span><span class="stack-note">no ad or Firebase SDKs</span></div>
+<span class="stack-drop" aria-hidden="true"></span>
+</div>
+<p class="cap" style="text-align:center">The red dot is a dependency: it only ever falls. Click a module for its page.</p>
+
+::: details The same, as text
 ```text
                  :app  ──implementation──▶  :core:platform:bootstrap
                                                  │ api (re-exports every module below)
@@ -22,6 +32,7 @@ the same `core/` folder in your next app.
   │   network ──▶ common   Retrofit, OkHttp, safeCall (ads: More Apps)        │
   └───────────────────────────────────────────────────────────────────────────┘
 ```
+:::
 
 ## The modules
 

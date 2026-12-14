@@ -32,7 +32,7 @@ foundation module import an integration one.
 | `integration:firebase` | `firebaseEvent`, `logging`, `AdsConstant`, `AppSwitches` | an event, a log, a remote value, a build switch |
 | `integration:ads` | `Ads.*`, `AdPlacements`, `AppActions`, `ActivityStack` | an ad, share / rate / privacy |
 | `integration:playstore` | `InAppUpdate`, `InAppReview` | update or review prompts |
-| `platform:base` | `BaseActivity`, `BaseViewModel`, `ScreenConfig`, `AppLocale` | every new screen extends these |
+| `platform:base` | `BaseActivity`, `BaseViewModel`, `ScreenConfig`, `ViewModelConfig`, `AppLocale` | every new screen extends these |
 | `platform:bootstrap` | `Bootstrap` | nothing, unless a module gets a new setting |
 
 ## 2. Start-up, in order
@@ -83,6 +83,10 @@ app/src/main/java/<pkg>/feature/<x>/
    Also `orientation`, `systemBars`, `barIcons`, `insets`, `transition`, `themeLock`, `cutout`, `keyboard`,
    `brightness`, `keepScreenOn`, `blockScreenshots`, `screenName` (base/ScreenConfig.kt lists the values). Never
    write that by hand in the Activity (requestedOrientation, window flags, edgeToEdge, screenMotion).
+   The ViewModel's state has its own switches the same way: `override val viewModelConfig get() =
+   super.viewModelConfig.copy(sharing = StateSharing.ONCE)` (load once), `loadOnStart = false` (a button loads),
+   `stopTimeoutMs` (base/ViewModelConfig.kt). Only a screen that mixes other flows into its state overrides `state`
+   itself (`combine(_state, ...).onStart { load() }.stateIn(...)`).
 6. Add every string to `values/strings.xml` and to the 11 `values-xx` folders. `artisan check:strings` lists the
    missing ones.
 7. Add events `x_on_create`, `x_<thing>_click`, ... with `firebaseEvent(...)`, and their rows in `event/event.md`.

@@ -11,7 +11,7 @@ wiring), not single items, and every module docs page is a wiring guide.
 Every plan's stage: `artisan list:plans` (or the table in [MASTER_OVERVIEW.md](MASTER_OVERVIEW.md), written from the
 plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/workflow.md](../skill/workflow.md)).
 
-- **Published:** 0.25.9 on 2026-12-14 (`v0.25.9`): screens load their data in `onStart()` ([viewmodel_onstart.md](viewmodel_onstart.md)),
+- **Published:** 0.25.10 on 2026-12-14 (`v0.25.10`): a ViewModel's state with a default, `ViewModelConfig` and control ([viewmodel_config.md](viewmodel_config.md)); the docs diagrams and code blocks. Before: 0.25.9 (`v0.25.9`): screens load their data in `onStart()` ([viewmodel_onstart.md](viewmodel_onstart.md)),
   the agent skills page, the convention page, the docs SEO. Before: 0.25.8 on 2026-12-12 (`v0.25.8`), with 0.25.3 [skills_v2.md](skills_v2.md) (six more skills,
   `.isOn`), 0.25.4 [make_apk.md](make_apk.md) (`make:apk` / `make:aab` into `release/`), 0.25.5
   [r8_package_scope.md](r8_package_scope.md) (the Kotlin keep rule against AGP 9's `packageScope` crash), 0.25.6
@@ -20,7 +20,7 @@ plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/wo
   `<Dev>_<App>_v_<version>_<date>`). Before: 0.25.2 (`make:feature --layers`).
 - Their **Verify** lists still need the user's own projects (ASASASS: `make:ads`, then a release with More Apps).
 - 0.25.0 changed the make:app templates on purpose (routes in Main / Splash / Language, `{{R}}` in Main, base's
-  ScreenStore / BaseAndroidViewModel / screenViewModel / Navigator): an ArtisanPlay re-import must keep them.
+  BaseViewModel / BaseAndroidViewModel / screenViewModel / Navigator; ScreenStore was removed in 0.25.10): an ArtisanPlay re-import must keep them.
 - ArtisanPlay (the template source, `scripts/import_core.py`) doesn't have the 0.24.1 template changes yet: a later
   import must keep them (wait loader, `debug_config.gradle` export, `TestAdIds`, perf is build-file only).
 - Still open, only the user can do these:

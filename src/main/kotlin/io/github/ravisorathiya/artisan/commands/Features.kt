@@ -634,6 +634,15 @@ private fun documentScreen(p: Project, plan: GenPlan, n: FeatureName) {
     documentEvents(fresh, screenEvents(n), plan.created.keys)?.let { Ui.say("  event.md: $it events added (${n.snake}_*).", Tone.DIM) }
 }
 
+/**
+ * Brings the base module's classes (BaseViewModel, BaseAndroidViewModel...) up to this artisan before a screen uses them,
+ * so a project made by an older artisan gets the current `state` chain. Unedited files are updated; an edited one gets a `.new`.
+ */
+private fun refreshBase(p: Project) {
+    val fresh = Project.find(p.root) ?: p
+    refreshCoreCode(fresh, ModuleKind.BASE).forEach { (f, what) -> Ui.say("  $f: $what (the base module today's code uses)", Tone.OK) }
+}
+
 internal fun registerFeatures() {
     Registry.add(
         "make:feature", "make:feature [name] [--layers] [--context]",
@@ -645,6 +654,7 @@ internal fun registerFeatures() {
         val layers = ctx.has("--layers") || (multi && askYesNo("Own domain and data modules for ${n.title} (code only this feature uses)?"))
         val context = ctx.has("--context") || askYesNo("Does ${n.pascal}ViewModel need a Context (files, resources, a content resolver)?")
         if (multi) Ui.say("Fetching the latest versions (AndroidX, Material)...", Tone.DIM)
+        refreshBase(p)
         val plan = planFeature(p, n, layers, context)
         plan.apply()
         report("make:feature ${n.kebab}", plan)
@@ -670,6 +680,7 @@ internal fun registerFeatures() {
             else modules[Ui.pick("Which module gets ${n.pascal}Activity?", modules.map { it to if (it == p.appModule?.name) "the app (launcher screens)" else "a feature module" })]
         if (module !in modules) throw CliError("$module isn't a screen module. Pick one of: ${modules.joinToString(", ")}")
         val context = ctx.has("--context") || askYesNo("Does ${n.pascal}ViewModel need a Context (files, resources, a content resolver)?")
+        refreshBase(p)
         val plan = planScreen(p, n, module, context, ctx.has("--route"))
         plan.apply()
         report("make:screen ${n.kebab}", plan)

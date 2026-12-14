@@ -1,0 +1,45 @@
+package {{APP}}.base
+
+import kotlinx.coroutines.flow.SharingStarted
+
+/**
+ * Per-ViewModel switches for its `state`, read by [BaseViewModel] and [BaseAndroidViewModel], the way [ScreenConfig] is
+ * read by BaseActivity. Every default is what a plain screen wants: a ViewModel changes only what it needs, in one line:
+ *
+ *     override val viewModelConfig get() = super.viewModelConfig.copy(sharing = StateSharing.ONCE)       // a heavy fetch: load once
+ *     override val viewModelConfig get() = super.viewModelConfig.copy(stopTimeoutMs = 30_000)            // survive 30 s out of sight
+ *     override val viewModelConfig get() = super.viewModelConfig.copy(loadOnStart = false)               // a button loads (Refresh)
+ *     override val viewModelConfig get() = super.viewModelConfig.copy(sharing = StateSharing.EAGER)      // load before the screen shows
+ *
+ * Write it with `get()`, as above: an initialiser (`= ...`) is set after the base class reads it.
+ *
+ * More than a switch (mix another flow into the state, a different initial value): override `state` itself, see
+ * [BaseViewModel].
+ */
+data class ViewModelConfig(
+    /** When the state starts, and whether it loads again. Default: [StateSharing.WHILE_VISIBLE]. */
+    val sharing: StateSharing = StateSharing.WHILE_VISIBLE,
+    /** [StateSharing.WHILE_VISIBLE] only: how long the state stays alive after the screen stops collecting. 5 s covers a rotation. */
+    val stopTimeoutMs: Long = 5_000,
+    /** false: `onStart()` doesn't run by itself. The screen starts with the initial state; a Refresh action loads. */
+    val loadOnStart: Boolean = true,
+)
+
+enum class StateSharing {
+    /**
+     * Default (`SharingStarted.WhileSubscribed`): starts when the screen collects; a rotation doesn't load again; after
+     * [ViewModelConfig.stopTimeoutMs] out of sight it stops, and the next time the screen shows, `onStart()` runs again.
+     */
+    WHILE_VISIBLE,
+    /** (`SharingStarted.Lazily`) Starts when the screen first collects, and never stops: `onStart()` runs once per ViewModel. */
+    ONCE,
+    /** (`SharingStarted.Eagerly`) Starts when the ViewModel is made, before the screen collects; `onStart()` runs once. */
+    EAGER,
+}
+
+/** The [SharingStarted] for this mode. [timeoutMs] is used by [StateSharing.WHILE_VISIBLE] only. */
+internal fun StateSharing.started(timeoutMs: Long): SharingStarted = when (this) {
+    StateSharing.WHILE_VISIBLE -> SharingStarted.WhileSubscribed(timeoutMs)
+    StateSharing.ONCE -> SharingStarted.Lazily
+    StateSharing.EAGER -> SharingStarted.Eagerly
+}

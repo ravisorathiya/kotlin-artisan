@@ -40,6 +40,16 @@ app/build.gradle.kts                      Performance Monitoring added (firebase
 | Changed by you | Kept. The new version goes next to it as `.new` |
 | `AppSwitches.kt`, `AdsConstant.kt` | Your settings: your values are never changed. A switch or key the new code needs is added, one the code no longer reads as a key is moved (see below) |
 
+What that looks like in `AppSwitches.kt` after an update:
+
+```kotlin title="core/integration/firebase/.../AppSwitches.kt" diff
+  const val ENABLE_LIVE_AD = true             // your value: kept
+  const val SPLASH_AD_WAIT_MILLIS = 6000L     // your value: kept
++ const val INTER_WAIT_LOADER = false         // new: moved here from Remote Config
++ const val INTER_WAIT_MILLIS = 1000L
++ val TEST_AD_IDS = TestAdIdsEnum.NEXT_GEN    // new: the test units' format
+```
+
 ### From 0.24.0
 
 What `make:firebase` and `make:ads` do on a project from 0.24.0 or older:

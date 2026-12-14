@@ -28,6 +28,8 @@ Status: `[x]` (2026-12-14)
 - Docs: the philosophy page, the agent skills page, the screens, conventions, network and update pages.
 - `ai/skill/pull_request.md` (repo skill for reviewing and merging a pull request).
 
+Followed by 0.25.10: [viewmodel_config.md](viewmodel_config.md) (a default state, ViewModelConfig, control).
+
 ## Verify
 
 - `./gradlew test installDist` passes (DocsSyncTest, the skill-list test, the feature tests).

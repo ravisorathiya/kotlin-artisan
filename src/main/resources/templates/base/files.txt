@@ -3,7 +3,7 @@ src AppLocale.kt
 src BaseActivity.kt
 src BaseViewModel.kt
 src BaseAndroidViewModel.kt
-src ScreenStore.kt
+src ViewModelConfig.kt
 src ScreenConfig.kt
 src SystemUi.kt
 src vm/ScreenViewModels.kt
