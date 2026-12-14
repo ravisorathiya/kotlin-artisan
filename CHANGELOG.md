@@ -1,8 +1,6 @@
 # Changelog
 
-## Unreleased: screens load their own data, agent skills and docs
-
-Not published yet. The version number is set when the release is published.
+## 0.25.9: screens load their own data, agent skills and docs
 
 - **Screens load their own data.** A generated ViewModel loads in `onStart()`, the first time the screen shows. The
   Activity no longer checks `savedInstanceState` or sends a `Load` action. A retry button sends `Refresh`, which runs

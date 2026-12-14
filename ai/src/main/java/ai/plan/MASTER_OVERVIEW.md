@@ -30,6 +30,7 @@ One file per feature. The roadmap and the order are in [workflow/v_0_17/overview
 | [r8_package_scope.md](r8_package_scope.md) | 0.25.5 | `[x]` |
 | [release_rules.md](release_rules.md) | 0.25.6 | `[x]` |
 | [network_module.md](network_module.md) | 0.25.7 | `[x]` |
+| [viewmodel_onstart.md](viewmodel_onstart.md) | 0.25.9 | `[x]` |
 | [make_billing.md](make_billing.md) | 0.26.0 | `[ ]` |
 | [make_update.md](make_update.md) | 0.27.0 | `[ ]` |
 | [make_notify.md](make_notify.md) | 0.28.0 | `[ ]` |

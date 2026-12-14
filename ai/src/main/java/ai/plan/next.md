@@ -11,7 +11,8 @@ wiring), not single items, and every module docs page is a wiring guide.
 Every plan's stage: `artisan list:plans` (or the table in [MASTER_OVERVIEW.md](MASTER_OVERVIEW.md), written from the
 plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/workflow.md](../skill/workflow.md)).
 
-- **Published:** 0.25.8 on 2026-12-12 (`v0.25.8`), with 0.25.3 [skills_v2.md](skills_v2.md) (six more skills,
+- **Published:** 0.25.9 on 2026-12-14 (`v0.25.9`): screens load their data in `onStart()` ([viewmodel_onstart.md](viewmodel_onstart.md)),
+  the agent skills page, the convention page, the docs SEO. Before: 0.25.8 on 2026-12-12 (`v0.25.8`), with 0.25.3 [skills_v2.md](skills_v2.md) (six more skills,
   `.isOn`), 0.25.4 [make_apk.md](make_apk.md) (`make:apk` / `make:aab` into `release/`), 0.25.5
   [r8_package_scope.md](r8_package_scope.md) (the Kotlin keep rule against AGP 9's `packageScope` crash), 0.25.6
   [release_rules.md](release_rules.md) (`app/proguard-rules.pro`, the obfuscation dictionary, the Language toolbar),
