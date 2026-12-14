@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased: screens load their own data, agent skills and docs
+
+Not published yet. The version number is set when the release is published.
+
+- **Screens load their own data.** A generated ViewModel loads in `onStart()`, the first time the screen shows. The
+  Activity no longer checks `savedInstanceState` or sends a `Load` action. A retry button sends `Refresh`, which runs
+  the same load. `BaseViewModel` and `BaseAndroidViewModel` have `onStart()`, and a ViewModel that loads nothing keeps
+  working as before.
+- **Docs.** Two new pages: "Convention over configuration" (the rules, the credits, why artisan is not a library) and
+  "Agent skills" (how a generator, its skill and the agent folders connect, and how a skill stays current). The screens,
+  conventions, network, update and workspace pages describe `onStart()` and the skills.
+- **Agents.** The skill templates for ViewModel tests, the app map and the network module show `onStart()`. A new repo
+  skill, `ai/skill/pull_request.md`, gives one fixed order for reading, checking and merging a pull request.
+- **Contributing.** CONTRIBUTING.md says what a pull request should contain and how to build a first-party package.
+
 ## 0.25.8: build names with your name and the date
 
 - `make:apk` / `make:aab` name each build `<YourName>_<AppName>_v_<versionName>_DD_MM_YYYY.apk` (`.aab`; a debug

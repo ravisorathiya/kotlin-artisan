@@ -71,7 +71,9 @@ app/src/main/java/<pkg>/feature/<x>/
 
 1. Create the layout `activity_x.xml`. Use only `?attr/app*` colours and `@string/` texts.
 2. The Activity sends clicks as `viewModel.onAction(XAction.Y)` and draws `viewModel.state` with
-   `flowWithLifecycle(lifecycle).onEach { }.launchIn(lifecycleScope)`. Keep the logic in the ViewModel.
+   `flowWithLifecycle(lifecycle).onEach { }.launchIn(lifecycleScope)`. Keep the logic in the ViewModel. The ViewModel
+   loads the screen's data itself in `override suspend fun onStart()`: the Activity has no load call and no
+   `savedInstanceState` check.
 3. Add `<activity android:name=".feature.x.XActivity" />` to the app manifest.
 4. Make the ViewModel with `private val viewModel by screenViewModel { handle -> XViewModel(handle) }` (its
    SavedStateHandle and dependencies; never write a factory). Open it with `start<XActivity>()` (same module),

@@ -27,11 +27,11 @@ class QuotesRepository {
     suspend fun today(): ApiResult<QuoteDto> = safeCall("Quotes.today") { Network.api<QuotesApi>(BASE_URL).today() }
 }
 
-// in the ViewModel
-viewModelScope.launch {
+// in the ViewModel: onStart() loads the screen the first time it shows
+override suspend fun onStart() {
     when (val r = repository.today()) {
-        is ApiResult.Success -> state.value = State.Ready(r.data)
-        is ApiResult.Failure -> state.value = State.Error(r.reason)   // NoInternet, Timeout, Http(code), Parse, Io
+        is ApiResult.Success -> _state.value = State.Ready(r.data)
+        is ApiResult.Failure -> _state.value = State.Error(r.reason)   // NoInternet, Timeout, Http(code), Parse, Io
     }
 }
 ```

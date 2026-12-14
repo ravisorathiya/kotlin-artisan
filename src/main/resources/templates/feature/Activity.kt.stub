@@ -75,7 +75,5 @@ class {{Name}}Activity : BaseActivity() {
                 }
             }
         }
-
-        if (savedInstanceState == null) viewModel.onAction({{Name}}Action.Load)
     }
 }

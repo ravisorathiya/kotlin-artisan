@@ -17,6 +17,8 @@ class EditorViewModel(
 ```
 
 - `state: StateFlow<S>`: read `viewModel.state.value` after an action.
+- `onStart()` loads on the first collect of `state`. A test that checks loaded data collects it first:
+  `backgroundScope.launch { vm.state.collect { } }`, then asserts.
 - `event: Flow<E>`: a Channel. Read the next one with `viewModel.event.first()` inside `runTest`.
 - Dependencies are constructor parameters, so a test passes a **fake**. Never call `Locator` in a test.
 

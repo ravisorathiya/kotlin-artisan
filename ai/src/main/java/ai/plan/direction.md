@@ -62,3 +62,17 @@ Every page in `docs/content/modules/` (and the README section that points at it)
 7. **Remove it.** `artisan purge <name>`.
 
 A reader should be able to wire the module by following the page from top to bottom, without opening the code.
+
+## Convention over configuration (2026-12-14)
+
+artisan is opinionated on purpose, in the school of DHH (Rails) and Taylor Otwell (Laravel): the docs say so in
+`docs/content/architecture/philosophy.md`, and new work follows it. Before a new command or a first-party package:
+
+- Can a name, a folder or a file type decide it? (`make:screen editor` decides five classes, a layout and the events.)
+- Is there a default that works with no flag? A missing value is asked (`Ui.ask`, `Ui.pick`).
+- Is there one obvious place for it, and one short call in the app? (`Ads.banner(this, AdPlacements.main, ...)`)
+- Does it write files the app owns (no `artisan:managed` marker) only when they are missing?
+- Is it an opinion the docs state, with its escape hatch? Say why in one line.
+
+Welcome: a command that sets up a whole job, or a first-party package with an intuitive API and a wiring-guide page,
+sent as a pull request (CONTRIBUTING.md has the steps).

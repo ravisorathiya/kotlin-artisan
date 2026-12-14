@@ -11,7 +11,7 @@ one OkHttp client, one Retrofit per base URL, and `safeCall { }`, which never th
 | 1. Response classes | the data layer (`:data`, or the feature's `data/`) | `@Keep data class`, `@SerializedName("json_name")` on every field, fields nullable or with defaults |
 | 2. The API | next to them | `interface XApi { @GET("path") suspend fun get(...): XDto }`. Always `suspend` |
 | 3. The repository | the data layer | `suspend fun x(): ApiResult<X> = safeCall("X.load") { Network.api<XApi>(BASE_URL).get() }.map { it.toModel() }` |
-| 4. The ViewModel | the screen | `viewModelScope.launch { state.value = when (val r = repo.x()) { is ApiResult.Success -> ...; is ApiResult.Failure -> ... } }` |
+| 4. The ViewModel | the screen | `override suspend fun onStart() { _state.value = when (val r = repo.x()) { is ApiResult.Success -> ...; is ApiResult.Failure -> ... } }` (the first load, by itself; a retry calls the same `load()`) |
 | 5. The screen | the Activity / Fragment | shows the state: loading, data, or a message for `r.reason` |
 
 ```kotlin

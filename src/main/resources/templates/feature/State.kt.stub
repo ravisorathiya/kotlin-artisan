@@ -1,6 +1,9 @@
 package {{PKG}}
 
-/** What {{Title}} shows. A data class: the ViewModel changes it with `_state.update { it.copy(...) }`. */
+/**
+ * What {{Title}} shows. A data class: the ViewModel changes it with `_state.update { it.copy(...) }`, and the Activity
+ * draws every new version from `viewModel.state` (a StateFlow).
+ */
 data class {{Name}}State(
     val loading: Boolean = false,
     val message: String = "",
