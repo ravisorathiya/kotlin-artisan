@@ -168,7 +168,9 @@ function renderMarkdown(src, fromRepo) {
     return `<a href="${url}"${title ? ` title="${escapeHtml(title)}"` : ''}${external ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
   };
   renderer.table = function (token) {
-    const html = marked.Renderer.prototype.table.call(this, token);
+    // long commands like `purge [ai|ads|...]` may break between choices, never inside a word
+    const html = marked.Renderer.prototype.table.call(this, token)
+      .replace(/<code>([^<]*)<\/code>/g, (m, c) => `<code>${c.replace(/\|/g, '|<wbr>')}</code>`);
     return `<div class="table-wrap">${html}</div>`;
   };
 

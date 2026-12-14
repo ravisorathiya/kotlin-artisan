@@ -58,13 +58,34 @@ html { scroll-padding-top: 5rem; }
 /* ---------- tables ---------- */
 .table-wrap { overflow-x: auto; margin: 1.5em 0; border: 1px solid rgb(226 232 240); border-radius: .75rem; }
 .dark .table-wrap { border-color: rgb(255 255 255 / .08); }
-.doc .table-wrap table { margin: 0; font-size: .875rem; }
+.doc .table-wrap table { width: 100%; margin: 0; font-size: .875rem; line-height: 1.55; }
 .doc .table-wrap thead { background: rgb(248 250 252); }
 .dark .doc .table-wrap thead { background: rgb(255 255 255 / .03); }
-.doc .table-wrap th, .doc .table-wrap td { padding: .6rem .9rem !important; vertical-align: top; }
-.doc .table-wrap :not(pre) > code { white-space: nowrap; }
+.doc .table-wrap th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: rgb(100 116 139); }
+.doc .table-wrap th, .doc .table-wrap td { padding: .65rem .9rem !important; vertical-align: top; text-align: left; }
+/* code wraps between words and at the <wbr> after each |, never inside a flag */
+.doc .table-wrap :not(pre) > code { white-space: normal; word-break: keep-all; overflow-wrap: normal; }
+/* two-column tables (command | what it does): the command gets a fixed share, the text the rest */
+.doc .table-wrap tr > :first-child:nth-last-child(2) { width: 38%; }
 .doc .table-wrap tbody tr:nth-child(even) { background: rgb(248 250 252 / .6); }
 .dark .doc .table-wrap tbody tr:nth-child(even) { background: rgb(255 255 255 / .015); }
+.doc .table-wrap tbody tr { transition: background .12s; }
+.doc .table-wrap tbody tr:hover { background: rgb(255 45 32 / .04); }
+.dark .doc .table-wrap tbody tr:hover { background: rgb(255 45 32 / .07); }
+/* phones: a two-column table becomes a list, the command above its description */
+@media (max-width: 640px) {
+  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) thead { display: none; }
+  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child),
+  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) tbody,
+  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) tr,
+  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) td { display: block; width: auto; }
+  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) tr { padding: .55rem 0; border-bottom: 1px solid rgb(226 232 240); }
+  .dark .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) tr { border-color: rgb(255 255 255 / .06); }
+  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) tr:last-child { border-bottom: 0; }
+  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) td { padding: .1rem .9rem !important; border: 0 !important; }
+  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) td + td { color: rgb(71 85 105); }
+  .dark .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) td + td { color: rgb(148 163 184); }
+}
 
 /* ---------- tip / warning / danger / info / details ---------- */
 .custom-block { margin: 1.5em 0; padding: .9rem 1.15rem; border-radius: .75rem; border: 1px solid; font-size: .95em; }
