@@ -36,9 +36,9 @@ class QuotesRepository {
         safeCall("Quotes.today") { Network.api<QuotesApi>("https://api.example.com/").today() }.map { it.text.orEmpty() }
 }
 
-// the ViewModel
-viewModelScope.launch {
-    state.value = when (val r = repository.today()) {
+// the ViewModel: onStart() runs the first time the screen shows
+override suspend fun onStart() {
+    _state.value = when (val r = repository.today()) {
         is ApiResult.Success -> State.Ready(r.data)
         is ApiResult.Failure -> State.Error(r.reason)   // NoInternet, Timeout, Http(code), Parse, Io, Unknown
     }

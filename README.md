@@ -19,6 +19,10 @@
 
 # kotlin-artisan
 
+**The artisan for Android developers.** What `php artisan` is to Laravel, built the Android way, opinionated, on
+[convention over configuration](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/philosophy), learned from
+DHH and Taylor Otwell. Ideas and pull requests welcome. Made by [@ravi__sorathiya](https://x.com/ravi__sorathiya).
+
 **A code generator for Android apps, in your terminal.** One command writes a whole setup (a module and its
 wiring) into your project, the way you'd copy it from your last app, but without the copying.
 
@@ -119,7 +123,8 @@ app's R8 rules (`app/proguard-rules.pro`) and an obfuscation dictionary in `rele
 
 ## AI agents
 
-artisan is built for coding agents as much as for people.
+artisan is built for coding agents as much as for people. Update artisan and your agent's skills follow:
+[how the skills connect](https://ravisorathiya.github.io/kotlin-artisan/#/workspace/skills).
 
 ```sh
 artisan install:skills    # skills for Claude Code, Codex and Cursor, for the modules this project has

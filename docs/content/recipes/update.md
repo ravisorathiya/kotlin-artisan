@@ -64,7 +64,7 @@ What `make:firebase` and `make:ads` do on a project from 0.24.0 or older:
   renames, if you move a screen to it: `allowRotation = true` → `orientation = Orientation.SENSOR`;
   `hideNavigationBar` / `hideStatusBar` → `systemBars`; `forceDarkStatusAndNavBar = true` → `barIcons = BarIcons.LIGHT`;
   `edgeToEdge(binding.root)` goes (BaseActivity does it); `visibleIf` → `isVisible`.
-- **Agent skills:** run `artisan install:skills` once. After that, generators keep them current.
+- **Agent skills:** run `artisan install:skills` once. After that, generators keep them current. [How the skills stay current](#/workspace/skills#how-a-skill-stays-current).
 
 ### Merge any .new files
 

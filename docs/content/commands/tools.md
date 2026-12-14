@@ -100,6 +100,8 @@ asked again for that version. Never asked with `-y`, from scripts, agents or CI.
 
 ## install:skills
 
+How the skills connect to your code and to updates: [Agent skills](#/workspace/skills).
+
 Puts the project's agent skills where Claude Code, Codex and Cursor load them by themselves, for the modules the
 project has.
 

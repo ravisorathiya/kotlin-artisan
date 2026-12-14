@@ -33,6 +33,8 @@ The workspace README tells an agent where everything is, what to read first, and
 
 ### Follow a skill
 
+The skills an agent reads, and how they reach Claude Code, Codex and Cursor, are on [Agent skills](#/workspace/skills).
+
 When the task touches Firebase, ads, permissions or events, the matching `skill/*.md` explains how this project does it. An agent doesn't have to rediscover it.
 
 ### Record the work

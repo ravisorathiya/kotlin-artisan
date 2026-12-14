@@ -1,5 +1,9 @@
 # Introduction
 
+**kotlin-artisan: the artisan for Android developers.** What `php artisan` is to Laravel, built the Android way,
+opinionated, on [convention over configuration](#/architecture/philosophy), learned from DHH and Taylor Otwell. Ideas
+and pull requests welcome.
+
 **kotlin-artisan** is a code generator for Android, run from the terminal. One command turns a new Android Studio
 project into a whole app: ten core modules in three layers, a theme from one colour, four connected screens, and one
 chain in `App.kt` that starts everything. Each module is the same in every app you make, so you set it up once and
@@ -26,7 +30,7 @@ It's written in Kotlin and runs anywhere a JDK runs: Windows, macOS and Linux.
 | 🔁 **Kept up to date** | artisan's files carry a marker. Running a generator again updates the ones you didn't change and leaves a `.new` next to the ones you did. |
 | 📱 **Phone switches for QA** | Dark mode, font scale, per-app language, screenshots, recordings, logcat, permissions: `artisan app:*`. |
 | 🩺 **Checks** | Missing translations, events in code vs in `event.md`, release switches left on. |
-| 🤖 **Made for AI agents too** | `install:skills` gives Claude Code, Codex and Cursor a skill for each module the app has. The `:ai` workspace adds plans and event docs. |
+| 🤖 **Made for AI agents too** | `install:skills` gives Claude Code, Codex and Cursor a skill for each module the app has, and updating artisan updates them. [How the skills connect](#/workspace/skills). The `:ai` workspace adds plans and event docs. |
 
 ## How to read these docs
 

@@ -61,6 +61,32 @@ people repeat in every app. Commands that add one item (a string, an event row, 
 those. A generated module gets a short, intuitive API, and its docs page is a step-by-step wiring guide. The full
 rules: [ai/src/main/java/ai/plan/direction.md](ai/src/main/java/ai/plan/direction.md).
 
+## Pull requests, made easy for agents too
+
+A pull request should be quick to understand, for a person or for an agent. Include in the description:
+
+1. **What it sets up**, in one sentence, and the command that runs it (`artisan make:...`).
+2. **Why it is a setup, not one item** (the test from `direction.md`).
+3. **The plan file**, if there is one (`ai/src/main/java/ai/plan/<feature>.md`), and its **Done** list.
+4. **The checklist** from `CLAUDE.md` with each ✔ item ticked, and the test that covers the logic.
+5. **How to try it**: the command, and the Android project you tried it in (a copy).
+
+Reviewers and agents follow the same steps: [ai/src/main/java/ai/skill/pull_request.md](ai/src/main/java/ai/skill/pull_request.md).
+It reads the feature in a fixed order, runs the same commands, and gives one decision with its reason.
+
+## Building a first-party package
+
+artisan is opinionated, and it welcomes first-party packages (like its Firebase, Ads, Network or Languages modules)
+that do a big job for the developer with one command. The rules: [Convention over configuration](docs/content/architecture/philosophy.md).
+
+1. One generated module, with defaults that work. Nothing is required as a flag.
+2. An intuitive API: one short call in the app, readable without the docs.
+3. Files marked `artisan:managed`, so a re-run updates them and your own files are never overwritten.
+4. A wiring-guide docs page in `docs/content/` with the seven parts (what it sets up, run it, what it changed, wire it,
+   how it works, takeaways, remove it), and its `SIDEBAR` entry in `docs/app.js`.
+5. A test for the generator's logic, and the `README.md` and `CHANGELOG.md` entries.
+6. Send a pull request.
+
 ## Adding a command
 
 ```kotlin

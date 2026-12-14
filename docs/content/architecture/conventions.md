@@ -1,5 +1,7 @@
 # Conventions
 
+The rules behind all of this, and why artisan is opinionated: [Convention over configuration](#/architecture/philosophy).
+
 A make:app project does the same thing the same way everywhere. Learn these once and every screen, module and
 generator reads the same.
 
@@ -18,7 +20,7 @@ app/src/main/java/<pkg>/feature/editor/
 ```
 
 The Activity draws `viewModel.state` and sends clicks as `viewModel.onAction(EditorAction.Save)`. The ViewModel owns
-the logic and survives rotation, theme and language changes. Layouts are XML with view binding. Details:
+the logic, loads the screen's data itself in `onStart()`, and survives rotation, theme and language changes. Layouts are XML with view binding. Details:
 [Screens](#/basics/screens).
 
 ## artisan's files and yours

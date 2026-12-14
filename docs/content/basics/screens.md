@@ -12,6 +12,7 @@ EditorActivity : BaseActivity ── attachBaseContext ──▶ AppLocale.wrap 
        │ onAction(EditorAction.Save)
        ▼
 EditorViewModel : BaseViewModel<EditorState, EditorAction, Nothing>
+       │ onStart()  ── the first time the state is collected: loads the data
        │ _state.update { ... }
        ▼
 state: StateFlow<EditorState> ── flowWithLifecycle ──▶ the Activity draws it
@@ -48,6 +49,11 @@ sealed interface EditorAction {
 class EditorViewModel(
     private val handle: SavedStateHandle,          // the Intent's extras, kept through process death
 ) : BaseViewModel<EditorState, EditorAction, Nothing>(EditorState(title = handle["title"] ?: "")) {
+    // loads the data by itself the first time the screen shows: the Activity has no load call
+    override suspend fun onStart() {
+        _state.update { it.copy(title = repo.loadTitle()) }
+    }
+
     override fun onAction(action: EditorAction) {
         when (action) {
             is EditorAction.Rename -> _state.update { it.copy(title = action.title) }
@@ -145,7 +151,8 @@ and ignores the rotation sensor. On Android 16+, large screens (600dp and wider)
 |---|---|
 | `state` | a `StateFlow<S>` the screen draws, kept through rotation, theme and language changes |
 | `_state` | the ViewModel's writable copy: `_state.update { it.copy(...) }` |
-| `onAction(action)` | what the user did |
+| `onStart()` | loads the screen's data. It runs by itself the first time the state is collected, so there is no `savedInstanceState` check and no load call in the Activity. It runs again only after the screen has been gone for 5 s |
+| `onAction(action)` | what the user did (a retry button sends `Refresh`, which calls the same load) |
 | `event` | one-time things the screen handles once (a toast, a navigation), as a `Flow<E>` |
 | `context` | `BaseAndroidViewModel` only: the Application (files, resources, a content resolver). Never an Activity, so nothing leaks |
 

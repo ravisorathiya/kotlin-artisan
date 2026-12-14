@@ -5,6 +5,24 @@ const REPO = 'https://github.com/ravisorathiya/kotlin-artisan';
 const RAW = 'https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/';
 const FALLBACK_VERSION = 'v0.24.0';
 
+/* Search and social metadata. index.html holds the same values for crawlers that don't run JavaScript. */
+const SITE_URL = 'https://ravisorathiya.github.io/kotlin-artisan/';
+const SEO_HOME = {
+  title: 'kotlin-artisan · the artisan for Android developers',
+  desc: 'The artisan for Android developers: one command sets up Firebase, ads, networking, languages and whole screens, and teaches your AI agent how.',
+};
+/** Sets the title, description and social tags of the page on screen (the hash route is the page's address). */
+function setSeo(title, desc, hash = '') {
+  const put = (id, value) => { const el = document.getElementById(id); if (el) el.setAttribute('content', value); };
+  const text = desc.replace(/\s+/g, ' ').trim().slice(0, 158);
+  document.title = title;
+  put('seo-desc', text); put('og-desc', text); put('tw-desc', text);
+  put('og-title', title); put('tw-title', title);
+  const url = SITE_URL + hash;
+  const og = document.getElementById('og-url');
+  if (og) og.setAttribute('content', url);
+}
+
 /* The sidebar: one entry per page. `file` is under content/, `remote` is a file of the repo (always current). */
 const SIDEBAR = [
   { text: 'Getting started', section: 'guide', items: [
@@ -19,6 +37,7 @@ const SIDEBAR = [
     { text: 'The structure', path: '/architecture/structure', file: 'architecture/structure.md' },
     { text: 'Modules and features', path: '/architecture/modules', file: 'architecture/modules.md' },
     { text: 'Conventions', path: '/architecture/conventions', file: 'architecture/conventions.md' },
+    { text: 'Convention over configuration', path: '/architecture/philosophy', file: 'architecture/philosophy.md' },
   ] },
   { text: 'The basics', section: 'basics', items: [
     { text: 'Screens', path: '/basics/screens', file: 'basics/screens.md' },
@@ -47,6 +66,7 @@ const SIDEBAR = [
     { text: 'Open, build, tools', path: '/commands/tools', file: 'commands/tools.md' },
   ] },
   { text: 'Workspaces', section: 'workspace', items: [
+    { text: 'Agent skills', path: '/workspace/skills', file: 'workspace/skills.md' },
     { text: 'AI agent workspace', path: '/workspace/ai', file: 'workspace/ai.md' },
     { text: 'Notes workspace', path: '/workspace/notes', file: 'workspace/notes.md' },
   ] },
@@ -287,7 +307,7 @@ createApp({
       const changed = path !== this.path || !this.html;
       this.path = path;
       this.menuOpen = false;
-      if (this.isHome) { document.title = 'kotlin-artisan · an artisan-style CLI for Android projects'; window.scrollTo(0, 0); return; }
+      if (this.isHome) { setSeo(SEO_HOME.title, SEO_HOME.desc); window.scrollTo(0, 0); return; }
       if (changed) {
         const page = this.page;
         if (!page) { this.html = renderMarkdown(`# Page not found\n\nThere's no page at \`${path}\`. [Back to the introduction](#/guide/introduction).`); this.toc = []; return; }
@@ -305,10 +325,12 @@ createApp({
         this.loading = false;
         this.progress = 1;
         setTimeout(() => (this.progress = 0), 350);
-        document.title = `${page.text} · kotlin-artisan`;
         window.scrollTo({ top: 0 });
         await nextTick();
         this.buildToc();
+        // the page's own description: its first real paragraph (not a tip's title)
+        const lead = document.querySelector('.doc p:not(.custom-block-title)');
+        setSeo(`${page.text} · kotlin-artisan`, lead?.textContent || SEO_HOME.desc, `#${page.path}`);
       }
       await nextTick();
       if (anchor) setTimeout(() => this.scrollTo(anchor, false), 180);

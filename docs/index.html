@@ -3,11 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>kotlin-artisan · the Android app, already set up</title>
-  <meta name="description" content="A code generator for Android in your terminal. One command turns a new Studio project into a whole app: nine core modules in layers, a theme from one colour, Firebase, ads, update and review, twelve languages.">
-  <meta property="og:title" content="kotlin-artisan">
-  <meta property="og:description" content="An artisan-style command line for Android projects.">
+  <title>kotlin-artisan · the artisan for Android developers</title>
+  <link rel="canonical" href="https://ravisorathiya.github.io/kotlin-artisan/">
+  <meta name="robots" content="index, follow">
+  <meta name="description" id="seo-desc" content="The artisan for Android developers: one command sets up Firebase, ads, networking, languages and whole screens, and teaches your AI agent how.">
+  <meta name="keywords" content="android, kotlin, code generator, cli, artisan, scaffolding, firebase, admob, jetpack, viewmodel, agent skills, claude code, codex, cursor, laravel, rails, shadcn">
+  <meta name="theme-color" content="#ff2d20">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="kotlin-artisan">
+  <meta property="og:url" id="og-url" content="https://ravisorathiya.github.io/kotlin-artisan/">
+  <meta property="og:title" id="og-title" content="kotlin-artisan · the artisan for Android developers">
+  <meta property="og:description" id="og-desc" content="The artisan for Android developers: one command sets up Firebase, ads, networking, languages and whole screens, and teaches your AI agent how.">
   <meta property="og:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" id="tw-title" content="kotlin-artisan · the artisan for Android developers">
+  <meta name="twitter:description" id="tw-desc" content="The artisan for Android developers: one command sets up Firebase, ads, networking, languages and whole screens, and teaches your AI agent how.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/","description":"The artisan for Android developers: one command sets up Firebase, ads, networking, languages and whole screens, and teaches your AI agent how.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","programmingLanguage":"Kotlin","license":"https://opensource.org/licenses/MIT","codeRepository":"https://github.com/ravisorathiya/kotlin-artisan","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":["https://github.com/ravisorathiya/kotlin-artisan","https://x.com/ravi__sorathiya"]}
+  </script>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 
   <!-- dark mode before first paint: no flash -->
@@ -15,7 +29,7 @@
     (function () {
       var t = localStorage.getItem('theme');
       if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
-    })();/
+    })();
   </script>
 
   <script src="https://cdn.tailwindcss.com/3.4.16?plugins=typography"></script>
@@ -45,6 +59,25 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
+<noscript>
+  <nav>
+    <h1>kotlin-artisan: the artisan for Android developers</h1>
+    <p>One command sets up Firebase, ads, networking, languages and whole screens in your Android project, and gives your AI agent the skills to work on it.</p>
+    <ul>
+      <li><a href="#/guide/introduction">Introduction</a></li>
+      <li><a href="#/guide/installation">Installation</a></li>
+      <li><a href="#/guide/first-app">Your first app</a></li>
+      <li><a href="#/architecture/philosophy">Convention over configuration</a></li>
+      <li><a href="#/workspace/skills">Agent skills</a></li>
+      <li><a href="#/basics/screens">Screens</a></li>
+      <li><a href="#/integrations/firebase">Firebase</a></li>
+      <li><a href="#/integrations/ads">Ads</a></li>
+      <li><a href="#/commands/">All commands</a></li>
+      <li><a href="#/changelog">Changelog</a></li>
+    </ul>
+    <p>Open source under the MIT licence. Source: <a href="https://github.com/ravisorathiya/kotlin-artisan">github.com/ravisorathiya/kotlin-artisan</a>. You need JavaScript to read the documentation pages.</p>
+  </nav>
+</noscript>
   <div id="app" v-cloak>
     <div class="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-brand-500 transition-all duration-300" :style="{ transform: 'scaleX(' + progress + ')', opacity: progress > 0 && progress < 1 ? 1 : 0 }"></div>
     <!-- ============ top bar ============ -->
