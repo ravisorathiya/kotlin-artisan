@@ -1,9 +1,11 @@
 /* Live demos on the Animation page (docs/content/basics/animation.md).
-   Every effect here uses the :core:foundation:anim module's own Duration and Ease values and the same keyframes,
-   so what you see is what the app does. The bar's speed and "Animations off" act like ANIM_SPEED and
-   ENABLE_ANIMATIONS: off lands every demo on its end state at once, like the module.
-   Markup: a [data-fx="name"] element plays on click (or Enter / Space). Its target is [data-target] (a selector
-   inside the same .ad block), else the closest .ad-tile's .ad-obj. Plain DOM, no library. */
+   Two showcases built here, plus the smaller demos in the page's HTML:
+   - Scenes  (.ad-scenes): a phone plays real app moments; the code line that runs lights up.
+   - Studio  (.ad-studio): every call of the module on a live app screen, with its parameters as controls and
+     the Kotlin written as you change them.
+   Every effect uses the :core:foundation:anim module's own Duration and Ease values and keyframes, so what you see
+   is what the app does. The switches bar acts like ANIM_SPEED and ENABLE_ANIMATIONS: off lands every demo on its end
+   state at once, like the module. Plain DOM, no library. */
 (() => {
   const D = { QUICK: 150, SHORT: 250, MEDIUM: 350, LONG: 500, STAGGER: 40 };
   const CURVE = {
@@ -12,13 +14,17 @@
     SCREEN: [0.4, 0, 0.2, 1], // @android:interpolator/fast_out_slow_in, used by res/anim
   };
   const css = name => `cubic-bezier(${CURVE[name].join(',')})`;
+  const tok = t => (typeof t === 'number' ? t : D[t] ?? +t);
 
   let speed = 1;
   let off = false;
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isOff = () => off || reduced();
   const ms = d => (isOff() ? 0 : d * speed);
-  const wait = d => new Promise(r => setTimeout(r, ms(d)));
+  const sleep = d => new Promise(r => setTimeout(r, d));
+  const wait = d => sleep(ms(d));
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const kt = code => (window.hljs ? hljs.highlight(code, { language: 'kotlin' }).value : esc(code));
 
   /* cubic-bezier as a function, for values the browser can't animate itself (count-up, progress) */
   function bezier([x1, y1, x2, y2]) {
@@ -56,62 +62,20 @@
   function play(el, frames, { d = D.SHORT, ease = 'STANDARD', delay = 0, iter = 1, dir = 'normal', fill = 'both' } = {}) {
     if (!el) return null;
     el.getAnimations().forEach(a => a.cancel());
-    const a = el.animate(frames, {
+    return el.animate(frames, {
       duration: ms(d), delay: isOff() ? 0 : delay * speed, easing: css(ease),
       iterations: isOff() ? 1 : iter, direction: dir, fill,
     });
-    return a;
   }
   const finished = a => (a ? a.finished.catch(() => {}) : Promise.resolve());
-
-  /* An exit leaves the demo empty: bring the view back quietly after a beat, so the tile can be played again */
-  function restoreLater(el, after = 900) {
-    setTimeout(() => el.getAnimations().forEach(a => a.cancel()), Math.max(after, ms(after)));
+  const still = el => el && el.getAnimations().forEach(a => a.cancel());
+  /* An exit leaves the demo empty: bring the view back quietly after a beat, so it can be played again */
+  function exit(el, frames, d, ease = 'ACCELERATE') {
+    const a = play(el, frames, { d, ease });
+    setTimeout(() => still(el), Math.max(1000, ms(d) + 900));
+    return a;
   }
-
-  const slideFrom = { TOP: [0, -24], BOTTOM: [0, 24], START: [-24, 0], END: [24, 0] };
-
-  /* ---------- the module's effects, one entry per call ---------- */
-  const FX = {
-    fadeIn: el => play(el, [{ opacity: 0 }, { opacity: 1 }], { d: D.SHORT, ease: 'DECELERATE' }),
-    fadeOut: el => { const a = play(el, [{ opacity: 1 }, { opacity: 0 }], { d: D.SHORT, ease: 'ACCELERATE' }); restoreLater(el); return a; },
-    popIn: el => play(el, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }], { d: D.MEDIUM, ease: 'OVERSHOOT' }),
-    popOut: el => { const a = play(el, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.6)' }], { d: D.SHORT, ease: 'ACCELERATE' }); restoreLater(el); return a; },
-    pulse: el => play(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { d: D.MEDIUM }),
-    shake: el => play(el, [0, -8, 8, -5.6, 5.6, -2.8, 2.8, 0].map(x => ({ transform: `translateX(${x}px)` })), { d: D.LONG, ease: 'LINEAR' }),
-    wiggle: el => play(el, [0, -6, 6, -3.6, 3.6, 0].map(r => ({ transform: `rotate(${r}deg)` })), { d: D.LONG, ease: 'LINEAR' }),
-    bounce: el => play(el, [0, -10, 0, -4, 0].map(y => ({ transform: `translateY(${y}px)` })), { d: D.LONG }),
-    heartbeat: el => play(el, [1, 1.18, 1, 1.12, 1].map(s => ({ transform: `scale(${s})` })), { d: D.LONG + D.QUICK }),
-    nudge: el => play(el, [0, 10, 0].map(x => ({ transform: `translateX(${x}px)` })), { d: D.MEDIUM + D.QUICK, iter: 2 }),
-    // made with effect { } (the "Grow the package" section)
-    jelly: el => play(el, [[1, 1], [1.25, 0.75], [0.85, 1.15], [1.1, 0.9], [0.95, 1.05], [1, 1]].map(([x, y]) => ({ transform: `scale(${x},${y})` })), { d: D.LONG, ease: 'LINEAR' }),
-    async stamp(el) {
-      const a = play(el, [{ opacity: 0, transform: 'scale(2.2) rotate(-12deg)' }, { opacity: 1, transform: 'scale(1) rotate(-12deg)' }], { d: D.MEDIUM, ease: 'OVERSHOOT' });
-      await finished(a);
-      play(el, [0, -3, 3, -2, 2, 0].map(x => ({ transform: `translateX(${x}px) rotate(-12deg)` })), { d: D.MEDIUM, ease: 'LINEAR' });
-    },
-    async heartBurst(el, tile) {
-      const ring = tile.querySelector('.ad-burst');
-      play(ring, [{ opacity: 0.7, transform: 'scale(.6)' }, { opacity: 0, transform: 'scale(2.2)' }], { d: D.LONG + D.SHORT, ease: 'DECELERATE' });
-      el.classList.toggle('is-on');
-      FX.jelly(el);
-    },
-    async countdown(el) {
-      for (const t of ['3', '2', '1', 'Go']) {
-        el.textContent = t;
-        play(el, [{ opacity: 0, transform: 'scale(1.8)' }, { opacity: 1, transform: 'scale(1)' }], { d: D.MEDIUM, ease: 'OVERSHOOT' });
-        await wait(700);
-      }
-    },
-    idle(el) { // breathe after the screen has been still for a while
-      el.getAnimations().forEach(a => a.cancel());
-      setTimeout(() => loop(el, 'breathe-soft'), Math.max(isOff() ? 0 : 1200 * speed, 0));
-    },
-  };
-  for (const [edge, [x, y]] of Object.entries(slideFrom)) {
-    FX[`slideIn-${edge}`] = el => play(el, [{ opacity: 0, transform: `translate(${x}px,${y}px)` }, { opacity: 1, transform: 'none' }], { d: D.SHORT });
-    FX[`slideOut-${edge}`] = el => { const a = play(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translate(${x}px,${y}px)` }], { d: D.SHORT, ease: 'ACCELERATE' }); restoreLater(el); return a; };
-  }
+  const edgeXY = (edge, n) => ({ TOP: [0, -n], BOTTOM: [0, n], START: [-n, 0], END: [n, 0] })[edge];
   const ENTRANCE = {
     FADE: [{ opacity: 0 }, { opacity: 1 }],
     SLIDE_UP: [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }],
@@ -119,122 +83,572 @@
     POP: [{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'scale(1)' }],
     ZOOM: [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'scale(1)' }],
   };
-  for (const [name, frames] of Object.entries(ENTRANCE)) FX[`enter-${name}`] = (el, _t, delay = 0) => play(el, frames, { d: D.SHORT, delay });
 
-  /* reveal / conceal: a circle from the point you tapped */
-  function circle(el, show, e) {
+  /* reveal / conceal: a circle from a point (the tap, else the centre) */
+  function circle(el, show, e, d = D.MEDIUM) {
     const r = el.getBoundingClientRect();
     const x = e && e.clientX ? e.clientX - r.left : r.width / 2;
     const y = e && e.clientY ? e.clientY - r.top : r.height / 2;
     const big = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
     const frames = [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${big}px at ${x}px ${y}px)` }];
-    const a = play(el, show ? frames : frames.reverse(), { d: D.MEDIUM, ease: 'EMPHASIZED' });
-    if (!show) restoreLater(el);
-    return a;
+    return show ? play(el, frames, { d, ease: 'EMPHASIZED' }) : exit(el, frames.reverse(), d, 'EMPHASIZED');
+  }
+
+  /* ---------- the module's calls, with their parameters ---------- */
+  const A = {
+    fadeIn: (el, p) => play(el, [{ opacity: 0 }, { opacity: 1 }], { d: tok(p.duration), ease: 'DECELERATE' }),
+    fadeOut: (el, p) => exit(el, [{ opacity: 1 }, { opacity: 0 }], tok(p.duration)),
+    slideIn: (el, p) => { const [x, y] = edgeXY(p.from, p.distanceDp); return play(el, [{ opacity: 0, transform: `translate(${x}px,${y}px)` }, { opacity: 1, transform: 'none' }], { d: tok(p.duration) }); },
+    slideOut: (el, p) => { const [x, y] = edgeXY(p.to, p.distanceDp); return exit(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translate(${x}px,${y}px)` }], tok(p.duration)); },
+    popIn: (el, p) => play(el, [{ opacity: 0, transform: `scale(${p.fromScale})` }, { opacity: 1, transform: 'scale(1)' }], { d: tok(p.duration), ease: 'OVERSHOOT' }),
+    popOut: (el, p) => exit(el, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.6)' }], tok(p.duration)),
+    reveal: (el, p, e) => circle(el, true, e, tok(p.duration)),
+    conceal: (el, p, e) => circle(el, false, e, tok(p.duration)),
+    enter: (el, p) => play(el, ENTRANCE[p.entrance], { d: tok(p.duration) }),
+    pulse: (el, p) => play(el, [1, p.scale, 1].map(s => ({ transform: `scale(${s})` })), { d: tok(p.duration), iter: p.times }),
+    shake: (el, p) => {
+      if (p.haptic) buzz(el);
+      return play(el, [0, -1, 1, -0.7, 0.7, -0.35, 0.35, 0].map(k => ({ transform: `translateX(${k * p.distanceDp}px)` })), { d: tok(p.duration), ease: 'LINEAR' });
+    },
+    wiggle: (el, p) => play(el, [0, -1, 1, -0.6, 0.6, 0].map(k => ({ transform: `rotate(${k * p.degrees}deg)` })), { d: tok(p.duration), ease: 'LINEAR', iter: p.times }),
+    bounce: (el, p) => play(el, [0, -1, 0, -0.4, 0].map(k => ({ transform: `translateY(${k * p.heightDp}px)` })), { d: tok(p.duration), iter: p.times }),
+    heartbeat: (el, p) => play(el, [1, 1.18, 1, 1.12, 1].map(s => ({ transform: `scale(${s})` })), { d: D.LONG + D.QUICK, iter: p.times }),
+    nudge: (el, p) => { const [x, y] = edgeXY(p.edge, p.distanceDp); return play(el, [{ transform: 'none' }, { transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], { d: D.MEDIUM + D.QUICK, iter: p.times }); },
+    jelly: el => play(el, [[1, 1], [1.25, 0.75], [0.85, 1.15], [1.1, 0.9], [0.95, 1.05], [1, 1]].map(([x, y]) => ({ transform: `scale(${x},${y})` })), { d: D.LONG, ease: 'LINEAR' }),
+    press: (el, bounce) => play(el, bounce
+      ? [{ transform: 'scale(1)' }, { transform: 'scale(.92)', offset: 0.3 }, { transform: 'scale(1.04)', offset: 0.7 }, { transform: 'scale(1)' }]
+      : [{ transform: 'scale(1)' }, { transform: 'scale(.95)', offset: 0.35 }, { transform: 'scale(1)' }], { d: bounce ? 420 : 300 }),
+  };
+
+  /* shake(haptic = true): the phone buzzes */
+  function buzz(el) {
+    const phone = el.closest('.md-phone');
+    if (!phone) return;
+    play(phone, [0, -1.5, 1.5, -1.5, 1.5, 0].map(x => ({ transform: `translateX(${x}px)` })), { d: 220, ease: 'LINEAR', fill: 'none' });
+    const tag = phone.querySelector('.md-haptic');
+    if (tag) play(tag, [{ opacity: 0, transform: 'translate(-50%,-4px)' }, { opacity: 1, transform: 'translate(-50%,0)', offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { d: 900, fill: 'none' });
   }
 
   /* ---------- loops: spin, breathe, float, blink; stop() lands at rest ---------- */
   const LOOP = {
-    spin: [[{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { d: 1000, ease: 'LINEAR', dir: 'normal' }],
-    breathe: [[{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }], { d: 800 }],
-    'breathe-soft': [[{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }], { d: 1000 }],
-    float: [[{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }], { d: 1000 }],
-    blink: [[{ opacity: 1 }, { opacity: 0.3 }], { d: 500 }],
-    sweep: [[{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { d: 1600, ease: 'LINEAR', dir: 'normal' }],
-    ring: [[{ opacity: 0.9, transform: 'scale(.2)' }, { opacity: 0, transform: 'scale(1)' }], { d: 1600, ease: 'LINEAR', dir: 'normal' }],
-    hint: [[{ opacity: 0.9, transform: 'scale(.6)' }, { opacity: 0, transform: 'scale(1.6)' }], { d: 1200, ease: 'DECELERATE', dir: 'normal' }],
+    spin: (period = 1000) => [[{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { d: +period, ease: 'LINEAR', dir: 'normal' }],
+    breathe: (s = 1.06) => [[{ transform: 'scale(1)' }, { transform: `scale(${s})` }], { d: 800 }],
+    float: (h = 6) => [[{ transform: 'translateY(0)' }, { transform: `translateY(${-h}px)` }], { d: 1000 }],
+    blink: (a = 0.3) => [[{ opacity: 1 }, { opacity: a }], { d: 500 }],
+    sweep: () => [[{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { d: 1600, ease: 'LINEAR', dir: 'normal' }],
+    ring: () => [[{ opacity: 0.9, transform: 'scale(.2)' }, { opacity: 0, transform: 'scale(1)' }], { d: 1600, ease: 'LINEAR', dir: 'normal' }],
+    hint: () => [[{ opacity: 0.9, transform: 'scale(.6)' }, { opacity: 0, transform: 'scale(1.6)' }], { d: 1200, ease: 'DECELERATE', dir: 'normal' }],
   };
-  function loop(el, name, delay = 0) {
-    el.getAnimations().forEach(a => a.cancel());
-    if (isOff()) return null; // ANIM_LOOPS / off: it stands still at rest
-    const [frames, o] = LOOP[name];
+  function loop(el, name, arg, delay = 0) {
+    still(el);
+    if (isOff() || !el) return null; // ANIM_LOOPS / off: it stands still at rest
+    const [frames, o] = LOOP[name](arg);
     return el.animate(frames, { duration: o.d * speed, delay: delay * speed, easing: css(o.ease || 'STANDARD'), iterations: Infinity, direction: o.dir || 'alternate' });
   }
   function startLoops(root) {
     root.querySelectorAll('[data-loop]').forEach(el => {
-      if (el.dataset.stopped) return;
       const rings = el.dataset.loop === 'ring' ? +el.dataset.rings || 1 : 0;
-      loop(el, el.dataset.loop, rings ? (LOOP.ring[1].d / rings) * (+el.dataset.i || 0) : 0);
+      loop(el, el.dataset.loop, undefined, rings ? (1600 / rings) * (+el.dataset.i || 0) : 0);
     });
   }
 
   /* ---------- values ---------- */
   const fmt = n => Math.round(n).toLocaleString('en-US');
-  function countTo(el) {
-    const to = +el.dataset.to;
-    return tween(el, D.LONG * 2, 'STANDARD', f => (el.textContent = fmt(to * f)));
+  const num = el => +String(el.textContent).replace(/[^\d.-]/g, '') || 0;
+  function countTo(el, to, { from = num(el), d = D.LONG * 2, format = fmt } = {}) {
+    return tween(el, d, 'STANDARD', f => (el.textContent = format(from + (to - from) * f)));
   }
-  function typewriter(el) {
-    const text = el.dataset.text;
-    return tween(el, 35 * text.length, 'LINEAR', f => (el.textContent = text.slice(0, Math.round(text.length * f))));
+  function typewriter(el, text, perChar = 35) {
+    return tween(el, perChar * text.length, 'LINEAR', f => (el.textContent = text.slice(0, Math.round(text.length * f))));
   }
-  function progressTo(el, to) {
+  function progressTo(el, to, label) {
     const from = parseFloat(el.style.width) || 0;
-    const target = to ?? +el.dataset.to;
-    const label = el.closest('.ad-stage')?.querySelector('.ad-progress-label');
     return tween(el, D.MEDIUM, 'STANDARD', f => {
-      const v = from + (target - from) * f;
+      const v = from + (to - from) * f;
       el.style.width = `${v}%`;
       if (label) label.textContent = `${Math.round(v)}%`;
     });
   }
-
-  /* ---------- lists ---------- */
-  function stagger(list, entrance = 'SLIDE_UP', max = 14) {
-    [...list.children].forEach((c, i) => play(c, ENTRANCE[entrance], { d: D.SHORT, delay: Math.min(i, max) * D.STAGGER }));
+  async function swapText(el, text, d = D.SHORT) {
+    await finished(play(el, [{ opacity: 1 }, { opacity: 0 }], { d: d / 2 }));
+    el.textContent = text;
+    return play(el, [{ opacity: 0 }, { opacity: 1 }], { d: d / 2 });
   }
-  let rowId = 4;
-  function addRow(list) {
-    const li = document.createElement('div');
-    li.className = 'ad-row';
-    li.innerHTML = `<i></i><span>Item ${rowId++}</span><b data-fx="removeRow" role="button" tabindex="0" aria-label="Remove">×</b>`;
-    list.prepend(li);
-    const h = li.offsetHeight;
-    play(li, [{ opacity: 0, height: '0px', transform: 'translateX(-12px)' }, { opacity: 1, height: `${h}px`, transform: 'none' }], { d: D.SHORT, fill: 'none' });
+  function stagger(list, entrance = 'SLIDE_UP', max = 14, d = D.SHORT) {
+    [...list.children].forEach((c, i) => play(c, ENTRANCE[entrance], { d, delay: Math.min(i, max) * D.STAGGER }));
   }
-  async function removeRow(row) {
-    const h = row.offsetHeight;
-    const a = play(row, [{ opacity: 1, height: `${h}px` }, { opacity: 0, height: '0px', paddingTop: 0, paddingBottom: 0 }], { d: D.SHORT, ease: 'ACCELERATE' });
-    await finished(a);
-    row.remove();
-  }
-
-  /* ---------- swap ---------- */
-  async function swapText(el) {
-    const texts = el.dataset.texts.split('|');
-    const next = texts[(texts.indexOf(el.textContent.trim()) + 1) % texts.length];
-    await finished(play(el, [{ opacity: 1 }, { opacity: 0 }], { d: D.SHORT / 2 }));
-    el.textContent = next;
-    play(el, [{ opacity: 0 }, { opacity: 1 }], { d: D.SHORT / 2 });
-  }
-  function crossfade(stage) {
-    const [a, b] = stage.querySelectorAll('.ad-xf');
-    const [from, to] = a.classList.contains('is-shown') ? [a, b] : [b, a];
-    from.classList.remove('is-shown');
-    to.classList.add('is-shown');
-    play(from, [{ opacity: 1 }, { opacity: 0 }], { d: D.SHORT });
-    play(to, [{ opacity: 0 }, { opacity: 1 }], { d: D.SHORT });
-  }
-  function showState(block, state) {
-    block.querySelectorAll('[data-state-btn]').forEach(b => b.classList.toggle('is-on', b.dataset.state === state));
-    block.querySelectorAll('.ad-panel').forEach(p => {
+  function showState(area, state) {
+    area.querySelectorAll('[data-panel]').forEach(p => {
       const on = p.dataset.panel === state;
       if (on === p.classList.contains('is-shown')) return;
       p.classList.toggle('is-shown', on);
       play(p, on ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { d: D.SHORT });
     });
   }
-  /* showAnimated(visible), from where it is now: tap twice fast and the second picks up mid-way */
-  function showAnimated(el) {
-    const now = getComputedStyle(el).opacity;
-    const visible = el.dataset.visible !== 'true';
-    el.dataset.visible = String(visible);
-    el.closest('.ad-tile').querySelector('.ad-call code').textContent = `view.showAnimated(${visible})`;
-    play(el, [{ opacity: now }, { opacity: visible ? 1 : 0 }], { d: D.SHORT * 2 });
+
+  /* ---------- the spotlight: shared by the tour section and the First run scene ---------- */
+  function spotlight(screen, target, { title, text, circle: round, hint, step, steps }) {
+    const spot = screen.querySelector('.ad-spot'), bubble = screen.querySelector('.ad-bubble'), tap = screen.querySelector('.ad-taphint');
+    if (!target) {
+      play(spot, [{ opacity: getComputedStyle(spot).opacity }, { opacity: 0 }], { d: D.SHORT });
+      bubble.classList.remove('is-shown');
+      tap.classList.remove('is-shown');
+      screen.classList.remove('is-touring');
+      return;
+    }
+    const sr = screen.getBoundingClientRect(), r = target.getBoundingClientRect();
+    const pad = 6, size = Math.max(r.width, r.height) + pad * 2;
+    const box = round
+      ? { left: r.left - sr.left + r.width / 2 - size / 2, top: r.top - sr.top + r.height / 2 - size / 2, width: size, height: size, radius: '9999px' }
+      : { left: r.left - sr.left - pad, top: r.top - sr.top - pad, width: r.width + pad * 2, height: r.height + pad * 2, radius: '12px' };
+    const to = { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, borderRadius: box.radius };
+    const first = !screen.classList.contains('is-touring');
+    screen.classList.add('is-touring');
+    const cs = getComputedStyle(spot);
+    const from = first ? { ...to, opacity: 0 } : { left: cs.left, top: cs.top, width: cs.width, height: cs.height, borderRadius: cs.borderRadius, opacity: 1 };
+    play(spot, [from, { ...to, opacity: 1 }], { d: D.MEDIUM, ease: 'EMPHASIZED' });
+    bubble.querySelector('b').textContent = title;
+    bubble.querySelector('span').textContent = text;
+    bubble.querySelector('small').textContent = steps ? `${step + 1} / ${steps}` : '';
+    const below = box.top + box.height + 10;
+    bubble.style.top = below + 96 < sr.height ? `${below}px` : `${Math.max(8, box.top - 104)}px`;
+    bubble.classList.add('is-shown');
+    play(bubble, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { d: D.SHORT, delay: D.QUICK });
+    tap.classList.toggle('is-shown', !!hint);
+    tap.style.left = `${box.left + box.width / 2 - 14}px`;
+    tap.style.top = `${box.top + box.height / 2 - 14}px`;
+    if (hint) loop(tap, 'hint');
   }
 
-  /* ---------- screens: res/anim, with fast_out_slow_in ---------- */
-  const HOLD = [{ opacity: 1 }, { opacity: 1 }];
+  /* ======================================================================================
+     The phone: one realistic device, with the app screens the showcases play on
+     ====================================================================================== */
+  const STATUS = '<div class="md-status"><b>9:41</b><span class="md-island"></span><span class="md-sys"><i></i><i></i><em></em></span></div><div class="md-haptic">📳 haptic</div>';
+  const phone = (inner, cls = '') => `<div class="md-phone ${cls}">${STATUS}<div class="md-screen">${inner}</div><div class="md-home"></div></div>`;
+
+  /* The Studio's app: a rewards wallet with one place for every call */
+  const STUDIO_SCREEN = `
+<div class="md-appbar"><span class="md-greet" data-t="greet">Hi, Riya</span><span class="md-icons">
+<span class="md-ico" data-t="theme"><span class="md-xf is-shown">☀️</span><span class="md-xf">🌙</span></span>
+<span class="md-ico" data-t="sync">⟳</span><span class="md-ico" data-t="bell">🔔</span>
+<span class="md-ico md-cart">🛒<b class="md-badge" data-t="badge">3</b></span></span></div>
+<div class="md-balance"><div><small>Coins</small><b data-t="coins">1,200</b></div><span class="md-gift" data-t="gift">🎁</span>
+<div class="md-level"><div class="md-track"><i data-t="level" style="width:60%"></i></div><small data-t="levelLabel">60%</small></div></div>
+<div class="md-field" data-t="promo"><span>PROMO-2024</span><em>Code expired</em></div>
+<div class="md-chips" data-t="chips"><span>All</span><span>Deals</span><span>New</span><span>Saved</span></div>
+<div class="md-area" data-t="area">
+<div class="md-list is-shown" data-panel="CONTENT" data-t="list">
+<div class="md-row"><i>☕</i><span><b>Coffee</b><small>+40 coins</small></span><em data-t="heart">♥</em></div>
+<div class="md-row"><i>🎬</i><span><b>Movie night</b><small>+120 coins</small></span><em data-t="more">›</em></div>
+<div class="md-row"><i>🛍️</i><span><b>Groceries</b><small>+65 coins</small></span><em>›</em></div>
+</div>
+<div class="md-panel" data-panel="LOADING"><span class="md-spin"></span><small>Loading</small></div>
+<div class="md-panel" data-panel="EMPTY">📭<small>No rewards yet</small></div>
+<div class="md-panel" data-panel="ERROR">⚠️<small>Couldn't load. Pull to retry.</small></div>
+</div>
+<div class="md-offer" data-t="offer"><b>Offer unlocked</b><small>2× coins this weekend</small><span class="md-live" data-t="live">● LIVE</span></div>
+<div class="md-snack" data-t="snack">Reward saved <b>UNDO</b></div>
+<div class="md-fab" data-t="fab">+</div>`;
+
+  const P = { // parameter kinds: control, Kotlin name, how it prints
+    duration: (def) => ({ k: 'duration', type: 'token', def, kotlin: v => `duration = Duration.${v}` }),
+    edge: (name, def) => ({ k: name, type: 'edge', def, kotlin: v => `${name === 'edge' ? '' : ''}Edge.${v}`, positional: true }),
+    times: (def = 1) => ({ k: 'times', type: 'int', def, min: 1, max: 4, kotlin: v => `times = ${v}` }),
+    float: (k, def, min, max, step, unit = 'f') => ({ k, type: 'range', def, min, max, step, kotlin: v => `${k} = ${+(+v).toFixed(2)}${unit}` }),
+    bool: (k, def = false) => ({ k, type: 'bool', def, kotlin: v => `${k} = ${v}` }),
+    pick: (k, def, opts, kotlin) => ({ k, type: 'pick', def, opts, kotlin }),
+    int: (k, def, min, max, step) => ({ k, type: 'range', def, min, max, step, positional: true, kotlin: v => `${v}` }),
+  };
+  const ENTR = ['FADE', 'SLIDE_UP', 'SLIDE_START', 'POP', 'ZOOM'];
+
+  /* Every call: where it plays, its parameters (with the module's defaults), how it reads in Kotlin */
+  const CATALOG = [
+    { group: 'Enter and exit', pkg: 'view', items: [
+      { id: 'fadeIn', t: 'offer', v: 'offer', params: [P.duration('SHORT')], use: 'Anything that appears: a banner, a hint, a button that becomes available.', run: (el, p) => A.fadeIn(el, p) },
+      { id: 'fadeOut', t: 'offer', v: 'offer', params: [P.duration('SHORT'), P.bool('gone', true)], use: 'Anything that goes. gone = false keeps its space (INVISIBLE).', run: (el, p) => A.fadeOut(el, p) },
+      { id: 'slideIn', t: 'snack', v: 'snackbar', params: [P.edge('from', 'BOTTOM'), P.float('distanceDp', 24, 8, 80, 4), P.duration('SHORT')], use: 'Bars, snackbars, a panel from its own side. START and END follow RTL.', run: (el, p) => { A.slideIn(el, p); clearTimeout(el._hide); el._hide = setTimeout(() => A.fadeOut(el, { duration: 'SHORT' }), Math.max(1600, ms(1600))); } },
+      { id: 'slideOut', t: 'snack', v: 'snackbar', params: [P.edge('to', 'BOTTOM'), P.float('distanceDp', 24, 8, 80, 4), P.duration('SHORT')], use: 'The same, on the way out.', run: (el, p) => { clearTimeout(el._hide); A.slideOut(el, p); } },
+      { id: 'popIn', t: 'badge', v: 'badge', params: [P.float('fromScale', 0.6, 0.1, 0.95, 0.05), P.duration('MEDIUM')], use: 'Badges, a FAB, a "new" dot, a check mark: small things with some joy.', run: (el, p) => A.popIn(el, p) },
+      { id: 'popOut', t: 'badge', v: 'badge', params: [P.duration('SHORT')], use: 'A badge that clears, a chip that is removed.', run: (el, p) => A.popOut(el, p) },
+      { id: 'reveal', t: 'offer', v: 'offer', params: [P.duration('MEDIUM')], use: 'A panel opening from the button you tapped: pass x, y (else the centre).', run: (el, p) => A.reveal(el, p) },
+      { id: 'conceal', t: 'offer', v: 'offer', params: [P.duration('MEDIUM')], use: 'The panel closing back into its button.', run: (el, p) => A.conceal(el, p) },
+      { id: 'enter', t: 'offer', v: 'offer', params: [P.pick('entrance', 'POP', ENTR, v => `Entrance.${v}`), P.duration('SHORT')], positional: 'entrance', use: 'The same five motions a list uses, on one view.', run: (el, p) => A.enter(el, p) },
+    ] },
+    { group: 'Swap', pkg: 'view', items: [
+      { id: 'swapText', t: 'greet', v: 'greeting', arg: '"Welcome back"', params: [P.duration('SHORT')], use: 'Text that changes in place: Save → Saved ✓, a status, a greeting.', run: el => swapText(el, el.textContent === 'Hi, Riya' ? 'Welcome back' : 'Hi, Riya') },
+      { id: 'crossfade', t: 'theme', v: null, code: 'crossfade(sun, moon)', params: [P.duration('SHORT')], use: 'One view goes, another comes in its place.', run: el => {
+        const [a, b] = el.querySelectorAll('.md-xf');
+        const [from, to] = a.classList.contains('is-shown') ? [a, b] : [b, a];
+        from.classList.remove('is-shown'); to.classList.add('is-shown');
+        play(from, [{ opacity: 1 }, { opacity: 0 }]); play(to, [{ opacity: 0 }, { opacity: 1 }]);
+      } },
+      { id: 'showState', t: 'area', v: null, params: [P.pick('state', 'LOADING', ['LOADING', 'CONTENT', 'EMPTY', 'ERROR'], v => `State.${v}`)], code: p => `showState(loading, list, empty, State.${p.state}, error = error)`, use: 'One call for a screen with four faces: it crossfades to the one you name, and does nothing if it is already there.', run: (el, p) => showState(el, p.state) },
+    ] },
+    { group: 'Look here', pkg: 'attention', items: [
+      { id: 'pulse', t: 'badge', v: 'badge', params: [P.float('scale', 1.08, 1.02, 1.5, 0.02), P.times(1), P.duration('MEDIUM')], use: 'A count that changed, a field that is now ready.', run: (el, p) => A.pulse(el, p) },
+      { id: 'shake', t: 'promo', v: 'promo', params: [P.float('distanceDp', 8, 2, 24, 1), P.bool('haptic', true), P.duration('LONG')], use: 'Wrong input: a PIN, a password, a code. haptic = true buzzes once.', run: (el, p) => A.shake(el, p) },
+      { id: 'wiggle', t: 'bell', v: 'bell', params: [P.float('degrees', 6, 2, 30, 1), P.times(1), P.duration('LONG')], use: 'A bell with news, an icon asking to be tapped.', run: (el, p) => A.wiggle(el, p) },
+      { id: 'bounce', t: 'gift', v: 'gift', params: [P.float('heightDp', 10, 4, 30, 1), P.times(1), P.duration('LONG')], use: '"Scroll down", a pull handle, a gift waiting.', run: (el, p) => A.bounce(el, p) },
+      { id: 'heartbeat', t: 'heart', v: 'heart', params: [P.times(1)], use: 'A like, a favourite, a reward.', run: (el, p) => A.heartbeat(el, p) },
+      { id: 'nudge', t: 'more', v: 'arrow', params: [P.edge('edge', 'END'), P.float('distanceDp', 10, 4, 30, 1), P.times(2)], use: '"Swipe me", "there is more this way".', run: (el, p) => A.nudge(el, p) },
+    ] },
+    { group: 'Loops', pkg: 'loop', loop: true, items: [
+      { id: 'spin', t: 'sync', v: 'sync', params: [P.pick('periodMs', 1000, [600, 1000, 1600], v => `periodMs = ${v}`)], use: 'Working in the background. Keep the handle: sync.stop() lands it upright.', run: (el, p) => loop(el, 'spin', p.periodMs) },
+      { id: 'breathe', t: 'fab', v: 'fab', params: [P.float('scale', 1.06, 1.02, 1.3, 0.02)], use: 'A button that should be noticed: upgrade, claim. bindTo(this) stops it with the screen.', run: (el, p) => loop(el, 'breathe', p.scale) },
+      { id: 'float', t: 'gift', v: 'gift', params: [P.float('heightDp', 6, 2, 20, 1)], use: 'An illustration that feels alive: an empty state, a mascot.', run: (el, p) => loop(el, 'float', p.heightDp) },
+      { id: 'blink', t: 'live', v: 'live', params: [P.float('minAlpha', 0.3, 0, 0.9, 0.05)], use: 'Live, recording, unread.', run: (el, p) => loop(el, 'blink', p.minAlpha) },
+    ] },
+    { group: 'Press', pkg: 'touch', items: [
+      { id: 'pressScale', t: 'fab', v: 'fab', params: [P.float('scale', 0.95, 0.8, 0.99, 0.01), P.bool('haptic', false)], use: 'Installed once: every touch after shrinks a little. Hold the + in the phone.', run: el => { setPress(el, 'scale'); A.press(el, false); } },
+      { id: 'pressBounce', t: 'fab', v: 'fab', params: [P.float('scale', 0.92, 0.8, 0.99, 0.01), P.bool('haptic', false)], use: 'Shrinks more and springs back with an overshoot. Hold the + in the phone.', run: el => { setPress(el, 'bounce'); A.press(el, true); } },
+    ] },
+    { group: 'Numbers and text', pkg: 'value', items: [
+      { id: 'countTo', t: 'coins', v: 'coins', params: [P.int('to', 2480, 0, 9900, 20)], tail: ' { "%,d".format(it) }', use: 'A balance, a score, a total: from the number on screen to the new one.', run: (el, p) => countTo(el, +p.to) },
+      { id: 'typewriter', t: 'greet', v: 'greeting', arg: '"Good morning, Riya"', params: [P.pick('perCharMs', 35, [20, 35, 60], v => `perCharMs = ${v}`)], use: 'A message that is being written: an assistant, an onboarding line.', run: (el, p) => typewriter(el, el.textContent.startsWith('Good') ? 'Hi, Riya' : 'Good morning, Riya', +p.perCharMs) },
+      { id: 'animateTo', t: 'level', v: 'level', params: [P.int('progress', 90, 0, 100, 5)], use: 'ProgressBar: a level, an upload, a step of a flow.', run: (el, p, s) => progressTo(el, +p.progress, s.querySelector('[data-t="levelLabel"]')) },
+    ] },
+    { group: 'Lists', pkg: 'list', items: [
+      { id: 'animateItems', t: 'list', v: 'list', params: [P.pick('entrance', 'SLIDE_UP', ENTR, v => `Entrance.${v}`)], positional: 'entrance', use: 'Once, after the adapter: rows arrive 40 ms apart, and again as they scroll in. After a reload: motion.replay().', run: (el, p, s) => { showState(s.querySelector('[data-t="area"]'), 'CONTENT'); stagger(el, p.entrance); } },
+      { id: 'staggerIn', t: 'chips', v: 'chips', params: [P.pick('entrance', 'POP', ENTR, v => `Entrance.${v}`), P.float('maxItems', 12, 2, 14, 1, '')], use: 'A ViewGroup\'s children one by one: chips, a menu grid, a settings page.', run: (el, p) => stagger(el, p.entrance, +p.maxItems) },
+      { id: 'smoothItemChanges', t: 'list', v: 'list', params: [], use: 'Inserts, removals and moves animate on their own. animateItems() turns it on.', run: (el, p, s) => { showState(s.querySelector('[data-t="area"]'), 'CONTENT'); insertRow(el); } },
+    ] },
+  ];
+  const ITEMS = Object.fromEntries(CATALOG.flatMap(g => g.items.map(i => [i.id, { ...i, group: g.group, pkg: g.pkg, isLoop: !!g.loop }])));
+
+  function setPress(el, kind) { el.classList.remove('press-scale', 'press-bounce'); el.classList.add(`press-${kind}`); }
+  let rowN = 0;
+  async function insertRow(list) {
+    const items = [['🍕', 'Pizza Friday', '+80 coins'], ['🚕', 'Ride home', '+25 coins'], ['📚', 'New book', '+50 coins']];
+    const [i, b, s] = items[rowN++ % items.length];
+    const row = document.createElement('div');
+    row.className = 'md-row';
+    row.innerHTML = `<i>${i}</i><span><b>${b}</b><small>${s}</small></span><em>›</em>`;
+    list.prepend(row);
+    const h = row.offsetHeight;
+    play(row, [{ opacity: 0, height: '0px', marginBottom: '-6px', transform: 'translateX(-14px)' }, { opacity: 1, height: `${h}px`, marginBottom: '0px', transform: 'none' }], { d: D.SHORT, fill: 'none' });
+    await wait(700);
+    const last = list.lastElementChild;
+    if (list.children.length > 3 && last !== row) {
+      await finished(play(last, [{ opacity: 1, height: `${last.offsetHeight}px` }, { opacity: 0, height: '0px', marginTop: '-6px' }], { d: D.SHORT, ease: 'ACCELERATE' }));
+      last.remove();
+    }
+  }
+
+  /* the Kotlin for an item and its current values (only what differs from the defaults is written) */
+  function codeFor(item, vals) {
+    const imp = `import <app>.anim.${item.pkg}.${item.id === 'enter' ? 'enter' : item.id}`;
+    if (item.code) return `${imp.replace(/\.\w+$/, '.*')}\n\n${typeof item.code === 'function' ? item.code(vals) : item.code}`;
+    const args = [];
+    if (item.arg) args.push(item.arg);
+    for (const p of item.params) {
+      const v = vals[p.k];
+      if (p.positional || item.positional === p.k) { args.push(p.kotlin(v)); continue; }
+      if (String(v) !== String(p.def)) args.push(p.kotlin(v));
+    }
+    const recv = item.id === 'animateItems' || item.id === 'smoothItemChanges' ? 'binding.list' : `binding.${item.v}`;
+    let line = `${recv}.${item.id}(${args.join(', ')})${item.tail || ''}`;
+    if (item.id === 'animateItems') line = `val motion = ${line}\n// after a reload\nmotion.replay()`;
+    if (item.isLoop) line = `val ${item.v} = ${line}${item.id === 'breathe' ? '.bindTo(this)' : ''}\n// later: ${item.v}.stop()  (lands at rest)`;
+    return `${imp}\n\n${line}`;
+  }
+
+  /* ---------- the Studio ---------- */
+  function studio(block) {
+    if (block.dataset.ready) return;
+    block.dataset.ready = '1';
+    block.innerHTML = `
+<div class="ms-head"><div><b>Motion Studio</b><small>Every call in the module, on a real screen. Pick one, change it, copy it.</small></div>
+<div class="ms-auto"><span>Auto-playing</span><i><em></em></i><button class="ad-btn" data-ms-auto>Pause</button></div></div>
+<div class="ms-body">
+<div class="ms-device">${phone(STUDIO_SCREEN)}<div class="ms-focus"></div></div>
+<div class="ms-side">
+<div class="ms-catalog">${CATALOG.map(g => `<div class="ms-group"><small>${g.group}</small><div>${g.items.map(i => `<button class="ms-pick" data-pick="${i.id}">${i.id}</button>`).join('')}</div></div>`).join('')}</div>
+<div class="ms-inspect">
+<div class="ms-title"><h4></h4><span class="ms-pkg"></span></div>
+<p class="ms-use"></p>
+<div class="ms-params"></div>
+<div class="ms-actions"><button class="ad-btn primary" data-ms-play>▶ Play</button><span class="ms-hint"></span></div>
+<div class="code-block ms-code"><div class="code-head"><span>kotlin</span><button class="copy-btn" data-copy>Copy</button></div><pre><code class="hljs language-kotlin"></code></pre><textarea class="hidden" aria-hidden="true"></textarea></div>
+</div></div></div>`;
+    const screen = block.querySelector('.md-screen');
+    const state = { id: null, vals: {}, running: new Set(), auto: !reduced(), timer: null, visible: false };
+    block._ms = state;
+    const tgt = k => screen.querySelector(`[data-t="${k}"]`);
+
+    function focus(el) {
+      const ring = block.querySelector('.ms-focus');
+      const dr = block.querySelector('.ms-device').getBoundingClientRect(), r = el.getBoundingClientRect();
+      Object.assign(ring.style, { left: `${r.left - dr.left - 5}px`, top: `${r.top - dr.top - 5}px`, width: `${r.width + 10}px`, height: `${r.height + 10}px` });
+      play(ring, [{ opacity: 0, transform: 'scale(1.08)' }, { opacity: 1, transform: 'scale(1)', offset: 0.25 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { d: 1400, fill: 'none' });
+    }
+    function select(id, run = true) {
+      const item = ITEMS[id];
+      state.id = id;
+      state.vals = Object.fromEntries(item.params.map(p => [p.k, p.def]));
+      block.querySelectorAll('[data-pick]').forEach(b => b.classList.toggle('is-on', b.dataset.pick === id));
+      block.querySelector('.ms-title h4').textContent = `${id}()`;
+      block.querySelector('.ms-pkg').textContent = `anim.${item.pkg}`;
+      block.querySelector('.ms-use').textContent = item.use;
+      block.querySelector('.ms-hint').textContent = item.isLoop ? 'Play starts it, again stops it' : (item.id.startsWith('press') ? 'or hold the + in the phone' : '');
+      block.querySelector('.ms-params').innerHTML = item.params.map(p => control(p)).join('') || '<small class="ms-none">No parameters: it just works.</small>';
+      write();
+      if (run) fire();
+    }
+    function control(p) {
+      const v = state.vals[p.k];
+      const label = `<span>${p.k}</span>`;
+      if (p.type === 'token') return `<label class="ms-p">${label}<span class="ms-seg">${['QUICK', 'SHORT', 'MEDIUM', 'LONG'].map(t => `<button data-p="${p.k}" data-v="${t}" class="${t === v ? 'is-on' : ''}">${t}</button>`).join('')}</span></label>`;
+      if (p.type === 'edge') return `<label class="ms-p">${label}<span class="ms-seg">${['TOP', 'BOTTOM', 'START', 'END'].map(t => `<button data-p="${p.k}" data-v="${t}" class="${t === v ? 'is-on' : ''}">${t}</button>`).join('')}</span></label>`;
+      if (p.type === 'pick') return `<label class="ms-p">${label}<span class="ms-seg">${p.opts.map(t => `<button data-p="${p.k}" data-v="${t}" class="${String(t) === String(v) ? 'is-on' : ''}">${t}</button>`).join('')}</span></label>`;
+      if (p.type === 'bool') return `<label class="ms-p">${label}<span class="ms-seg"><button data-p="${p.k}" data-v="false" class="${!v ? 'is-on' : ''}">false</button><button data-p="${p.k}" data-v="true" class="${v ? 'is-on' : ''}">true</button></span></label>`;
+      if (p.type === 'int') return `<label class="ms-p">${label}<span class="ms-seg">${[1, 2, 3, 4].map(t => `<button data-p="${p.k}" data-v="${t}" class="${t === +v ? 'is-on' : ''}">${t}</button>`).join('')}</span></label>`;
+      return `<label class="ms-p">${label}<span class="ms-range"><input type="range" data-p="${p.k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}"><output>${v}</output></span></label>`;
+    }
+    function write() {
+      const code = codeFor(ITEMS[state.id], state.vals);
+      block.querySelector('.ms-code code').innerHTML = kt(code);
+      block.querySelector('.ms-code textarea').value = code;
+    }
+    function fire() {
+      const item = ITEMS[state.id];
+      const el = tgt(item.t);
+      if (!el) return;
+      focus(el);
+      if (item.isLoop) {
+        if (state.running.has(el) && state.loopId === item.id) { still(el); state.running.delete(el); state.loopId = null; return; }
+        state.running.forEach(x => still(x));
+        state.running.clear();
+        state.running.add(el);
+        state.loopId = item.id;
+        item.run(el, state.vals, screen);
+        return;
+      }
+      state.running.forEach(x => still(x));
+      state.running.clear();
+      item.run(el, state.vals, screen);
+    }
+    block.addEventListener('click', e => {
+      const pick = e.target.closest('[data-pick]');
+      const param = e.target.closest('button[data-p]');
+      if (pick || param || e.target.closest('[data-ms-play]') || e.target.closest('.md-screen')) stopAuto();
+      if (pick) return select(pick.dataset.pick);
+      if (param) {
+        const p = ITEMS[state.id].params.find(x => x.k === param.dataset.p);
+        let v = param.dataset.v;
+        if (p.type === 'bool') v = v === 'true';
+        else if (p.type === 'int' || p.type === 'range') v = +v;
+        state.vals[p.k] = v;
+        param.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('is-on', b === param));
+        write();
+        return fire();
+      }
+      if (e.target.closest('[data-ms-play]')) return fire();
+      if (e.target.closest('[data-ms-auto]')) return state.auto ? stopAuto() : startAuto();
+      // tap an element in the phone: play the call that belongs to it
+      const hit = e.target.closest('.md-screen [data-t]');
+      if (hit) {
+        const id = Object.keys(ITEMS).find(k => ITEMS[k].t === hit.dataset.t && !ITEMS[k].isLoop && !/Out|conceal/.test(k));
+        if (id) select(id);
+      }
+    });
+    block.addEventListener('input', e => {
+      const r = e.target.closest('input[data-p]');
+      if (!r) return;
+      stopAuto();
+      state.vals[r.dataset.p] = +r.value;
+      r.nextElementSibling.textContent = r.value;
+      write();
+    });
+    block.addEventListener('change', e => { if (e.target.closest('input[data-p]')) fire(); });
+
+    // attract mode: a tour of the catalog until someone takes over; only while on screen
+    const TOUR = ['popIn', 'shake', 'countTo', 'animateItems', 'wiggle', 'reveal', 'slideIn', 'heartbeat', 'swapText', 'animateTo', 'staggerIn', 'pulse', 'showState', 'nudge', 'typewriter', 'smoothItemChanges', 'crossfade', 'bounce'];
+    let ti = 0;
+    const bar = block.querySelector('.ms-auto em');
+    function tick() {
+      if (!state.auto || !state.visible || !block.isConnected) return;
+      if (state.id === 'showState') showState(tgt('area'), 'CONTENT');
+      select(TOUR[ti++ % TOUR.length]);
+      if (state.id === 'showState') { state.vals.state = 'LOADING'; write(); fire(); }
+      play(bar, [{ width: '0%' }, { width: '100%' }], { d: 2600, ease: 'LINEAR' });
+      state.timer = setTimeout(tick, Math.max(1800, 2600 * speed));
+    }
+    function startAuto() { state.auto = true; block.classList.remove('is-manual'); block.querySelector('[data-ms-auto]').textContent = 'Pause'; clearTimeout(state.timer); tick(); }
+    function stopAuto() { if (!state.auto) return; state.auto = false; clearTimeout(state.timer); block.classList.add('is-manual'); block.querySelector('[data-ms-auto]').textContent = 'Auto-play'; still(bar); }
+    block._stopAuto = stopAuto;
+    new IntersectionObserver(([en]) => {
+      const was = state.visible;
+      state.visible = en.isIntersecting;
+      if (state.visible && !was && state.auto) { clearTimeout(state.timer); state.timer = setTimeout(tick, 600); }
+    }, { threshold: 0.35 }).observe(block);
+    select('popIn', false);
+    if (!state.auto) block.classList.add('is-manual');
+  }
+
+  /* ======================================================================================
+     Scenes: real app moments, the code line that runs lights up
+     ====================================================================================== */
+  const SCENES = [
+    { id: 'pin', name: 'Wrong PIN', sub: 'shake, swapText, reveal', screen: `
+<div class="sc-center"><div class="sc-lock">🔒</div><b class="sc-h">Enter your PIN</b>
+<div class="sc-pin" data-s="pin"><i></i><i></i><i></i><i></i></div>
+<small class="sc-err" data-s="err">&nbsp;</small>
+<div class="sc-btn" data-s="unlock">Unlock</div></div>
+<div class="sc-done" data-s="done"><span data-s="check">✓</span><b>Welcome back</b></div>`,
+      code: ['binding.pin.shake(haptic = true)', 'binding.error.swapText(getString(R.string.pin_wrong, triesLeft))', 'binding.unlock.pressBounce()', 'binding.done.reveal(x, y) { binding.check.popIn() }'],
+      async run(s, mark) {
+        const pin = s('pin'), dots = [...pin.children], err = s('err'), done = s('done');
+        done.classList.remove('is-open'); err.innerHTML = '&nbsp;'; still(done);
+        const fill = async n => { for (let i = 0; i < 4; i++) { dots[i].classList.toggle('on', i < n); } };
+        for (let i = 1; i <= 4; i++) { await fill(i); await sleep(220); }
+        mark(0); A.shake(pin, { distanceDp: 8, haptic: true, duration: 'LONG' });
+        await wait(D.LONG);
+        mark(1); await swapText(err, 'Wrong PIN. 2 tries left');
+        await sleep(900);
+        await fill(0); err.innerHTML = '&nbsp;';
+        for (let i = 1; i <= 4; i++) { await fill(i); await sleep(180); }
+        mark(2); A.press(s('unlock'), true);
+        await wait(420);
+        mark(3); done.classList.add('is-open');
+        const b = s('unlock').getBoundingClientRect();
+        await finished(circle(done, true, { clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 }, D.MEDIUM));
+        A.popIn(s('check'), { fromScale: 0.6, duration: 'MEDIUM' });
+        await sleep(1500);
+        done.classList.remove('is-open'); still(done); await fill(0);
+      } },
+    { id: 'cart', name: 'Add to cart', sub: 'pressBounce, popIn, countTo, slideIn', screen: `
+<div class="md-appbar"><b>Shop</b><span class="md-ico md-cart">🛒<b class="md-badge" data-s="badge">2</b></span></div>
+<div class="sc-product"><div class="sc-img">👟</div><b>Runner Pro</b><small>Light, quick, yours.</small><div class="sc-price">$89</div><div class="sc-btn" data-s="add">Add to cart</div></div>
+<div class="sc-total"><small>Cart total</small><b data-s="total">$120</b></div>
+<div class="md-snack" data-s="snack" style="opacity:0">Added to cart <b>VIEW</b></div>`,
+      code: ['binding.add.pressBounce()', 'binding.badge.popIn { binding.badge.pulse() }', 'binding.total.countTo(cart.total) { money(it) }', 'binding.snack.slideIn(Edge.BOTTOM)'],
+      async run(s, mark) {
+        const badge = s('badge'), total = s('total'), snack = s('snack');
+        badge.textContent = '2'; total.textContent = '$120'; snack.style.opacity = '0'; still(snack);
+        await sleep(500);
+        mark(0); A.press(s('add'), true); await wait(380);
+        mark(1); badge.textContent = '3'; await finished(A.popIn(badge, { fromScale: 0.4, duration: 'MEDIUM' })); A.pulse(badge, { scale: 1.2, times: 1, duration: 'MEDIUM' });
+        mark(2); countTo(total, 209, { from: 120, format: n => `$${Math.round(n)}` }); await wait(600);
+        mark(3); snack.style.opacity = ''; A.slideIn(snack, { from: 'BOTTOM', distanceDp: 24, duration: 'SHORT' });
+        await sleep(1800); A.slideOut(snack, { to: 'BOTTOM', distanceDp: 24, duration: 'SHORT' }); await wait(300); snack.style.opacity = '0'; still(snack);
+      } },
+    { id: 'feed', name: 'A feed loads', sub: 'RadarLoader, showState, animateItems', screen: `
+<div class="md-appbar"><b>For you</b><span class="md-ico">⟳</span></div>
+<div class="sc-feed" data-s="area">
+<div class="md-list is-shown" data-panel="CONTENT" data-s="list">${['🏔️ Trails near you|12 new routes', '🎧 Your mix|Updated today', '🍜 Ramen spots|4 open now', '📸 Weekly challenge|Theme: blue'].map(t => { const [a, b] = t.split('|'); return `<div class="md-row tall"><i>${a.split(' ')[0]}</i><span><b>${a.slice(a.indexOf(' ') + 1)}</b><small>${b}</small></span></div>`; }).join('')}</div>
+<div class="md-panel" data-panel="LOADING"></div></div>
+<div class="ad-loader" data-s="loader"><div class="ad-radar"><div class="sweep" data-s="sweep"></div></div><div class="ad-loader-cap" data-s="cap">Finding things you'll like</div><div class="ad-loader-track"><div class="ad-loader-fill" data-s="fill"></div></div></div>`,
+      code: ['binding.loader.show()', 'binding.loader.hide(fast = true)', 'showState(loading, list, empty, State.CONTENT)', 'val motion = binding.list.animateItems()'],
+      async run(s, mark) {
+        const area = s('area'), ov = s('loader'), fill = s('fill');
+        showState(area, 'LOADING');
+        mark(0); ov.classList.add('is-open'); circle(ov, true); loop(s('sweep'), 'sweep'); fill.style.width = '0%';
+        tween(fill, 2200, 'DECELERATE', f => (fill.style.width = `${90 * f}%`));
+        await sleep(1300); swapText(s('cap'), 'Almost there'); await sleep(1000);
+        mark(1); tween(fill, D.SHORT, 'STANDARD', f => (fill.style.width = `${90 + 10 * f}%`));
+        await finished(play(ov, [{ opacity: 1 }, { opacity: 0 }], { d: D.QUICK, delay: D.QUICK }));
+        ov.classList.remove('is-open'); still(ov); s('cap').textContent = "Finding things you'll like";
+        mark(2); showState(area, 'CONTENT');
+        mark(3); stagger(s('list'), 'SLIDE_UP');
+        await sleep(1600);
+      } },
+    { id: 'like', name: 'A like', sub: 'jelly (your own), countTo, heartbeat', screen: `
+<div class="md-appbar"><b>Photos</b><span class="md-ico">⋯</span></div>
+<div class="sc-post"><div class="sc-photo">🌅</div><div class="sc-post-bar"><span class="sc-like"><span class="sc-burst" data-s="ring"></span><span class="sc-heart" data-s="heart">♥</span></span><b data-s="likes">1,203</b><small>likes</small></div><small class="sc-cap"><b>riya</b> Golden hour from the roof</small></div>`,
+      code: ['binding.heart.jelly()            // your own: see "Grow the package"', 'binding.ring.play(Burst)', 'binding.likes.countTo(post.likes)', 'binding.heart.heartbeat()'],
+      async run(s, mark) {
+        const heart = s('heart'), likes = s('likes');
+        heart.classList.remove('on'); likes.textContent = '1,203';
+        await sleep(600);
+        mark(0); heart.classList.add('on'); A.jelly(heart);
+        mark(1); play(s('ring'), [{ opacity: 0.8, transform: 'scale(.5)' }, { opacity: 0, transform: 'scale(2.4)' }], { d: 700, ease: 'DECELERATE' });
+        await wait(250);
+        mark(2); countTo(likes, 1204, { from: 1203, d: D.MEDIUM }); await wait(900);
+        mark(3); A.heartbeat(heart, { times: 1 }); await sleep(1500);
+      } },
+    { id: 'save', name: 'Save', sub: 'pressBounce, spin, swapText, popIn', screen: `
+<div class="md-appbar"><b>Edit note</b><span class="md-ico">✕</span></div>
+<div class="sc-memo"><b>Trip to Goa</b><small>Flights on Friday. Book the beach hut, and ask Mom about the dog.</small><i></i><i></i><i></i></div>
+<div class="sc-save" data-s="save"><span class="sc-spin" data-s="spin">⟳</span><span data-s="label">Save</span><span class="sc-ok" data-s="ok">✓</span></div>`,
+      code: ['binding.save.pressBounce()', 'val spin = binding.spinner.spin()', 'spin.stop(); binding.label.swapText(getString(R.string.saved))', 'binding.ok.popIn()'],
+      async run(s, mark) {
+        const btn = s('save'), spin = s('spin'), label = s('label'), ok = s('ok');
+        btn.classList.remove('is-busy', 'is-done'); label.textContent = 'Save'; still(spin);
+        await sleep(600);
+        mark(0); A.press(btn, true); await wait(400);
+        mark(1); btn.classList.add('is-busy'); await swapText(label, 'Saving…'); loop(spin, 'spin');
+        await sleep(1400);
+        mark(2); still(spin); btn.classList.remove('is-busy'); btn.classList.add('is-done'); await swapText(label, 'Saved');
+        mark(3); A.popIn(ok, { fromScale: 0.4, duration: 'MEDIUM' });
+        await sleep(1600);
+      } },
+    { id: 'first', name: 'First run', sub: 'staggerIn, guide { step() }', screen: `
+<div class="md-appbar"><span class="sc-search" data-s="search">🔍 Search notes</span><span class="sc-avatar" data-s="avatar"></span></div>
+<div class="sc-grid" data-s="grid"><i>📝</i><i>✅</i><i>📅</i><i>🎨</i><i>📌</i><i>🗂️</i></div>
+<div class="md-fab" data-s="fab">+</div>
+<div class="ad-spot"></div><div class="ad-taphint"></div><div class="ad-bubble"><b></b><span></span><small></small></div>`,
+      code: ['binding.menu.staggerIn(Entrance.POP)', 'guide("home_v1") {', '    step(binding.search) { title(R.string.tour_search) }', '    step(binding.fab) { circle(); tapHint(); title(R.string.tour_new) }', '}.showOnce()'],
+      async run(s, mark, screen) {
+        spotlight(screen, null, {});
+        mark(0); stagger(s('grid'), 'POP', 12);
+        await wait(900);
+        mark(1); await sleep(300);
+        mark(2); spotlight(screen, s('search'), { title: 'Search everything', text: 'Notes, lists and files, from one box.', step: 0, steps: 2 });
+        await sleep(2000);
+        mark(3); spotlight(screen, s('fab'), { title: 'Make something new', text: 'Tap + to start a note.', circle: true, hint: true, step: 1, steps: 2 });
+        await sleep(2200);
+        mark(4); spotlight(screen, null, {});
+        await sleep(600);
+      } },
+  ];
+
+  function scenes(block) {
+    if (block.dataset.ready) return;
+    block.dataset.ready = '1';
+    block.innerHTML = `
+<div class="sc-body">
+<div class="sc-device">${SCENES.map((sc, i) => `<div class="sc-slot${i ? '' : ' is-shown'}" data-scene="${sc.id}">${phone(sc.screen)}</div>`).join('')}</div>
+<div class="sc-side">
+<div class="sc-tabs" role="tablist">${SCENES.map((sc, i) => `<button role="tab" class="sc-tab${i ? '' : ' is-on'}" data-tab="${sc.id}"><b>${sc.name}</b><small>${sc.sub}</small></button>`).join('')}</div>
+<div class="sc-code"><div class="sc-code-head"><span>kotlin</span><button class="ad-btn" data-sc-replay>↻ Replay</button></div><div class="sc-lines"></div></div>
+<p class="sc-note"><span class="sc-dot"></span><span class="sc-status">Plays by itself. Pick a moment to watch it again.</span></p>
+</div></div>`;
+    const st = { i: 0, token: 0, auto: !reduced(), visible: false };
+    const lines = block.querySelector('.sc-lines');
+    async function show(i, byHand) {
+      const sc = SCENES[i];
+      const token = ++st.token;
+      st.i = i;
+      block.querySelectorAll('.sc-tab').forEach((t, j) => t.classList.toggle('is-on', j === i));
+      block.querySelectorAll('.sc-slot').forEach((t, j) => t.classList.toggle('is-shown', j === i));
+      lines.innerHTML = sc.code.map(c => `<div class="ln">${kt(c)}</div>`).join('');
+      const slot = block.querySelectorAll('.sc-slot')[i];
+      const screen = slot.querySelector('.md-screen');
+      const s = k => screen.querySelector(`[data-s="${k}"]`);
+      const lns = [...lines.children];
+      const mark = n => { if (token === st.token) lns.forEach((l, j) => { l.classList.toggle('is-on', j === n); l.classList.toggle('is-done', j < n); }); };
+      if (byHand) play(slot, [{ opacity: 0, transform: 'scale(.98)' }, { opacity: 1, transform: 'none' }], { d: D.SHORT });
+      try { await sc.run(s, mark, screen); } catch (e) { /* a newer scene took over */ }
+      if (token !== st.token) return;
+      lns.forEach(l => { l.classList.remove('is-on'); l.classList.add('is-done'); });
+      if (st.auto && st.visible) { await sleep(1200); if (token === st.token && st.auto && st.visible) show((i + 1) % SCENES.length, true); }
+    }
+    block.addEventListener('click', e => {
+      const tab = e.target.closest('[data-tab]');
+      if (tab) { st.auto = false; block.querySelector('.sc-status').textContent = 'Your pick. Replay to watch it again.'; block.classList.add('is-manual'); return show(SCENES.findIndex(x => x.id === tab.dataset.tab), true); }
+      if (e.target.closest('[data-sc-replay]')) return show(st.i, false);
+    });
+    new IntersectionObserver(([en]) => {
+      const was = st.visible;
+      st.visible = en.isIntersecting;
+      if (st.visible && !was && !st.started) { st.started = true; show(0, false); }
+      else if (st.visible && !was && st.auto) show(st.i, false);
+    }, { threshold: 0.4 }).observe(block);
+  }
+
+  /* ======================================================================================
+     The smaller demos in the page's HTML (screens, loader, tour, timing, ideas, builder)
+     ====================================================================================== */
   const SCREEN = {
     SLIDE: {
       openEnter: [[{ opacity: 0, transform: 'translateX(8%)' }, { opacity: 1, transform: 'none' }], 300],
@@ -244,7 +658,7 @@
     },
     RISE: {
       openEnter: [[{ opacity: 0, transform: 'translateY(10%)' }, { opacity: 1, transform: 'none' }], 320],
-      openExit: [HOLD, 320], closeEnter: [HOLD, 320],
+      openExit: [[{ opacity: 1 }, { opacity: 1 }], 320], closeEnter: [[{ opacity: 1 }, { opacity: 1 }], 320],
       closeExit: [[{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10%)' }], 240],
     },
     FADE: {
@@ -253,10 +667,10 @@
     },
     ZOOM: {
       openEnter: [[{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'scale(1)' }], 300],
-      openExit: [HOLD, 320], closeEnter: [HOLD, 320],
+      openExit: [[{ opacity: 1 }, { opacity: 1 }], 320], closeEnter: [[{ opacity: 1 }, { opacity: 1 }], 320],
       closeExit: [[{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.92)' }], 240],
     },
-    NONE: { openEnter: [HOLD, 0], openExit: [HOLD, 0], closeEnter: [HOLD, 0], closeExit: [[{ opacity: 0 }, { opacity: 0 }], 0] },
+    NONE: { openEnter: [[{ opacity: 1 }, { opacity: 1 }], 0], openExit: [[{ opacity: 1 }, { opacity: 1 }], 0], closeEnter: [[{ opacity: 1 }, { opacity: 1 }], 0], closeExit: [[{ opacity: 0 }, { opacity: 0 }], 0] },
   };
   let screenBusy = false;
   async function screen(block, name, fromRow) {
@@ -268,34 +682,24 @@
     block.querySelectorAll('[data-screen]').forEach(x => x.classList.toggle('is-on', x.dataset.screen === name && !fromRow));
     b.classList.add('is-open');
     if (fromRow) {
-      // startFrom(row): the new screen grows out of the row you tapped
       const pr = a.getBoundingClientRect(), rr = fromRow.getBoundingClientRect();
-      const top = rr.top - pr.top, left = rr.left - pr.left, right = pr.right - rr.right, bottom = pr.bottom - rr.bottom;
-      play(b, [{ clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round 10px)` }, { clipPath: 'inset(0 0 0 0 round 0)' }], { d: 320, ease: 'SCREEN' });
+      play(b, [{ clipPath: `inset(${rr.top - pr.top}px ${pr.right - rr.right}px ${pr.bottom - rr.bottom}px ${rr.left - pr.left}px round 10px)` }, { clipPath: 'inset(0 0 0 0 round 0)' }], { d: 320, ease: 'SCREEN' });
     } else {
       play(b, s.openEnter[0], { d: s.openEnter[1], ease: 'SCREEN' });
       play(a, s.openExit[0], { d: s.openExit[1], ease: 'SCREEN' });
     }
     await wait(1300);
-    if (fromRow) {
-      play(b, [{ opacity: 1 }, { opacity: 0 }], { d: 250, ease: 'SCREEN' });
-    } else {
-      play(b, s.closeExit[0], { d: s.closeExit[1], ease: 'SCREEN' });
-      play(a, s.closeEnter[0], { d: s.closeEnter[1], ease: 'SCREEN' });
-    }
+    if (fromRow) play(b, [{ opacity: 1 }, { opacity: 0 }], { d: 250, ease: 'SCREEN' });
+    else { play(b, s.closeExit[0], { d: s.closeExit[1], ease: 'SCREEN' }); play(a, s.closeEnter[0], { d: s.closeEnter[1], ease: 'SCREEN' }); }
     await wait(360);
     b.classList.remove('is-open');
-    b.getAnimations().forEach(x => x.cancel());
-    a.getAnimations().forEach(x => x.cancel());
+    still(b); still(a);
     screenBusy = false;
   }
 
-  /* ---------- RadarLoader ---------- */
   let loaderTimer = null;
   function loader(block, show, fast) {
-    const ov = block.querySelector('.ad-loader');
-    const fill = ov.querySelector('.ad-loader-fill');
-    const cap = ov.querySelector('.ad-loader-cap');
+    const ov = block.querySelector('.ad-loader'), fill = ov.querySelector('.ad-loader-fill'), cap = ov.querySelector('.ad-loader-cap');
     clearInterval(loaderTimer);
     if (show) {
       ov.classList.add('is-open');
@@ -305,100 +709,61 @@
       let i = 0;
       cap.textContent = caps[0];
       fill.style.width = '0%';
-      tween(fill, 3000, 'DECELERATE', f => (fill.style.width = `${90 * f}%`)); // creeps toward 90 until hide()
-      loaderTimer = setInterval(() => { i = (i + 1) % caps.length; cap.textContent = caps[i]; play(cap, [{ opacity: 0 }, { opacity: 1 }], { d: D.SHORT }); }, Math.max(1200 * speed, 400));
+      tween(fill, 3000, 'DECELERATE', f => (fill.style.width = `${90 * f}%`));
+      loaderTimer = setInterval(() => { i = (i + 1) % caps.length; swapText(cap, caps[i]); }, Math.max(1200 * speed, 400));
     } else {
       tween(fill, D.SHORT, 'STANDARD', f => (fill.style.width = `${90 + 10 * f}%`));
-      const a = play(ov, [{ opacity: 1 }, { opacity: 0 }], { d: fast ? D.QUICK : D.MEDIUM, delay: fast ? 0 : D.SHORT });
-      finished(a).then(() => { ov.classList.remove('is-open'); ov.getAnimations().forEach(x => x.cancel()); });
+      finished(play(ov, [{ opacity: 1 }, { opacity: 0 }], { d: fast ? D.QUICK : D.MEDIUM, delay: fast ? 0 : D.SHORT })).then(() => { ov.classList.remove('is-open'); still(ov); });
     }
   }
 
-  /* ---------- the spotlight tour ---------- */
   function tour(block, step) {
-    const stage = block.querySelector('.ad-tour-screen');
-    const spot = block.querySelector('.ad-spot');
-    const bubble = block.querySelector('.ad-bubble');
-    const hint = block.querySelector('.ad-taphint');
+    const screenEl = block.querySelector('.ad-tour-screen');
     const targets = [...block.querySelectorAll('[data-tour-step]')];
+    const btn = block.querySelector('[data-fx="tour"]');
+    if (step < 0 || step >= targets.length) { block.dataset.step = ''; spotlight(screenEl, null, {}); btn.textContent = 'Start the tour'; return; }
     block.dataset.step = step;
-    if (step >= targets.length || step < 0) {
-      play(spot, [{ opacity: 1 }, { opacity: 0 }], { d: D.SHORT }).finished.then(() => block.classList.remove('is-touring')).catch(() => {});
-      bubble.classList.remove('is-shown');
-      hint.classList.remove('is-shown');
-      block.querySelector('[data-fx="tour"]').textContent = 'Start the tour';
-      return;
-    }
     const t = targets[step];
-    const sr = stage.getBoundingClientRect(), r = t.getBoundingClientRect();
-    const pad = 6, round = t.dataset.shape === 'circle';
-    const size = round ? Math.max(r.width, r.height) + pad * 2 : 0;
-    const box = round
-      ? { left: r.left - sr.left + r.width / 2 - size / 2, top: r.top - sr.top + r.height / 2 - size / 2, width: size, height: size, radius: '9999px' }
-      : { left: r.left - sr.left - pad, top: r.top - sr.top - pad, width: r.width + pad * 2, height: r.height + pad * 2, radius: '10px' };
-    const first = !block.classList.contains('is-touring');
-    block.classList.add('is-touring');
-    const to = { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, borderRadius: box.radius };
-    const from = first ? { ...to, opacity: 0 } : (({ left, top, width, height, borderRadius }) => ({ left, top, width, height, borderRadius }))(getComputedStyle(spot));
-    play(spot, [from, { ...to, opacity: 1 }], { d: D.MEDIUM, ease: 'EMPHASIZED' });
-    bubble.querySelector('b').textContent = t.dataset.title;
-    bubble.querySelector('span').textContent = t.dataset.text;
-    bubble.querySelector('small').textContent = `${step + 1} / ${targets.length}`;
-    const below = box.top + box.height + 8;
-    bubble.style.top = below + 90 < sr.height ? `${below}px` : `${Math.max(8, box.top - 98)}px`;
-    bubble.classList.add('is-shown');
-    play(bubble, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { d: D.SHORT, delay: D.QUICK });
-    hint.classList.toggle('is-shown', t.dataset.hint === 'true');
-    hint.style.left = `${box.left + box.width / 2 - 14}px`;
-    hint.style.top = `${box.top + box.height / 2 - 14}px`;
-    if (t.dataset.hint === 'true') loop(hint, 'hint');
-    block.querySelector('[data-fx="tour"]').textContent = step === targets.length - 1 ? 'Done' : 'Next';
+    spotlight(screenEl, t, { title: t.dataset.title, text: t.dataset.text, circle: t.dataset.shape === 'circle', hint: t.dataset.hint === 'true', step, steps: targets.length });
+    btn.textContent = step === targets.length - 1 ? 'Done' : 'Next';
   }
 
-  /* ---------- timing ---------- */
   function runTracks(block) {
     block.querySelectorAll('[data-track]').forEach(dot => {
-      const lane = dot.parentElement;
-      const dist = lane.clientWidth - dot.offsetWidth;
+      const dist = dot.parentElement.clientWidth - dot.offsetWidth - 6;
       const [d, ease] = dot.dataset.track.split(':');
       play(dot, [{ transform: 'translateX(0)' }, { transform: `translateX(${dist}px)` }], { d: +d, ease });
     });
   }
 
-  /* ---------- the hero: five calls, one scene ---------- */
-  async function hero(block) {
-    const coin = block.querySelector('.ad-coin'), coins = block.querySelector('.ad-coins');
-    const bar = block.querySelector('.ad-hero-fill'), perks = block.querySelector('.ad-perks'), cta = block.querySelector('.ad-claim');
-    cta.getAnimations().forEach(a => a.cancel());
-    coins.textContent = '0';
-    bar.style.width = '0%';
-    [...perks.children].forEach(c => (c.style.opacity = isOff() ? '' : '0'));
-    const lines = [...block.querySelectorAll('.ad-hero-code .ln')];
-    const mark = i => lines.forEach((l, j) => l.classList.toggle('is-on', j === i));
-    mark(0);
-    await finished(FX.popIn(coin));
-    FX.heartbeat(coin);
-    mark(1);
-    const counting = tween(coins, D.LONG * 2, 'STANDARD', f => (coins.textContent = fmt(1200 * f)));
-    await wait(D.SHORT);
-    mark(2);
-    progressTo(bar, 80);
-    await wait(D.MEDIUM);
-    mark(3);
-    [...perks.children].forEach(c => (c.style.opacity = ''));
-    stagger(perks, 'SLIDE_UP', 12);
-    await counting;
-    mark(4);
-    loop(cta, 'breathe');
-  }
+  /* the ideas in "Grow the package" */
+  const IDEAS = {
+    async heartBurst(el, tile) {
+      play(tile.querySelector('.ad-burst'), [{ opacity: 0.7, transform: 'scale(.6)' }, { opacity: 0, transform: 'scale(2.2)' }], { d: 750, ease: 'DECELERATE' });
+      el.classList.toggle('is-on');
+      A.jelly(el);
+    },
+    async stamp(el) {
+      await finished(play(el, [{ opacity: 0, transform: 'scale(2.2) rotate(-12deg)' }, { opacity: 1, transform: 'scale(1) rotate(-12deg)' }], { d: D.MEDIUM, ease: 'OVERSHOOT' }));
+      play(el, [0, -3, 3, -2, 2, 0].map(x => ({ transform: `translateX(${x}px) rotate(-12deg)` })), { d: D.MEDIUM, ease: 'LINEAR' });
+    },
+    async countdown(el) {
+      for (const t of ['3', '2', '1', 'Go']) {
+        el.textContent = t;
+        play(el, [{ opacity: 0, transform: 'scale(1.8)' }, { opacity: 1, transform: 'scale(1)' }], { d: D.MEDIUM, ease: 'OVERSHOOT' });
+        await wait(700);
+      }
+    },
+    idle(el) { still(el); setTimeout(() => loop(el, 'breathe', 1.04), isOff() ? 0 : 1200 * speed); },
+  };
 
-  /* ---------- the scale builder ---------- */
   function builder(block) {
     const v = n => block.querySelector(`[name="${n}"]`);
     const from = +v('from').value, to = +v('to').value, dur = v('dur').value, ease = v('ease').value;
     const repeat = +v('repeat').value, reverse = v('reverse').checked, fade = v('fade').checked;
     block.querySelector('[data-out="from"]').textContent = from.toFixed(2);
     block.querySelector('[data-out="to"]').textContent = to.toFixed(2);
+    block.querySelector('[data-out="repeat"]').textContent = repeat;
     const f = n => `${+n.toFixed(2)}f`;
     let code;
     if (to === 1 && from < 1 && fade && ease === 'OVERSHOOT' && !repeat) {
@@ -415,18 +780,15 @@
         `) { v, spec ->\n    spec.on(ObjectAnimator.ofPropertyValuesHolder(v,\n        ${holders.join(',\n        ')}))\n}\n\n` +
         `view.play(Grow, Spec(${spec.join(', ')}))`;
     }
-    const codeEl = block.querySelector('.ad-builder-code code');
-    codeEl.innerHTML = window.hljs ? hljs.highlight(code, { language: 'kotlin' }).value : code.replace(/</g, '&lt;');
+    block.querySelector('.ad-builder-code code').innerHTML = kt(code);
     block.querySelector('.ad-builder-code textarea').value = code;
-    const obj = block.querySelector('.ad-obj');
     const frames = [{ transform: `scale(${from})`, ...(fade ? { opacity: 0 } : {}) }, { transform: `scale(${to})`, ...(fade ? { opacity: 1 } : {}) }];
-    play(obj, frames, { d: D[dur], ease, iter: repeat + 1, dir: reverse ? 'alternate' : 'normal' });
+    play(block.querySelector('.ad-obj'), frames, { d: D[dur], ease, iter: repeat + 1, dir: reverse ? 'alternate' : 'normal' });
   }
 
-  /* ---------- rubber band: drag past the edge, let go ---------- */
   function rubber(el) {
     let x0 = 0, dragging = false;
-    el.addEventListener('pointerdown', e => { dragging = true; x0 = e.clientX; el.setPointerCapture(e.pointerId); el.getAnimations().forEach(a => a.cancel()); });
+    el.addEventListener('pointerdown', e => { dragging = true; x0 = e.clientX; el.setPointerCapture(e.pointerId); still(el); });
     el.addEventListener('pointermove', e => {
       if (!dragging) return;
       const dx = e.clientX - x0;
@@ -446,60 +808,31 @@
 
   /* ---------- wiring ---------- */
   function onClick(e) {
-    const trigger = e.target.closest('[data-fx], [data-speed], [data-off], [data-state-btn], [data-screen], [data-loader]');
+    if (e.target.closest('.ad-studio, .ad-scenes')) return; // they handle their own clicks
+    const trigger = e.target.closest('[data-fx], [data-speed], [data-off], [data-screen], [data-loader]');
     const block = trigger && trigger.closest('.ad');
     if (!block) return;
     const tile = trigger.closest('.ad-tile') || block;
-    const target = trigger.dataset.target ? block.querySelector(trigger.dataset.target) : tile.querySelector('.ad-obj');
+    const target = tile.querySelector('.ad-obj');
     if (trigger.dataset.speed) return setSpeed(trigger.dataset.speed);
     if (trigger.hasAttribute('data-off')) return setOff(!off);
-    if (trigger.hasAttribute('data-state-btn')) return showState(block, trigger.dataset.state);
     if (trigger.dataset.screen) return screen(block, trigger.dataset.screen);
     if (trigger.dataset.loader) return loader(block, trigger.dataset.loader === 'show', trigger.dataset.loader === 'fast');
     const name = trigger.dataset.fx;
     switch (name) {
-      case 'reveal': return circle(target, true, e);
-      case 'conceal': return circle(target, false, e);
-      case 'showAnimated': return showAnimated(target);
-      case 'swapText': return swapText(target);
-      case 'crossfade': return crossfade(tile.querySelector('.ad-stage'));
-      case 'count': return countTo(target);
-      case 'type': return typewriter(target);
-      case 'progress': {
-        const next = +(trigger.dataset.to || (parseFloat(target.style.width) >= 80 ? 20 : 80));
-        trigger.dataset.to = '';
-        return progressTo(target, next);
-      }
-      case 'stagger': return stagger(target, trigger.dataset.entrance || 'SLIDE_UP', +(trigger.dataset.max || 14));
-      case 'addRow': return addRow(block.querySelector('.ad-rows'));
-      case 'removeRow': e.stopPropagation(); return removeRow(trigger.closest('.ad-row'));
       case 'startFrom': return screen(block, 'SLIDE', trigger);
-      case 'loop': {
-        const el = target;
-        const tileEl = trigger.closest('.ad-tile');
-        if (el.dataset.stopped) { delete el.dataset.stopped; loop(el, el.dataset.loop); tileEl.classList.remove('is-stopped'); }
-        else { el.dataset.stopped = '1'; el.getAnimations().forEach(a => a.cancel()); tileEl.classList.add('is-stopped'); }
-        return;
-      }
-      case 'tour': return tour(block, block.classList.contains('is-touring') ? +block.dataset.step + 1 : 0);
+      case 'tour': return tour(block, block.dataset.step === undefined || block.dataset.step === '' ? 0 : +block.dataset.step + 1);
       case 'tourSkip': return tour(block, -1);
       case 'tracks': return runTracks(block);
-      case 'hero': return hero(block);
-      case 'magnify': {
+      case 'magnify':
         tile.querySelectorAll('.ad-chip').forEach(c => {
-          const on = c === trigger.closest('.ad-chip') || c === trigger;
+          const on = c === trigger;
           if (on === c.classList.contains('is-on')) return;
           c.classList.toggle('is-on', on);
           play(c, [{ transform: getComputedStyle(c).transform }, { transform: on ? 'scale(1.12)' : 'scale(1)' }], { d: D.MEDIUM, ease: on ? 'OVERSHOOT' : 'STANDARD', fill: 'forwards' });
         });
         return;
-      }
-      default: {
-        const fn = FX[name];
-        if (!fn) return;
-        if (target && target.classList.contains('is-gone')) target.classList.remove('is-gone');
-        return fn(target, tile);
-      }
+      default: if (IDEAS[name]) return IDEAS[name](target, tile);
     }
   }
   function onKey(e) {
@@ -525,8 +858,8 @@
   window.animDemos = root => {
     if (!root || !root.querySelector('.ad')) return;
     current = root;
-    root.style.setProperty('--ad-speed', speed);
-    root.classList.toggle('ad-off', isOff());
+    root.querySelectorAll('.ad-studio').forEach(studio);
+    root.querySelectorAll('.ad-scenes').forEach(scenes);
     if (!root.dataset.adBound) {
       root.dataset.adBound = '1';
       root.addEventListener('click', onClick);
@@ -537,7 +870,8 @@
     setOff(off);
     // the switches follow you down the page: once their place scrolls away, they float at the bottom
     const bar = root.querySelector('.ad-bar');
-    if (bar && 'IntersectionObserver' in window) {
+    if (bar && !bar.dataset.io && 'IntersectionObserver' in window) {
+      bar.dataset.io = '1';
       const io = new IntersectionObserver(([en]) => {
         if (!bar.isConnected) return io.disconnect();
         bar.classList.toggle('is-floating', !en.isIntersecting && en.boundingClientRect.top < 0);
@@ -546,8 +880,19 @@
     }
     root.querySelectorAll('.ad-rubber').forEach(el => { if (!el.dataset.bound) { el.dataset.bound = '1'; rubber(el); } });
     root.querySelectorAll('.ad-builder').forEach(builder);
-    root.querySelectorAll('[data-count-now]').forEach(countTo);
-    const h = root.querySelector('.ad-hero');
-    if (h) requestAnimationFrame(() => hero(h));
   };
+
+  /* Start by itself: the docs app renders pages into an <article> after a transition, so watch for the demos to
+     appear instead of waiting for a hook. Each article starts once. */
+  let queued = false;
+  function boot() {
+    queued = false;
+    const ad = document.querySelector('article .ad');
+    const root = ad && ad.closest('article');
+    if (!root || root.dataset.adInit) return;
+    root.dataset.adInit = '1';
+    window.animDemos(root);
+  }
+  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(boot); } })
+    .observe(document.body, { childList: true, subtree: true });
 })();

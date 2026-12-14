@@ -1,34 +1,22 @@
 # Animation
 
-`:core:foundation:anim` is every animation an app needs, behind one-line calls: `view.fadeIn()`, `pin.shake()`,
-`cta.pressBounce()`, `coins.countTo(1200)`, `list.animateItems()`, `finishWith(Screen.FADE)`, a spotlight tour, and
-a loader. It's View-based (no Compose, no Lottie), uses AndroidX only, handles RTL, and every call obeys one set of
-switches. Write the motion once, in the module, and stop writing it again in every app.
+`:core:foundation:anim` is every animation an app needs, as one-line calls: `view.fadeIn()`, `pin.shake()`,
+`coins.countTo(1200)`, `list.animateItems()`, `startWith<X>(Screen.RISE)`, a loader and a spotlight tour. View-based
+(no Compose, no Lottie), AndroidX only, RTL-aware, and every call obeys one set of switches. Write the motion once, in
+the module, and stop writing it again in every app.
 
-Everything on this page is live: tap a tile to play it. The demos use the module's own durations, curves and
-keyframes, so what you see is what your app does.
+Everything below is live, and uses the module's own durations, curves and keyframes: what you see is what your app
+does.
 
-<div class="ad ad-hero not-prose">
-<div class="ad-hero-phone">
-<div class="ad-hero-top"><div class="ad-obj round ad-coin">★</div><div><div class="ad-coins">0</div><small>coins this week</small></div></div>
-<div class="ad-hero-track"><div class="ad-hero-fill"></div></div>
-<div class="ad-perks"><div>Daily streak</div><div>Level 4 unlocked</div><div>No ads today</div></div>
-<div class="ad-claim">Claim reward</div>
-</div>
-<div class="ad-hero-code">
-<div class="ln"><span class="n">binding</span>.coin.<span class="f">popIn</span> { binding.coin.<span class="f">heartbeat</span>() }</div>
-<div class="ln"><span class="n">binding</span>.coins.<span class="f">countTo</span>(<span class="s">1200</span>) { <span class="s">"%,d"</span>.format(it) }</div>
-<div class="ln"><span class="n">binding</span>.level.<span class="f">animateTo</span>(<span class="s">80</span>)</div>
-<div class="ln"><span class="n">binding</span>.perks.<span class="f">staggerIn</span>()</div>
-<div class="ln"><span class="n">binding</span>.claim.<span class="f">breathe</span>().<span class="f">bindTo</span>(<span class="k">this</span>)</div>
-<div class="ln c">// off, slow, fast: one switch in AppSwitches</div>
-</div>
-<div class="ad-hero-actions"><small>Five lines, one scene. No animator, no listener, no clean-up.</small><button class="ad-btn primary" data-fx="hero">▶ Replay</button></div>
-</div>
+## See it in an app
+
+Six moments every app has. Each one is a few calls; the line that runs lights up.
+
+<div class="ad ad-scenes not-prose"></div>
 
 ## Why not write it yourself
 
-You can. Here is the coin above, by hand, the way most apps do it:
+You can. Here is a coin popping in and a balance counting up, by hand, the way most apps do it:
 
 <div class="ad ad-vs not-prose">
 <div class="bad"><h4>By hand, in every screen <span>~25 lines</span></h4>
@@ -55,11 +43,14 @@ coins.countTo(1200) { "%,d".format(it) }</pre>
 <ul><li>a new call on a view replaces the running one from where it is</li><li>off (a switch, or the system setting) lands on the end state at once, and <code>onEnd</code> still runs</li><li>leaving the window ends every animation on it</li><li>every duration and curve comes from <code>Duration</code> and <code>Ease</code>: the whole app moves alike</li><li>RTL, haptics and Firebase events already handled</li></ul></div>
 </div>
 
-## Try the switches
+## Motion Studio
 
-The bar stays at the top while you scroll. It does what `AppSwitches` does in the app: `ANIM_SPEED` scales every
-duration (`2.0f` is slow motion, good for checking one), and `ENABLE_ANIMATIONS = false` puts everything on its end
-state at once. Turn it off and tap a few tiles: nothing is lost, nothing waits.
+Every call in the module, on one screen. Pick a call (or tap something in the phone), change its parameters, and the
+Kotlin under it is ready to copy. The defaults are the module's: only what you change is written.
+
+The switches act like `AppSwitches`: `ANIM_SPEED` scales every duration (`2.0f` is slow motion, good for checking
+one), and `ENABLE_ANIMATIONS = false` lands everything on its end state at once. Turn it off and play a few: nothing
+is lost, nothing waits. Once you scroll past them, they float at the bottom of the screen.
 
 <div class="ad not-prose">
 <div class="ad-bar" role="group" aria-label="Animation switches">
@@ -69,172 +60,7 @@ state at once. Turn it off and tap a few tiles: nothing is lost, nothing waits.
 </div>
 </div>
 
-## Enter and exit
-
-Show and hide with motion. Every one has `duration`, `delay` and `onEnd`; exits take `gone = true` (the view ends
-`GONE`, or `INVISIBLE` with `false`).
-
-<div class="ad not-prose">
-<div class="ad-grid">
-<div class="ad-tile" role="button" tabindex="0" data-fx="fadeIn"><div class="ad-stage"><div class="ad-obj">A</div></div><div class="ad-call"><code>fadeIn()</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="fadeOut"><div class="ad-stage"><div class="ad-obj">A</div></div><div class="ad-call"><code>fadeOut()</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="popIn"><div class="ad-stage"><div class="ad-obj round">+</div></div><div class="ad-call"><code>popIn()</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="popOut"><div class="ad-stage"><div class="ad-obj round">+</div></div><div class="ad-call"><code>popOut()</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="slideIn-BOTTOM"><div class="ad-stage"><div class="ad-obj card"><i></i><i></i></div></div><div class="ad-call"><code>slideIn(Edge.BOTTOM)</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="slideIn-TOP"><div class="ad-stage"><div class="ad-obj card"><i></i><i></i></div></div><div class="ad-call"><code>slideIn(Edge.TOP)</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="slideIn-START"><div class="ad-stage"><div class="ad-obj card"><i></i><i></i></div></div><div class="ad-call"><code>slideIn(Edge.START)</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="slideOut-END"><div class="ad-stage"><div class="ad-obj card"><i></i><i></i></div></div><div class="ad-call"><code>slideOut(Edge.END)</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="reveal"><div class="ad-stage"><div class="ad-obj card" style="width:9rem;height:5rem">Tap anywhere</div></div><div class="ad-call"><code>reveal(x, y)</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="conceal"><div class="ad-stage"><div class="ad-obj card" style="width:9rem;height:5rem">Tap anywhere</div></div><div class="ad-call"><code>conceal(x, y)</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="showAnimated"><div class="ad-stage"><div class="ad-obj" data-visible="true">!</div></div><div class="ad-call"><code>view.showAnimated(false)</code></div></div>
-</div>
-<p class="ad-note"><b>showAnimated</b>: tap twice fast. The second call starts from where the first one is: no jump. That's "no stacking", for every call in the module.</p>
-</div>
-
-`Entrance` is the same five motions as a value, for one call that picks: `view.enter(Entrance.POP)`, and the lists
-below take one too.
-
-<div class="ad not-prose">
-<div class="ad-grid">
-<div class="ad-tile" role="button" tabindex="0" data-fx="enter-FADE"><div class="ad-stage"><div class="ad-obj card"><i></i><i></i></div></div><div class="ad-call"><code>Entrance.FADE</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="enter-SLIDE_UP"><div class="ad-stage"><div class="ad-obj card"><i></i><i></i></div></div><div class="ad-call"><code>Entrance.SLIDE_UP</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="enter-SLIDE_START"><div class="ad-stage"><div class="ad-obj card"><i></i><i></i></div></div><div class="ad-call"><code>Entrance.SLIDE_START</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="enter-POP"><div class="ad-stage"><div class="ad-obj card"><i></i><i></i></div></div><div class="ad-call"><code>Entrance.POP</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="enter-ZOOM"><div class="ad-stage"><div class="ad-obj card"><i></i><i></i></div></div><div class="ad-call"><code>Entrance.ZOOM</code></div></div>
-</div>
-</div>
-
-| Call | Defaults | Use it for |
-|---|---|---|
-| `fadeIn()` / `fadeOut(gone = true)` | `Duration.SHORT`, decelerate in, accelerate out | anything that appears or goes: hints, banners, buttons |
-| `slideIn(Edge.BOTTOM, distanceDp = 24f)` / `slideOut(...)` | `SHORT`, `Ease.STANDARD` | bars, snackbars, a panel from its own side (START / END follow RTL) |
-| `popIn(fromScale = 0.6f)` / `popOut()` | `MEDIUM`, `Ease.OVERSHOOT` | badges, FABs, a "new" dot, a check mark |
-| `reveal(x, y)` / `conceal(x, y)` | `MEDIUM`, `Ease.EMPHASIZED`; centre when `x`, `y` are null | a panel opening from the button you tapped |
-| `showAnimated(visible)` | fade, `SHORT` | one line for `if (x) show else hide` |
-| `enter(Entrance.POP)` | `SHORT`, `STANDARD` | the same motion a list uses, on one view |
-
-## Swap one thing for another
-
-When the view stays and its content changes.
-
-<div class="ad not-prose">
-<div class="ad-grid wide">
-<div class="ad-tile" role="button" tabindex="0" data-fx="swapText"><div class="ad-stage"><div class="ad-obj text" data-texts="Save|Saving…|Saved ✓">Save</div></div><div class="ad-call"><code>text.swapText("Saved ✓")</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="crossfade"><div class="ad-stage"><div class="ad-xf is-shown"><div class="ad-obj round">☀</div></div><div class="ad-xf"><div class="ad-obj round" style="background:#1e293b">☾</div></div></div><div class="ad-call"><code>crossfade(sun, moon)</code></div></div>
-<div class="ad-tile"><div class="ad-stage tall"><div class="ad-panel is-shown" data-panel="LOADING"><div class="ad-spinner ad-obj" data-loop="spin" style="background:none;box-shadow:none;width:1.6rem;height:1.6rem"></div><small>Loading</small></div><div class="ad-panel" data-panel="CONTENT"><div class="lines"><i></i><i></i><i></i></div></div><div class="ad-panel" data-panel="EMPTY">📭<small>Nothing here yet</small></div><div class="ad-panel" data-panel="ERROR">⚠️<small>Couldn't load. Try again.</small></div></div><div class="ad-call" style="flex-wrap:wrap"><span class="ad-row-btns" style="margin:0"><button class="ad-btn is-on" data-state-btn data-state="LOADING">LOADING</button><button class="ad-btn" data-state-btn data-state="CONTENT">CONTENT</button><button class="ad-btn" data-state-btn data-state="EMPTY">EMPTY</button><button class="ad-btn" data-state-btn data-state="ERROR">ERROR</button></span></div></div>
-</div>
-</div>
-
-```kotlin
-binding.save.swapText(getString(R.string.saved))          // fades out, changes, fades in
-binding.photo.swapImage(R.drawable.avatar_new)
-crossfade(binding.sun, binding.moon)                       // one goes, the other comes
-showState(binding.loading, binding.list, binding.empty, State.CONTENT, error = binding.error)
-```
-
-`showState` is the one call for a screen with four faces: it crossfades from whichever is showing to the one you
-name, and does nothing when it's already there (call it from every state update).
-
-## Look here
-
-A short motion that asks for attention, then returns to rest. `times` repeats it.
-
-<div class="ad not-prose">
-<div class="ad-grid">
-<div class="ad-tile" role="button" tabindex="0" data-fx="pulse"><div class="ad-stage"><div class="ad-obj round">3</div></div><div class="ad-call"><code>pulse()</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="shake"><div class="ad-stage"><div class="ad-obj field">1234</div><span class="ad-err">Wrong PIN</span></div><div class="ad-call"><code>shake(haptic = true)</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="wiggle"><div class="ad-stage"><div class="ad-obj ghost">🔔</div></div><div class="ad-call"><code>wiggle()</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="bounce"><div class="ad-stage"><div class="ad-obj round">↓</div></div><div class="ad-call"><code>bounce()</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="heartbeat"><div class="ad-stage"><div class="ad-obj ghost" style="color:#ff2d20">♥</div></div><div class="ad-call"><code>heartbeat()</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="nudge"><div class="ad-stage"><div class="ad-obj text">Swipe →</div></div><div class="ad-call"><code>nudge(Edge.END)</code></div></div>
-</div>
-</div>
-
-| Call | Defaults | Use it for |
-|---|---|---|
-| `pulse(scale = 1.08f, times = 1)` | `MEDIUM` | a count that changed, a field that's now ready |
-| `shake(distanceDp = 8f, haptic = false)` | `LONG` | wrong input: PIN, password, a required field |
-| `wiggle(degrees = 6f)` | `LONG` | a bell with news, an icon asking to be tapped |
-| `bounce(heightDp = 10f)` | `LONG` | "scroll down", a pull handle |
-| `heartbeat(times = 1)` | `LONG + QUICK` | a like, a favourite, a reward |
-| `nudge(Edge.END, times = 2)` | `MEDIUM + QUICK` | "swipe me", "there's more this way" |
-
-## Loops
-
-Motion that runs until you stop it. Every loop returns an `AnimHandle`: `stop()` lands it at rest, and
-`bindTo(this)` stops it with the screen. Tap a tile to stop and start it.
-
-<div class="ad not-prose">
-<div class="ad-grid">
-<div class="ad-tile" role="button" tabindex="0" data-fx="loop"><div class="ad-stage"><div class="ad-obj round" data-loop="spin">↻</div></div><div class="ad-call"><code>val h = icon.spin()</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="loop"><div class="ad-stage"><div class="ad-obj text" data-loop="breathe">Upgrade</div></div><div class="ad-call"><code>breathe()</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="loop"><div class="ad-stage"><div class="ad-obj ghost" data-loop="float">🎈</div></div><div class="ad-call"><code>float()</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="loop"><div class="ad-stage"><div class="ad-obj text" data-loop="blink" style="background:#ef4444">● REC</div></div><div class="ad-call"><code>blink()</code></div></div>
-</div>
-</div>
-
-```kotlin
-val sync = binding.syncIcon.spin()            // while it works
-viewModel.synced.observe(this) { sync.stop() } // lands upright, no snap
-
-binding.upgrade.breathe().bindTo(this)         // stops in onStop, no leak
-```
-
-## Press feedback
-
-Hold these down. `pressScale` shrinks a little; `pressBounce` shrinks more and springs back with an overshoot.
-Both are installed once and work for every touch after.
-
-<div class="ad not-prose">
-<div class="ad-grid">
-<div class="ad-tile"><div class="ad-stage"><button class="ad-press scale">Hold me</button></div><div class="ad-call"><code>pressScale()</code></div></div>
-<div class="ad-tile"><div class="ad-stage"><button class="ad-press bounce">Hold me</button></div><div class="ad-call"><code>pressBounce()</code></div></div>
-<div class="ad-tile"><div class="ad-stage"><div class="ad-row-btns" style="margin:0"><button class="ad-press plain">A</button><button class="ad-press plain">B</button><button class="ad-press plain">C</button></div></div><div class="ad-call"><code>pressFeedback(a, b, c)</code></div></div>
-</div>
-</div>
-
-```kotlin
-binding.cta.pressBounce(haptic = true)
-pressFeedback(binding.cardA, binding.cardB, binding.cardC)
-binding.cta.clearPress()    // remove it again
-```
-
-## Numbers, text and progress
-
-<div class="ad not-prose">
-<div class="ad-grid wide">
-<div class="ad-tile" role="button" tabindex="0" data-fx="count"><div class="ad-stage"><div class="ad-obj big-text" data-to="1200" data-count-now>0</div></div><div class="ad-call"><code>coins.countTo(1200) { "%,d".format(it) }</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="type"><div class="ad-stage"><div class="ad-obj big-text" style="font-size:1rem;font-weight:600" data-text="Hi! I'm your new assistant.">Hi! I'm your new assistant.</div></div><div class="ad-call"><code>typewriter("Hi! I'm…")</code></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="progress"><div class="ad-stage"><div style="width:80%"><div class="ad-hero-track" style="height:.7rem"><div class="ad-obj ad-progress-fill" style="width:20%;height:100%;border-radius:inherit;box-shadow:none;display:block"></div></div><div class="ad-progress-label" style="margin-top:.4rem;font-weight:700;text-align:center">20%</div></div></div><div class="ad-call"><code>bar.animateTo(80)</code></div></div>
-</div>
-</div>
-
-`countTo` takes `from` (else the number on screen), `duration` and a `format`. `typewriter` runs at `perCharMs = 35`.
-`ProgressBar.animateTo` clamps to the bar's `min` and `max`.
-
-## Lists and groups
-
-`animateItems()` once, after the adapter is set: the first screenful arrives one row after another, 40 ms apart, and
-rows that scroll in later arrive the same way. After a reload, `replay()`.
-
-<div class="ad not-prose">
-<div class="ad-grid wide">
-<div class="ad-tile"><div class="ad-stage tall"><div class="ad-list" id="ad-list-1"><div class="ad-row"><i></i><span>Inbox</span></div><div class="ad-row"><i></i><span>Starred</span></div><div class="ad-row"><i></i><span>Sent</span></div><div class="ad-row"><i></i><span>Drafts</span></div><div class="ad-row"><i></i><span>Archive</span></div></div></div><div class="ad-call"><code>motion.replay()</code><button class="ad-btn" data-fx="stagger" data-target="#ad-list-1">Replay</button></div></div>
-<div class="ad-tile"><div class="ad-stage tall"><div class="ad-menu" id="ad-menu-1"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="ad-call"><code>menu.staggerIn(Entrance.POP)</code><button class="ad-btn" data-fx="stagger" data-entrance="POP" data-max="12" data-target="#ad-menu-1">Play</button></div></div>
-<div class="ad-tile"><div class="ad-stage tall" style="place-items:start center"><div class="ad-rows"><div class="ad-row"><i></i><span>Item 3</span><b data-fx="removeRow" role="button" tabindex="0" aria-label="Remove">×</b></div><div class="ad-row"><i></i><span>Item 2</span><b data-fx="removeRow" role="button" tabindex="0" aria-label="Remove">×</b></div><div class="ad-row"><i></i><span>Item 1</span><b data-fx="removeRow" role="button" tabindex="0" aria-label="Remove">×</b></div></div></div><div class="ad-call"><code>smoothItemChanges()</code><button class="ad-btn" data-fx="addRow">+ Add</button></div></div>
-</div>
-</div>
-
-```kotlin
-binding.list.adapter = adapter
-val motion = binding.list.animateItems()              // Entrance.SLIDE_UP, 40 ms apart, up to 14
-// after a pull to refresh:
-adapter.submitList(items) { motion.replay() }
-
-binding.menu.staggerIn(Entrance.POP, maxItems = 12)   // a ViewGroup's children, one by one
-```
-
-`animateItems()` also turns on `smoothItemChanges()`: inserts, removals and moves animate on their own.
+<div class="ad ad-studio not-prose"></div>
 
 ## Screen transitions
 
@@ -522,7 +348,7 @@ Pick the motion; the preview plays it and the code under it is ready to paste.
 <label>to <input type="range" name="to" min="0" max="2" step="0.05" value="1"><output data-out="to">1.00</output></label>
 <label>Duration <select name="dur"><option>QUICK</option><option>SHORT</option><option selected>MEDIUM</option><option>LONG</option></select></label>
 <label>Ease <select name="ease"><option>STANDARD</option><option>EMPHASIZED</option><option>DECELERATE</option><option>ACCELERATE</option><option selected>OVERSHOOT</option><option>LINEAR</option></select></label>
-<label>repeat <input type="range" name="repeat" min="0" max="3" step="1" value="0"><output></output></label>
+<label>repeat <input type="range" name="repeat" min="0" max="3" step="1" value="0"><output data-out="repeat">0</output></label>
 <label class="check"><input type="checkbox" name="reverse"> reverse (with repeat)</label>
 <label class="check"><input type="checkbox" name="fade" checked> fade in too</label>
 </form>
@@ -543,41 +369,30 @@ workspace's bootstrap skill points agents at it. So a request in plain words is 
 </div></div>
 </div>
 
-## Recipes
+## Every call, with its defaults
 
-Small scenes, put together from the calls above.
+The same calls as the Studio, as a table to scan. Every one also takes `duration`, `delay` (where it makes sense) and
+`onEnd`, and returns an `AnimHandle`.
 
-```kotlin
-// Wrong PIN
-binding.pin.shake(haptic = true)
-binding.error.swapText(getString(R.string.pin_wrong))
-
-// Add to cart
-binding.badge.popIn { binding.badge.pulse() }
-binding.count.countTo(cart.size)
-
-// Save
-binding.save.pressBounce()
-binding.save.setOnClickListener {
-    binding.saveIcon.spin().also { spin ->
-        viewModel.save { spin.stop(); binding.save.swapText(getString(R.string.saved)) }
-    }
-}
-
-// Pull to refresh
-showState(binding.loading, binding.list, binding.empty, State.LOADING)
-adapter.submitList(items) {
-    showState(binding.loading, binding.list, binding.empty, if (items.isEmpty()) State.EMPTY else State.CONTENT)
-    motion.replay()
-}
-
-// Premium unlocked
-binding.premiumPanel.reveal(x = tapX, y = tapY) { binding.crown.heartbeat(times = 2) }
-
-// First run
-binding.menu.staggerIn()
-guide("home_v1") { step(binding.fab) { circle(); tapHint(); title(R.string.tour_fab_title) } }.showOnce()
-```
+| Call | Defaults | Use it for |
+|---|---|---|
+| `fadeIn()` / `fadeOut(gone = true)` | `Duration.SHORT`; decelerate in, accelerate out | anything that appears or goes |
+| `slideIn(Edge.BOTTOM, distanceDp = 24f)` / `slideOut(...)` | `SHORT`, `Ease.STANDARD` | bars, snackbars, a panel from its side (START / END follow RTL) |
+| `popIn(fromScale = 0.6f)` / `popOut()` | `MEDIUM`, `Ease.OVERSHOOT` | badges, a FAB, a check mark |
+| `reveal(x, y)` / `conceal(x, y)` | `MEDIUM`, `Ease.EMPHASIZED`; the centre when null | a panel from the button that opened it |
+| `showAnimated(visible)` | a fade, `SHORT` | one line for `if (x) show else hide` |
+| `enter(Entrance.POP)` | `SHORT` | the motion a list uses, on one view |
+| `swapText(text)`, `swapImage(res)`, `crossfade(a, b)` | `SHORT` | content that changes in place |
+| `showState(loading, content, empty, state, error)` | `SHORT` | a screen with four faces |
+| `pulse(scale = 1.08f, times = 1)` | `MEDIUM` | a count that changed |
+| `shake(distanceDp = 8f, haptic = false)` | `LONG` | wrong input |
+| `wiggle(degrees = 6f)`, `bounce(heightDp = 10f)` | `LONG` | a bell with news, "scroll down" |
+| `heartbeat(times = 1)` | `LONG + QUICK` | a like, a reward |
+| `nudge(Edge.END, distanceDp = 10f, times = 2)` | `MEDIUM + QUICK` | "swipe me" |
+| `spin(periodMs = 1000)`, `breathe(scale = 1.06f)`, `float(heightDp = 6f)`, `blink(minAlpha = 0.3f)` | loops until `stop()` | working, "notice me", alive, live |
+| `pressScale(0.95f)`, `pressBounce(0.92f)`, `pressFeedback(a, b, c)` | installed once | every touch after |
+| `countTo(to, from, format)`, `typewriter(text, perCharMs = 35)`, `ProgressBar.animateTo(p)` | `LONG * 2`, 35 ms a letter, `MEDIUM` | numbers, a message, progress |
+| `animateItems(Entrance.SLIDE_UP)` + `replay()`, `staggerIn(maxItems = 12)`, `smoothItemChanges()` | 40 ms apart, up to 14 | lists and groups |
 
 ## How it connects
 
