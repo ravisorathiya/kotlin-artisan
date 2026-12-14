@@ -168,10 +168,18 @@ function renderMarkdown(src, fromRepo) {
     return `<a href="${url}"${title ? ` title="${escapeHtml(title)}"` : ''}${external ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
   };
   renderer.table = function (token) {
-    // long commands like `purge [ai|ads|...]` may break between choices, never inside a word
-    const html = marked.Renderer.prototype.table.call(this, token)
-      .replace(/<code>([^<]*)<\/code>/g, (m, c) => `<code>${c.replace(/\|/g, '|<wbr>')}</code>`);
-    return `<div class="table-wrap">${html}</div>`;
+    // long code like `purge [ai|ads|...]` or `Ads.setAppId(...).init(this)` may break after | . ( / ,
+    // never inside a word
+    let html = marked.Renderer.prototype.table.call(this, token)
+      .replace(/<code>([^<]*)<\/code>/g, (m, c) => `<code>${c.replace(/([|/,(]|\.(?!\.))/g, '$1<wbr>')}</code>`);
+    // each cell carries its column's name: phones show the rows as cards with these labels
+    const labels = token.header.map(h => escapeHtml(h.text.replace(/[`*_]/g, '').trim()));
+    html = html.replace(/<tr>([\s\S]*?)<\/tr>/g, (row, cells) => {
+      let i = 0;
+      return `<tr>${cells.replace(/<td(?=[\s>])/g, () => `<td data-label="${labels[i++] || ''}"`)}</tr>`;
+    });
+    const cols = token.header.length;
+    return `<div class="table-wrap${cols > 2 ? ' is-wide' : ''}">${html}</div>`;
   };
 
   // ::: tip|warning|danger|info|details [Title] ... :::   (VitePress-style blocks)

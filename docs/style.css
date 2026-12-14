@@ -72,19 +72,27 @@ html { scroll-padding-top: 5rem; }
 .doc .table-wrap tbody tr { transition: background .12s; }
 .doc .table-wrap tbody tr:hover { background: rgb(255 45 32 / .04); }
 .dark .doc .table-wrap tbody tr:hover { background: rgb(255 45 32 / .07); }
-/* phones: a two-column table becomes a list, the command above its description */
+/* wide tables (3+ columns): no column squeezed to one word a line */
+.doc .table-wrap.is-wide td, .doc .table-wrap.is-wide th { min-width: 7rem; }
+.doc .table-wrap.is-wide td:first-child { font-weight: 500; }
+/* phones: every table becomes a list. Each row is a card: the first cell on top, the rest under it.
+   Two-column tables need no labels; wider ones show the column name (data-label, set in app.js) above each value */
 @media (max-width: 640px) {
-  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) thead { display: none; }
-  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child),
-  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) tbody,
-  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) tr,
-  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) td { display: block; width: auto; }
-  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) tr { padding: .55rem 0; border-bottom: 1px solid rgb(226 232 240); }
-  .dark .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) tr { border-color: rgb(255 255 255 / .06); }
-  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) tr:last-child { border-bottom: 0; }
-  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) td { padding: .1rem .9rem !important; border: 0 !important; }
-  .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) td + td { color: rgb(71 85 105); }
-  .dark .doc .table-wrap table:has(tbody tr > td:nth-child(2):last-child) td + td { color: rgb(148 163 184); }
+  .doc .table-wrap thead { display: none; }
+  .doc .table-wrap table, .doc .table-wrap tbody, .doc .table-wrap tr, .doc .table-wrap td { display: block; width: auto !important; min-width: 0 !important; }
+  .doc .table-wrap tbody tr { padding: .6rem 0; border-bottom: 1px solid rgb(226 232 240); }
+  .dark .doc .table-wrap tbody tr { border-color: rgb(255 255 255 / .06); }
+  .doc .table-wrap tbody tr:last-child { border-bottom: 0; }
+  .doc .table-wrap td { padding: .12rem .9rem !important; border: 0 !important; }
+  .doc .table-wrap td:first-child { font-weight: 600; }
+  .doc .table-wrap td + td { color: rgb(71 85 105); }
+  .dark .doc .table-wrap td + td { color: rgb(148 163 184); }
+  .doc .table-wrap.is-wide td + td { padding-top: .35rem !important; }
+  .doc .table-wrap.is-wide td + td[data-label]:not([data-label=""])::before {
+    content: attr(data-label); display: block; font-size: .68rem; font-weight: 700; letter-spacing: .05em;
+    text-transform: uppercase; color: rgb(148 163 184);
+  }
+  .doc .table-wrap td:empty { display: none; }
 }
 
 /* ---------- tip / warning / danger / info / details ---------- */
