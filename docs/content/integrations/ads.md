@@ -76,7 +76,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Analytics.setIcon(R.mipmap.ic_launcher).init(this)   // the Firebase module first: Remote Config holds the ad keys
-        Ads.setAppId(AdsConstant.APP_ID)                     // required: test or live, from AppSwitches
+        Ads.setAppId(AdsConstant.APP_ID)                     // required: test or live, from config/ads.kt
             .setColors(AdColors(/* background, title, body, accent, ... */))   // required; setDarkColors(...) for night
             .setTexts(AdTexts(badge = R.string.ads_badge, install = R.string.ads_install, /* ... */))   // required: your strings
             .setNoAppOpenOn(SplashActivity::class.java)       // no app-open ad over the splash
@@ -90,7 +90,7 @@ class App : Application() {
 `artisan make:app` writes all of it for you, through `:core:platform:bootstrap`:
 `Bootstrap.setAnalytics { }.setAds { setColors(...).setTexts(...) }.setPlayStore { }.init(this)`.
 
-`AdsConstant.APP_ID` is `AppSwitches.ADMOB_APP_ID`: the test id in a QA build, `ADMOB_APP_ID_LIVE` when `ENABLE_LIVE_AD = true`. The manifest gets the same id through `${admobAppId}`. Each ad unit has a `test =` and a `live =` id.
+`AdsConstant.APP_ID` is `AdsConfig.APP_ID`: the test id in a QA build, `AdsConfig.APP_ID_LIVE` when `LIVE_ADS = true`. The manifest gets the same id through `${admobAppId}`. Each ad unit has a `test =` and a `live =` id.
 
 ## Placements: `AdPlacements.kt`
 
@@ -216,8 +216,8 @@ Ads.interThenFinish(this, "detail_back")                            // in onBack
 | `googleInterGapBetweenTwoInter` | this many calls skipped between two ads |
 | `googleInterCountDownTimer` | no ad for this long (ms) after one closes (`force = true` ignores it, and the gap) |
 
-The short "Loading ad" screen before the ad is a local switch, not a key: `AppSwitches.INTER_WAIT_LOADER` (`false` by
-default) and `AppSwitches.INTER_WAIT_MILLIS` (1000 by default, 5000 at most).
+The short "Loading ad" screen before the ad is a local switch, not a key: `AdsConfig.INTER_WAIT_LOADER` (`false` by
+default) and `AdsConfig.INTER_WAIT_MILLIS` (1000 by default, 5000 at most).
 
 The ad is preloaded after Remote Config answers, and again after each one.
 
@@ -293,9 +293,9 @@ Run `artisan make:ads` again in a project that has it:
 - Ad events are `<where>_<ad>_<what>`: placements for banners and natives (`lang_native_show`), the screen for
   interstitials and app open (`language_inter_show`, `main_appopen_load`). event.md gets the new rows and loses
   `_nat_*`, `inter_*`, `splash_ad_*` and `ads_init` (now `admob_init`). Rename them in your Firebase reports.
-- The wait loader is `AppSwitches.INTER_WAIT_LOADER` / `INTER_WAIT_MILLIS`, no longer a Remote Config key: `make:ads`
+- The wait loader is `AdsConfig.INTER_WAIT_LOADER` / `INTER_WAIT_MILLIS`, no longer a Remote Config key: `make:ads`
   and `make:firebase` move your values.
-- `AppSwitches.TEST_AD_IDS` picks Google's test units; `AdsConstant` reads them from `TestAdIds`.
+- `AdsConfig.TEST_IDS` picks Google's test units; `AdsConstant` reads them from `TestAdIds`.
 
 **From 0.21–0.23 (0.24):** the layouts lost their `ads_` prefix: `ads_native_small` is `native_small`,
 `ads_native_small_shimmer` is `shimmer_native_small`, `ads_more_*` is `more_apps_*`, and `ads_exit_sheet`,

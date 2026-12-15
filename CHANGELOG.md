@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.26.0: a config folder, one file per concern
+
+- **`:core:foundation:config`**, like Laravel's `config/`: the switches that were in one `AppSwitches.kt` now live in
+  one file per concern, `app.kt`, `ads.kt`, `splash.kt`, `language.kt`, `anim.kt`, `gdpr.kt`, `logging.kt`,
+  `firebase.kt` and `events.kt`. Each holds one object (`AppConfig`, `AdsConfig`, ...) with short names, since the file
+  is the scope: `LanguageConfig.PRELOAD_AD`, `SplashConfig.AD_WAIT_MILLIS`. The two release flips are
+  `AppConfig.EVENT_BOX` and `AppConfig.LIVE_ADS`.
+- **The lowest module.** Every module reads its own file. `Anim` reads `AnimConfig` itself, so Bootstrap no longer
+  copies the animation switches across.
+- **New switches.** `LanguageConfig.LOADER` (`RADAR` or `NONE`: what covers the language screen while its ad loads),
+  `LanguageConfig.SHOW_FIRST_LAUNCH` (`false` goes from the splash straight to Main), `SplashConfig.MIN_MILLIS` (the
+  shortest the splash shows) and `AnimConfig.LIST_STYLE` (how every list brings its rows in: `FADE`, `SLIDE_UP`,
+  `SLIDE_START`, `POP`, `ZOOM`, `NONE`).
+- **Gradle reads the folder.** `debug_config.gradle` takes the AdMob app id and the release guard from the config files.
+  The guard names the file to fix: `config/app.kt: LIVE_ADS = false`.
+- **Older apps move over by themselves.** `make:firebase` or `make:ads` on an app made before 0.26.0 writes the config
+  module, moves every AppSwitches value to its file, rewrites each `AppSwitches.X` in your code with its import, and
+  deletes `AppSwitches.kt`. A switch of your own goes to `config/app.kt`. A second run changes nothing. Later versions
+  add new switches to the files the same way, and never change a value.
+- **`artisan purge`** takes the config module out with the last module that uses it.
+- **Docs.** A new page, "The config folder": each switch, the module that reads it and what changes on the phone. The
+  Firebase, ads, animation, release and update pages name the config files. The animated explainers on the lifecycle,
+  structure, conventions, phone, skills and animation pages are now written steps and code: plainer, and easier to
+  follow. The philosophy page keeps its own.
+
 ## 0.25.10: a ViewModel's state, with a default and control
 
 - **A sensible default, in the open.** `BaseViewModel` and `BaseAndroidViewModel` build `state` as

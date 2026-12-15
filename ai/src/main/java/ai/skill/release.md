@@ -3,6 +3,15 @@
 Use it when a feature's code is written. The stages are in the workspace [README](../README.md#stages-of-a-feature):
 build → **install locally** → the user tests → **publish** when the user says so.
 
+## Docs only? Just push
+
+When a change touches only `docs/` (the site), "publish" means: `./gradlew test` (DocsSyncTest), one commit
+`Docs: <what changed>`, `git push origin main`. No version bump, no CHANGELOG entry, no tag, no Release workflow:
+GitHub Pages rebuilds the site from `main` in about a minute (check `gh run list`: "pages build and deployment").
+
+A version is for what `artisan self:update` delivers: code, templates, skills. If a change mixes code and docs, it is
+a version, and the docs go out with it.
+
 ## 1. Finish the build
 
 1. `version` in `build.gradle.kts` = the top `## x.y.z: ...` in CHANGELOG.md (`DocsSyncTest`).

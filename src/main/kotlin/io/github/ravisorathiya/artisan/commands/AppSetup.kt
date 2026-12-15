@@ -17,7 +17,8 @@ import java.io.File
  *   - the 8 core modules by layer, in the order they use each other: foundation (common, prefs, theme), integration
  *     (firebase, ads, playstore), platform (base, bootstrap); each from templates/<module>, through planAnalyticsModule;
  *   - the theme in one colour (12 presets or #RRGGBB): the theme module's palette, read everywhere through ?attr/app*;
- *   - the app on :core:platform:bootstrap only, App.kt with the one Bootstrap chain, view binding, the AppSwitches script;
+ *   - the app on :core:platform:bootstrap only, App.kt with the one Bootstrap chain, view binding, the debug_config script;
+ *   - :core:foundation:config first: every switch, one file per concern (app.kt, ads.kt, splash.kt, language.kt ...);
  *   - four connected screens: Splash -> Language (first run) -> Main <-> Settings (-> Language). No ad in Settings;
  *   - the :ai workspace (artisan make:ai), when the project has none.
  * The app's files are written once and are the app's from then on (no managed marker).
@@ -25,7 +26,7 @@ import java.io.File
 
 /** The core modules, in the order they're written (each uses the ones before it). */
 internal val CORE_ORDER = listOf(
-    ModuleKind.COMMON, ModuleKind.PREFS, ModuleKind.ANIM, ModuleKind.THEME, ModuleKind.NETWORK,
+    ModuleKind.CONFIG, ModuleKind.COMMON, ModuleKind.PREFS, ModuleKind.ANIM, ModuleKind.THEME, ModuleKind.NETWORK,
     ModuleKind.FIREBASE, ModuleKind.ADS, ModuleKind.PLAYSTORE,
     ModuleKind.BASE, ModuleKind.BOOTSTRAP,
 )
@@ -44,8 +45,10 @@ private val APP_LIBS = listOf(
 /** Writes the core module [kind] when the project lacks it (make:firebase / make:ads on an older project). The files it created. */
 internal fun ensureCoreModule(p: Project, kind: ModuleKind, latest: (String) -> String? = ::fetchLatestVersion): List<String> {
     if (kind.existsIn(p)) return emptyList()
-    // the theme's crossfade and screen transition come from the anim module: it goes first
-    val before = if (kind == ModuleKind.THEME) ensureCoreModule(p, ModuleKind.ANIM, latest) else emptyList()
+    // every module but config reads its switches from config: it goes first; the theme's crossfade and screen
+    // transition come from the anim module: it goes first too
+    val before = (if (kind != ModuleKind.CONFIG) ensureCoreModule(p, ModuleKind.CONFIG, latest) else emptyList()) +
+        (if (kind == ModuleKind.THEME) ensureCoreModule(Project.find(p.root) ?: p, ModuleKind.ANIM, latest) else emptyList())
     val q = if (before.isEmpty()) p else Project.find(p.root) ?: p
     val plan = planAnalyticsModule(q, kind.defaultPath, latest, kind, wire = false)
     applyAnalyticsModule(q, plan)
@@ -457,8 +460,8 @@ internal fun groupCoreIncludes(settings: String, kts: Boolean): String {
         "",
         "// core, by layer. A module depends only on its own group or the ones below it: platform → integration → foundation.",
         "",
-        "// foundation: what everything stands on (pure helpers, saved state, the theme, the animations, HTTP)",
-        inc(ModuleKind.COMMON.defaultPath), inc(ModuleKind.PREFS.defaultPath), inc(ModuleKind.THEME.defaultPath), inc(ModuleKind.ANIM.defaultPath),
+        "// foundation: what everything stands on (the switches, pure helpers, saved state, the theme, the animations, HTTP)",
+        inc(ModuleKind.CONFIG.defaultPath), inc(ModuleKind.COMMON.defaultPath), inc(ModuleKind.PREFS.defaultPath), inc(ModuleKind.THEME.defaultPath), inc(ModuleKind.ANIM.defaultPath),
         inc(ModuleKind.NETWORK.defaultPath),
         "",
         "// integration: one third-party SDK each, wrapped",
@@ -522,7 +525,7 @@ private fun fitCompileSdk(p: Project, plans: List<AnalyticsModulePlan>): Boolean
 internal fun registerAppSetup() {
     Registry.add(
         "make:app", "make:app [--color <name|#RRGGBB>] [--multi|--single] [--no-verify]",
-        "A whole app on a fresh project: 10 core modules by layer, a theme from one colour, Splash, Language, Main and Settings screens and the :ai workspace, wired",
+        "A whole app on a fresh project: 11 core modules by layer, a theme from one colour, Splash, Language, Main and Settings screens and the :ai workspace, wired",
     ) { makeApp(it) }
 }
 
@@ -624,7 +627,7 @@ private fun makeApp(ctx: Ctx) {
     notes.distinct().forEach { Ui.say("  $it", Tone.WARN) }
     Ui.say("Still to do (once):", Tone.WARN)
     if (p.firebaseProjectId == null && notes.none { "google-services.json" in it }) Ui.say("  - google-services.json in ${p.appModule?.let { p.rel(it.dir) } ?: "app"}/ from the Firebase console, then run make:firebase once (it adds the Firebase plugins).")
-    Ui.say("  - Before a release: AppSwitches.ADMOB_APP_ID_LIVE, each live = \"\" in AdsConstant, PRIVACY_POLICY and FEEDBACK_EMAIL (AdsConstant).")
+    Ui.say("  - Before a release: AdsConfig.APP_ID_LIVE (config/ads.kt), each live = \"\" in AdsConstant, PRIVACY_POLICY and FEEDBACK_EMAIL (AdsConstant).")
     Ui.say("  - Sync Gradle in Android Studio.")
     Ui.say("  How it fits together: core/platform/bootstrap/README.md. A new ad slot: a line in AdPlacements.kt, one call in the screen.", Tone.DIM)
 

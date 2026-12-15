@@ -1,19 +1,19 @@
 package {{APP}}.firebase.remote
 
-import {{APP}}.firebase.AppSwitches
-import {{APP}}.firebase.AppSwitches.TestAdIdsEnum
+import {{APP}}.config.AdsConfig.TestAdIdsEnum
+import {{APP}}.config.AdsConfig
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║ 🧪 TEST AD IDS · Google's sample units, one set at a time    ║
-// ║ 🔀 AppSwitches.TEST_AD_IDS picks the set:                    ║
+// ║ 🔀 AdsConfig.TEST_IDS picks the set:                         ║
 // ║    NEXT_GEN → /21775744923/example/… (adaptive-banner,       ║
 // ║               fixed-size-banner, native, interstitial …)     ║
 // ║    ADMOB    → ca-app-pub-3940256099942544/…                  ║
 // ║ 🎯 AdsConstant: test = TestAdIds.native · live = your id     ║
-// ║ 🚀 ENABLE_LIVE_AD = true → the live ids, these are ignored   ║
+// ║ 🚀 LIVE_ADS = true → the live ids, these are ignored         ║
 // ╚══════════════════════════════════════════════════════════════╝
 object TestAdIds {
-    private val nextGen get() = AppSwitches.TEST_AD_IDS == TestAdIdsEnum.NEXT_GEN
+    private val nextGen get() = AdsConfig.TEST_IDS == TestAdIdsEnum.NEXT_GEN
 
     val appOpen: String get() = if (nextGen) "/21775744923/example/app-open" else "ca-app-pub-3940256099942544/9257395921"
     val adaptiveBanner: String get() = if (nextGen) "/21775744923/example/adaptive-banner" else "ca-app-pub-3940256099942544/9214589741"

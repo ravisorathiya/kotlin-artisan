@@ -84,7 +84,7 @@ fun effect(
     override fun settle(view: View) = end(view)
 }
 
-/** This effect under another [category] switch (a fade used by a list obeys ANIM_LIST, not VIEW). */
+/** This effect under another [category] switch (a fade used by a list obeys AnimConfig.LIST, not VIEW). */
 fun Effect.under(switch: Category): Effect = if (switch == category) this else object : Effect by this {
     override val category = switch
 }

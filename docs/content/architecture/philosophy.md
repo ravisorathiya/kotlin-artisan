@@ -116,7 +116,7 @@ a team's apps look alike. kotlin-artisan does the same for Android.
 | `laravel new`, a starter kit | `rails new` | [`make:app`](#/guide/first-app): nine layered modules, splash, language, settings |
 | `make:controller`, `make:model` | `rails generate controller`, `rails generate model` | `make:screen`, `make:feature` |
 | first-party packages | first-party gems | generated core modules: [Firebase](#/integrations/firebase), [Ads](#/integrations/ads), [Network](#/basics/network), [Languages](#/basics/languages), [Theme](#/basics/theme), Analytics |
-| `config/` and `.env` | `config/` | `AppSwitches.kt`, `AdsConstant.kt` (Remote Config), `DebugConfig` |
+| `config/` and `.env` | `config/` | `:core:foundation:config` (`app.kt`, `ads.kt`, `splash.kt`, ...), `AdsConstant.kt` (Remote Config) |
 
 Two rows are shared by all three:
 

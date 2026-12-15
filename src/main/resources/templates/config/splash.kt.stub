@@ -1,0 +1,25 @@
+package {{APP}}.config
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🚀 SPLASH · how long it waits for Remote Config and the ad   ║
+// ║ ⏳ One timer from splash start: the fetch and ad fit in it   ║
+// ║ 📡 The fetch starts in App.onCreate; AdsConstant updates     ║
+// ║    whenever it lands                                         ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📚 Every switch explained → README.md in this module         ║
+// ╚══════════════════════════════════════════════════════════════╝
+object SplashConfig {
+
+    // region ⏳ Timer
+    // ┌────────────────────────────┐
+    // │ ⏳ Timer                   │
+    // └────────────────────────────┘
+    // ⏳ the longest the splash waits for its ad (ms) · offline it leaves after OFFLINE_MILLIS
+    // 📡 true = the ad starts loading while Remote Config is still fetching
+    // 🐢 MIN_MILLIS: the shortest the splash shows, even when everything is ready sooner (0 = off)
+    const val AD_WAIT_MILLIS = 3000L
+    const val LOAD_DURING_FETCH = true
+    const val OFFLINE_MILLIS = 1000L
+    const val MIN_MILLIS = 0L
+    // endregion
+}

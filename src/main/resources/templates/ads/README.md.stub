@@ -96,11 +96,11 @@ The bridge adds the shared wiring before `Ads.init`: `setAppId(AdsConstant.APP_I
 `firebaseEvent`,
 errors → `logging`, `setConfigReady` → `RemoteConfig.awaitFetch`, `setOnConfigChanged` →
 `RemoteConfig.onApplied`,
-`setSplashTimeout` → `AppSwitches.SPLASH_AD_WAIT_MILLIS`. Without the bridge, call those steps
+`setSplashTimeout` → `SplashConfig.AD_WAIT_MILLIS`. Without the bridge, call those steps
 yourself (`setAppId` is required). See `core/bridge/README.md`.
 
-`AdsConstant.APP_ID` is `AppSwitches.ADMOB_APP_ID`: the test id in a QA build, `ADMOB_APP_ID_LIVE`
-when `ENABLE_LIVE_AD = true`. The manifest gets the same id through `${admobAppId}`. Each ad unit
+`AdsConstant.APP_ID` is `AdsConfig.APP_ID`: the test id in a QA build, `AdsConfig.APP_ID_LIVE`
+when `AppConfig.LIVE_ADS = true`. The manifest gets the same id through `${admobAppId}`. Each ad unit
 has a `test =` and a `live =` id.
 
 ## Placements: `AdPlacements.kt`
@@ -251,7 +251,7 @@ straight away. The language screen uses it on first launch.
 
 ```kotlin
 // splash: waits for Remote Config, then reads the placement
-if (AppSwitches.PRELOAD_LANGUAGE_AD) Ads.preload { AdPlacements.language }
+if (LanguageConfig.PRELOAD_AD) Ads.preload { AdPlacements.language }
 // the screen: the preloaded ad, the one still loading, or a normal load
 Ads.nativePreloaded(this, AdPlacements.language, binding.langNative)
 ```
@@ -267,7 +267,7 @@ Ads.nativePreloaded(this, AdPlacements.language, binding.langNative)
   changed the unit or size, the screen does a normal `Ads.native(...)`, More Apps fallback included.
 - **One-shot.** The ad shows once and is destroyed with the screen. `Ads.clearPreload(placement)`
   drops one early.
-- **Switch:** `AppSwitches.PRELOAD_LANGUAGE_AD` (a build-time const, not a Remote Config key). With
+- **Switch:** `LanguageConfig.PRELOAD_AD` (a build-time const, not a Remote Config key). With
   `false` the language
   screen loads its own ad. `Ads.preload(enabled = { ... })` can still take a Remote Config switch
   for other placements.
@@ -288,8 +288,8 @@ Ads.interThenFinish(this, "detail_back")                            // in onBack
 | `googleInterGapBetweenTwoInter` | this many calls skipped between two ads                                            |
 | `googleInterCountDownTimer`     | no ad for this long (ms) after one closes (`force = true` ignores it, and the gap) |
 
-The short "Loading ad" screen before the ad is a local switch, not a key: `AppSwitches.INTER_WAIT_LOADER`
-(`false` by default) and `AppSwitches.INTER_WAIT_MILLIS` (1000 by default, 5000 at most).
+The short "Loading ad" screen before the ad is a local switch, not a key: `AdsConfig.INTER_WAIT_LOADER`
+(`false` by default) and `AdsConfig.INTER_WAIT_MILLIS` (1000 by default, 5000 at most).
 
 The ad is preloaded after Remote Config answers, and again after each one.
 
@@ -302,18 +302,18 @@ The ad is preloaded after Remote Config answers, and again after each one.
   - Its first load is `Ads.loadAppOpen()` (the main screen's `onCreate`). Nothing loads it before, so it never
     competes with the splash ad.
 - **Splash:** `Ads.splash(this) { goNext() }`.
-    - One timer runs from the moment the splash starts: `AppSwitches.SPLASH_AD_WAIT_MILLIS`.
+    - One timer runs from the moment the splash starts: `SplashConfig.AD_WAIT_MILLIS`.
     - The Remote Config fetch started at app start. The splash waits for it at most
       `AWAIT_REMOTE_FETCH_MILLIS`, inside
       the timer. If it isn't back by then, the local values apply.
-    - With `SPLASH_LOAD_DURING_FETCH` on, the ad starts loading at the same time as that wait.
+    - With `SplashConfig.LOAD_DURING_FETCH` on, the ad starts loading at the same time as that wait.
 
       | Keys | What happens |
           |---|---|
       | `showSplashAppOpenAd` = `"no"` (or premium) | No ad. The app goes on once the Remote Config wait is over. |
-      | `onlineSplashAppOpen` = `"yes"` | The ad shows at `SPLASH_AD_WAIT_MILLIS` if it has loaded by then. Otherwise the app goes on. |
-      | `onlineSplashAppOpen` = `"no"` | The ad shows as soon as it loads, within `SPLASH_AD_WAIT_MILLIS`. Otherwise the app goes on. |
-      | No network | The splash lasts `SPLASH_OFFLINE_MILLIS` (1 s), and nothing else applies. |
+      | `onlineSplashAppOpen` = `"yes"` | The ad shows at `SplashConfig.AD_WAIT_MILLIS` if it has loaded by then. Otherwise the app goes on. |
+      | `onlineSplashAppOpen` = `"no"` | The ad shows as soon as it loads, within `SplashConfig.AD_WAIT_MILLIS`. Otherwise the app goes on. |
+      | No network | The splash lasts `SplashConfig.OFFLINE_MILLIS` (1 s), and nothing else applies. |
 
 ## GDPR consent
 
@@ -329,9 +329,9 @@ AppActions.privacyOptions(this)                                         // setti
 - Every callback runs once; no form needed, failed or screen gone → it runs at once.
 - The app-open ad doesn't show over the form.
 - Debuggable builds only (release always uses the real location):
-    - `AppSwitches.GDPR_DEBUG_GEOGRAPHY`: `"EEA"` = the form always shows · `"NOT_EEA"` = never ·
+    - `GdprConfig.DEBUG_GEOGRAPHY`: `"EEA"` = the form always shows · `"NOT_EEA"` = never ·
       `"OFF"` = real location.
-    - `AppSwitches.GDPR_RESET_ON_START`: forget the answer every launch.
+    - `GdprConfig.RESET_ON_START`: forget the answer every launch.
     - The test device id is the MD5 of the device's `ANDROID_ID`, computed automatically (logged as
       `GDPR debug: …`).
 - Events: `gdpr_load`, `gdpr_form_ready`, `gdpr_not_required`, `gdpr_show`, `gdpr_dismiss`,

@@ -3,7 +3,6 @@ root debug_config.gradle
 root README.md
 root src/main/AndroidManifest.xml
 src Analytics.kt
-src AppSwitches.kt
 src crash/Crash.kt
 src events/FirebaseEvents.kt
 src log/AppLog.kt

@@ -4,20 +4,7 @@ What runs, in order, from the moment the app starts until the user is on Main. O
 look for anything: a setting goes into the chain, a screen decision into its ViewModel, and shared wiring into
 `Bootstrap`.
 
-<div class="flow chain" style="--steps:10" role="img" aria-label="Start-up order: Application.onCreate, App.kt, then Bootstrap.init starts Theme, Analytics, Anim, Ads, PlayStore, then Splash, then Main.">
-<span class="flow-node" style="--n:0"><b>1</b>Application.onCreate</span>
-<span class="flow-node" style="--n:1"><b>2</b>App.kt chain</span>
-<span class="flow-node" style="--n:2"><b>3</b>Theme</span>
-<span class="flow-node" style="--n:3"><b>4</b>Analytics</span>
-<span class="flow-node" style="--n:4"><b>5</b>Anim</span>
-<span class="flow-node" style="--n:5"><b>6</b>Ads</span>
-<span class="flow-node" style="--n:6"><b>7</b>PlayStore</span>
-<span class="flow-node" style="--n:7"><b>8</b>Splash</span>
-<span class="flow-node" style="--n:8"><b>9</b>Main</span>
-</div>
-<p class="cap chain-cap" style="text-align:center">Watch the order: 3 to 7 run inside <code>Bootstrap.init</code>, each only if its <code>setX { }</code> is in the chain. Language comes between Splash and Main on the first launch only.</p>
 
-::: details The same, as text
 ```text
 Application.onCreate
   └─ App.kt ── Bootstrap.setTheme().setAnalytics{}.setAds{}.setPlayStore{}.init(this)
@@ -26,7 +13,6 @@ SplashActivity ──first launch──▶ LanguageActivity ──Done──▶ 
        └──────────────── later launches ────────────────────▶┘
 UpdateDialog: over any screen while Remote Config says updateNow = yes
 ```
-:::
 
 ## 1. `App.kt`: the app's part
 
@@ -67,7 +53,7 @@ doesn't start Firebase, and the Play Store module doesn't know about ads. Bootst
 1. **Theme**: `AppTheme.init(app, style, mode)`, the saved light / dark / system mode before any screen.
 2. **Analytics**: your block, then `Analytics.init(app)`. Firebase, Crashlytics, Timber, the event box and Remote
    Config's first fetch start here, because everything after this logs and reads remote values through it.
-3. **Anim**: the switches from `AppSwitches` (`ENABLE_ANIMATIONS`, `ANIM_*`). The guide's events go to Firebase.
+3. **Anim**: reads `config/anim.kt` itself (`AnimConfig.ENABLED`, `AnimConfig.*`). The guide's events go to Firebase.
 4. **Ads**, only when `setAds` is in the chain: your block, then the shared wiring, then `Ads.init(app)`.
 5. **PlayStore**, only when `setPlayStore` is in the chain.
 
@@ -75,13 +61,13 @@ What Bootstrap passes for you, the same in every app:
 
 | Into | Bootstrap passes | So that |
 |---|---|---|
-| Ads | `setAppId(AdsConstant.APP_ID)` | the test id in a QA build, the live one with `ENABLE_LIVE_AD = true` |
+| Ads | `setAppId(AdsConstant.APP_ID)` | the test id in a QA build, the live one with `LIVE_ADS = true` |
 | Ads | `setEvents { firebaseEvent(name, params) }` | every ad load, show, fail and click reaches Firebase |
 | Ads | `setLogger { tag, e -> logging(tag, e) }` | ad errors reach logcat and Crashlytics |
 | Ads | `setConfigReady { RemoteConfig.awaitFetch() }` | the splash ad waits for the console's unit and switch |
 | Ads | `setOnConfigChanged { RemoteConfig.onApplied(it) }` | a change in the console applies while the app is open |
-| Ads | `setSplashTimeout { AppSwitches.SPLASH_AD_WAIT_MILLIS }` | how long the splash waits for its ad |
-| Anim | `setEnabled`, `setCategory`, `setSpeed` from `AppSwitches` | motion switched from one file |
+| Ads | `setSplashTimeout { SplashConfig.AD_WAIT_MILLIS }` | how long the splash waits for its ad |
+| Anim | nothing: `Anim` reads `AnimConfig` (`config/anim.kt`) | motion switched from one file |
 | PlayStore | `onExternalFlow = { Ads.noAppOpen() }` | no app-open ad over Play's update and review screens |
 
 ### Add a module of your own
@@ -133,9 +119,9 @@ The launcher. No app-open ad here.
 - `SplashViewModel` decides where to go: **Language** until the user has finished it once
   (`AppPrefs.languageDone`), then **Main**.
 - On the first launch it starts loading the language screen's native right away (`Ads.preload`), so the ad is ready
-  when that screen opens (`AppSwitches.PRELOAD_LANGUAGE_AD`).
+  when that screen opens (`LanguageConfig.PRELOAD_AD`).
 - `Ads.splash(this) { ... }` shows the splash app-open ad. It waits for Remote Config, then for the ad, for at most
-  `SPLASH_AD_WAIT_MILLIS`. Then it runs the block.
+  `SplashConfig.AD_WAIT_MILLIS`. Then it runs the block.
 - The loading bar belongs to `SplashViewModel`. It creeps toward 95% over the splash timer and holds while the ad is
   up. When the ad closes, or the ad step is done, it runs to 100% and sends `Go`. The screen opens the next one only
   while it's in front, so closing the ad never leaves the splash stuck.
@@ -144,7 +130,7 @@ The launcher. No app-open ad here.
 ## 4. Language
 
 - **From the splash** (first launch): a radar loader covers the screen while the preloaded native arrives, for at
-  most `LANG_RADAR_DURATION_MAX`. Done saves the language, shows an interstitial, then opens Main.
+  most `LanguageConfig.LOADER_MAX_MILLIS`. Done saves the language, shows an interstitial, then opens Main.
 - **From Settings**: no ads, a back arrow. Done goes back to the Main that's already open. When the language changed,
   that Main is recreated first, hidden under this screen, so it never flashes in the old language. Its ads come back
   from the cache with no new request.

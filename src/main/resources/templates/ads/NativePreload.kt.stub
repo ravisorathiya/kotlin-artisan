@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
  * Not an artisan-managed file: it only uses the module's public and internal API (Ads.decide, Ads.event, Placement).
  *
  *     // splash: start it (waits for Remote Config, then reads the placement)
- *     if (AppSwitches.PRELOAD_LANGUAGE_AD) Ads.preload { AdPlacements.language }
+ *     if (LanguageConfig.PRELOAD_AD) Ads.preload { AdPlacements.language }
  *     // the screen: the preloaded ad, the one still loading, or a normal load on screen
  *     Ads.nativePreloaded(this, AdPlacements.language, binding.adSlot)
  *

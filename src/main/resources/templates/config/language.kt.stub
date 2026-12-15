@@ -1,0 +1,41 @@
+package {{APP}}.config
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🌍 LANGUAGE · the first-launch language screen               ║
+// ║ 🚀 Its native preloads from the splash (PRELOAD_AD)          ║
+// ║ 📡 A loader covers it while the native loads (LOADER)        ║
+// ║ 🙈 SHOW_FIRST_LAUNCH = false: splash goes straight to Main   ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 🌐 The languages themselves → artisan make:lang              ║
+// ║ 📚 Every switch explained → README.md in this module         ║
+// ╚══════════════════════════════════════════════════════════════╝
+object LanguageConfig {
+
+    // region 🌍 First launch
+    // ┌────────────────────────────┐
+    // │ 🌍 First launch            │
+    // └────────────────────────────┘
+    // 🙈 false = no language screen on first launch (Settings › Language still opens it)
+    // 🚀 the language native preloads from the splash (false = it loads on the language screen)
+    const val SHOW_FIRST_LAUNCH = true
+    const val PRELOAD_AD = true
+    // endregion
+
+    // region 📡 Loader
+    // ┌────────────────────────────┐
+    // │ 📡 Loader                  │
+    // └────────────────────────────┘
+    // 📡 over the first-launch screen while its native loads: RADAR (anim.loader.RadarLoader) · NONE
+    // ⏱ it waits for the ad at most LOADER_MAX_MILLIS · ad ready sooner → it finishes and leaves
+    val LOADER = LangLoader.RADAR
+    const val LOADER_MAX_MILLIS = 3000L
+    // endregion
+
+    // region 🧩 Types
+    // ┌────────────────────────────┐
+    // │ 🧩 Types                   │
+    // └────────────────────────────┘
+    // ➕ a new loader: a value here and its branch in LanguageActivity.startLoader()
+    enum class LangLoader { RADAR, NONE }
+    // endregion
+}

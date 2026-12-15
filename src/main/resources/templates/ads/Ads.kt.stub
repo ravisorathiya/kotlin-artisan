@@ -173,7 +173,7 @@ object Ads {
     fun setOnConfigChanged(register: ((listener: () -> Unit) -> Unit)?): Ads =
         apply { onConfigChanged = register }
 
-    /** The splash timer, read at each [splash] call (`AppSwitches.SPLASH_AD_WAIT_MILLIS`). Default 5 s. */
+    /** The splash timer, read at each [splash] call (`SplashConfig.AD_WAIT_MILLIS`). Default 5 s. */
     fun setSplashTimeout(millis: () -> Long): Ads = apply { splashTimeout = millis }
     // endregion
 
@@ -338,7 +338,7 @@ object Ads {
 
     /**
      * The GDPR consent form if this user still has to answer (EEA / UK), then [onDone] with whether ads may be
-     * requested. Load and show in one call; split them with GDPRConsentManager.load / show. Debug switches: AppSwitches.
+     * requested. Load and show in one call; split them with GDPRConsentManager.load / show. Debug switches: GdprConfig (config/gdpr.kt).
      */
     fun consent(activity: Activity, onDone: (canRequestAds: Boolean) -> Unit = {}) =
         GDPRConsentManager.loadAndShow(activity, onDone)

@@ -50,7 +50,7 @@ object AdPlacements {
     // │ 🌍 Language Screen         │
     // └────────────────────────────┘
     // 🔀 ONE native: showBigNativeLanguage picks which · its own More Apps pair
-    // 🚀 preloaded from the splash when AppSwitches.PRELOAD_LANGUAGE_AD (Ads.preload / Ads.nativePreloaded)
+    // 🚀 preloaded from the splash when LanguageConfig.PRELOAD_AD (Ads.preload / Ads.nativePreloaded)
     val langMedium = Placement.native(
         name = "lang",
         size = NativeSize.MEDIUM,

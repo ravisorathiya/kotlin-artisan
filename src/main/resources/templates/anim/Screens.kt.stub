@@ -24,7 +24,7 @@ import {{R}}.R
 // ║ ⏹ Close with a style → finishWith(Screen.FADE)               ║
 // ║ 🧷 Already finished → closeTransition(Screen.FADE)           ║
 // ╟──────────────────────────────────────────────────────────────╢
-// ║ 🛑 ANIM_NAVIGATION off → these leave the system default      ║
+// ║ 🛑 AnimConfig.NAVIGATION off → the system default            ║
 // ║ ➕ New style → one Screen entry + its res/anim files         ║
 // ╚══════════════════════════════════════════════════════════════╝
 

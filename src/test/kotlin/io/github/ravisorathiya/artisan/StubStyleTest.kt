@@ -15,7 +15,7 @@ class StubStyleTest {
     private fun stub(name: String) = assertNotNull(javaClass.getResource("/templates/analytics/$name.stub"), name).readText().replace("\r\n", "\n")
 
     private val kotlinStubs = listOf(
-        "AdsConstant.kt", "Analytics.kt", "AppLog.kt", "AppLogger.kt", "AppSwitches.kt", "Crash.kt", "FirebaseEvents.kt",
+        "AdsConstant.kt", "Analytics.kt", "AppLog.kt", "AppLogger.kt", "Crash.kt", "FirebaseEvents.kt",
         "LogFlow.kt", "Logging.kt", "Messaging.kt", "RemoteConfig.kt", "RemoteValue.kt",
     )
 
@@ -33,12 +33,19 @@ class StubStyleTest {
     }
 
     @Test
-    fun `DebugConfig keeps one-line switches the Gradle script can read`() {
-        val config = stub("AppSwitches.kt")
-        for (key in listOf("ENABLE_EVENT_BOX", "ENABLE_LIVE_AD", "ADMOB_APP_ID_TEST", "ADMOB_APP_ID_LIVE", "REMOTE_CONFIG_AUDIT_IN_RELEASE")) {
-            assertNotNull(debugConfigValue(config, key), key)
+    fun `the config files keep one-line switches the Gradle script can read`() {
+        fun config(name: String) = assertNotNull(javaClass.getResource("/templates/config/$name.stub"), name).readText().replace("\r\n", "\n")
+        for ((file, key) in listOf("app.kt" to "EVENT_BOX", "app.kt" to "LIVE_ADS", "ads.kt" to "APP_ID_TEST", "ads.kt" to "APP_ID_LIVE", "firebase.kt" to "REMOTE_AUDIT_IN_RELEASE", "logging.kt" to "FAIL_RELEASE_ON_RAW_LOGS")) {
+            assertNotNull(debugConfigValue(config(file), key), "$file $key")
         }
-        assertEquals("\"\"", debugConfigValue(config, "ADMOB_APP_ID_LIVE"), "the trailing comment isn't part of the value")
+        assertEquals("\"\"", debugConfigValue(config("ads.kt"), "APP_ID_LIVE"))
+        // each config file reads like the module files: the box, closed regions
+        for (name in listOf("app.kt", "ads.kt", "splash.kt", "language.kt", "anim.kt", "gdpr.kt", "logging.kt", "firebase.kt", "events.kt")) {
+            val text = config(name)
+            val top = text.indexOf("// ╔")
+            assertTrue(top >= 0 && text.indexOf("// ╚", top) > top, "$name: the box")
+            assertEquals(Regex("""// region\b""").findAll(text).count(), Regex("""// endregion\b""").findAll(text).count(), "$name: regions")
+        }
     }
 
     @Test

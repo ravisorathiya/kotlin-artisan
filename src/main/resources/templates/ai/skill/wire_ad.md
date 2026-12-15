@@ -207,7 +207,7 @@ splash).
    It uses the preloaded ad, or loads one if the preload failed or expired.
 
 Live example: `SplashActivity.preloadLanguageAd()` → `LanguageActivity`
-(`AppSwitches.PRELOAD_LANGUAGE_AD`).
+(`LanguageConfig.PRELOAD_AD`).
 
 ## F. Exit sheet
 

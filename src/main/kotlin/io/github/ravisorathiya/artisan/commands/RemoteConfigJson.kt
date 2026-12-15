@@ -12,12 +12,12 @@ internal class RemoteConfigExport(val json: String, val skipped: List<String>)
 /**
  * The `remote_config.json` of the `:ai` workspace: every `by remote...` property of [adsConstant] with its default, in
  * Firebase's template format (console: Remote Config › Publish from a file). Test / live pairs follow
- * AppSwitches.ENABLE_LIVE_AD (live when on and set, else the test value), as the app does. The same rules as
+ * AppConfig.LIVE_ADS (live when on and set, else the test value), as the app does. The same rules as
  * `ArtisanRemoteConfig` in debug_config.gradle, which rewrites the file on every build.
  */
-internal fun remoteConfigJson(adsConstant: String, testAdIds: String, switches: String): RemoteConfigExport {
-    val live = Regex("""(?m)^\s*const\s+val\s+ENABLE_LIVE_AD\s*=\s*true\b""").containsMatchIn(switches)
-    val nextGen = Regex("""(?m)^\s*val\s+TEST_AD_IDS\s*=\s*TestAdIdsEnum\.(\w+)""").find(switches)?.groupValues?.get(1)?.let { it == "NEXT_GEN" } ?: true
+internal fun remoteConfigJson(adsConstant: String, testAdIds: String, config: Map<String, String>): RemoteConfigExport {
+    val live = config["AppConfig.LIVE_ADS"] == "true"
+    val nextGen = config["AdsConfig.TEST_IDS"]?.substringAfterLast('.')?.let { it == "NEXT_GEN" } ?: true
     val testIds = Regex("""(?m)^\s*val\s+(\w+)\s*:\s*String\s+get\(\)\s*=\s*if\s*\(nextGen\)\s*"([^"]*)"\s*else\s*"([^"]*)"""")
         .findAll(testAdIds).associate { it.groupValues[1] to if (nextGen) it.groupValues[2] else it.groupValues[3] }
 
@@ -119,13 +119,12 @@ private fun jsonString(s: String): String = buildString {
 
 /** Writes the first `remote_config.json` from [fm] when the `:ai` workspace is there and has none. The rel path, or null. */
 internal fun writeRemoteConfigJson(p: Project, fm: FirebaseModule): String? {
-    val src = fm.adsConstant.parentFile.parentFile
     if (!File(p.root, Project.AI_WORKSPACE).isDirectory) return null
     val out = File(p.root, REMOTE_CONFIG_JSON)
     if (out.exists()) return null
-    val switches = File(src, APP_SWITCHES).takeIf { it.isFile }?.readText() ?: return null
+    val config = projectConfig(p, fm).takeIf { it.isNotEmpty() } ?: return null
     val testIds = File(fm.adsConstant.parentFile, "TestAdIds.kt").takeIf { it.isFile }?.readText().orEmpty()
     out.parentFile.mkdirs()
-    out.writeText(remoteConfigJson(fm.adsConstant.readText(), testIds, switches).json)
+    out.writeText(remoteConfigJson(fm.adsConstant.readText(), testIds, config).json)
     return p.rel(out)
 }

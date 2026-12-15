@@ -2,9 +2,10 @@
 // ║ 🛠️ DEBUG CONFIG IN THE BUILD (artisan make:firebase)                               ║
 // ║ 📌 The app's build file applies it, as its last line:                              ║
 // ║    apply(from = "<this module>/debug_config.gradle")                               ║
-// ║ 🔀 The settings → AppSwitches.kt · make:firebase keeps this file current           ║
+// ║ 🔀 The settings → :core:foundation:config (config/app.kt, ads.kt, logging.kt ...)  ║
+// ║    make:firebase keeps this file current                                           ║
 // ╟────────────────────────────────────────────────────────────────────────────────────╢
-// ║ 🆔 AdMob app id → manifestPlaceholders.admobAppId (ENABLE_LIVE_AD, ADMOB_APP_ID_*) ║
+// ║ 🆔 AdMob app id → manifestPlaceholders.admobAppId (LIVE_ADS, APP_ID_*)             ║
 // ║    manifest: android:value="${admobAppId}"                                         ║
 // ║ 🛡️ checkReleaseSwitches → warns before a release build, never fails                ║
 // ║ ⛔ checkLogging → android.util.Log / printStackTrace / println around :core:integration:firebase   ║
@@ -18,16 +19,19 @@
 
 def artisanModule = rootProject.findProject(":core:integration:firebase")
 def artisanModuleDir = artisanModule != null ? artisanModule.projectDir : rootProject.file(":core:integration:firebase".substring(1).replace(':', '/'))
-def artisanDebugConfig = new File(artisanModuleDir, "src/main/java/" + "{{APP}}.firebase".replace('.', '/') + "/AppSwitches.kt")
+// the switches: every file of the config package (app.kt, ads.kt, logging.kt ...), keyed Object.NAME
+def artisanConfigModule = rootProject.findProject(":core:foundation:config")
+def artisanConfigModuleDir = artisanConfigModule != null ? artisanConfigModule.projectDir : rootProject.file("core/foundation/config")
+def artisanDebugConfig = new File(artisanConfigModuleDir, "src/main/java/" + "{{APP}}.config".replace('.', '/'))
 def artisanConfig = ArtisanDebugConfig.read(artisanDebugConfig)
 if (artisanConfig.isEmpty()) {
-    logger.warn("debug_config.gradle: no AppSwitches at ${artisanDebugConfig}: Google's test AdMob app id is used.")
+    logger.warn("debug_config.gradle: no config files at ${artisanDebugConfig}: Google's test AdMob app id is used.")
 }
 android.defaultConfig.manifestPlaceholders.put("admobAppId", ArtisanDebugConfig.admobAppId(artisanConfig))
 
 def artisanSwitches = tasks.register("checkReleaseSwitches", ArtisanReleaseSwitches) {
     group = "verification"
-    description = "Warns (never fails) when AppSwitches isn't ready for a Play Store release."
+    description = "Warns (never fails) when config/app.kt and ads.kt aren't ready for a Play Store release."
     debugConfig = artisanDebugConfig
 }
 
@@ -37,7 +41,7 @@ def artisanExclude = [
 ]
 def artisanLogging = tasks.register("checkLogging", ArtisanLoggingGuard) {
     group = "verification"
-    description = "Fails (AppSwitches.FAIL_RELEASE_ON_RAW_LOGS) on app code that logs around :core:integration:firebase."
+    description = "Fails (LoggingConfig.FAIL_RELEASE_ON_RAW_LOGS) on app code that logs around :core:integration:firebase."
     root = rootProject.projectDir
     exclude = artisanExclude
     debugConfig = artisanDebugConfig
@@ -69,39 +73,50 @@ tasks.configureEach { t ->
     else if (t.name == "check") t.dependsOn(artisanLogging)
 }
 
-/** Reads AppSwitches.kt as text: each one-line `const val NAME = value`, with other names and `!NAME` resolved. */
+/**
+ * Reads the config folder as text: each one-line `const val NAME = value` / `val NAME = value` of every file, keyed
+ * `Object.NAME` (AppConfig.LIVE_ADS), with references (`AppConfig.EVENT_BOX`, a bare name of the same object) and
+ * `!NAME` resolved.
+ */
 class ArtisanDebugConfig {
     static final String TEST_APP_ID = "ca-app-pub-3940256099942544~3347511713"
 
-    static Map<String, String> read(File file) {
+    static Map<String, String> read(File dir) {
         Map<String, String> raw = [:]
-        if (!file.isFile()) return raw
-        def m = file.text =~ /(?m)^\s*const\s+val\s+(\w+)\s*(?::\s*[\w.]+\s*)?=\s*("[^"]*"|[^\s\/]+)/
-        m.each { g -> raw[g[1]] = g[2] }
+        if (!dir.isDirectory()) return raw
+        dir.listFiles().findAll { it.isFile() && it.name.endsWith(".kt") }.sort { it.name }.each { f ->
+            def text = f.text
+            def obj = (text =~ /\bobject\s+(\w+)/)
+            if (!obj.find()) return
+            def owner = obj.group(1)
+            def m = text =~ /(?m)^\s*(?:const\s+)?val\s+(\w+)\s*(?::\s*[\w.]+\s*)?=\s*("[^"]*"|[^\s\/]+)/
+            m.each { g -> raw[owner + "." + g[1]] = g[2] }
+        }
         Map<String, String> out = [:]
-        raw.each { k, v -> out[k] = resolve(raw, v, 0) }
+        raw.each { k, v -> out[k] = resolve(raw, k.substring(0, k.indexOf('.')), v, 0) }
         out
     }
 
-    private static String resolve(Map<String, String> raw, String v, int depth) {
+    private static String resolve(Map<String, String> raw, String owner, String v, int depth) {
         if (v == null || depth > 8) return null
         if (v.startsWith("!")) {
-            def r = resolve(raw, v.substring(1).trim(), depth + 1)
+            def r = resolve(raw, owner, v.substring(1).trim(), depth + 1)
             return r == "true" ? "false" : r == "false" ? "true" : null
         }
         if (v.length() >= 2 && v.startsWith('"') && v.endsWith('"')) return v.substring(1, v.length() - 1)
-        if (v ==~ /[A-Z_][A-Z0-9_]*/ && raw.containsKey(v)) return resolve(raw, raw[v], depth + 1)
+        if (v ==~ /[A-Z]\w*\.[A-Z_][A-Z0-9_]*/ && raw.containsKey(v)) return resolve(raw, v.substring(0, v.indexOf('.')), raw[v], depth + 1)
+        if (v ==~ /[A-Z_][A-Z0-9_]*/ && raw.containsKey(owner + "." + v)) return resolve(raw, owner, raw[owner + "." + v], depth + 1)
         v
     }
 
     static String admobAppId(Map<String, String> c) {
-        def live = c["ADMOB_APP_ID_LIVE"] ?: ""
-        if (c["ENABLE_LIVE_AD"] == "true" && live) return live
-        c["ADMOB_APP_ID_TEST"] ?: TEST_APP_ID
+        def live = c["AdsConfig.APP_ID_LIVE"] ?: ""
+        if (c["AppConfig.LIVE_ADS"] == "true" && live) return live
+        c["AdsConfig.APP_ID_TEST"] ?: TEST_APP_ID
     }
 }
 
-/** checkReleaseSwitches: what in AppSwitches isn't ready for the Play Store. A warning, never a failure. */
+/** checkReleaseSwitches: what in config/app.kt and ads.kt isn't ready for the Play Store. A warning, never a failure. */
 class ArtisanReleaseSwitches extends DefaultTask {
     @Internal
     File debugConfig
@@ -110,22 +125,22 @@ class ArtisanReleaseSwitches extends DefaultTask {
     void check() {
         def c = ArtisanDebugConfig.read(debugConfig)
         if (c.isEmpty()) {
-            logger.warn("Release guard: no AppSwitches at ${debugConfig}: switches not checked.")
+            logger.warn("Release guard: no config files at ${debugConfig}: switches not checked.")
             return
         }
         def wrong = []
-        if (c["ENABLE_EVENT_BOX"] == "true") wrong << "ENABLE_EVENT_BOX = true: testers' event box on every screen"
-        if (c["ENABLE_LIVE_AD"] != "true") wrong << "ENABLE_LIVE_AD = false: Google's TEST ads and app id"
-        else if (!c["ADMOB_APP_ID_LIVE"]) wrong << "ADMOB_APP_ID_LIVE is empty: the test app id is used"
-        if (c["REMOTE_CONFIG_AUDIT_IN_RELEASE"] == "true") wrong << "REMOTE_CONFIG_AUDIT_IN_RELEASE = true: every Remote Config key and value in logcat"
+        if (c["AppConfig.EVENT_BOX"] == "true") wrong << "config/app.kt: EVENT_BOX = true: testers' event box on every screen"
+        if (c["AppConfig.LIVE_ADS"] != "true") wrong << "config/app.kt: LIVE_ADS = false: Google's TEST ads and app id"
+        else if (!c["AdsConfig.APP_ID_LIVE"]) wrong << "config/ads.kt: APP_ID_LIVE is empty: the test app id is used"
+        if (c["FirebaseConfig.REMOTE_AUDIT_IN_RELEASE"] == "true") wrong << "config/firebase.kt: REMOTE_AUDIT_IN_RELEASE = true: every Remote Config key and value in logcat"
         if (wrong.isEmpty()) {
-            logger.lifecycle("Release guard: AppSwitches is release-ready (live ads, live app id, no event box).")
+            logger.lifecycle("Release guard: the config is release-ready (live ads, live app id, no event box).")
             return
         }
         logger.warn([
                 "",
                 "==================================================================================",
-                "WARNING - RELEASE GUARD: AppSwitches is not ready for the Play Store (the build goes on):",
+                "WARNING - RELEASE GUARD: the config is not ready for the Play Store (the build goes on):",
         ].plus(wrong.collect { "  - $it" }).plus([
                 "Fix: ${debugConfig}",
                 "==================================================================================",
@@ -176,15 +191,15 @@ class ArtisanLoggingGuard extends DefaultTask {
             return
         }
         def message = "Logging guard: ${hits.size()} line(s) log around the Firebase module's logging\n" + hits.join("\n")
-        def fail = release && ArtisanDebugConfig.read(debugConfig)["FAIL_RELEASE_ON_RAW_LOGS"] != "false"
-        if (fail) throw new GradleException(message + "\n(Warn only: AppSwitches.FAIL_RELEASE_ON_RAW_LOGS = false)")
+        def fail = release && ArtisanDebugConfig.read(debugConfig)["LoggingConfig.FAIL_RELEASE_ON_RAW_LOGS"] != "false"
+        if (fail) throw new GradleException(message + "\n(Warn only: LoggingConfig.FAIL_RELEASE_ON_RAW_LOGS = false in config/logging.kt)")
         logger.warn("WARNING - " + message)
     }
 }
 
 /**
  * exportRemoteConfig: every `by remote...` property of AdsConstant with its default, in Firebase's template format
- * (console: Remote Config › Publish from a file). Test / live pairs follow ENABLE_LIVE_AD, as the app does. Values it
+ * (console: Remote Config › Publish from a file). Test / live pairs follow AppConfig.LIVE_ADS, as the app does. Values it
  * can't read (an expression) are left out, with a warning. Writes only when the text changed.
  */
 class ArtisanRemoteConfig extends DefaultTask {
@@ -208,10 +223,10 @@ class ArtisanRemoteConfig extends DefaultTask {
             logger.info("exportRemoteConfig: no :ai workspace (artisan make:ai): remote_config.json not written.")
             return
         }
-        def switches = debugConfig.isFile() ? debugConfig.text : ""
-        def live = ArtisanDebugConfig.read(debugConfig)["ENABLE_LIVE_AD"] == "true"
-        def set = (switches =~ /(?m)^\s*val\s+TEST_AD_IDS\s*=\s*TestAdIdsEnum\.(\w+)/)
-        def nextGen = set.find() ? set.group(1) == "NEXT_GEN" : true
+        def config = ArtisanDebugConfig.read(debugConfig)
+        def live = config["AppConfig.LIVE_ADS"] == "true"
+        def set = config["AdsConfig.TEST_IDS"]
+        def nextGen = set ? set.endsWith("NEXT_GEN") : true
         Map<String, String> testIds = [:]
         if (testAdIds.isFile()) {
             (testAdIds.text =~ /(?m)^\s*val\s+(\w+)\s*:\s*String\s+get\(\)\s*=\s*if\s*\(nextGen\)\s*"([^"]*)"\s*else\s*"([^"]*)"/).each { g ->

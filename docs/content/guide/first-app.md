@@ -80,9 +80,9 @@ Read [Screens](#/basics/screens): a screen is five files in `feature/<name>/`, a
 
 | File | What changed |
 |---|---|
-| `settings.gradle.kts` | the 10 core modules, grouped by layer; `:ai`; JitPack (for Event Box) |
+| `settings.gradle.kts` | the 11 core modules, grouped by layer; `:ai`; JitPack (for Event Box) |
 | `app/build.gradle.kts` | view binding, SDK 36 / 36 / 26, `implementation(project(":core:platform:bootstrap"))`, the switches script on the last line |
-| `AndroidManifest.xml` | `.App`, `AppTheme`, the locale config, `POST_NOTIFICATIONS`, the AdMob id from `AppSwitches`, the four screens (Splash is the launcher) |
+| `AndroidManifest.xml` | `.App`, `AppTheme`, the locale config, `POST_NOTIFICATIONS`, the AdMob id from `config/ads.kt`, the four screens (Splash is the launcher) |
 | `res/values*/strings.xml` | the screens' texts in 12 languages. Your strings stay |
 | `MainActivity.kt`, `activity_main.xml` | Studio's are replaced by `feature/main/`. If you had changed them, make:app asks first |
 
@@ -92,6 +92,6 @@ library needs a compileSdk above 36, artisan steps it down to one that fits.
 
 ## Before a release
 
-In `AppSwitches.kt`: `ENABLE_EVENT_BOX = false`, `ENABLE_LIVE_AD = true`, and your `ADMOB_APP_ID_LIVE`. In
+In `config/app.kt`: `EVENT_BOX = false`, `LIVE_ADS = true`; in `config/ads.kt` your `APP_ID_LIVE`. In
 `AdsConstant.kt`: every `live = ""` ad unit, `PRIVACY_POLICY` and `FEEDBACK_EMAIL`. A release build warns about any
 you missed. See [Ship a release](#/recipes/release).

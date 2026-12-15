@@ -41,7 +41,7 @@ internal val AGENT_SKILLS = listOf(
     AgentSkill("analytics-events", "analytics_events",
         "Use when you add, rename or remove a firebaseEvent call, or wire analytics into new code.", ::hasFirebase),
     AgentSkill("logging", "logging",
-        "Use for any code you write or change: which log call, where to log, what never goes in a log, the AppSwitches switches.", ::hasFirebase),
+        "Use for any code you write or change: which log call, where to log, what never goes in a log, the logging switches (config/logging.kt).", ::hasFirebase),
     AgentSkill("ads", "ads",
         "Use for any ad: a banner or native placement, the More Apps fallback, the interstitial, app open, splash (the ads module).", ::hasAds),
     AgentSkill("wire-ad", "wire_ad",
@@ -63,7 +63,7 @@ internal val AGENT_SKILLS = listOf(
     AgentSkill("upgrade", "upgrade",
         "Use to move AGP, Gradle, Kotlin, KSP or the JDK, or to raise compileSdk / targetSdk: the compatibility order and the behaviour changes per Android level.") { true },
     AgentSkill("release-build", "release_build",
-        "Use for a release APK or AAB: versionCode, the AppSwitches release switches, live ad ids, signing from the :ai release folder, artisan make:aab / make:apk, testing the build that ships.") { true },
+        "Use for a release APK or AAB: versionCode, the release switches (config/app.kt), live ad ids, signing from the :ai release folder, artisan make:aab / make:apk, testing the build that ships.") { true },
     AgentSkill("testing", "testing",
         "Use to write unit tests for a screen's ViewModel: fake repositories, SavedStateHandle, the Main dispatcher rule, reading the event Channel.", ::hasApp),
 )

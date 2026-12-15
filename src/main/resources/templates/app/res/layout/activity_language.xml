@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?><!-- Language picker: header (back from settings / title / Done), the list, the language native at the bottom.
-     On first launch the radar loader covers it while the ad loads (AppSwitches.LANG_RADAR_SHOW). -->
+     On first launch the loader covers it while the ad loads (LanguageConfig.LOADER = RADAR). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -84,7 +84,7 @@
         </FrameLayout>
     </LinearLayout>
 
-    <!-- 📡 radar loader: first launch only, while the native loads (at most AppSwitches.LANG_RADAR_DURATION_MAX).
+    <!-- 📡 radar loader: first launch only, while the native loads (at most LanguageConfig.LOADER_MAX_MILLIS).
          Full screen over the bars (the insets pad lang_content only); blocks touches while it shows. -->
     <{{APP}}.anim.loader.RadarLoader
         android:id="@+id/lang_loader"

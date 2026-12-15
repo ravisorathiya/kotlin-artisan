@@ -19,7 +19,7 @@ MyApp/
 │       └── data/             GalleryRepositoryImpl, GalleryData.provide()
 ├── domain/                   shared: models, repository interfaces, Locator (plain Kotlin)
 ├── data/                     shared: the repository implementations, Data.provide()
-└── core/                     the 10 core modules (the same in every app)
+└── core/                     the 11 core modules (the same in every app)
 ```
 
 <figure class="mods">

@@ -1,0 +1,47 @@
+package {{APP}}.config
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 💰 ADS · the AdMob app id, test units, the wait loader       ║
+// ║ 🚀 Release → your app id in APP_ID_LIVE                      ║
+// ║ 🔀 Live or test → AppConfig.LIVE_ADS (app.kt)                ║
+// ║ 📡 Ad units, show / hide keys → AdsConstant (Remote Config)  ║
+// ║ 📌 Keep each const val one line (read by Gradle)             ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📚 Every switch explained → README.md in this module         ║
+// ╚══════════════════════════════════════════════════════════════╝
+object AdsConfig {
+
+    // region 🆔 App id
+    // ┌────────────────────────────┐
+    // │ 🆔 App id                  │
+    // └────────────────────────────┘
+    // 🆔 the manifest gets it through ${admobAppId} (debug_config.gradle)
+    const val APP_ID_LIVE = ""
+    const val APP_ID_TEST = "ca-app-pub-3940256099942544~3347511713"
+    val APP_ID: String get() = if (AppConfig.LIVE_ADS) APP_ID_LIVE else APP_ID_TEST
+    // endregion
+
+    // region 🧪 Test units
+    // ┌────────────────────────────┐
+    // │ 🧪 Test units              │
+    // └────────────────────────────┘
+    // 🧪 test ads (AppConfig.LIVE_ADS = false): NEXT_GEN = /21775744923/example/… (adaptive-banner, fixed-size-banner …) · ADMOB = ca-app-pub-3940256099942544/…
+    val TEST_IDS = TestAdIdsEnum.NEXT_GEN
+    // endregion
+
+    // region ⏳ Interstitial
+    // ┌────────────────────────────┐
+    // │ ⏳ Interstitial            │
+    // └────────────────────────────┘
+    // ⏳ true = a short "Loading ad" screen before each interstitial · how long it shows (ms, 5000 at most)
+    const val INTER_WAIT_LOADER = false
+    const val INTER_WAIT_MILLIS = 1000L
+    // endregion
+
+    // region 🧩 Types
+    // ┌────────────────────────────┐
+    // │ 🧩 Types                   │
+    // └────────────────────────────┘
+    enum class TestAdIdsEnum { NEXT_GEN, ADMOB }
+    // endregion
+}

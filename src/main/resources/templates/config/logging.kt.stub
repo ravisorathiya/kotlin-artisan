@@ -1,0 +1,44 @@
+package {{APP}}.config
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📝 LOGGING · logcat, and the release guard on raw logs       ║
+// ║ 🐞 Debug builds only · release builds never print            ║
+// ║ 🔗 Follows AppConfig.EVENT_BOX (full in QA, none in release) ║
+// ║ 📌 Keep each const val one line (read by Gradle)             ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📊 Events → logcat tag GlobalFirebaseEventNameTag            ║
+// ║ 🐞 Debug → logcat tag GlobalAppDebugLogger                   ║
+// ║ 📚 Every switch explained → README.md in this module         ║
+// ╚══════════════════════════════════════════════════════════════╝
+object LoggingConfig {
+
+    // region 📝 Logcat
+    // ┌────────────────────────────┐
+    // │ 📝 Logcat                  │
+    // └────────────────────────────┘
+    // 🔉 FULL · MEDIUM · LOW · NONE (README.md: what each one prints) · LOW prints FULL until LOW_FULL_UNTIL_SCREEN
+    const val TIMBER = AppConfig.EVENT_BOX
+    val VOLUME = if (AppConfig.EVENT_BOX) AppLoggingVolumeEnum.FULL else AppLoggingVolumeEnum.NONE
+    const val LOW_FULL_UNTIL_SCREEN = "MainActivity"
+    const val CALLER_LOCATION = true
+    const val PRINT_CONFIG_ON_START = true
+    const val TAG_EVENT = "GlobalFirebaseEventNameTag"
+    const val TAG_DEBUG = "GlobalAppDebugLogger"
+    // endregion
+
+    // region ⛔ Release guard
+    // ┌────────────────────────────┐
+    // │ ⛔ Release guard           │
+    // └────────────────────────────┘
+    // ⛔ android.util.Log / printStackTrace / println in app code fail a release build (false = warn)
+    const val FAIL_RELEASE_ON_RAW_LOGS = true
+    // endregion
+
+    // region 🧩 Types
+    // ┌────────────────────────────┐
+    // │ 🧩 Types                   │
+    // └────────────────────────────┘
+    @Suppress("unused")
+    enum class AppLoggingVolumeEnum { FULL, MEDIUM, LOW, NONE }
+    // endregion
+}

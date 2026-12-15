@@ -1,0 +1,31 @@
+package {{APP}}.config
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📦 EVENTS · what the testers' event box shows                ║
+// ║ 🔀 On or off → AppConfig.EVENT_BOX (app.kt)                  ║
+// ║ 🙈 Left-out events still go to Firebase and logcat           ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📚 Every switch explained → README.md in this module         ║
+// ╚══════════════════════════════════════════════════════════════╝
+object EventsConfig {
+
+    // region 📦 Event box
+    // ┌────────────────────────────┐
+    // │ 📦 Event box               │
+    // └────────────────────────────┘
+    // ⏱ a session (the box's list) restarts after BOX_SESSION_HOURS in the background
+    // 🙈 BOX_BYPASS = true hides the names below · names are snake_case
+    const val BOX_SESSION_HOURS = 0.5
+    const val BOX_BYPASS = true
+    val BYPASS_SUFFIXES = listOf(
+        // hide names ending with these (any case: _on_create also hides _OnCreate)
+        "_on_create", "_on_create_view", "_on_start",
+        "_on_resume", "_on_pause", "_on_stop",
+        "_on_destroy", "_on_back", "_on_backpress",
+        "_on_back_press", "_on_back_pressed",
+    )
+    val BYPASS_PREFIXES = listOf<String>()
+    val BYPASS_NAMES = setOf<String>()
+    val ALWAYS_SHOW = setOf<String>()
+    // endregion
+}

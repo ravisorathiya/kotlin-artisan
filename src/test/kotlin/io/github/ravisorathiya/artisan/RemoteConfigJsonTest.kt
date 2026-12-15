@@ -2,6 +2,7 @@ package io.github.ravisorathiya.artisan
 
 import io.github.ravisorathiya.artisan.commands.moveInterWaitSwitches
 import io.github.ravisorathiya.artisan.commands.remoteConfigJson
+import io.github.ravisorathiya.artisan.commands.resolveConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -10,6 +11,7 @@ import kotlin.test.assertTrue
 
 class RemoteConfigJsonTest {
     private fun stub(name: String) = assertNotNull(javaClass.getResource("/templates/analytics/$name.stub")).readText().replace("\r\n", "\n")
+    private fun config(name: String) = assertNotNull(javaClass.getResource("/templates/config/$name.stub")).readText().replace("\r\n", "\n")
 
     /** key -> (value, valueType) from the json, in order. */
     private fun params(json: String): List<Triple<String, String, String>> =
@@ -19,7 +21,7 @@ class RemoteConfigJsonTest {
     @Test
     fun `the template AdsConstant exports every key with its test default`() {
         val constant = stub("AdsConstant.kt")
-        val out = remoteConfigJson(constant, stub("TestAdIds.kt"), stub("AppSwitches.kt"))
+        val out = remoteConfigJson(constant, stub("TestAdIds.kt"), resolveConfig(listOf(config("app.kt"), config("ads.kt"))))
         assertEquals(emptyList(), out.skipped)
         val p = params(out.json).associate { it.first to (it.second to it.third) }
         val declared = Regex("""\bva[rl]\s+(\w+)\s+by\s+remote""").findAll(constant).map { it.groupValues[1] }.toList()
@@ -33,7 +35,7 @@ class RemoteConfigJsonTest {
     }
 
     @Test
-    fun `test or live by ENABLE_LIVE_AD, an empty live id falls back to test`() {
+    fun `test or live by LIVE_ADS, an empty live id falls back to test`() {
         val constant = """
             object AdsConstant {
                 var a by remoteAdUnit(
@@ -49,7 +51,7 @@ class RemoteConfigJsonTest {
             }
         """.trimIndent()
         val ids = stub("TestAdIds.kt")
-        val test = remoteConfigJson(constant, ids, "const val ENABLE_LIVE_AD = false\nval TEST_AD_IDS = TestAdIdsEnum.ADMOB\n")
+        val test = remoteConfigJson(constant, ids, mapOf("AppConfig.LIVE_ADS" to "false", "AdsConfig.TEST_IDS" to "TestAdIdsEnum.ADMOB"))
         val t = params(test.json).associate { it.first to it.second }
         assertEquals("ca-app-pub-3940256099942544/2247696110", t["a"], "ADMOB test set")
         assertEquals("x, y", t["c"])
@@ -58,7 +60,7 @@ class RemoteConfigJsonTest {
         assertTrue("f" !in t)
         assertEquals(listOf("g"), test.skipped)
 
-        val live = params(remoteConfigJson(constant, ids, "const val ENABLE_LIVE_AD = true\n").json).associate { it.first to it.second }
+        val live = params(remoteConfigJson(constant, ids, mapOf("AppConfig.LIVE_ADS" to "true")).json).associate { it.first to it.second }
         assertEquals("ca-app-pub-1/2", live["a"])
         assertEquals("/21775744923/example/native", live["b"], "no live id: the test one")
     }
@@ -88,7 +90,5 @@ class RemoteConfigJsonTest {
         assertNotNull(c)
         assertTrue("interWait" !in c && "googleInterCountDownTimer" in c && c.trimEnd().endsWith("}"), c)
         assertEquals(null to null, moveInterWaitSwitches(s, c), "a second run changes nothing")
-        // the template already has them
-        assertNull(moveInterWaitSwitches(stub("AppSwitches.kt"), stub("AdsConstant.kt")).first)
     }
 }

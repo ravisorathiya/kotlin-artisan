@@ -24,7 +24,7 @@ import {{APP}}.anim.engine.play
 // ╟──────────────────────────────────────────────────────────────╢
 // ║ 🎛 val spin = icon.spin() → spin.stop() · back to rest       ║
 // ║ 📌 icon.breathe().bindTo(this) → stops with the screen       ║
-// ║ 🛑 Loops off (ANIM_LOOPS / master) → stays still at rest     ║
+// ║ 🛑 AnimConfig.LOOPS (or master) off → still, at rest         ║
 // ╚══════════════════════════════════════════════════════════════╝
 
 /** Turns forever, one turn per [periodMs]. [clockwise] = false turns the other way. */

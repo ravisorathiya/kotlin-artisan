@@ -12,6 +12,7 @@ import io.github.ravisorathiya.artisan.commands.managedSource
 import io.github.ravisorathiya.artisan.commands.rawLogLines
 import io.github.ravisorathiya.artisan.commands.removeAddedAdmobMeta
 import io.github.ravisorathiya.artisan.commands.removeDebugConfigApply
+import io.github.ravisorathiya.artisan.commands.resolveConfig
 import io.github.ravisorathiya.artisan.commands.resolveDebugConfig
 import io.github.ravisorathiya.artisan.commands.restoreAdmobLiteral
 import io.github.ravisorathiya.artisan.commands.useAdmobPlaceholder
@@ -39,19 +40,18 @@ class DebugConfigWiringTest {
 
     @Test
     fun `the template's two switches resolve like the Gradle script does`() {
-        val config = stub("AppSwitches.kt")
-        assertEquals("true", resolveDebugConfig(config, "ENABLE_EVENT_BOX"))
-        assertEquals("false", resolveDebugConfig(config, "ENABLE_LIVE_AD"))
-        assertEquals("true", resolveDebugConfig(config, "ENABLE_TIMBER"), "auto: follows ENABLE_EVENT_BOX")
-        assertTrue("QA_BUILD" !in config)
-        assertEquals(ADMOB_TEST_APP_ID, admobAppIdOf(config), "QA build: the test app id")
-        val release = config.replace("const val ENABLE_EVENT_BOX = true", "const val ENABLE_EVENT_BOX = false")
-            .replace("const val ENABLE_LIVE_AD = false", "const val ENABLE_LIVE_AD = true")
-        assertEquals("false", resolveDebugConfig(release, "ENABLE_TIMBER"))
-        assertEquals(ADMOB_TEST_APP_ID, admobAppIdOf(release), "live, but no live id yet: still the test one")
-        val live = release.replace("const val ADMOB_APP_ID_LIVE = \"\"", "const val ADMOB_APP_ID_LIVE = \"ca-app-pub-1~2\"")
-        assertEquals("ca-app-pub-1~2", admobAppIdOf(live))
-        assertEquals("ca-app-pub-1~2", resolveDebugConfig(live, "ADMOB_APP_ID_LIVE"))
+        fun config(name: String) = assertNotNull(javaClass.getResource("/templates/config/$name.stub")).readText()
+        val files = listOf("app.kt", "ads.kt", "logging.kt").map { config(it) }
+        val c = resolveConfig(files)
+        assertEquals("true", c["AppConfig.EVENT_BOX"])
+        assertEquals("false", c["AppConfig.LIVE_ADS"])
+        assertEquals("true", c["LoggingConfig.TIMBER"], "auto: follows AppConfig.EVENT_BOX, across files")
+        assertEquals(ADMOB_TEST_APP_ID, admobAppIdOf(c), "QA build: the test app id")
+        val release = files.map { it.replace("const val EVENT_BOX = true", "const val EVENT_BOX = false").replace("const val LIVE_ADS = false", "const val LIVE_ADS = true") }
+        assertEquals("false", resolveConfig(release)["LoggingConfig.TIMBER"])
+        assertEquals(ADMOB_TEST_APP_ID, admobAppIdOf(resolveConfig(release)), "live, but no live id yet: still the test one")
+        val live = release.map { it.replace("const val APP_ID_LIVE = \"\"", "const val APP_ID_LIVE = \"ca-app-pub-1~2\"") }
+        assertEquals("ca-app-pub-1~2", admobAppIdOf(resolveConfig(live)))
     }
 
     @Test
@@ -67,14 +67,6 @@ class DebugConfigWiringTest {
         assertEquals(1, Regex("""const val RECORD_CAUGHT_ERRORS""").findAll(up).count(), "no duplicates")
         assertEquals("ca-app-pub-9~9", admobAppIdOf(up), "live mode with the kept id")
         assertNull(addDebugConfigKeys(up), "a second run changes nothing")
-        assertNull(addDebugConfigKeys(stub("AppSwitches.kt")), "the template already has every key")
-        // the module's code reads only keys the upgraded file has
-        val code = listOf("Analytics.kt", "Logging.kt", "AppLogger.kt", "FirebaseEvents.kt", "RemoteValue.kt", "RemoteConfig.kt").joinToString("\n") { stub(it) } +
-            // and the ads module's, which reads the splash / GDPR keys
-            java.io.File("src/main/resources/templates/ads").listFiles()!!.filter { it.name.endsWith(".kt.stub") }.joinToString("\n") { it.readText() }
-        val used = Regex("""AppSwitches.([A-Z_]+)\b""").findAll(code).map { it.groupValues[1] }.toSet()
-        val missing = used.filter { !Regex("""\b(?:const\s+)?val\s+$it\b""").containsMatchIn(up) && it !in setOf("BYPASS_SUFFIXES", "BYPASS_PREFIXES", "BYPASS_NAMES", "ALWAYS_SHOW", "EVENT_BOX_BYPASS", "TAG_EVENT", "REMOTE_CONFIG_FETCH_INTERVAL_SECONDS", "REMOTE_CONFIG_TIMEOUT_MILLIS", "REMOTE_CONFIG_LIVE_UPDATES", "REMOTE_CONFIG_AUDIT_IN_RELEASE") }
-        assertEquals(emptyList(), missing, "keys the code reads but an upgrade doesn't add")
     }
 
     @Test

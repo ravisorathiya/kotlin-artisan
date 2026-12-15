@@ -93,7 +93,7 @@ internal fun useAdmobPlaceholder(manifest: String, add: Boolean): String? {
     val nl = if ("\r\n" in manifest) "\r\n" else "\n"
     val indent = Regex("""(?m)^([ \t]*)<application\b""").find(manifest)?.groupValues?.get(1) ?: "    "
     val child = "$indent    "
-    val insert = "$nl$child<!-- AdMob app id: AppSwitches.ADMOB_APP_ID_TEST / _LIVE (debug_config.gradle) -->$nl" +
+    val insert = "$nl$child<!-- AdMob app id: AdsConfig.APP_ID_TEST / _LIVE (debug_config.gradle) -->$nl" +
         "$child<meta-data$nl$child    android:name=\"$ADMOB_META\"$nl$child    android:value=\"\${admobAppId}\" />$nl"
     return manifest.substring(0, app.range.last + 1) + insert + manifest.substring(app.range.last + 1)
 }
@@ -219,7 +219,7 @@ internal fun planDebugConfigWiring(p: Project, moduleDir: File, pending: Map<Str
     val manifest = pending[manifestPath] ?: manifestFile.readText()
     useAdmobPlaceholder(manifest, addMeta)?.let {
         changed[manifestPath] = it
-        notes += "$manifestPath: the AdMob app id comes from AppSwitches now (\${admobAppId})."
+        notes += "$manifestPath: the AdMob app id comes from config/ads.kt now (\${admobAppId})."
     }
     return DebugConfigWiring(changed, notes)
 }
@@ -285,12 +285,12 @@ internal fun upgradeDebugConfig(p: Project, fm: FirebaseModule): DebugConfigUpgr
         val w = planDebugConfigWiring(p, module.dir, changed)
         for ((path, text) in w.changed) {
             changed[path] = text
-            what[path] = if (path.endsWith(".xml")) "AdMob app id from AppSwitches (\${admobAppId})" else "applies $DEBUG_CONFIG_SCRIPT (app id, release guards)"
+            what[path] = if (path.endsWith(".xml")) "AdMob app id from config/ads.kt (\${admobAppId})" else "applies $DEBUG_CONFIG_SCRIPT (app id, release guards)"
         }
         notes += w.notes.filter { "AdMob app id comes from" !in it }
-        if (live.isNotEmpty() && changed.keys.any { it.endsWith(APP_SWITCHES) || it.endsWith("DebugConfig.kt") }) notes += "AppSwitches.ADMOB_APP_ID_LIVE = $live (your app id, kept)."
+        if (live.isNotEmpty() && changed.keys.any { it.endsWith(APP_SWITCHES) || it.endsWith("DebugConfig.kt") }) notes += "AdsConfig.APP_ID_LIVE = $live (your app id, kept)."
         val raw = countRawLogs(p, module.dir)
-        if (raw > 0) notes += "$raw line(s) of app code log around ${fm.name} (android.util.Log, printStackTrace, println): release builds fail until they use logDebug / logging(tag, e). ./gradlew checkLogging lists them; AppSwitches.FAIL_RELEASE_ON_RAW_LOGS = false only warns."
+        if (raw > 0) notes += "$raw line(s) of app code log around ${fm.name} (android.util.Log, printStackTrace, println): release builds fail until they use logDebug / logging(tag, e). ./gradlew checkLogging lists them; LoggingConfig.FAIL_RELEASE_ON_RAW_LOGS = false only warns."
     }
     return DebugConfigUpgrade(changed, what, notes)
 }
@@ -316,7 +316,7 @@ internal fun admobAppIdOf(config: String): String {
     return resolveDebugConfig(config, "ADMOB_APP_ID_TEST") ?: ADMOB_TEST_APP_ID
 }
 
-private val ADDED_ADMOB_META = Regex("""\r?\n[ \t]*<!-- AdMob app id: (?:DebugConfig|AppSwitches)\.ADMOB_APP_ID_TEST / _LIVE \(debug_config\.gradle\) -->\r?\n[ \t]*<meta-data\s[^>]*${Regex.escape(ADMOB_META)}[^>]*/>\r?\n""")
+private val ADDED_ADMOB_META = Regex("""\r?\n[ \t]*<!-- AdMob app id: (?:DebugConfig\.ADMOB_APP_ID|AppSwitches\.ADMOB_APP_ID|AdsConfig\.APP_ID)_TEST / _LIVE \(debug_config\.gradle\) -->\r?\n[ \t]*<meta-data\s[^>]*${Regex.escape(ADMOB_META)}[^>]*/>\r?\n""")
 
 /** [manifest] without the AdMob meta-data make:ads added (its comment marks it). Null when it isn't there. */
 internal fun removeAddedAdmobMeta(manifest: String): String? =

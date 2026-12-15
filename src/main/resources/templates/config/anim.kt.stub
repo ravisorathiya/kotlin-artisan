@@ -1,0 +1,41 @@
+package {{APP}}.config
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ ✨ ANIM · motion in every module (:core:foundation:anim)     ║
+// ║ 🚦 ENABLED = false: no motion anywhere, every call lands on  ║
+// ║    its end state                                             ║
+// ║ ♿ The system's "remove animations" always wins              ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ ⏩ SPEED 2.0 = slow motion to check one, 0.5 = twice as fast ║
+// ║ 📚 Every switch explained → README.md in this module         ║
+// ╚══════════════════════════════════════════════════════════════╝
+object AnimConfig {
+
+    // region 🚦 Switches
+    // ┌────────────────────────────┐
+    // │ 🚦 Switches                │
+    // └────────────────────────────┘
+    // 🚦 the master switch, then one per area under it
+    const val ENABLED = true
+    const val LIST = true
+    const val NAVIGATION = true
+    const val GUIDE = true
+    const val LOOPS = true
+    const val SPEED = 1.0f
+    // endregion
+
+    // region 📋 Lists
+    // ┌────────────────────────────┐
+    // │ 📋 Lists                   │
+    // └────────────────────────────┘
+    // 📋 how items come in (animateItems): FADE · SLIDE_UP · SLIDE_START · POP · ZOOM · NONE
+    val LIST_STYLE = ListStyle.SLIDE_UP
+    // endregion
+
+    // region 🧩 Types
+    // ┌────────────────────────────┐
+    // │ 🧩 Types                   │
+    // └────────────────────────────┘
+    enum class ListStyle { FADE, SLIDE_UP, SLIDE_START, POP, ZOOM, NONE }
+    // endregion
+}

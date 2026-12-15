@@ -51,7 +51,8 @@ copy in the scratch folder.
 9. `ai/`: the plan's **Done**, and its stage with `artisan plan:set <plan> <stage>` (that rewrites the overview row
    and `plan/MASTER_OVERVIEW.md`; never edit those tables by hand). `ai/.../skill/workflow.md` has the rules.
 
-Internal-only changes (tests, refactors, the workspace) need no version bump.
+Internal-only changes (tests, refactors, the workspace) need no version bump. Docs-site-only changes (`docs/`) need
+none either: on "publish", commit and push to `main`, no tag (`ai/.../skill/release.md`).
 
 ## Style
 

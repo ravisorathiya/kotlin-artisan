@@ -70,7 +70,7 @@ Ads.interThenFinish(this, "detail_back")                 // back press: finish()
   - `googleInterMaxInterAdsShow`: at most this many per session;
   - `googleInterGapBetweenTwoInter`: calls skipped between two ads;
   - `googleInterCountDownTimer`: ms after one closes;
-  - `AppSwitches.INTER_WAIT_LOADER` (`false` by default) / `INTER_WAIT_MILLIS`: a short "Loading ad" screen before the ad (local switches, not Remote Config).
+  - `AdsConfig.INTER_WAIT_LOADER` (`false` by default) / `INTER_WAIT_MILLIS`: a short "Loading ad" screen before the ad (local switches, not Remote Config).
 
   `force = true` ignores the gap and the cooldown (never the session limit). Use it only where the developer asked.
 - **`from` names the place** (bundle param of `<screen>_inter_show` / `_skip`). Keep it stable across releases.
@@ -102,7 +102,7 @@ Ads.interThenFinish(this, "detail_back")                 // back press: finish()
    ad SDK calls in screens.
 2. The placement's events are in event.md (`artisan make:ads` adds them; `artisan check:events` compares).
 3. Each ad unit has `test =` (Google's test id) and `live =` (the real one, from the developer: `ASK DEV`).
-   `AppSwitches.ENABLE_LIVE_AD` picks one; QA builds use `test` and ignore the console.
+   `AppConfig.LIVE_ADS` picks one; QA builds use `test` and ignore the console.
 4. Build: `gradlew :core:integration:ads:compileDebugKotlin`, then the app.
 5. **VERIFY ON DEVICE** with the event box or `artisan app:logcat GlobalFirebaseEventNameTag`. Check four cases:
    - Google shown;
@@ -112,8 +112,8 @@ Ads.interThenFinish(this, "detail_back")                 // back press: finish()
 
 ## 7. Gotchas
 
-- **`AdsConstant.APP_ID`** is `AppSwitches.ADMOB_APP_ID`: the test app id until `ENABLE_LIVE_AD` is on and
-  `ADMOB_APP_ID_LIVE` is set. The manifest gets the same id through `${admobAppId}`. The SDK won't serve real ads with a
+- **`AdsConstant.APP_ID`** is `AdsConfig.APP_ID`: the test app id until `AppConfig.LIVE_ADS` is on and
+  `AdsConfig.APP_ID_LIVE` is set. The manifest gets the same id through `${admobAppId}`. The SDK won't serve real ads with a
   wrong pairing of app id and units.
 - **Classic and next-gen SDKs clash.** Other SDKs can pull in `com.google.android.gms:play-services-ads`, the classic
   SDK, which conflicts with the next-gen one. If a build reports duplicate ad classes, exclude it in the app:

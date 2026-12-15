@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 // ╚══════════════════════════════════════════════════════════════╝
 internal class SplashRun(
     private val activity: Activity,
-    /** the splash timer: AppSwitches.SPLASH_AD_WAIT_MILLIS */
+    /** the splash timer: SplashConfig.AD_WAIT_MILLIS */
     val waitMillis: Long,
     /** true: the ad covers the splash · false: it is gone (closed / failed to show) */
     private val onAd: (Boolean) -> Unit = {},

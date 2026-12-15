@@ -3,12 +3,13 @@ package {{APP}}.anim
 import android.animation.ValueAnimator
 import android.content.Context
 import {{APP}}.anim.guide.GuideStyle
+import {{APP}}.config.AnimConfig
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║ ✨ ANIM · the master switch of every animation               ║
-// ║ 📌 Set once by Bootstrap from AppSwitches:                   ║
-// ║    ENABLE_ANIMATIONS · ANIM_SPEED · ANIM_LIST · ANIM_NAVIGATION ║
-// ║    ANIM_GUIDE · ANIM_LOOPS                                   ║
+// ║ 📌 Starts from AnimConfig (config/anim.kt):                  ║
+// ║    ENABLED · SPEED · LIST · NAVIGATION · GUIDE · LOOPS       ║
+// ║    the setters below change them while the app runs          ║
 // ║ 🎨 The app's part → Bootstrap.setAnim { setGuideStyle { } }  ║
 // ║ 🔌 Bootstrap glue → setEvents (firebaseEvent) · setLogger    ║
 // ╟──────────────────────────────────────────────────────────────╢
@@ -24,19 +25,24 @@ object Anim {
     // │ 🚦 Switches                │
     // └────────────────────────────┘
     /** false = no motion anywhere: every call jumps to its end state. */
-    var enabled = true
+    var enabled = AnimConfig.ENABLED
         private set
 
     /** Multiplies every duration: 1 = as designed, 0.5 = twice as fast, 2 = slow motion (handy to check one). */
-    var speed = 1f
+    var speed = AnimConfig.SPEED.coerceIn(0.1f, 5f)
         private set
 
-    private val off = mutableSetOf<Category>()
+    private val off = mutableSetOf<Category>().apply {
+        if (!AnimConfig.LIST) add(Category.LIST)
+        if (!AnimConfig.NAVIGATION) add(Category.NAVIGATION)
+        if (!AnimConfig.GUIDE) add(Category.GUIDE)
+        if (!AnimConfig.LOOPS) add(Category.LOOP)
+    }
 
-    /** Turns all motion on or off (`AppSwitches.ENABLE_ANIMATIONS`). */
+    /** Turns all motion on or off (`AnimConfig.ENABLED`). */
     fun setEnabled(on: Boolean): Anim = apply { enabled = on }
 
-    /** Duration multiplier, clamped to 0.1–5 (`AppSwitches.ANIM_SPEED`). */
+    /** Duration multiplier, clamped to 0.1–5 (`AnimConfig.SPEED`). */
     fun setSpeed(multiplier: Float): Anim = apply { speed = multiplier.coerceIn(0.1f, 5f) }
 
     /** Turns one [category] on or off, the others stay as they are. */

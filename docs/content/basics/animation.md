@@ -5,22 +5,14 @@
 (no Compose, no Lottie), AndroidX only, RTL-aware, and every call obeys one set of switches. Write the motion once, in
 the module, and stop writing it again in every app.
 
-Everything below is live, and uses the module's own durations, curves and keyframes: what you see is what your app
-does.
-
-## See it in an app
-
-Six moments every app has. Each one is a few calls; the line that runs lights up.
-
-<div class="ad ad-scenes not-prose"></div>
-
 ## Why not write it yourself
 
 You can. Here is a coin popping in and a balance counting up, by hand, the way most apps do it:
 
-<div class="ad ad-vs not-prose">
-<div class="bad"><h4>By hand, in every screen <span>~25 lines</span></h4>
-<pre>coin.alpha = 0f; coin.scaleX = 0.6f; coin.scaleY = 0.6f
+**By hand, in every screen** (about 25 lines):
+
+```kotlin
+coin.alpha = 0f; coin.scaleX = 0.6f; coin.scaleY = 0.6f
 coin.animate().alpha(1f).scaleX(1f).scaleY(1f)
     .setDuration(350)
     .setInterpolator(OvershootInterpolator(1.6f))
@@ -35,53 +27,57 @@ val counter = ValueAnimator.ofInt(0, 1200).apply {
     }
 }
 counter.start()
-// onDestroy: counter.cancel(), coin.animate().cancel()…</pre>
-<ul><li>a second tap stacks a second animation: it jumps</li><li>"Remove animations" on: still waits, or never lands</li><li>leave the screen mid-way: a leak, or a crash in the listener</li><li>350 here, 300 there: the app feels uneven</li></ul></div>
-<div class="good"><h4>With artisan <span>2 lines</span></h4>
-<pre>coin.popIn { coin.heartbeat() }
-coins.countTo(1200) { "%,d".format(it) }</pre>
-<ul><li>a new call on a view replaces the running one from where it is</li><li>off (a switch, or the system setting) lands on the end state at once, and <code>onEnd</code> still runs</li><li>leaving the window ends every animation on it</li><li>every duration and curve comes from <code>Duration</code> and <code>Ease</code>: the whole app moves alike</li><li>RTL, haptics and Firebase events already handled</li></ul></div>
-</div>
+// onDestroy: counter.cancel(), coin.animate().cancel()…
+```
 
-## Motion Studio
+- a second tap stacks a second animation: it jumps
+- "Remove animations" on: still waits, or never lands
+- leave the screen mid-way: a leak, or a crash in the listener
+- 350 here, 300 there: the app feels uneven
 
-Every call in the module, on one screen. Pick a call (or tap something in the phone), change its parameters, and the
-Kotlin under it is ready to copy. The defaults are the module's: only what you change is written.
+**With artisan** (2 lines):
 
-The switches act like `AppSwitches`: `ANIM_SPEED` scales every duration (`2.0f` is slow motion, good for checking
-one), and `ENABLE_ANIMATIONS = false` lands everything on its end state at once. Turn it off and play a few: nothing
-is lost, nothing waits. Once you scroll past them, they float at the bottom of the screen.
+```kotlin
+coin.popIn { coin.heartbeat() }
+coins.countTo(1200) { "%,d".format(it) }
+```
 
-<div class="ad not-prose">
-<div class="ad-bar" role="group" aria-label="Animation switches">
-<b>ANIM_SPEED</b>
-<span class="seg"><button class="ad-btn" data-speed="0.5">0.5f</button><button class="ad-btn is-on" data-speed="1">1.0f</button><button class="ad-btn" data-speed="2">2.0f</button><button class="ad-btn" data-speed="4">4.0f</button></span>
-<button class="ad-switch" data-off aria-pressed="false"><i></i>ENABLE_ANIMATIONS = false</button>
-</div>
-</div>
+- a new call on a view replaces the running one from where it is
+- off (a switch, or the system setting) lands on the end state at once, and `onEnd` still runs
+- leaving the window ends every animation on it
+- every duration and curve comes from `Duration` and `Ease`: the whole app moves alike
+- RTL, haptics and Firebase events already handled
 
-<div class="ad ad-studio not-prose"></div>
+## The switches
+
+Every call obeys `config/anim.kt`. `SPEED` scales every duration (`2.0f` is slow motion, good for checking one), and
+`ENABLED = false` lands everything on its end state at once: nothing is lost, nothing waits, and `onEnd` still runs.
+
+```kotlin title="core/foundation/config/src/main/java/<app>/config/anim.kt"
+object AnimConfig {
+    const val ENABLED = true      // false: every animation lands on its end state at once
+    const val LIST = true         // list entrances
+    const val NAVIGATION = true   // screen transitions
+    const val GUIDE = true        // the spotlight tour
+    const val LOOPS = true        // spinners, rings, breathing buttons
+    const val SPEED = 1.0f        // 2.0f = slow motion
+    val LIST_STYLE = ListStyle.SLIDE_UP
+}
+```
+
 
 ## Screen transitions
 
 Every screen slides in and out through the theme (`Screen.SLIDE`) without a line of code. Pick another one where a
-screen needs it. Tap a style, or a row for `startFrom`.
+screen needs it.
 
-<div class="ad not-prose">
-<div class="ad-screens">
-<div class="ad-phone">
-<div class="ad-scr ad-scr-a"><h5>Messages</h5><div class="ad-row" data-fx="startFrom" role="button" tabindex="0"><i></i><span>Riya · see you at 7</span></div><div class="ad-row" data-fx="startFrom" role="button" tabindex="0"><i></i><span>Team · build is green</span></div><div class="ad-row" data-fx="startFrom" role="button" tabindex="0"><i></i><span>Mom · call me</span></div><div class="ad-row" data-fx="startFrom" role="button" tabindex="0"><i></i><span>Bank · OTP 4821</span></div></div>
-<div class="ad-scr ad-scr-b"><h5>Detail</h5><div class="hero-img"></div><div class="ad-screen-mock"><i></i><i></i><i></i><i></i></div><div class="ad-scr-call">startWith&lt;DetailActivity&gt;(Screen.SLIDE)</div></div>
-</div>
-<dl>
-<div><dt><button class="ad-btn" data-screen="SLIDE">SLIDE</button></dt><dd>the default: in from the end edge, the old screen steps back. Most screens.</dd></div>
-<div><dt><button class="ad-btn" data-screen="RISE">RISE</button></dt><dd>up from the bottom, like a sheet: pickers, editors, "new item".</dd></div>
-<div><dt><button class="ad-btn" data-screen="FADE">FADE</button></dt><dd>a quiet change: splash to main, settings, after login.</dd></div>
-<div><dt><button class="ad-btn" data-screen="ZOOM">ZOOM</button></dt><dd>grows in place: a photo, a full-screen player.</dd></div>
-<div><dt><button class="ad-btn" data-screen="NONE">NONE</button></dt><dd>no motion: a screen that replaces itself.</dd></div>
-</dl>
-</div>
-</div>
+| Style | What it does, and where |
+|---|---|
+| `Screen.SLIDE` | the default: in from the end edge, the old screen steps back. Most screens. |
+| `Screen.RISE` | up from the bottom, like a sheet: pickers, editors, "new item". |
+| `Screen.FADE` | a quiet change: splash to main, settings, after login. |
+| `Screen.ZOOM` | grows in place: a photo, a full-screen player. |
+| `Screen.NONE` | no motion: a screen that replaces itself. |
 
 ```kotlin
 startWith<EditorActivity>(Screen.RISE) { putExtra(EXTRA_ID, id) }   // open with a style
@@ -100,13 +96,6 @@ override fun onCreate(savedInstanceState: Bundle?) {
 there. It opens with a circle, sweeps, changes its caption as time passes, and its bar creeps toward 90 % until
 `hide()` fills it. The Language screen uses it while its native ad loads.
 
-<div class="ad not-prose">
-<div class="ad-grid wide">
-<div class="ad-tile"><div class="ad-stage tall"><div class="ad-screen-mock"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ad-loader"><div class="ad-radar"><div class="sweep" data-loop="sweep"></div></div><div class="ad-loader-cap">Getting things ready</div><div class="ad-loader-track"><div class="ad-loader-fill"></div></div></div></div><div class="ad-call"><span class="ad-row-btns" style="margin:0"><button class="ad-btn" data-loader="show">show()</button><button class="ad-btn" data-loader="hide">hide()</button><button class="ad-btn" data-loader="fast">hide(fast = true)</button></span></div></div>
-<div class="ad-tile"><div class="ad-stage tall"><div class="ad-radar" style="width:7rem;height:7rem"><div class="sweep" data-loop="sweep"></div></div></div><div class="ad-call"><code>&lt;…anim.widget.RadarView /&gt;</code></div></div>
-<div class="ad-tile"><div class="ad-stage tall"><div class="ad-rings"><i data-loop="ring" data-rings="3" data-i="0"></i><i data-loop="ring" data-rings="3" data-i="1"></i><i data-loop="ring" data-rings="3" data-i="2"></i><b></b></div></div><div class="ad-call"><code>&lt;…anim.widget.PulseRingView /&gt;</code></div></div>
-</div>
-</div>
 
 ```xml
 <!-- last child of the screen's root, so it covers everything -->
@@ -126,16 +115,6 @@ viewModel.ready.observe(this) { binding.loader.hide(fast = true) }
 A first-run tour that points at real views: a rectangle or a circle, a title and text, an optional tap hint. It never
 starts on a paused screen or under a dialog, sheet or ad, scrolls a target into view, and ends with the screen.
 
-<div class="ad not-prose">
-<div class="ad-tour-screen">
-<div class="ad-tour-bar"><div class="ad-tour-search" data-tour-step data-title="Search everything" data-text="Notes, people and files, from one box.">Search</div><div class="ad-tour-avatar" data-tour-step data-shape="circle" data-title="Your profile" data-text="Theme, language and backups live here."></div></div>
-<div class="ad-tour-body"><i></i><i></i><i></i></div>
-<div class="ad-tour-fab" data-tour-step data-shape="circle" data-hint="true" data-title="Make something new" data-text="Tap + to start a note.">+</div>
-<div class="ad-spot"></div><div class="ad-taphint"></div>
-<div class="ad-bubble"><b></b><span></span><small></small></div>
-</div>
-<div class="ad-row-btns" style="justify-content:center"><button class="ad-btn primary" data-fx="tour">Start the tour</button><button class="ad-btn" data-fx="tourSkip">Skip</button></div>
-</div>
 
 ```kotlin
 guide("home_v1") {
@@ -156,25 +135,13 @@ to Firebase: add them to `event.md`.
 The whole app moves on five durations and six curves. Never a raw `300` or a new interpolator in a screen: change a
 token and every screen follows.
 
-<div class="ad not-prose">
-<div class="ad-tracks">
-<div class="ad-lane dur"><span>QUICK 150</span><em style="width:30%"></em></div>
-<div class="ad-lane dur"><span>SHORT 250</span><em style="width:50%"></em></div>
-<div class="ad-lane dur"><span>MEDIUM 350</span><em style="width:70%"></em></div>
-<div class="ad-lane dur"><span>LONG 500</span><em style="width:100%"></em></div>
-<div class="ad-lane dur"><span>STAGGER 40</span><em style="width:8%"></em></div>
-</div>
-<p class="ad-note">The race: every dot runs the same 1 s, each on its own <code>Ease</code>. Watch where they are half-way.</p>
-<div class="ad-tracks">
-<div class="ad-lane"><span>Ease.STANDARD</span><i class="dot" data-track="1000:STANDARD"></i></div>
-<div class="ad-lane"><span>Ease.EMPHASIZED</span><i class="dot" data-track="1000:EMPHASIZED"></i></div>
-<div class="ad-lane"><span>Ease.DECELERATE</span><i class="dot" data-track="1000:DECELERATE"></i></div>
-<div class="ad-lane"><span>Ease.ACCELERATE</span><i class="dot" data-track="1000:ACCELERATE"></i></div>
-<div class="ad-lane"><span>Ease.OVERSHOOT</span><i class="dot" data-track="1000:OVERSHOOT"></i></div>
-<div class="ad-lane"><span>Ease.LINEAR</span><i class="dot" data-track="1000:LINEAR"></i></div>
-</div>
-<div class="ad-row-btns"><button class="ad-btn primary" data-fx="tracks">▶ Race</button></div>
-</div>
+| Duration | ms | For |
+|---|---|---|
+| `QUICK` | 150 | a press, a tiny change |
+| `SHORT` | 250 | fades, swaps, most small moves |
+| `MEDIUM` | 350 | pops, reveals, a pulse |
+| `LONG` | 500 | shakes, a count-up, bigger moves |
+| `STAGGER` | 40 | the gap between list items |
 
 | Ease | Feels like | The module uses it for |
 |---|---|---|
@@ -206,10 +173,10 @@ title.fadeIn(duration = Duration.MEDIUM, delay = Duration.STAGGER * 2) {
 Duration.QUICK / SHORT / MEDIUM / LONG / STAGGER
 Ease.STANDARD / EMPHASIZED / DECELERATE / ACCELERATE / OVERSHOOT / LINEAR
 
-// 4. Switches: one Category per package, one AppSwitches line each
-Anim.setEnabled(false)                     // ENABLE_ANIMATIONS
-Anim.setCategory(Category.LOOP, false)     // ANIM_LOOPS
-Anim.setSpeed(2f)                          // ANIM_SPEED: slow motion
+// 4. Switches: one Category per package, one AnimConfig line each
+Anim.setEnabled(false)                     // ENABLED
+Anim.setCategory(Category.LOOP, false)     // LOOPS
+Anim.setSpeed(2f)                          // SPEED: slow motion
 ```
 
 And the pieces to make your own, with the same switches, clean-up and off state for free:
@@ -247,28 +214,14 @@ The module is a starting set, not a fence. Each app asks for something new: a je
 countdown. Add it once, the module's way, and it gets the switches, the off state, the clean-up and the timing tokens
 like everything else. Then the next app gets it too. You, or your agent, pick the level:
 
-<div class="ad not-prose">
-<div class="ad-levels">
-<div class="ad-level"><b class="num">1</b><h4>One screen needs it</h4><p>Write it where it's used, with <code>effect { }</code> or <code>tween { }</code>. No module change.</p><ul><li>a one-off celebration</li><li>a custom view's own value</li></ul></div>
-<div class="ad-level"><b class="num">2</b><h4>Two screens or more</h4><p>Make it a module entry: an <code>Effect</code> and one extension in its package, with <code>Duration</code> / <code>Ease</code> defaults.</p><ul><li><code>view.jelly()</code>, <code>view.stamp()</code></li><li>a row in the module README</li></ul></div>
-<div class="ad-level"><b class="num">3</b><h4>A new kind of motion</h4><p>A new <code>Category</code> + package + <code>AppSwitches</code> line, or one of the module's extension points:</p><ul><li>a drawn loop: extend <code>LoopView</code>, draw one frame for <code>phase</code></li><li>a screen transition: a <code>Screen</code> entry + 4 <code>res/anim</code> files</li><li>a list entrance: an <code>Entrance</code> entry</li></ul></div>
-</div>
-</div>
+1. **One screen needs it**: Write it where it's used, with `effect { }` or `tween { }`. No module change. a one-off celebration, a custom view's own value.
+2. **Two screens or more**: Make it a module entry: an `Effect` and one extension in its package, with `Duration` / `Ease` defaults. `view.jelly()`, `view.stamp()`, a row in the module README.
+3. **A new kind of motion**: A new `Category` + package + `AnimConfig` line, or one of the module's extension points: a drawn loop: extend `LoopView`, draw one frame for `phase`, a screen transition: a `Screen` entry + 4 `res/anim` files, a list entrance: an `Entrance` entry.
 
-### Ideas, live
+### Ideas
 
-All built from the public pieces above. Tap them, then take the code.
+All built from the public pieces above.
 
-<div class="ad not-prose">
-<div class="ad-grid wide">
-<div class="ad-tile" role="button" tabindex="0" data-fx="heartBurst"><div class="ad-stage tall"><span class="ad-burst"></span><div class="ad-obj ad-heart">♥</div></div><div class="ad-call"><code>heart.jelly()</code><small>squash and stretch</small></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="stamp"><div class="ad-stage tall"><div class="ad-obj ad-stamp">Paid</div></div><div class="ad-call"><code>label.stamp()</code><small>lands, then shudders</small></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="countdown"><div class="ad-stage tall"><div class="ad-obj big-text" style="font-size:2.6rem">3</div></div><div class="ad-call"><code>count.countdown(3)</code><small>each number pops</small></div></div>
-<div class="ad-tile"><div class="ad-stage tall"><div class="ad-chips"><span class="ad-chip is-on" data-fx="magnify" role="button" tabindex="0" style="transform:scale(1.12)">All</span><span class="ad-chip" data-fx="magnify" role="button" tabindex="0">Music</span><span class="ad-chip" data-fx="magnify" role="button" tabindex="0">Podcasts</span><span class="ad-chip" data-fx="magnify" role="button" tabindex="0">Books</span></div></div><div class="ad-call"><code>chip.select()</code><small>tap a chip</small></div></div>
-<div class="ad-tile"><div class="ad-stage tall"><div class="ad-rubber">Drag me sideways</div></div><div class="ad-call"><code>tween { }</code><small>rubber band back</small></div></div>
-<div class="ad-tile" role="button" tabindex="0" data-fx="idle"><div class="ad-stage tall"><div class="ad-obj text">Start free trial</div></div><div class="ad-call"><code>cta.breatheWhenIdle()</code><small>after 1.2 s still</small></div></div>
-</div>
-</div>
 
 **Jelly**: two scales against each other. One file, level 2, next to `pulse` in the `attention` package:
 
@@ -336,38 +289,14 @@ fun TextView.countdown(from: Int, onDone: () -> Unit) {
 binding.trial.postDelayed({ binding.trial.breathe(scale = 1.04f).bindTo(this) }, 1_200)
 ```
 
-### Scale builder
-
-Pick the motion; the preview plays it and the code under it is ready to paste.
-
-<div class="ad ad-builder not-prose">
-<div>
-<div class="ad-stage"><div class="ad-obj round">✦</div></div>
-<form onsubmit="return false">
-<label>from <input type="range" name="from" min="0" max="2" step="0.05" value="0.6"><output data-out="from">0.60</output></label>
-<label>to <input type="range" name="to" min="0" max="2" step="0.05" value="1"><output data-out="to">1.00</output></label>
-<label>Duration <select name="dur"><option>QUICK</option><option>SHORT</option><option selected>MEDIUM</option><option>LONG</option></select></label>
-<label>Ease <select name="ease"><option>STANDARD</option><option>EMPHASIZED</option><option>DECELERATE</option><option>ACCELERATE</option><option selected>OVERSHOOT</option><option>LINEAR</option></select></label>
-<label>repeat <input type="range" name="repeat" min="0" max="3" step="1" value="0"><output data-out="repeat">0</output></label>
-<label class="check"><input type="checkbox" name="reverse"> reverse (with repeat)</label>
-<label class="check"><input type="checkbox" name="fade" checked> fade in too</label>
-</form>
-</div>
-<div class="code-block ad-builder-code"><div class="code-head"><span>kotlin</span><button class="copy-btn" data-copy>Copy</button></div><pre><code class="hljs language-kotlin"></code></pre><textarea class="hidden" aria-hidden="true"></textarea></div>
-</div>
-
 ### Let your agent add it
 
 The module ships its own instructions (`core/foundation/anim/README.md` › "Add an animation"), and the `:ai`
 workspace's bootstrap skill points agents at it. So a request in plain words is enough:
 
-<div class="ad not-prose">
-<div class="ad-agent"><i>›_</i><div>
-<p>Ask Claude Code, Codex or Cursor:</p>
-<q>Add a <b>jelly()</b> attention animation to :core:foundation:anim: squash and stretch on scaleX / scaleY, Duration.LONG, Ease.LINEAR. Follow the module README's "Add an animation", add its row, and use it on the like button in FeedActivity.</q>
-<p class="ad-note" style="margin-top:.5rem">It lands as an <code>Effect</code> + one extension in <code>attention/</code>, under <code>Category.ATTENTION</code> (off with <code>ENABLE_ANIMATIONS</code>), with a README row: the same shape as every animation above.</p>
-</div></div>
-</div>
+> Add a **jelly()** attention animation to :core:foundation:anim: squash and stretch on scaleX / scaleY, Duration.LONG, Ease.LINEAR. Follow the module README's "Add an animation", add its row, and use it on the like button in FeedActivity.
+
+It lands as an `Effect` + one extension in `attention/`, under `Category.ATTENTION` (off with `ENABLE_ANIMATIONS`), with a README row: the same shape as every animation above.
 
 ## Every call, with its defaults
 
@@ -397,13 +326,13 @@ The same calls as the Studio, as a table to scan. Every one also takes `duration
 ## How it connects
 
 ```text
-AppSwitches (✨ Animations) ──▶ Bootstrap.init ── Anim.setEnabled / setCategory / setSpeed
+config/anim.kt (AnimConfig) ──▶ Anim reads it at start ── Anim.setEnabled / setCategory / setSpeed change it at run time
                                                  └ setEvents { firebaseEvent } · setLogger { logging }
 theme ── android:windowAnimationStyle = @style/Animation.Anim.Screen ──▶ every screen slides in and out
 screens ── import <app>.anim.* ──▶ one call each; off = the end state at once
 ```
 
-Nothing to wire by hand: `make:app` adds the module, Bootstrap sets it up from `AppSwitches`.
+Nothing to wire by hand: `make:app` adds the module, `Anim` reads `config/anim.kt` itself.
 
 | Package | What's in it |
 |---|---|
@@ -421,14 +350,14 @@ Nothing to wire by hand: `make:app` adds the module, Bootstrap sets it up from `
 
 ## Configure
 
-| `AppSwitches` | Off means |
+| `AnimConfig` | Off means |
 |---|---|
-| `ENABLE_ANIMATIONS` | no motion anywhere |
-| `ANIM_LIST` | lists and groups just appear |
-| `ANIM_NAVIGATION` | `startWith` / `screenMotion` / `finishWith` use the system default |
-| `ANIM_GUIDE` | the tour still shows, without motion |
-| `ANIM_LOOPS` | loops and widgets stand still |
-| `ANIM_SPEED` | `1.0f` as designed, `2.0f` slow motion (to check one), `0.5f` twice as fast |
+| `AnimConfig.ENABLED` | no motion anywhere |
+| `AnimConfig.LIST` | lists and groups just appear |
+| `AnimConfig.NAVIGATION` | `startWith` / `screenMotion` / `finishWith` use the system default |
+| `AnimConfig.GUIDE` | the tour still shows, without motion |
+| `AnimConfig.LOOPS` | loops and widgets stand still |
+| `AnimConfig.SPEED` | `1.0f` as designed, `2.0f` slow motion (to check one), `0.5f` twice as fast |
 
 Developer options › "Remove animations" always wins. The guide's look: `Bootstrap.setAnim { setGuideStyle { ctx -> GuideStyle(...) } }`
 in `App.kt`. The module's colours, guide texts (12 languages) and `res/anim` transitions are defaults: redefine an

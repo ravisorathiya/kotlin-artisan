@@ -312,8 +312,8 @@ internal fun makeAds(ctx: Ctx) {
     }
     val p2 = Project.find(p.root) ?: p
     // already made by artisan: bring it up to this version instead (AdPlacements.kt and AdsConstant stay the app's)
-    // today's ads code reads AppSwitches (DebugConfig before 0.23): renamed first in an older project
-    findFirebaseModule(p2)?.let { fm -> renameDebugConfig(p2, fm).takeIf { it.isNotEmpty() }?.let { Ui.say("  DebugConfig renamed AppSwitches (${it.size} file(s)), as today's module code reads it.", Tone.OK) } }
+    // today's ads code reads the config folder: an older AppSwitches (DebugConfig before 0.23) is split into it first
+    sayConfigUpgrade(p2)
     adsModule(p2)?.let { (m, pkg) -> updateAdsModule(ctx, p2, m, pkg); return }
     // the ads use :core:foundation:common (isOnline, once) and :core:foundation:theme (setColors { }): written first when missing
     val common = ensureCommonModule(p2) + ensureCoreModule(Project.find(p2.root) ?: p2, ModuleKind.THEME) +
@@ -346,7 +346,7 @@ internal fun makeAds(ctx: Ctx) {
     Ui.say("Still to do (once):", Tone.WARN)
     Ui.say("  1. In Application.onCreate(), after Analytics.init(this):  Ads.setAppId(AdsConstant.APP_ID).setColors(AdColors(...)).setTexts(AdTexts(...)).init(this)   (see the README; artisan make:app does all of it through :core:platform:bootstrap)")
     Ui.say("  2. Splash: Ads.splash(this) { goNext() }.  Each slot: a line in AdPlacements.kt, then Ads.banner(this, AdPlacements.main, binding.flBanner) / Ads.native(...) / Ads.inter(this, \"from\") { }")
-    Ui.say("  3. Before a release: your ids in AppSwitches.ADMOB_APP_ID_LIVE and each live = \"\" in AdsConstant, then AppSwitches.ENABLE_EVENT_BOX = false and ENABLE_LIVE_AD = true.")
+    Ui.say("  3. Before a release: your app id in config/ads.kt (APP_ID_LIVE) and each live = \"\" in AdsConstant, then EVENT_BOX = false and LIVE_ADS = true in config/app.kt.")
     Ui.say("  How to use it all: ${plan.module.trimStart(':').replace(':', '/')}/README.md", Tone.DIM)
 
     if (!ctx.has("--no-verify") && p2.gradlew.isFile) {
@@ -361,8 +361,8 @@ internal fun makeAnalytics(ctx: Ctx) {
     findFirebaseModule(p)?.let { updateFirebaseModule(ctx, p, it); return }
     firebaseEventDefinition(p)?.let { throw CliError("firebaseEvent is already defined in $it. event.md documents how it's wired (artisan make:ai).") }
     if (findFirebaseEvent(p) != null) throw CliError("The app already has its own firebaseEvent. Keep it; event.md documents how it's wired.")
-    // the Firebase code uses :core:foundation:common (camelToSnake): it comes first
-    val common = ensureCommonModule(p)
+    // the Firebase code reads :core:foundation:config (the switches) and uses :core:foundation:common (camelToSnake): they come first
+    val common = ensureCoreModule(p, ModuleKind.CONFIG) + ensureCommonModule(Project.find(p.root) ?: p)
     p = Project.find(p.root) ?: p
     Ui.say("Fetching the latest versions (Firebase BOM, Timber, coroutines, Event Box, plugins)...", Tone.DIM)
     val plan = planAnalyticsModule(p, ctx.option("--path") ?: ModuleKind.FIREBASE.defaultPath)
@@ -380,7 +380,7 @@ internal fun makeAnalytics(ctx: Ctx) {
 
     Ui.table(
         "make:firebase: ${plan.module}", listOf("File", "What"),
-        common.map { Row(listOf(it, "created (:core:foundation:common)"), colors = listOf(null, Tone.OK)) } +
+        common.map { Row(listOf(it, "created (${if ("/config/" in it) ":core:foundation:config" else ":core:foundation:common"})"), colors = listOf(null, Tone.OK)) } +
             plan.created.keys.map { Row(listOf(it, "created"), colors = listOf(null, Tone.OK)) } +
             plan.changed.keys.map { Row(listOf(it, "changed"), colors = listOf(null, Tone.WARN)) },
     )
@@ -395,13 +395,13 @@ internal fun makeAnalytics(ctx: Ctx) {
     wiring.todo?.let { Ui.say("  - $it") }
     Ui.say("  - Sync Gradle in Android Studio.")
     Ui.say("  Bubble look: the setBubble... lines before .init(this) in your Application (defaults shown). Clock and start state: .setDeltaTime(...) / .setStartState(...).", Tone.DIM)
-    Ui.say("  Release: AppSwitches.ENABLE_EVENT_BOX = false and ENABLE_LIVE_AD = true (QA: true and false). Release builds warn when it isn't ready.", Tone.DIM)
-    Ui.say("  Logging: logDebug(\"...\") / logError(\"...\", e) / logging(\"Tag\", e) / logFlow(\"Name\"). How much: AppSwitches.LOGGING_VOLUME.", Tone.DIM)
+    Ui.say("  Release: EVENT_BOX = false and LIVE_ADS = true in config/app.kt (QA: true and false). Release builds warn when it isn't ready.", Tone.DIM)
+    Ui.say("  Logging: logDebug(\"...\") / logError(\"...\", e) / logging(\"Tag\", e) / logFlow(\"Name\"). How much: LoggingConfig.VOLUME (config/logging.kt).", Tone.DIM)
     val moduleDir = File(p.root, plan.created.keys.first().substringBeforeLast('/'))
     countRawLogs(p, moduleDir).takeIf { it > 0 }?.let {
-        Ui.say("  $it line(s) of app code log around ${plan.module} (android.util.Log, printStackTrace, println): release builds fail until they use logDebug / logging(tag, e). ./gradlew checkLogging lists them; AppSwitches.FAIL_RELEASE_ON_RAW_LOGS = false only warns.", Tone.WARN)
+        Ui.say("  $it line(s) of app code log around ${plan.module} (android.util.Log, printStackTrace, println): release builds fail until they use logDebug / logging(tag, e). ./gradlew checkLogging lists them; LoggingConfig.FAIL_RELEASE_ON_RAW_LOGS = false only warns.", Tone.WARN)
     }
-    Ui.say("  What the box shows: the Event box region of AppSwitches (lifecycle hidden by default; add suffixes, prefixes, names, or always-show names).", Tone.DIM)
+    Ui.say("  What the box shows: config/events.kt (lifecycle hidden by default; add suffixes, prefixes, names, or always-show names).", Tone.DIM)
     Ui.say("  How to use it all (events, Crash, RemoteConfig, Messaging, logging): ${plan.module.trimStart(':').replace(':', '/')}/README.md", Tone.DIM)
     Ui.say("  Then each event: firebaseEvent(\"<name>\") in the code + its row in event.md; artisan check:events compares them.", Tone.DIM)
 

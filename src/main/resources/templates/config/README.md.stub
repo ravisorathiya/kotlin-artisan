@@ -1,0 +1,102 @@
+# `:core:foundation:config`: every switch of the app, one file per concern
+
+Like Laravel's `config/` folder: each concern has its own file, and each file holds one object of `const val`
+switches. A module reads its own file; a new switch is one line in the right file.
+
+```text
+{{APP}}.config
+├── app.kt        AppConfig       the two release flips: EVENT_BOX, LIVE_ADS
+├── ads.kt        AdsConfig       the AdMob app id, the test units, the interstitial wait loader
+├── splash.kt     SplashConfig    the splash timer: ad wait, load during fetch, offline, minimum time
+├── language.kt   LanguageConfig  the first-launch language screen: show it, preload its ad, its loader
+├── anim.kt       AnimConfig      motion: the master switch, per area, speed, how list items come in
+├── gdpr.kt       GdprConfig      test the consent form (debug builds)
+├── logging.kt    LoggingConfig   logcat volume and tags, the release guard on raw logs
+├── firebase.kt   FirebaseConfig  Crashlytics and Remote Config
+└── events.kt     EventsConfig    what the testers' event box shows
+```
+
+It is the lowest module: it depends on nothing, and every other core module depends on it (`api` from
+`:core:platform:bootstrap`, so the app and feature modules have it too). The files are **yours**: artisan writes them
+once and never overwrites a value. A later artisan adds a switch you don't have yet, with its default.
+
+```kotlin
+import {{APP}}.config.LanguageConfig
+
+if (LanguageConfig.PRELOAD_AD) Ads.preload { AdPlacements.language }
+```
+
+## Release
+
+Flip two lines in `app.kt`, and put your app id in `ads.kt`:
+
+```kotlin
+const val EVENT_BOX = false     // app.kt
+const val LIVE_ADS = true       // app.kt
+const val APP_ID_LIVE = "ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy"     // ads.kt
+```
+
+A release build warns when these aren't ready (`checkReleaseSwitches`, in the Firebase module's
+`debug_config.gradle`). Gradle reads the files as text: keep each `const val` on one line.
+
+## Every switch
+
+| File | Switch | Default | What it does |
+|---|---|---|---|
+| app | `EVENT_BOX` | `true` | the testers' event box on every screen, full logcat. `false` for the Play Store |
+| app | `LIVE_ADS` | `false` | your ad units and app id. `false` = Google's test ads |
+| ads | `APP_ID_LIVE` / `APP_ID_TEST` | `""` / Google's test id | the AdMob app id; the manifest gets `APP_ID` through `${admobAppId}` |
+| ads | `TEST_IDS` | `NEXT_GEN` | which test units: `NEXT_GEN` (`/21775744923/example/…`) or `ADMOB` (`ca-app-pub-3940256099942544/…`) |
+| ads | `INTER_WAIT_LOADER` / `INTER_WAIT_MILLIS` | `false` / `1000L` | a short "Loading ad" screen before each interstitial, and how long (5000 at most) |
+| splash | `AD_WAIT_MILLIS` | `3000L` | the longest the splash waits for its ad; Remote Config's wait fits inside it |
+| splash | `LOAD_DURING_FETCH` | `true` | the ad starts loading while Remote Config is still fetching |
+| splash | `OFFLINE_MILLIS` | `1000L` | offline, the splash leaves after this |
+| splash | `MIN_MILLIS` | `0L` | the shortest the splash shows, even when everything is ready sooner (0 = off) |
+| language | `SHOW_FIRST_LAUNCH` | `true` | `false` = no language screen on first launch: the splash goes to Main |
+| language | `PRELOAD_AD` | `true` | the language native preloads from the splash |
+| language | `LOADER` | `RADAR` | what covers the first-launch screen while its native loads: `RADAR` or `NONE` |
+| language | `LOADER_MAX_MILLIS` | `3000L` | the longest the loader waits for the ad |
+| anim | `ENABLED` | `true` | `false` = no motion anywhere, every call lands on its end state |
+| anim | `LIST` / `NAVIGATION` / `GUIDE` / `LOOPS` | `true` | one area each, under `ENABLED` |
+| anim | `SPEED` | `1.0f` | multiplies every duration (2.0 = slow motion, 0.5 = twice as fast) |
+| anim | `LIST_STYLE` | `SLIDE_UP` | how list items come in (`animateItems`): `FADE`, `SLIDE_UP`, `SLIDE_START`, `POP`, `ZOOM`, `NONE` |
+| gdpr | `DEBUG_GEOGRAPHY` | `"EEA"` | debug builds: `EEA` = the form always shows, `NOT_EEA` = never, `OFF` = the real location |
+| gdpr | `RESET_ON_START` | `true` | debug builds: forget the answer each launch |
+| logging | `TIMBER` / `VOLUME` | follow `EVENT_BOX` | logcat on, and how much: `FULL`, `MEDIUM`, `LOW`, `NONE` |
+| logging | `LOW_FULL_UNTIL_SCREEN` | `"MainActivity"` | `LOW` prints everything until this screen opens |
+| logging | `CALLER_LOCATION` | `true` | each log line ends with the caller's `File.kt:line` |
+| logging | `PRINT_CONFIG_ON_START` | `true` | one line with the switches when the app starts |
+| logging | `TAG_EVENT` / `TAG_DEBUG` | the global tags | the logcat tags of events and debug logs |
+| logging | `FAIL_RELEASE_ON_RAW_LOGS` | `true` | `android.util.Log` / `printStackTrace` / `println` fail a release build (`false` = warn) |
+| firebase | `RECORD_CAUGHT_ERRORS` / `CRASH_RECORD_MAX_PER_TAG` | `true` / `3` | release builds send caught errors to Crashlytics, at most 3 per tag |
+| firebase | `CRASHLYTICS_IN_DEBUG` | `false` | Crashlytics in debug builds too |
+| firebase | `CRASHLYTICS_BREADCRUMBS` / `TRACK_SCREENS` | `true` | breadcrumbs, and the "screen" key, in crash reports |
+| firebase | `REMOTE_LIVE_UPDATES` | `true` | Remote Config updates while the app runs |
+| firebase | `AWAIT_REMOTE_FETCH_MILLIS` | `3000L` | the longest the first fetch may hold the splash |
+| firebase | `REMOTE_FETCH_INTERVAL_SECONDS` | `3600L` | release builds fetch at most this often (debug: every launch) |
+| firebase | `REMOTE_AUDIT_IN_RELEASE` | `false` | every key and value in logcat in a release build: keep it `false` |
+| events | `BOX_SESSION_HOURS` | `0.5` | the box's list restarts after this long in the background |
+| events | `BOX_BYPASS` + `BYPASS_SUFFIXES` / `PREFIXES` / `NAMES` | lifecycle hidden | names the box leaves out (they still go to Firebase) |
+| events | `ALWAYS_SHOW` | empty | names the box always shows, bypass or not |
+
+## A new switch
+
+One line in the file of its concern, read where it's used:
+
+```kotlin
+// splash.kt
+const val SHOW_LOGO_PULSE = true
+
+// SplashActivity
+if (SplashConfig.SHOW_LOGO_PULSE) binding.logo.pulse()
+```
+
+A new concern gets a new file: `billing.kt` with `object BillingConfig`, in the same style (the box, `// region`
+blocks, one `const val` per line).
+
+## From AppSwitches
+
+artisan 0.25 and older kept every switch in `AppSwitches.kt` (in the Firebase module). `artisan make:firebase` (or
+`make:ads`) on such a project writes this module, moves each value to its file, rewrites every
+`AppSwitches.X` in your code and deletes `AppSwitches.kt`. A switch it doesn't know goes to `app.kt` with a
+`// moved from AppSwitches` comment.

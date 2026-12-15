@@ -287,10 +287,10 @@ internal fun eventDoc(p: Project, events: Map<String, List<String>>): String {
         |  in debug builds, and shows the name in the event box when that's on.
         |- **Event box** (${box?.let { "`$it`" } ?: "the [Event Box](https://github.com/JpOriginDev/event-box) library, from `artisan make:firebase`"}): a floating
         |  bubble that lists events as they fire (with their parameters, and a warning when one breaks a Firebase limit), on every
-        |  screen. For testing, set `ENABLE_EVENT_BOX = true` in `AppSwitches.kt`; `Analytics.init(this)` in
+        |  screen. For testing, set `EVENT_BOX = true` in `config/app.kt`; `Analytics.init(this)` in
         |  `Application.onCreate()` sets it up. **Set it back to `false` before a release.**
-        |- **Bypass** (the `📦 Event box` region of `AppSwitches`) controls what the box shows. Hidden events still go to Firebase and
-        |  logcat. `EVENT_BOX_BYPASS = false` shows everything. Otherwise `BYPASS_SUFFIXES` (lifecycle by default:
+        |- **Bypass** (`config/events.kt`) controls what the box shows. Hidden events still go to Firebase and
+        |  logcat. `BOX_BYPASS = false` shows everything. Otherwise `BYPASS_SUFFIXES` (lifecycle by default:
         |  `_on_create`, `_on_resume`, ...), `BYPASS_PREFIXES` and `BYPASS_NAMES` hide events, and `ALWAYS_SHOW` wins over them.
         |  The rules are snake_case like the names. The module's README.md has the rest (Crashlytics, Remote Config, Messaging).
         |- Without the box: `artisan app:logcat GlobalFirebaseEventNameTag` (or `adb logcat -s GlobalFirebaseEventNameTag`).

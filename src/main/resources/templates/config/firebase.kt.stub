@@ -1,0 +1,36 @@
+package {{APP}}.config
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🔥 FIREBASE · Crashlytics and Remote Config                  ║
+// ║ 📡 Remote Config keys → AdsConstant (firebase module)        ║
+// ║ 🔍 Check values → logcat tag RemoteConfigAudit (debug)       ║
+// ║ 📌 Keep each const val one line (read by Gradle)             ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 📚 Every switch explained → README.md in this module         ║
+// ╚══════════════════════════════════════════════════════════════╝
+object FirebaseConfig {
+
+    // region 💥 Crashlytics
+    // ┌────────────────────────────┐
+    // │ 💥 Crashlytics             │
+    // └────────────────────────────┘
+    // 📤 release builds send caught errors + breadcrumbs · at most CRASH_RECORD_MAX_PER_TAG per tag
+    const val RECORD_CAUGHT_ERRORS = true
+    const val CRASHLYTICS_IN_DEBUG = false
+    const val CRASH_RECORD_MAX_PER_TAG = 3
+    const val CRASHLYTICS_BREADCRUMBS = true
+    const val TRACK_SCREENS = true
+    // endregion
+
+    // region 🌐 Remote Config
+    // ┌────────────────────────────┐
+    // │ 🌐 Remote Config           │
+    // └────────────────────────────┘
+    // 📡 live updates while the app runs · the splash waits AWAIT_REMOTE_FETCH_MILLIS at most
+    // 🚀 REMOTE_AUDIT_IN_RELEASE = true prints every key and value in a release build: keep it false
+    const val REMOTE_LIVE_UPDATES = true
+    const val AWAIT_REMOTE_FETCH_MILLIS = 3000L
+    const val REMOTE_FETCH_INTERVAL_SECONDS = 3600L
+    const val REMOTE_AUDIT_IN_RELEASE = false
+    // endregion
+}

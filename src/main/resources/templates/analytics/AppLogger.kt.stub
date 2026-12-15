@@ -4,14 +4,14 @@ package {{APP}}.firebase.log
 
 import android.os.Looper
 import android.util.Log
-import {{APP}}.firebase.AppSwitches
 import timber.log.Timber
+import {{APP}}.config.LoggingConfig
 
 // ╔════════════════════════════════════════════════════════════════════════╗
 // ║ 📝 APP LOGGER · just the message, the caller is added for you          ║
 // ║ 🎯 logDebug("banner loaded") · logError("load failed", e)              ║
 // ║ 📍 D/MainActivity: banner loaded · onAdLoaded(MainActivity.kt:104)     ║
-// ║ 🏷️ Tag = the calling class · file:line clickable (LOG_CALLER_LOCATION) ║
+// ║ 🏷️ Tag = the calling class · file:line (CALLER_LOCATION)               ║
 // ║ 🧵 The thread is shown when it isn't main                              ║
 // ╟────────────────────────────────────────────────────────────────────────╢
 // ║ 🐞 Debug builds only · R8 strips them in release (consumer-rules.pro)  ║
@@ -52,7 +52,7 @@ private const val SELF = "{{APP}}.firebase.log.AppLogger"
 
 private fun write(priority: Int, message: String?, throwable: Throwable?) {
     if (Timber.treeCount == 0) return // release: no tree planted, so skip the stack walk
-    if (!isLoggable(priority)) return // below AppSwitches.LOGGING_VOLUME: skip the stack walk too
+    if (!isLoggable(priority)) return // below LoggingConfig.VOLUME: skip the stack walk too
 
     val caller = callerFrame()
     val tag = caller?.className?.substringAfterLast('.')?.substringBefore('$') ?: "App"
@@ -70,7 +70,7 @@ internal fun callerFrame(vararg skip: String): StackTraceElement? =
 /** "message  ·  method(File.kt:12) [thread]": file:line is clickable in Android Studio; the thread only off main. */
 internal fun withContext(message: String, caller: StackTraceElement?): String = buildString {
     append(message)
-    if (caller != null && AppSwitches.LOG_CALLER_LOCATION) {
+    if (caller != null && LoggingConfig.CALLER_LOCATION) {
         append("  ·  ").append(caller.methodName.substringBefore('$'))
             .append('(').append(caller.fileName ?: "?").append(':').append(caller.lineNumber)
             .append(')')

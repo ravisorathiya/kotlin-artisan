@@ -16,6 +16,8 @@ import {{APP}}.anim.engine.rest
 import {{APP}}.anim.engine.staggerDelay
 import {{APP}}.anim.engine.under
 import {{APP}}.anim.view.Entrance
+import {{APP}}.config.AnimConfig
+import {{APP}}.config.AnimConfig.ListStyle
 import {{R}}.R
 import kotlin.math.abs
 
@@ -28,21 +30,33 @@ import kotlin.math.abs
 // ║ 🔁 motion.replay() → stagger again (reload, tab re-selected) ║
 // ║ 🪜 group.staggerIn() → any ViewGroup's children, one by one  ║
 // ║ 📭 empty / loading / content → view.showState (view/Swap.kt) ║
-// ║ 🛑 ANIM_LIST off → items just appear, no item animator      ║
+// ║ 🎛 How rows come in → AnimConfig.LIST_STYLE (config/anim.kt) ║
+// ║ 🛑 AnimConfig.LIST off → items just appear, no item animator ║
 // ╚══════════════════════════════════════════════════════════════╝
 
 /**
  * Animates this list's items in: a staggered first screenful with [entrance], then each new row as it scrolls in
  * ([revealOnScroll]), plus smooth item changes. Calling it again returns the same [ListMotion].
+ * [entrance] defaults to the app's style, `AnimConfig.LIST_STYLE`; null (`NONE`) = rows just appear.
  */
 fun RecyclerView.animateItems(
-    entrance: Entrance = Entrance.SLIDE_UP,
+    entrance: Entrance? = listStyleEntrance(),
     revealOnScroll: Boolean = true,
     step: Long = Duration.STAGGER,
 ): ListMotion {
     (getTag(R.id.anim_list) as? ListMotion)?.let { return it }
     smoothItemChanges()
     return ListMotion(this, entrance, revealOnScroll, step).also { setTag(R.id.anim_list, it) }
+}
+
+/** The entrance `AnimConfig.LIST_STYLE` picks for lists; null for `NONE` (rows just appear, changes still smooth). */
+fun listStyleEntrance(): Entrance? = when (AnimConfig.LIST_STYLE) {
+    ListStyle.FADE -> Entrance.FADE
+    ListStyle.SLIDE_UP -> Entrance.SLIDE_UP
+    ListStyle.SLIDE_START -> Entrance.SLIDE_START
+    ListStyle.POP -> Entrance.POP
+    ListStyle.ZOOM -> Entrance.ZOOM
+    ListStyle.NONE -> null
 }
 
 /** A short, flicker-free item animator (no change cross-fade). Off: no item animator at all. */
@@ -75,7 +89,7 @@ fun ViewGroup.staggerIn(
 /** The controller [animateItems] returns. */
 class ListMotion internal constructor(
     private val list: RecyclerView,
-    private val entrance: Entrance,
+    private val entrance: Entrance?,
     private val revealOnScroll: Boolean,
     private val step: Long,
 ) {
@@ -134,7 +148,7 @@ class ListMotion internal constructor(
     }
 
     private fun onRow(view: View) {
-        if (!Anim.isOn(Category.LIST)) return
+        if (entrance == null || !Anim.isOn(Category.LIST)) return
         val position = list.getChildAdapterPosition(view)
         if (position == RecyclerView.NO_POSITION) return
         if (staggering) {
@@ -153,6 +167,7 @@ class ListMotion internal constructor(
     }
 
     private fun play(row: View, delay: Long) {
+        val entrance = entrance ?: return
         row.visibility = View.INVISIBLE // the entrance starts from hidden and brings it in
         row.play(entrance.effect().under(Category.LIST), Spec(Duration.SHORT, delay, Ease.STANDARD))
     }

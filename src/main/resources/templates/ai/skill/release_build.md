@@ -9,7 +9,7 @@ of the build that will actually ship.
 | What | Where |
 |---|---|
 | versionCode / versionName | `app/build.gradle(.kts)` → `defaultConfig` |
-| Release switches | `core/integration/firebase/.../AppSwitches.kt`: `ENABLE_LIVE_AD = true`, `ENABLE_EVENT_BOX = false`, `ADMOB_APP_ID_LIVE` |
+| Release switches | `core/foundation/config/.../config/app.kt` and `ads.kt`: `AppConfig.LIVE_ADS = true`, `AppConfig.EVENT_BOX = false`, `AdsConfig.APP_ID_LIVE` |
 | Live ad units, links | `remote/AdsConstant.kt`: `live = "..."` per unit (or set in the Firebase console); `PRIVACY_POLICY`, `FEEDBACK_EMAIL` |
 | Remote Config defaults to publish | `ai/src/main/java/ai/assets/remote_config.json`, written on every build |
 | Signing key + passwords | `ai/src/main/java/ai/release/` (`signing.properties`, the `.jks`), git-ignored, written by `artisan make:apk` / `make:aab` |
@@ -19,7 +19,7 @@ of the build that will actually ship.
 ## 2. Before the build
 
 1. **Version**: `versionCode` + 1 (Play rejects a code it has seen), `versionName` as the user says.
-2. **Switches**: `ENABLE_LIVE_AD = true`, `ENABLE_EVENT_BOX = false`, `ADMOB_APP_ID_LIVE` filled in. A release
+2. **Switches**: `AppConfig.LIVE_ADS = true`, `AppConfig.EVENT_BOX = false`, `AdsConfig.APP_ID_LIVE` filled in. A release
    build warns about each one (`checkReleaseSwitches`), but it doesn't stop. Read the warning.
 3. **Live ids**: every `remoteAdUnit(test = ..., live = "")` with an empty `live` uses the **test** id in release
    (listed in the debug log). Fill them in, or check they're set in the Firebase console. Ask the developer
@@ -53,7 +53,7 @@ universal APK next to the AAB) and check:
 ## Checklist
 
 1. versionCode + 1, versionName.
-2. AppSwitches: live ads on, event box off, live app id.
+2. Config: live ads on, event box off (`app.kt`), live app id (`ads.kt`).
 3. Live ad unit ids filled in (or in the console). Privacy policy and feedback email are real.
 4. `artisan make:aab --release` (and `make:apk --release` for testers).
 5. Install the release build and test the list above.
@@ -64,7 +64,7 @@ universal APK next to the AAB) and check:
 
 - Losing the `.jks` or its password means no more updates under that key (Play App Signing can reset the upload key
   only through support). Back up `ai/.../release/` outside git: it is git-ignored on purpose.
-- `ENABLE_LIVE_AD = false` in a release ships Google's test ads. The build only warns.
+- `AppConfig.LIVE_ADS = false` in a release ships Google's test ads. The build only warns.
 - Never click your own live ads to test them: AdMob can disable the account. Test with the test ids, or add the phone
   as a test device.
 - A release that crashes at start but debug doesn't: R8 removed or renamed something. Get the stack trace with

@@ -1,23 +1,26 @@
 package {{APP}}.firebase.remote
 
-import {{APP}}.firebase.AppSwitches
+import {{APP}}.config.AdsConfig
+import {{APP}}.config.AppConfig
+import {{APP}}.config.SplashConfig
+
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║ 📡 ADS CONSTANT · Remote Config keys                         ║
 // ║ 🔑 Property name = Firebase key · value = default            ║
 // ║ ➕ Add key → one line here + same key in Firebase console    ║
-// ║ 🎯 remoteAdUnit / remoteString(test, live) → ENABLE_LIVE_AD  ║
+// ║ 🎯 remoteAdUnit / remoteString(test, live) → LIVE_ADS        ║
 // ║ ⛔ Never rename a live key (use legacyKeys)                  ║
 // ║ 📱 showMoreApp... = fallback · onlyShowMoreApp... = forced   ║
 // ║ 📤 Publish → :ai assets/remote_config.json (each build)      ║
 // ╟──────────────────────────────────────────────────────────────╢
 // ║ 🔍 Check values → logcat tag RemoteConfigAudit (debug)       ║
 // ║ 🧾 LOCAL MISSING · OVERRIDE · MISSING · MATCH                ║
-// ║ 🚀 Release → AppSwitches.REMOTE_CONFIG_AUDIT_IN_RELEASE      ║
+// ║ 🚀 Release → FirebaseConfig.REMOTE_AUDIT_IN_RELEASE          ║
 // ╟──────────────────────────────────────────────────────────────╢
 // ║ 📊 Events → logcat tag GlobalFirebaseEventNameTag            ║
 // ║ 🐞 Debug → logcat tag GlobalAppDebugLogger                   ║
-// ║ 🔗 Tags → AppSwitches.TAG_EVENT · AppSwitches.TAG_DEBUG      ║
+// ║ 🔗 Tags → LoggingConfig.TAG_EVENT · LoggingConfig.TAG_DEBUG  ║
 // ║ 📚 More → README.md in this module                           ║
 // ╚══════════════════════════════════════════════════════════════╝
 object AdsConstant {
@@ -78,7 +81,7 @@ object AdsConstant {
     var googleInterMaxInterAdsShow by remoteInt(defaultValue = 1, invalidFallback = 3)
     var googleInterGapBetweenTwoInter by remoteInt(defaultValue = 2, invalidFallback = 2)
     var googleInterCountDownTimer by remoteLong(defaultValue = 3000L, invalidFallback = 10_000L)
-    // ⏳ the "Loading ad" screen before each one → AppSwitches.INTER_WAIT_LOADER (a local switch)
+    // ⏳ the "Loading ad" screen before each one → AdsConfig.INTER_WAIT_LOADER (a local switch)
     // endregion
 
     // region 🆙 Update Dialog & Splash
@@ -87,7 +90,7 @@ object AdsConstant {
     // └────────────────────────────┘
     // 🚀 force-update prompt + splash app-open ad behaviour
     var updateNow by remoteString("no", keepCurrentWhenEmpty = false)
-    var onlineSplashAppOpen by remoteString("no")    // 🚀 "no" = show as soon as it loads · "yes" = fixed wait AppSwitches.SPLASH_AD_WAIT_MILLIS, then show if loaded
+    var onlineSplashAppOpen by remoteString("no")    // 🚀 "no" = show as soon as it loads · "yes" = fixed wait SplashConfig.AD_WAIT_MILLIS, then show if loaded
     // endregion
 
     // region 📱 More Apps
@@ -108,7 +111,7 @@ object AdsConstant {
     // ── 🔗 store link ──
     var playStoreLink by remoteString("https://play.google.com/store/apps/details?id=")
 
-    // ── 📡 feed · test or live by AppSwitches.ENABLE_LIVE_AD (test build ignores Firebase) ──
+    // ── 📡 feed · test or live by AppConfig.LIVE_ADS (test build ignores Firebase) ──
     // 🚀 empty live = the test value · turn the feed off with the showMoreApp... switches
     var moreAppUrl by remoteString(
         test = "http://68.183.94.44/moreapps/api/",
@@ -127,7 +130,7 @@ object AdsConstant {
     // │ 🔗 Links                   │
     // └────────────────────────────┘
     // 🌐 fixed ids and links · not Remote Config keys
-    val APP_ID: String get() = AppSwitches.ADMOB_APP_ID    // 🆔 test or live by AppSwitches.ENABLE_LIVE_AD
+    val APP_ID: String get() = AdsConfig.APP_ID    // 🆔 test or live by AppConfig.LIVE_ADS
     const val PRIVACY_POLICY = "https://www.google.com/"    // 🔒 Settings › Privacy policy · ASK DEV for the real link
     const val FEEDBACK_EMAIL =
         "support@example.com"    // ✉️ Settings › Send feedback · ASK DEV for the real address

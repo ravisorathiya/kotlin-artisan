@@ -23,30 +23,42 @@ The Activity draws `viewModel.state` and sends clicks as `viewModel.onAction(Edi
 the logic, loads the screen's data itself in `onStart()`, and survives rotation, theme and language changes. Layouts are XML with view binding. Details:
 [Screens](#/basics/screens).
 
-<div class="mvi" role="img" aria-label="One tap, played out: the Activity sends EditorAction.Save, the ViewModel updates the state to saved = true, the new state flows back, and the screen draws Saved.">
-<div class="mvi-grid">
-<div class="mvi-phone">
-<span class="mvi-tag">EditorActivity</span>
-<span class="mvi-title">My note</span>
-<span class="mvi-lines"><i></i><i></i><i></i></span>
-<span class="mvi-btn"><span class="mvi-save">Save</span><span class="mvi-saved">Saved ✓</span><span class="mvi-tap"></span></span>
-<span class="mvi-num n4">4</span>
-</div>
-<div class="mvi-lanes">
-<div class="mvi-lane to"><span class="mvi-lane-label"><b>1</b> an action</span><span class="mvi-track"></span><code class="mvi-chip">EditorAction.Save</code></div>
-<div class="mvi-lane back"><span class="mvi-lane-label"><b>3</b> the new state</span><span class="mvi-track"></span><code class="mvi-chip">saved = true</code></div>
-</div>
-<div class="mvi-vm">
-<span class="mvi-tag">EditorViewModel</span>
-<code class="mvi-fn">onAction(Save)</code>
-<code class="mvi-fn">_state.update { it.copy(saved = true) }</code>
-<span class="mvi-state"><span class="mvi-tag small">EditorState</span><code>title = "My note"</code><code>saved = <span class="mvi-flip"><span class="v-false">false</span><span class="v-true">true</span></span></code></span>
-<span class="mvi-num n2">2</span>
-</div>
-</div>
-</div>
-<div class="mvi-steps"><span class="st1"><b>1</b> tap: an action</span><span class="st2"><b>2</b> state updated</span><span class="st3"><b>3</b> state flows back</span><span class="st4"><b>4</b> screen redraws</span></div>
-<p class="cap" style="text-align:center">One way round. The Activity never changes the state; the ViewModel never touches a view. On open, <code>onStart()</code> loads the same way: down lane 3.</p>
+One tap, one way round:
+
+::: steps
+### 1. The Activity sends an action
+
+The user taps Save. The Activity doesn't change anything itself: it tells the ViewModel what happened.
+
+```kotlin title="EditorActivity.kt"
+binding.save.onClick { viewModel.onAction(EditorAction.Save) }
+```
+
+### 2. The ViewModel updates the state
+
+The logic lives here. It never touches a view.
+
+```kotlin title="EditorViewModel.kt"
+override fun onAction(action: EditorAction) {
+    when (action) {
+        EditorAction.Save -> _state.update { it.copy(saved = true) }
+    }
+}
+```
+
+### 3. The screen draws the new state
+
+The Activity collects `state` and draws it, every time it changes.
+
+```kotlin title="EditorActivity.kt"
+viewModel.state.flowWithLifecycle(lifecycle).onEach { state ->
+    binding.save.text = getString(if (state.saved) R.string.saved else R.string.save)
+}.launchIn(lifecycleScope)
+```
+:::
+
+On open, `onStart()` loads the data the same way: it updates the state, and the screen draws it.
+
 
 ## artisan's files and yours
 
@@ -63,7 +75,7 @@ package com.demo.app.ads
 Change anything below that line and artisan treats the file as yours to merge: the next version arrives as
 `Ads.kt.new`, next to it. Delete the marker line and the file is yours for good.
 
-Yours: `App.kt` and everything in `:app`, the `:feature:*`, `:domain` and `:data` modules, `Routes.kt`, `Bootstrap.kt`, `AppSwitches.kt`, `AdsConstant.kt`, `AdPlacements.kt`,
+Yours: `App.kt` and everything in `:app`, the `:feature:*`, `:domain` and `:data` modules, `Routes.kt`, `Bootstrap.kt`, the `config/` files, `AdsConstant.kt`, `AdPlacements.kt`,
 `AppPrefs.kt`, `app_colors.xml`, `ExitSheetLook.kt`. Everything else in `core/` is artisan's library code. To change
 how an ad looks, copy its layout into the app instead of editing the module (see [Ads](#/integrations/ads#the-look)).
 
@@ -73,7 +85,7 @@ Two files hold every value you'd want to change, both in the Firebase module:
 
 | File | What goes in it | Changed by |
 |---|---|---|
-| `AppSwitches.kt` | build-time switches: `ENABLE_EVENT_BOX`, `ENABLE_LIVE_AD`, the AdMob app id, splash timings, `ENABLE_ANIMATIONS` | you, before a build. One `const val` per line (Gradle reads them) |
+| `config/*.kt` | build-time switches, one file per concern: `AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS`, the AdMob app id, splash timings, `AnimConfig.ENABLED` | you, before a build. One `const val` per line (Gradle reads them) |
 | `AdsConstant.kt` | Remote Config keys with their defaults: ad units (test and live), `show...` switches, `updateNow`, the privacy link | the Firebase console, live |
 
 A Remote Config key is one line: the property name is the key, the value is the default.

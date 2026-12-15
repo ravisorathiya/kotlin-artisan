@@ -9,9 +9,9 @@ import {{APP}}.ads.Ads
 import {{APP}}.ads.adScreen
 import {{APP}}.ads.failParams
 import {{APP}}.ads.fromParams
-import {{APP}}.firebase.AppSwitches
 import {{APP}}.firebase.log.logging
 import kotlinx.coroutines.launch
+import {{APP}}.config.AdsConfig
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║ 🎬 INTER SHOW · one Ads.inter(...) call                      ║
@@ -45,7 +45,7 @@ internal class InterShow(
     // endregion
 
     // region 🎬 Present
-    /** Shows [ad] (after the wait loader when AppSwitches.INTER_WAIT_LOADER is on). */
+    /** Shows [ad] (after the wait loader when AdsConfig.INTER_WAIT_LOADER is on). */
     fun present(ad: InterstitialAd) {
         ad.adEventCallback = callback()
         val show = {
@@ -57,9 +57,9 @@ internal class InterShow(
                 done()
             }
         }
-        if (AppSwitches.INTER_WAIT_LOADER) InterWaitLoader.show(
+        if (AdsConfig.INTER_WAIT_LOADER) InterWaitLoader.show(
             activity = activity,
-            millis = AppSwitches.INTER_WAIT_MILLIS,
+            millis = AdsConfig.INTER_WAIT_MILLIS,
             present = show,
             cancel = ::done,
         ) else show()

@@ -7,64 +7,80 @@ your agent the new way too.
 
 ## How the dots connect
 
-<div class="walk ctl" role="group" aria-label="How a skill connects artisan, your project and your agent, in five steps">
-<input type="radio" name="walk" id="walk-1" checked aria-label="Step 1: Run a generator"><input type="radio" name="walk" id="walk-2" aria-label="Step 2: A skill is written"><input type="radio" name="walk" id="walk-3" aria-label="Step 3: Every agent gets it"><input type="radio" name="walk" id="walk-4" aria-label="Step 4: Your agent uses it"><input type="radio" name="walk" id="walk-5" aria-label="Step 5: Update, it learns">
-<div class="ctl-tabs walk-tabs">
-<label for="walk-1"><b>1</b><span><strong>Run a generator</strong><small>make:ads</small></span></label>
-<label for="walk-2"><b>2</b><span><strong>A skill is written</strong><small>SKILL.md</small></span></label>
-<label for="walk-3"><b>3</b><span><strong>Every agent gets it</strong><small>three folders</small></span></label>
-<label for="walk-4"><b>4</b><span><strong>Your agent uses it</strong><small>plain words in</small></span></label>
-<label for="walk-5"><b>5</b><span><strong>Update, it learns</strong><small>self:update</small></span></label>
-</div>
-<div class="ctl-win">
-<div class="gh-head"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg><span class="gh-name"><span class="w1">Terminal</span><span class="w2">.claude/skills/artisan-wire-ad/SKILL.md</span><span class="w3">your project</span><span class="w4">your agent</span><span class="w5">Terminal</span></span><span class="gh-meta"><span class="w1">step 1 of 5</span><span class="w2">step 2 of 5</span><span class="w3">step 3 of 5</span><span class="w4">step 4 of 5</span><span class="w5">step 5 of 5</span></span></div>
-<pre class="ctl-pane w1"><code><span class="ln"><span class="k">$</span> artisan make:ads</span>
-<span class="ln"><span class="c">  :core:integration:ads  the module, wired in</span></span>
-<span class="ln"><span class="c">  AdPlacements.kt        your placements, one line each</span></span>
-<span class="ln add">  Agent skills: <span class="n">4</span> file(s) added or refreshed</span></code></pre>
-<pre class="ctl-pane w2"><code><span class="ln"><span class="c">---</span></span>
-<span class="ln"><span class="t">name</span>: artisan-wire-ad</span>
-<span class="ln"><span class="t">description</span>: Use to place an ad in a screen, step by step:</span>
-<span class="ln">  the keys, the AdPlacements line, the layout slot, the call.</span>
-<span class="ln"><span class="c">---</span></span>
-<span class="ln"><span class="f"># Skill: Wire ad X into screen Y</span></span>
-<span class="ln"></span>
-<span class="ln">Use this when the developer says "wire &lt;ad&gt; in &lt;screen&gt;"</span>
-<span class="ln">(or "add a banner to the detail screen", "native in the exit sheet", ...).</span>
-<span class="ln"></span>
-<span class="ln"><span class="f">## 0. Read the request</span></span>
-<span class="ln"><span class="c">... the ad, the screen, where and when; then each step,</span></span>
-<span class="ln"><span class="c">    with its file and the exact line.</span></span></code></pre>
-<pre class="ctl-pane w3"><code><span class="ln add"><span class="f">.claude/skills/artisan-wire-ad/SKILL.md</span>  <span class="c">Claude Code</span></span>
-<span class="ln add"><span class="f">.agents/skills/artisan-wire-ad/SKILL.md</span>  <span class="c">Codex, others</span></span>
-<span class="ln add"><span class="f">AGENTS.md</span>                                <span class="c">+ the list of skills</span></span>
-<span class="ln add"><span class="f">.cursor/rules/artisan-wire-ad.mdc</span>        <span class="c">Cursor</span></span>
-<span class="ln"></span>
-<span class="ln"><span class="c">One skill, three places: each agent reads the folder it knows.</span></span></code></pre>
-<pre class="ctl-pane w4"><code><span class="ln"><span class="k">you</span>    add a native ad to the editor screen</span>
-<span class="ln"><span class="t">agent</span>  Using skill <span class="f">artisan-wire-ad</span>.</span>
-<span class="ln add"><span class="t">agent</span>  AdsConstant.kt   var editorNativeAd by remoteAdUnit(…)</span>
-<span class="ln add"><span class="t">agent</span>  AdPlacements.kt  val editor = Placement.native(…)</span>
-<span class="ln add"><span class="t">agent</span>  activity_editor  the ad slot, at the bottom</span>
-<span class="ln add"><span class="t">agent</span>  EditorActivity   the call, one line</span>
-<span class="ln add"><span class="t">agent</span>  event.md         editor_native_* events</span></code></pre>
-<pre class="ctl-pane w5"><code><span class="ln"><span class="k">$</span> artisan self:update</span>
-<span class="ln"><span class="k">$</span> artisan install:skills</span>
-<span class="ln add">  artisan-wire-ad/SKILL.md: <span class="n">updated</span> <span class="c">(unchanged by you)</span></span>
-<span class="ln del">  artisan-network.mdc: <span class="t">you edited it: a .new is next to it</span></span>
-<span class="ln del">    <span class="c">merge, then delete the .new</span></span>
-<span class="ln"><span class="c">  Re-run after artisan updates; files you edited are kept.</span></span></code></pre>
-<div class="ctl-foot">
-<span class="ctl-say w1">A generator writes the code, and the skill that explains it. Nothing to install by hand.</span>
-<span class="ctl-say w2">A skill is a plain Markdown how-to: when to use it, then the exact steps, file by file.</span>
-<span class="ctl-say w3">Every agent you use gets the same skill, in the folder it reads.</span>
-<span class="ctl-say w4">Ask in plain words. The agent picks the skill and follows artisan's conventions, step by step.</span>
-<span class="ctl-say w5">Update artisan and the skills come with it. One you changed is kept: the new text arrives as a .new.</span>
-<span class="walk-progress" aria-hidden="true"><i></i></span>
-</div>
-</div>
-</div>
-<p class="cap" style="text-align:center">Click a step, or watch it play. Step 5 loops back to 4: every update teaches your agent the new rule.</p>
+::: steps
+### 1. Run a generator
+
+A generator writes the code, and the skill that explains it. Nothing to install by hand.
+
+```sh
+$ artisan make:ads
+  :core:integration:ads  the module, wired in
+  AdPlacements.kt        your placements, one line each
+  Agent skills: 4 file(s) added or refreshed
+```
+
+### 2. A skill is written
+
+A skill is a plain Markdown how-to: when to use it, then the exact steps, file by file.
+
+```markdown
+---
+name: artisan-wire-ad
+description: Use to place an ad in a screen, step by step:
+  the keys, the AdPlacements line, the layout slot, the call.
+---
+# Skill: Wire ad X into screen Y
+
+Use this when the developer says "wire <ad> in <screen>"
+(or "add a banner to the detail screen", "native in the exit sheet", ...).
+
+## 0. Read the request
+... the ad, the screen, where and when; then each step,
+    with its file and the exact line.
+```
+
+### 3. Every agent gets it
+
+Every agent you use gets the same skill, in the folder it reads.
+
+```text
+.claude/skills/artisan-wire-ad/SKILL.md  Claude Code
+.agents/skills/artisan-wire-ad/SKILL.md  Codex, others
+AGENTS.md                                + the list of skills
+.cursor/rules/artisan-wire-ad.mdc        Cursor
+
+One skill, three places: each agent reads the folder it knows.
+```
+
+### 4. Your agent uses it
+
+Ask in plain words. The agent picks the skill and follows artisan's conventions, step by step.
+
+```text
+you    add a native ad to the editor screen
+agent  Using skill artisan-wire-ad.
+agent  AdsConstant.kt   var editorNativeAd by remoteAdUnit(…)
+agent  AdPlacements.kt  val editor = Placement.native(…)
+agent  activity_editor  the ad slot, at the bottom
+agent  EditorActivity   the call, one line
+agent  event.md         editor_native_* events
+```
+
+### 5. Update, it learns
+
+Update artisan and the skills come with it. One you changed is kept: the new text arrives as a .new.
+
+```sh
+$ artisan self:update
+$ artisan install:skills
+  artisan-wire-ad/SKILL.md: updated (unchanged by you)
+  artisan-network.mdc: you edited it: a .new is next to it
+    merge, then delete the .new
+  Re-run after artisan updates; files you edited are kept.
+```
+:::
+
+Step 5 loops back to 4: every update teaches your agent the new rule.
 
 ## For the developer, for the agent
 

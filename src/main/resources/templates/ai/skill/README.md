@@ -15,7 +15,7 @@ shape, the event names, the checklist and the traps. It isn't tied to one bug or
 | [theme.md](theme.md) | A colour in a layout, drawable or code, light / dark, a rebrand (`?attr/app*`, `app_colors.xml`) |
 | [wire_ad.md](wire_ad.md) | Placing an ad in a screen, step by step: keys, the `AdPlacements` line, the layout slot, the call |
 | [ads.md](ads.md) | An ad: a banner / native placement, the More Apps fallback, the interstitial, app open, splash (`core/integration/ads/`) |
-| [logging.md](logging.md) | Any code you write: which log call, where to log, what never goes in a log, the AppSwitches switches |
+| [logging.md](logging.md) | Any code you write: which log call, where to log, what never goes in a log, the logging switches (config/logging.kt) |
 | [permission.md](permission.md) | A screen asks for runtime permissions (ask → 1st deny → 2nd deny → back → Settings, with events) |
 | [analytics_events.md](analytics_events.md) | You add, rename or remove a `firebaseEvent`, or wire analytics into a new app |
 | [crash_hardening.md](crash_hardening.md) | A Crashlytics / Play Console stack trace comes in, or a screen must be made crash-safe |

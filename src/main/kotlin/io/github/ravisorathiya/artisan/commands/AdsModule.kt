@@ -268,7 +268,7 @@ internal fun refreshAdsModule(p: Project, module: Module, pkg: String, fm: Fireb
     } else row(placements, "yours, left as is", Tone.DIM)
 
     addAdsKeys(fm.adsConstant.readText())?.let { fm.adsConstant.writeText(it); row(fm.adsConstant, "the ad keys it lacked, added at the end", Tone.WARN) }
-    moveInterWaitSwitches(p, fm).forEach { row(File(p.root, it), "the wait loader is AppSwitches.INTER_WAIT_* now (local, not Remote Config)", Tone.WARN) }
+    moveInterWaitSwitches(p, fm).forEach { row(File(p.root, it), "the wait loader is a local switch now (AdsConfig.INTER_WAIT_*), not Remote Config", Tone.WARN) }
     module.buildFile?.let { b -> addShimmer(p, b, latest)?.let { (file, text) -> file.writeText(text); row(file, "the shimmer library added", Tone.WARN) } }
     // the helpers the newer code expects that are the app's (written once, never refreshed)
     for (owned in ModuleKind.ADS.owned - AD_PLACEMENTS) {
@@ -356,6 +356,7 @@ internal fun updateAdsModule(ctx: Ctx, p: Project, module: Module, pkg: String) 
     // and More Apps fetches through :core:foundation:network (Retrofit, OkHttp)
     val theme = ensureCommonModule(p) + ensureCoreModule(Project.find(p.root) ?: p, ModuleKind.THEME) + ensureCoreModule(Project.find(p.root) ?: p, ModuleKind.NETWORK)
     theme.forEach { Ui.say("  $it: created (a core module today's ads code uses)", Tone.OK) }
+    useCore(Project.find(p.root) ?: p, module.name, ModuleKind.CONFIG, api = false)?.let { Ui.say("  $it: uses the config module (AdsConfig, SplashConfig, GdprConfig)", Tone.OK) }
     for (k in listOf(ModuleKind.COMMON, ModuleKind.NETWORK)) {
         refreshCoreCode(Project.find(p.root) ?: p, k).forEach { (f, what) -> Ui.say("  $f: $what (the ${k.pkgSuffix} module today's code uses)", Tone.OK) }
     }

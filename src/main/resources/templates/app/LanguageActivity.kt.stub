@@ -23,7 +23,6 @@ import {{APP}}.ads.app.ActivityStack
 import {{APP}}.ads.preload.nativePreloaded
 import {{APP}}.anim.nav.Screen
 import {{APP}}.anim.nav.finishWith
-import {{APP}}.firebase.AppSwitches
 import {{APP}}.common.ui.onClick
 import {{APP}}.base.BaseActivity
 import {{APP}}.base.Insets
@@ -37,12 +36,13 @@ import {{APP}}.databinding.ItemLanguageBinding
 import {{APP}}.firebase.events.firebaseEvent
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import {{APP}}.config.LanguageConfig
 
 /**
  * Language picker.
  * - From the splash (first launch): the language native ([AdPlacements.language], preloaded by the splash when
- *   `AppSwitches.PRELOAD_LANGUAGE_AD`, else loaded here), no back button. Done → interstitial → main.
- *   While it loads, the radar loader covers the screen (`AppSwitches.LANG_RADAR_SHOW`, first launch only).
+ *   `LanguageConfig.PRELOAD_AD`, else loaded here), no back button. Done → interstitial → main.
+ *   While it loads, a loader covers the screen (`LanguageConfig.LOADER`: RADAR or NONE, first launch only).
  * - From settings: no ad, a back button. Done saves the language and goes back to the Main already open (no new
  *   Main, Settings closed); a new language recreates that Main in place, its cached ads kept (no flash).
  * The language is saved by [AppLanguage.apply] and applied by BaseActivity.attachBaseContext. Never an app-open ad here.
@@ -147,7 +147,7 @@ class LanguageActivity : BaseActivity() {
         }
 
         // 📡 first launch only, not again after a rotation (the cached ad is back at once)
-        if (fromSplash && savedInstanceState == null && AppSwitches.LANG_RADAR_SHOW) showRadar()
+        if (fromSplash && savedInstanceState == null) startLoader()
 
         // cache: the same ad comes back after a rotation or dark-mode change, with no new request
         if (fromSplash) Ads.nativePreloaded(
@@ -167,13 +167,21 @@ class LanguageActivity : BaseActivity() {
     // │ 📡 Radar while the ad loads │
     // └────────────────────────────┘
     // ⚡ the native answers (ad, More Apps or nothing) → the progress runs quickly to 100%, the loader fades away
-    // ⏱ no answer within LANG_RADAR_DURATION_MAX → it finishes anyway and closes as a circle onto the radar
+    // ⏱ no answer within LanguageConfig.LOADER_MAX_MILLIS → it finishes anyway and closes as a circle onto the radar
     // 🎬 the creep (0 → 95%) is as long as that wait, so the bar never sits still
+
+    /** The loader `LanguageConfig.LOADER` picks, over the screen while the native loads. A new type: one more branch. */
+    private fun startLoader() {
+        when (LanguageConfig.LOADER) {
+            LanguageConfig.LangLoader.RADAR -> showRadar()
+            LanguageConfig.LangLoader.NONE -> Unit
+        }
+    }
 
     /** Covers the screen with the radar loader for the ad's wait. */
     private fun showRadar() {
         firebaseEvent("lang_radar_show")
-        val max = AppSwitches.LANG_RADAR_DURATION_MAX.toLong()
+        val max = LanguageConfig.LOADER_MAX_MILLIS.toLong()
         binding.langLoader.apply {
             creepMs = max
             zoomInBehind = binding.langContent

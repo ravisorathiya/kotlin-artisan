@@ -6,7 +6,6 @@ import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAd
 import {{APP}}.ads.Ads
 import {{APP}}.ads.Ads.isYes
 import {{APP}}.ads.isOnline
-import {{APP}}.firebase.AppSwitches
 import {{APP}}.firebase.remote.AdsConstant
 import {{APP}}.firebase.remote.RemoteConfig
 import kotlinx.coroutines.Deferred
@@ -14,6 +13,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import {{APP}}.config.FirebaseConfig
+import {{APP}}.config.SplashConfig
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║ 🚀 SPLASH AD · entry for Ads.splash(...)                     ║
@@ -31,16 +32,16 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  *     Ads.splash(this) { startActivity(Intent(this, MainActivity::class.java)); finish() }
  *
- * One timer from splash start: AppSwitches.SPLASH_AD_WAIT_MILLIS (🚀 Splash region).
+ * One timer from splash start: SplashConfig.AD_WAIT_MILLIS (🚀 Splash region).
  * - The Remote Config fetch starts at app start; the splash waits for it at most AWAIT_REMOTE_FETCH_MILLIS (inside the
  *   timer), else the local values. The fetch carries on and updates AdsConstant when it lands.
- * - SPLASH_LOAD_DURING_FETCH = true: the ad loads at once, alongside that wait · false: after it.
+ * - SplashConfig.LOAD_DURING_FETCH = true: the ad loads at once, alongside that wait · false: after it.
  * - showSplashAppOpenAd: "yes" = a splash ad · "no" = none, straight on
  * - updateNow: "yes" = no splash ad (the app's force-update dialog shows on the splash instead)
- * - onlineSplashAppOpen: "yes" = the ad shows at SPLASH_AD_WAIT_MILLIS if it loaded by then
- *                        "no" = the ad shows as soon as it loads, within SPLASH_AD_WAIT_MILLIS
+ * - onlineSplashAppOpen: "yes" = the ad shows at SplashConfig.AD_WAIT_MILLIS if it loaded by then
+ *                        "no" = the ad shows as soon as it loads, within SplashConfig.AD_WAIT_MILLIS
  * - splashAppOpenAd: the ad unit
- * - No ad (off, failed, not in time): straight on. No network: on after SPLASH_OFFLINE_MILLIS, nothing else.
+ * - No ad (off, failed, not in time): straight on. No network: on after SplashConfig.OFFLINE_MILLIS, nothing else.
  * Add the splash to Ads.setNoAppOpenOn(...), so the resume app-open ad doesn't show over it.
  * Events (the splash screen's name in front): splash_offline, splash_appopen_load (phase), _success, _show (millis),
  * _dismiss, _fail, _timeout;
@@ -48,7 +49,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 object SplashAd {
 
-    /** [timeoutMillis]: the splash timer (AppSwitches.SPLASH_AD_WAIT_MILLIS). */
+    /** [timeoutMillis]: the splash timer (SplashConfig.AD_WAIT_MILLIS). */
     internal fun showAd(activity: Activity, timeoutMillis: Long, onAd: (Boolean) -> Unit = {}, next: () -> Unit) {
         val run = SplashRun(activity = activity, waitMillis = timeoutMillis, onAd = onAd, next = next)
 
@@ -57,14 +58,14 @@ object SplashAd {
             if (!activity.isOnline()) {
                 Ads.event(
                     "splash_offline",
-                    Bundle().apply { putLong("millis", AppSwitches.SPLASH_OFFLINE_MILLIS) })
-                delay(AppSwitches.SPLASH_OFFLINE_MILLIS)
+                    Bundle().apply { putLong("millis", SplashConfig.OFFLINE_MILLIS) })
+                delay(SplashConfig.OFFLINE_MILLIS)
                 return@launch run.done()
             }
             if (!Ads.isEnabled) return@launch run.done()
             // endregion
 
-            // region 1️⃣ Start the load (alongside the fetch when SPLASH_LOAD_DURING_FETCH)
+            // region 1️⃣ Start the load (alongside the fetch when SplashConfig.LOAD_DURING_FETCH)
             val startLoad = { phase: String ->
                 async {
                     SplashLoader.load(
@@ -75,7 +76,7 @@ object SplashAd {
                 }
             }
             var request: Deferred<AppOpenAd?>? =
-                if (AppSwitches.SPLASH_LOAD_DURING_FETCH && wantsAd()) {
+                if (SplashConfig.LOAD_DURING_FETCH && wantsAd()) {
                     startLoad("during_fetch")
                 } else {
                     null
@@ -84,7 +85,7 @@ object SplashAd {
 
             // region 2️⃣ Console values (fetched in time, else the defaults)
             val fetched = RemoteConfig.awaitFetch(
-                AppSwitches.AWAIT_REMOTE_FETCH_MILLIS.coerceAtMost(run.remaining()).coerceAtLeast(1L)
+                FirebaseConfig.AWAIT_REMOTE_FETCH_MILLIS.coerceAtMost(run.remaining()).coerceAtLeast(1L)
             )
             val fixed = AdsConstant.onlineSplashAppOpen.isYes()
             val mode = Bundle().apply {

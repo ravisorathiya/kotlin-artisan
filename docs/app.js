@@ -37,6 +37,7 @@ const SIDEBAR = [
     { text: 'The structure', path: '/architecture/structure', file: 'architecture/structure.md' },
     { text: 'Modules and features', path: '/architecture/modules', file: 'architecture/modules.md' },
     { text: 'Conventions', path: '/architecture/conventions', file: 'architecture/conventions.md' },
+    { text: 'The config folder', path: '/architecture/configuration', file: 'architecture/configuration.md' },
     { text: 'Convention over configuration', path: '/architecture/philosophy', file: 'architecture/philosophy.md' },
   ] },
   { text: 'The basics', section: 'basics', items: [
@@ -93,43 +94,6 @@ const slug = s => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '
 const escapeHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const LANG_ALIAS = { sh: 'bash', shell: 'bash', zsh: 'bash', console: 'bash', ps: 'powershell', ps1: 'powershell', kt: 'kotlin', kts: 'kotlin', text: 'plaintext', txt: 'plaintext', toml: 'ini' };
-
-/* A step-by-step walk-through (.walk, radio tabs) plays by itself, a step every 5 s, until the reader clicks or
-   presses a key in it. Never with reduced motion. One timer: a new page stops the old one. */
-let walkTimer = null;
-function startWalks(root) {
-  clearInterval(walkTimer);
-  walkTimer = null;
-  const walk = root && root.querySelector('.walk');
-  if (!walk || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const radios = [...walk.querySelectorAll('input[type="radio"]')];
-  const bar = walk.querySelector('.walk-progress i');
-  const restartBar = () => { if (!bar) return; bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; };
-  const stop = () => { clearInterval(walkTimer); walkTimer = null; walk.classList.add('is-manual'); };
-  walk.addEventListener('pointerdown', stop, { once: true });
-  walk.addEventListener('keydown', stop, { once: true });
-  restartBar();
-  walkTimer = setInterval(() => {
-    if (!walk.isConnected) { clearInterval(walkTimer); walkTimer = null; return; }
-    const i = radios.findIndex((r) => r.checked);
-    radios[(i + 1) % radios.length].checked = true;
-    restartBar();
-  }, 5000);
-}
-/* Start a walk when it appears. The page is rendered into an <article> only after its transition, so the router has
-   no element to hand over in time: watch for a new .walk instead. Each walk starts once. */
-let walkQueued = false;
-new MutationObserver(() => {
-  if (walkQueued) return;
-  walkQueued = true;
-  requestAnimationFrame(() => {
-    walkQueued = false;
-    const walk = document.querySelector('article .walk:not([data-walk])');
-    if (!walk) return;
-    walk.dataset.walk = '1';
-    startWalks(walk.closest('article'));
-  });
-}).observe(document.body, { childList: true, subtree: true });
 
 /** GitHub's file octicon, for a code block's title. */
 const FILE_ICON = '<svg class="code-file" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>';
@@ -317,7 +281,7 @@ createApp({
     },
     terminal: [
       { cmd: 'artisan make:app --color red', note: '  # a new Studio project' },
-      { c: '  ✓ 10 core modules: foundation · integration · platform' },
+      { c: '  ✓ 11 core modules: foundation · integration · platform' },
       { c: '  ✓ App.kt: Bootstrap.setTheme().setAnalytics{}.setAds{}.init(this)' },
       { c: '  ✓ Splash → Language → Main ↔ Settings, 12 languages' },
       { c: '  ✓ :app:assembleDebug OK' },
@@ -331,7 +295,7 @@ createApp({
     ],
     features: [
       { icon: '🏗️', title: 'A whole app in one command', text: 'Splash, Language, Main and Settings, wired to Firebase, ads, in-app update and review, in 12 languages. It builds before it says done.', link: '/guide/first-app' },
-      { icon: '🧱', title: 'Modules in layers', text: 'Nine core modules, each one job. The app depends on one of them, and App.kt starts them all with one chain.', link: '/architecture/structure' },
+      { icon: '🧱', title: 'Modules in layers', text: 'Eleven core modules, each one job. The app depends on one of them, and App.kt starts them all with one chain.', link: '/architecture/structure' },
       { icon: '🎨', title: 'One colour, both modes', text: 'Pick a vibrant brand colour. It stays the same in light and dark; only the surfaces change. Rebrand in one file.', link: '/basics/theme' },
       { icon: '💰', title: 'Ads in one line', text: 'A line in AdPlacements, one call in the screen. Shimmer, More Apps fallback, events and the console switch come with it.', link: '/integrations/ads' },
       { icon: '🔥', title: 'Firebase, kept in sync', text: 'Events checked against event.md, Remote Config from one-line keys, the event box for QA, release guards.', link: '/integrations/firebase' },

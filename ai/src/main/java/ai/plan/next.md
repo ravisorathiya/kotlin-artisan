@@ -6,12 +6,12 @@ repository only. Then update this file for the one after it.
 **Read [direction.md](direction.md) first.** Since 2026-12-02 artisan generates whole setups (a module and its
 wiring), not single items, and every module docs page is a wiring guide.
 
-## Where things stand (2026-12-12)
+## Where things stand (2026-12-15)
 
 Every plan's stage: `artisan list:plans` (or the table in [MASTER_OVERVIEW.md](MASTER_OVERVIEW.md), written from the
 plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/workflow.md](../skill/workflow.md)).
 
-- **Published:** 0.25.10 on 2026-12-14 (`v0.25.10`): a ViewModel's state with a default, `ViewModelConfig` and control ([viewmodel_config.md](viewmodel_config.md)); the docs diagrams and code blocks. Before: 0.25.9 (`v0.25.9`): screens load their data in `onStart()` ([viewmodel_onstart.md](viewmodel_onstart.md)),
+- **Published:** 0.26.0 on 2026-12-15 (`v0.26.0`): the config folder, `:core:foundation:config`, one file per concern ([config_folder.md](config_folder.md)); the docs' explainers as written steps and code (animations later, simpler). Before: 0.25.10 on 2026-12-14 (`v0.25.10`): a ViewModel's state with a default, `ViewModelConfig` and control ([viewmodel_config.md](viewmodel_config.md)); the docs diagrams and code blocks. Before: 0.25.9 (`v0.25.9`): screens load their data in `onStart()` ([viewmodel_onstart.md](viewmodel_onstart.md)),
   the agent skills page, the convention page, the docs SEO. Before: 0.25.8 on 2026-12-12 (`v0.25.8`), with 0.25.3 [skills_v2.md](skills_v2.md) (six more skills,
   `.isOn`), 0.25.4 [make_apk.md](make_apk.md) (`make:apk` / `make:aab` into `release/`), 0.25.5
   [r8_package_scope.md](r8_package_scope.md) (the Kotlin keep rule against AGP 9's `packageScope` crash), 0.25.6
@@ -32,17 +32,21 @@ plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/wo
 - `gradle/gradle-daemon-jvm.properties` is untracked from before; leave it unless the user says otherwise.
 - Don't change the version until the user asks.
 
-## Up next: make:billing (0.26.0)
+## Now: make:billing (0.27.0)
 
 Plan: [make_billing.md](make_billing.md). `:core:billing`; Premium turns off ads through `.setEnabled { }` in the
-`Bootstrap.setAds { }` block of `App.kt`; the module goes in `:core:integration:billing` (make:app writes `.setEnabled { true }` with a comment for it). Read [direction.md](direction.md) first: a whole
-setup and its wiring-guide page.
+`Bootstrap.setAds { }` block of `App.kt`; the module goes in `:core:integration:billing` (make:app writes `.setEnabled { true }` with a comment for it). Its switches go in
+`config/billing.kt` (`object BillingConfig`). Read [direction.md](direction.md) first: a whole setup and its
+wiring-guide page.
+
+Still open from 0.26.0, only the user can do it: on a device, `LOADER = NONE`, `SHOW_FIRST_LAUNCH = false`,
+`MIN_MILLIS = 2000`, `LIST_STYLE = POP` ([config_folder.md](config_folder.md) › Verify).
 
 ## After that
 
-0.27.0 [make_update.md](make_update.md) (Play update is in `:core:integration:playstore` and the update dialog now:
-check what's left) → 0.28.0 [make_notify.md](make_notify.md) → 0.29.0 [make_worker.md](make_worker.md) → 0.30.0
-[check_release.md](check_release.md) (now a gate in `make:apk` / `make:aab --release`, not `build:release`) → 0.31.0
+0.28.0 [make_update.md](make_update.md) (Play update is in `:core:integration:playstore` and the update dialog now:
+check what's left) → 0.29.0 [make_notify.md](make_notify.md) → 0.30.0 [make_worker.md](make_worker.md) → 0.31.0
+[check_release.md](check_release.md) (now a gate in `make:apk` / `make:aab --release`, not `build:release`) → 0.32.0
 [deps.md](deps.md) (the `dependency_update` skill points at it).
 
 Each generator ships with its wiring-guide page. Each version: build → install locally → the user tests → publish

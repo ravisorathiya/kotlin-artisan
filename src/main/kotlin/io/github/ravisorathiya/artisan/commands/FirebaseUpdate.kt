@@ -243,7 +243,7 @@ internal fun analyticsTemplateParts(template: String): AnalyticsParts? {
     val setup = template.substring(s, install + ".install(app)\n".length)
     val fields = between(template, "    @Volatile\n    private var deltaTimeButton", "    @Volatile\n    private var holders") ?: return null
     val methods = between(template, "    /** The clock button", "    /** The objects with") ?: return null
-    val availability = between(template, "    /** ENABLE_EVENT_BOX turns", "    /** Ties events")
+    val availability = (between(template, "    /** AppConfig.EVENT_BOX turns", "    /** Ties events") ?: between(template, "    /** ENABLE_EVENT_BOX turns", "    /** Ties events"))
         ?.let { it.substring(0, it.indexOf("NEVER\n") + "NEVER\n".length) } ?: return null
     return AnalyticsParts(builder, setup, fields, methods, availability)
 }
@@ -286,7 +286,21 @@ internal fun migrateEventBoxSetup(src: String, template: String): String? {
     else addImports(s, listOf("com.ogmediaapps.eventbox.model.OGEventBoxAvailability"), java = false)
     // the setup the template brings calls setShakeEnabled (Event Box 1.6.0), with the ShakeSensitivity enum in the fields
     if ("ShakeSensitivity" in s) s = addImports(s, listOf("com.ogmediaapps.eventbox.model.OGEventBoxShakeSensitivity"), java = false)
-    return s.replace("\n", nl)
+    return withConfigImports(s).replace("\n", nl)
+}
+
+/**
+ * [src] (a Firebase module file) reading the config objects: its AppSwitches uses rewritten, and an import for each
+ * config object it uses (the parts patched in from the template read AppConfig, EventsConfig ...).
+ */
+internal fun withConfigImports(src: String): String {
+    val pkg = Regex("""(?m)^package\s+([\w.]+)""").find(src)?.groupValues?.get(1) ?: return src
+    val cfg = pkg.substringBefore(".firebase") + ".config"
+    var s = rewriteSwitchRefs(src, cfg) ?: src
+    val code = s.lines().filter { val t = it.trimStart(); !t.startsWith("//") && !t.startsWith("*") && !t.startsWith("/**") && !t.startsWith("import ") }.joinToString("\n")
+    val used = CONFIG_FILES.map { it.second }.filter { Regex("""\b$it\.""").containsMatchIn(code) }
+    if (used.isNotEmpty()) s = addImports(s, used.map { "$cfg.$it" }, java = false)
+    return s
 }
 
 /**
@@ -496,9 +510,9 @@ internal fun addPerfMonitoring(p: Project, fm: FirebaseModule, latest: (String) 
 
 /** make:firebase when the module is already there: refresh its code, wire the Application, report. */
 internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
-    Ui.say("${fm.name} is already here: bringing it up to this artisan (your AppSwitches and AdsConstant values stay as they are).", Tone.DIM)
-    // today's code reads AppSwitches: an older DebugConfig is renamed first (the file, its object, every use), values kept
-    val renamed = renameDebugConfig(p, fm)
+    Ui.say("${fm.name} is already here: bringing it up to this artisan (your config values and AdsConstant stay as they are).", Tone.DIM)
+    // today's code reads :core:foundation:config: an older AppSwitches (DebugConfig before 0.23) is split into it first, values kept
+    val (configRows, configNotes) = upgradeToConfig(p)
     // today's code uses :core:foundation:common (camelToSnake): written first when it's missing, then the Firebase module uses it
     val common = ensureCommonModule(p)
     refreshCoreCode(Project.find(p.root) ?: p, ModuleKind.COMMON).forEach { (f, what) -> Ui.say("  $f: $what (the common module today's code uses)", Tone.OK) }
@@ -526,13 +540,13 @@ internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
                 val what = when {
                     it.endsWith("Analytics.kt") -> "builder added (setIcon, bubble style, setRemoteHolders), on Event Box 1.5.0; the rest kept"
                     it.endsWith(APP_SWITCHES) -> "new switches added (TEST_AD_IDS, INTER_WAIT_*); your values kept"
-                    else -> "interWaitLoader / interWaitMillis moved to AppSwitches; the rest kept"
+                    else -> "interWaitLoader / interWaitMillis moved to the switches; the rest kept"
                 }
                 Row(listOf(it, what), colors = listOf(null, Tone.OK))
             } +
             r.migrated.map { Row(listOf(it, "moved to Event Box 1.5.0 (setAvailability, setBubbleStyle); your changes kept"), colors = listOf(null, Tone.OK)) } +
             box.map { Row(listOf(it.cells[0], "Event Box ${it.cells[1]} -> ${it.cells[2]}"), colors = listOf(null, Tone.OK)) } +
-            renamed.map { Row(listOf(it, "DebugConfig renamed AppSwitches"), colors = listOf(null, Tone.OK)) } +
+            configRows.map { (path, what) -> Row(listOf(path, what), colors = listOf(null, Tone.OK)) } +
             common.map { Row(listOf(it, "created (:core:foundation:common, the stateless helpers)"), colors = listOf(null, Tone.OK)) } +
             listOfNotNull(commonDep).map { Row(listOf(it, "uses the common module"), colors = listOf(null, Tone.WARN)) } +
             wiring.created.keys.map { Row(listOf(it, "created"), colors = listOf(null, Tone.OK)) } +
@@ -547,6 +561,7 @@ internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
     wiring.done?.let { Ui.say("  $it", Tone.OK) }
     wiring.todo?.let { Ui.say("Still to do: $it", Tone.WARN) }
     dc.notes.forEach { Ui.say("  $it", Tone.WARN) }
+    currentConfigNotes(p, configNotes).forEach { Ui.say("  $it", Tone.WARN) }
     perfNotes.forEach { Ui.say("  $it", Tone.WARN) }
     if (box.isNotEmpty()) Ui.say("  Sync Gradle. What's new: https://github.com/JpOriginDev/event-box/releases", Tone.DIM)
     Ui.say("  Bubble look: change the setBubble... lines before .init(this) in your Application. Clock and start state: .setDeltaTime(...) / .setStartState(...). See ${fm.name.trimStart(':').replace(':', '/')}/README.md", Tone.DIM)

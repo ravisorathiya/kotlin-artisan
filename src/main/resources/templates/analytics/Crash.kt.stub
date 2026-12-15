@@ -7,7 +7,7 @@ import timber.log.Timber
 // ║ 💥 CRASH · Crashlytics in one place                          ║
 // ║ 🛡️ Every call is safe: it never throws into the app          ║
 // ║ 🧯 Caught errors → logging(tag, e) in Logging.kt uses this   ║
-// ║ 🔀 Switches → AppSwitches (Crashlytics region)               ║
+// ║ 🔀 Switches → FirebaseConfig (config/firebase.kt)            ║
 // ║ 📚 More → README.md in this module                           ║
 // ╚══════════════════════════════════════════════════════════════╝
 object Crash {

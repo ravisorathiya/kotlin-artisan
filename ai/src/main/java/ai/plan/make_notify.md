@@ -1,6 +1,6 @@
 # make:notify
 
-Version: 0.28.0
+Version: 0.29.0
 Workflow: v_0_17
 Summary: `make:notify`: push (FirebaseMessagingService) + Notifier in `:core:firebase`
 Status: `[ ]`

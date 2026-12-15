@@ -289,12 +289,13 @@ internal val ANALYTICS_SOURCES: List<String> by lazy { coreFiles("analytics").fi
 internal enum class ModuleKind(
     val defaultPath: String, val legacyPath: String?, val pkgSuffix: String, val templates: String, val owned: Set<String> = emptySet(),
 ) {
+    CONFIG(":core:foundation:config", null, "config", "config", CONFIG_FILES.map { it.first }.toSet()),
     COMMON(":core:foundation:common", ":core:common", "common", "common"),
     PREFS(":core:foundation:prefs", null, "prefs", "prefs", setOf("AppPrefs.kt")),
     THEME(":core:foundation:theme", null, "theme", "theme", setOf("values/app_colors.xml")),
     ANIM(":core:foundation:anim", null, "anim", "anim"),
     NETWORK(":core:foundation:network", null, "network", "network"),
-    FIREBASE(":core:integration:firebase", ":core:firebase", "firebase", "analytics", setOf("AppSwitches.kt", "remote/AdsConstant.kt")),
+    FIREBASE(":core:integration:firebase", ":core:firebase", "firebase", "analytics", setOf("remote/AdsConstant.kt")),
     ADS(":core:integration:ads", ":core:ads", "ads", "ads", setOf("AdPlacements.kt", "preload/NativePreload.kt", "exit/ExitSheetLook.kt")),
     PLAYSTORE(":core:integration:playstore", ":core:playstore", "playstore", "playstore"),
     BASE(":core:platform:base", null, "base", "base", setOf("nav/Routes.kt")),
@@ -416,7 +417,7 @@ internal val ADS_KEYS = listOf(
     "nativeExitDialogAds" to """var nativeExitDialogAds by remoteAdUnit(test = "/21775744923/example/native", live = "")""",
     "showAdsExitDialog" to """var showAdsExitDialog by remoteString("yes")""",
     // fixed values the ads module reads (AppActions, Bootstrap)
-    "APP_ID" to """val APP_ID: String get() = AppSwitches.ADMOB_APP_ID""",
+    "APP_ID" to """val APP_ID: String get() = AdsConfig.APP_ID""",
     "PRIVACY_POLICY" to """const val PRIVACY_POLICY = "https://www.google.com/"    // ASK DEV for the real link""",
     "FEEDBACK_EMAIL" to """const val FEEDBACK_EMAIL = "support@example.com"    // ASK DEV for the real address""",
 )
@@ -431,10 +432,10 @@ internal fun addAdsKeys(adsConstant: String): String? {
     val block = nl + regionHeader("➕ Added by make:ads", 5, "💰 keys the ads module reads · defaults, change them freely", nl) +
         missing.joinToString("") { "    ${it.second}$nl" } + "    // endregion$nl"
     val out = adsConstant.substring(0, close).trimEnd() + nl + block + "}" + adsConstant.substring(close + 1)
-    // APP_ID reads AppSwitches (the Firebase package, one level up)
+    // APP_ID reads AdsConfig (<app>.config, :core:foundation:config)
     val pkg = Regex("""(?m)^package\s+([\w.]+)""").find(out)?.groupValues?.get(1)
-    return if (missing.any { it.first == "APP_ID" } && pkg != null && !Regex("""(?m)^import\s+[\w.]+\.AppSwitches\s*$""").containsMatchIn(out))
-        addImports(out, listOf("${pkg.removeSuffix(".remote")}.AppSwitches"), java = false) else out
+    return if (missing.any { it.first == "APP_ID" } && pkg != null && !Regex("""(?m)^import\s+[\w.]+\.AdsConfig\s*$""").containsMatchIn(out))
+        addImports(out, listOf("${pkg.removeSuffix(".remote").removeSuffix(".firebase")}.config.AdsConfig"), java = false) else out
 }
 
 internal class AnalyticsModulePlan(
@@ -533,6 +534,9 @@ internal fun planAnalyticsModule(
     var appBom: String? = null
     var bom = ""
     val deps: List<String> = when (kind) {
+        ModuleKind.CONFIG -> listOf(
+            "// nothing: every other module reads its switches from here (const vals, enums)",
+        )
         ModuleKind.COMMON -> listOf(
             "// AndroidX only: never a project module, never logging (callers pass onError and log it themselves)",
             lib("implementation", "androidx.core:core-ktx", "androidx-core-ktx"),
@@ -580,7 +584,10 @@ internal fun planAnalyticsModule(
             lib("implementation", "com.google.android.material:material", "material"),
         )
         ModuleKind.ANIM -> listOf(
-            "// AndroidX only: never a project module, never logging, never an animation SDK (Lottie, Compose...)",
+            "// its switches (AnimConfig: on / off, speed, per area, the list style)",
+            project("implementation", core(ModuleKind.CONFIG)),
+            "",
+            "// AndroidX only: no other project module, never logging, never an animation SDK (Lottie, Compose...)",
             lib("implementation", "androidx.core:core-ktx", "androidx-core-ktx"),
             "// the guide closes on back (OnBackPressedDispatcher)",
             lib("implementation", "androidx.activity:activity-ktx", "androidx-activity-ktx"),
@@ -625,6 +632,7 @@ internal fun planAnalyticsModule(
         )
         ModuleKind.BOOTSTRAP -> listOf(
             "// every core module, re-exported: the app and feature modules depend on ${module} only",
+            project("api", core(ModuleKind.CONFIG)),
             project("api", firebase!!.name),
             project("api", core(ModuleKind.ADS)),
             project("api", core(ModuleKind.PLAYSTORE)),
@@ -638,7 +646,11 @@ internal fun planAnalyticsModule(
             appBom = appVersion("com.google.firebase:firebase-bom")
             bom = resolve("com.google.firebase:firebase-bom", MAVEN_FIREBASE_BOM, FIREBASE_BOM_FALLBACK)
             val coroutines = resolve("org.jetbrains.kotlinx:kotlinx-coroutines-android", MAVEN_COROUTINES, COROUTINES_FALLBACK)
-            (if (common != null) listOf(
+            listOf(
+                "// the switches (AppConfig, LoggingConfig, FirebaseConfig, EventsConfig...), for every module that uses this one",
+                project("api", core(ModuleKind.CONFIG)),
+                "",
+            ) + (if (common != null) listOf(
                 "// stateless helpers (maskNumber, camelToSnake); app code gets them through :core:bootstrap",
                 project("api", common),
                 "",
@@ -661,6 +673,9 @@ internal fun planAnalyticsModule(
             )
         }
         ModuleKind.ADS -> listOf(
+            "// its switches (AdsConfig, SplashConfig, GdprConfig)",
+            project("implementation", core(ModuleKind.CONFIG)),
+            "",
             "// firebaseEvent, logging, AdsConstant (the remote ad keys) and Remote Config",
             project("api", firebase!!.name),
             "",
@@ -693,11 +708,12 @@ internal fun planAnalyticsModule(
     // the module's build file
     val ns = coreNamespace(namespace, module)
     val header = when (kind) {
+        ModuleKind.CONFIG -> "// Every switch of the app, one file per concern (app.kt, ads.kt, splash.kt, language.kt, anim.kt...), like Laravel's\n// config/ folder. The lowest module: it depends on nothing, every other module reads it (artisan make:app). See README.md.\n"
         ModuleKind.COMMON -> "// Stateless helpers for every module: pure functions and extensions, no global state, no project dependency (artisan make:app). See README.md.\n"
         ModuleKind.PREFS -> "// Saved settings for every module: PrefStore (one prefs file, typed one-line prefs, each with a StateFlow) and AppPrefs\n// (the settings several modules read). Ready before Application.onCreate (App Startup): no init call (artisan make:app).\n"
         ModuleKind.THEME -> "// The design system: the app's theme for every module. Resources: the ?attr/app* scheme (attrs.xml), its light / dark\n// palette (app_colors.xml: rebrand there), Base.AppTheme / AppTheme. Kotlin: AppTheme (mode, colours, the crossfaded switch) (artisan make:app).\n"
         ModuleKind.NETWORK -> "// Data from an API for every module: one OkHttp client, Retrofit per base URL, safeCall { } -> ApiResult\n// (no crash, retries, no internet) (artisan make:network). See README.md.\n"
-        ModuleKind.ANIM -> "// Motion for every module: one Anim API (enter / exit, attention, loops, lists, screen transitions, the guide tour,\n// the radar loader), switched from AppSwitches through Bootstrap (artisan make:app). See README.md.\n"
+        ModuleKind.ANIM -> "// Motion for every module: one Anim API (enter / exit, attention, loops, lists, screen transitions, the guide tour,\n// the radar loader), switched from AnimConfig in :core:foundation:config (artisan make:app). See README.md.\n"
         ModuleKind.BASE -> "// What every screen extends, in any module: BaseActivity (saved language, edge-to-edge, ScreenConfig switches), BaseViewModel /\n// BaseAndroidViewModel, screenViewModel { }, ScreenConfig, AppLocale, and the routes between modules (Navigator) (artisan make:app).\n"
         ModuleKind.FIREBASE -> "// Firebase for every module: events, Crashlytics, Performance, Messaging, Remote Config, Timber (artisan make:firebase). See README.md.\n"
         ModuleKind.ADS -> "// Ads for every module: banner, native, interstitial, app open, splash, exit sheet, GDPR, More Apps fallback (artisan make:ads). See README.md.\n"
@@ -716,6 +732,7 @@ internal fun planAnalyticsModule(
     )
     val src = "$dir/src/main/java/${pkg.replace('.', '/')}"
     val created = linkedMapOf("$dir/${if (kts) "build.gradle.kts" else "build.gradle"}" to build, "$dir/.gitignore" to "/build\n")
+    val changed = linkedMapOf<String, String>()
     val files = coreFiles(kind.templates)
     if (files.none { it.kind == "root" && it.path == "src/main/AndroidManifest.xml" } && kind in setOf(ModuleKind.FIREBASE, ModuleKind.ADS)) {
         created["$dir/src/main/AndroidManifest.xml"] = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n\n    <uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />\n\n</manifest>\n"
@@ -732,20 +749,25 @@ internal fun planAnalyticsModule(
         }
     }
     if (kind == ModuleKind.FIREBASE) {
-        // the app's real AdMob app id (its manifest) becomes AppSwitches' live id, so live builds keep it
+        // the app's real AdMob app id (its manifest) becomes the live id in config/ads.kt, so live builds keep it
+        val configSrc = configDir(p)
+        val adsConfig = configSrc?.let { File(it, "ads.kt") }?.takeIf { it.isFile }
         val appManifest = File(app.dir, "src/main/AndroidManifest.xml").takeIf { it.isFile }?.readText()
         liveAppIdOrEmpty(appManifest?.let { manifestAdmobAppId(it) }).takeIf { it.isNotEmpty() }?.let { id ->
-            created["$src/$APP_SWITCHES"] = created.getValue("$src/$APP_SWITCHES").replace("const val ADMOB_APP_ID_LIVE = \"\"", "const val ADMOB_APP_ID_LIVE = \"$id\"")
-            notes += "AppSwitches.ADMOB_APP_ID_LIVE = $id (from the app manifest)."
+            val ads = adsConfig?.readText()
+            if (ads != null && "const val APP_ID_LIVE = \"\"" in ads) {
+                changed[p.rel(adsConfig)] = ads.replace("const val APP_ID_LIVE = \"\"", "const val APP_ID_LIVE = \"$id\"")
+                notes += "AdsConfig.APP_ID_LIVE = $id (from the app manifest)."
+            }
         }
         // the Remote Config defaults to publish, in the :ai workspace (debug_config.gradle rewrites it on every build)
+        val config = (configSrc?.let { configTexts(it) } ?: emptyList()).let { resolveConfig(it) }
         if (File(p.root, Project.AI_WORKSPACE).isDirectory) created[REMOTE_CONFIG_JSON] = remoteConfigJson(
-            created.getValue("$src/remote/AdsConstant.kt"), created.getValue("$src/remote/TestAdIds.kt"), created.getValue("$src/$APP_SWITCHES"),
+            created.getValue("$src/remote/AdsConstant.kt"), created.getValue("$src/remote/TestAdIds.kt"), config,
         ).json
     }
 
     // settings: include + JitPack; root / catalog edits from above
-    val changed = linkedMapOf<String, String>()
     val settingsKts = p.settingsFile.name.endsWith(".kts")
     var settings = addInclude(p.settingsFile.readText(), settingsKts, module)
     if (kind == ModuleKind.FIREBASE && "jitpack.io" !in settings) {
@@ -796,7 +818,7 @@ internal fun planAnalyticsModule(
         val (s, c) = moveInterWaitSwitches(sw.readText(), constant)
         if (s != null) changed[p.rel(sw)] = s
         if (c != null && (s != null || "INTER_WAIT_LOADER" in sw.readText())) changed[p.rel(firebase.adsConstant)] = c
-        if (s != null) notes += "The wait loader is a local switch now: AppSwitches.INTER_WAIT_LOADER / INTER_WAIT_MILLIS (no longer Remote Config keys)."
+        if (s != null) notes += "The wait loader is a local switch now: AdsConfig.INTER_WAIT_LOADER / INTER_WAIT_MILLIS (no longer Remote Config keys)."
     }
     if (rootBuildFile != null && rootBuild != rootBuildFile.readText()) changed[p.rel(rootBuildFile)] = rootBuild!!
     if (tomlFile != null && toml != tomlFile.readText()) changed[p.rel(tomlFile)] = toml!!
@@ -1018,7 +1040,7 @@ internal val APP_EVENTS: List<Triple<String, String, List<Triple<String, String,
         Triple("lang_select_click", "a language row", "User picked a language; `lang` = its code"),
         Triple("lang_done_click", "Done", "User confirmed the language; `lang` = its code"),
         Triple("lang_on_backpress", "back", "User pressed back on the language screen"),
-        Triple("lang_radar_show", "first launch", "The radar loader covers the screen while the native loads (AppSwitches.LANG_RADAR_SHOW)"),
+        Triple("lang_radar_show", "first launch", "The radar loader covers the screen while the native loads (LanguageConfig.LOADER)"),
         Triple("lang_radar_hide", "ad answered / time up", "The radar loader closed; `timeout` = true when LANG_RADAR_DURATION_MAX ran out"),
     )),
     Triple("Main", "/MainActivity.kt", listOf(

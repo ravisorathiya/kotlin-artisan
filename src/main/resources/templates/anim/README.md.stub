@@ -5,7 +5,7 @@ Screens make one-line calls: `view.fadeIn()`, `pin.shake()`, `cta.pressBounce()`
 (no Compose, no Lottie), AndroidX only, and works over Java and RTL.
 
 It comes with `:core:platform:bootstrap` (`api`), so the app and feature modules already have it. Bootstrap also sets
-it up from `AppSwitches` (`✨ Animations` region), so **nothing has to be wired by hand**. A core module adds
+it up from `AnimConfig` (`config/anim.kt` in `:core:foundation:config`), so **nothing has to be wired by hand**. A core module adds
 `implementation(project(":core:foundation:anim"))`.
 
 ## Wiring (what an installer does, all of it)
@@ -14,8 +14,8 @@ it up from `AppSwitches` (`✨ Animations` region), so **nothing has to be wired
 |---|---|
 | `settings.gradle.kts` | `include(":core:foundation:anim")` |
 | `core/platform/bootstrap/build.gradle.kts` | `api(project(":core:foundation:anim"))` |
-| `Bootstrap.init` | `Anim.setEnabled(AppSwitches.ENABLE_ANIMATIONS)...setEvents { firebaseEvent(it) }.setLogger { t, e -> logging(t, e) }` (there already) |
-| `AppSwitches.kt` | the `✨ Animations` region: `ENABLE_ANIMATIONS`, `ANIM_LIST`, `ANIM_NAVIGATION`, `ANIM_GUIDE`, `ANIM_LOOPS`, `ANIM_SPEED` |
+| `Bootstrap.init` | `Anim.setEnabled(AnimConfig.ENABLED)...setEvents { firebaseEvent(it) }.setLogger { t, e -> logging(t, e) }` (there already) |
+| `config/anim.kt` | `AnimConfig`: `AnimConfig.ENABLED`, `AnimConfig.LIST`, `AnimConfig.NAVIGATION`, `AnimConfig.GUIDE`, `AnimConfig.LOOPS`, `AnimConfig.SPEED` |
 | app theme (optional) | `<item name="android:windowAnimationStyle">@style/Animation.Anim.Screen</item>`: the app-wide screen transition (`:core:foundation:theme` sets it) |
 | `App.kt` (optional) | `Bootstrap.setAnim { setGuideStyle { ctx -> GuideStyle(...) } }`: the guide in the app's colours |
 | catalog | `androidx-recyclerview`, `androidx-lifecycle-runtime-ktx`, `androidx-core-ktx`, `androidx-activity-ktx` |
@@ -25,14 +25,17 @@ screen transitions in `res/anim`). An app re-skins by redefining an `anim_*` nam
 
 ## Switches
 
-| `AppSwitches` | `Anim` | Off means |
+| `AnimConfig` | `Anim` | Off means |
 |---|---|---|
-| `ENABLE_ANIMATIONS` | `setEnabled` | no motion anywhere |
-| `ANIM_LIST` | `setCategory(LIST, …)` | lists and groups just appear, no item animator |
-| `ANIM_NAVIGATION` | `setCategory(NAVIGATION, …)` | `startWith` / `screenMotion` / `finishWith` leave the system default |
-| `ANIM_GUIDE` | `setCategory(GUIDE, …)` | the tour still shows, without motion |
-| `ANIM_LOOPS` | `setCategory(LOOP, …)` | loops and widgets stand still |
-| `ANIM_SPEED` | `setSpeed` | 1 = as designed, 2 = slow motion (check one), 0.5 = twice as fast |
+| `AnimConfig.ENABLED` | `setEnabled` | no motion anywhere |
+| `AnimConfig.LIST` | `setCategory(LIST, …)` | lists and groups just appear, no item animator |
+| `AnimConfig.NAVIGATION` | `setCategory(NAVIGATION, …)` | `startWith` / `screenMotion` / `finishWith` leave the system default |
+| `AnimConfig.GUIDE` | `setCategory(GUIDE, …)` | the tour still shows, without motion |
+| `AnimConfig.LOOPS` | `setCategory(LOOP, …)` | loops and widgets stand still |
+| `AnimConfig.SPEED` | `setSpeed` | 1 = as designed, 2 = slow motion (check one), 0.5 = twice as fast |
+| `AnimConfig.LIST_STYLE` | `animateItems(entrance)` | how rows come in: `FADE`, `SLIDE_UP` (default), `SLIDE_START`, `POP`, `ZOOM`, `NONE` (rows just appear) |
+
+`Anim` starts from these values on its own; the setters change them while the app runs.
 
 Developer options › "Remove animations" (animator scale 0) always wins.
 
@@ -103,7 +106,7 @@ Every animation is one **`Effect`** (a recipe: `prepare` → `animator(view, spe
 adds the switch, the slot, the detach clean-up and the off path. So a new one is:
 
 1. **Pick its package** (= its `Category`): `view`, `attention`, `loop`, `touch`, `value`, `list`, `nav`, `guide`,
-   `widget`. A new kind of animation → a `Category` entry + a package + a switch in `AppSwitches` and Bootstrap.
+   `widget`. A new kind of animation → a `Category` entry + a package + a switch in `config/anim.kt` read in `Anim`.
 2. **Write the `Effect`** in that file's `// region 🧩 Effects`: start values in `prepare`, the motion in `animator`
    (use `spec.on(...)` for duration / ease / repeat), the end state in `settle`. Most attention / loop motions are
    one line: `Keyframes(View.ROTATION, 0f, -6f, 6f, 0f)` / `Loop(listOf(View.ALPHA), 1f, 0.3f, ...)`.

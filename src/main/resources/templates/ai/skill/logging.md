@@ -63,23 +63,23 @@ It doesn't just say that a line ran: write "loaded 12 contacts from cache", not 
 | `logging("x ${e.stackTraceToString()}")` | `logging("x", e)` | Crashlytics groups by the throwable |
 | Phone numbers, emails, names, tokens, passwords, exact location in a log | ids, counts, `maskNumber(n)` | logs end up in Crashlytics and bug reports |
 | Logging inside tight loops (every frame, every list item bind) | once before and after, with a count | floods logcat; use `logVerbose` if you really need it |
-| Changing `AppSwitches` values to make your own testing easier and leaving them | ask, or change them back | `AppSwitches` belongs to the person: `ENABLE_EVENT_BOX`, `ENABLE_LIVE_AD` and the ad ids decide what ships |
+| Changing config values to make your own testing easier and leaving them | ask, or change them back | `:core:foundation:config` belongs to the person: `AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS` and the ad ids decide what ships |
 
-## The switches (AppSwitches.kt, read them, change them only when asked)
+## The switches (`config/app.kt` and `config/logging.kt`, read them, change them only when asked)
 
 | Switch | What it does |
 |---|---|
-| `ENABLE_EVENT_BOX`, `ENABLE_LIVE_AD` | QA: `true`, `false` (event box, test ads). Play Store: `false`, `true`. Values marked `🔗 auto` follow them. |
-| `LOGGING_VOLUME` | `FULL` everything; `MEDIUM` info and up, no lifecycle events; `LOW` full until `LOW_FULL_UNTIL_SCREEN` opens, then warnings and errors; `NONE`. |
-| `ENABLE_TIMBER` | false = a quiet debug build. |
-| `LOG_CALLER_LOCATION` | the `· method(File.kt:line)` part. |
+| `AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS` | QA: `true`, `false` (event box, test ads). Play Store: `false`, `true`. Values marked `🔗 auto` follow them. |
+| `LoggingConfig.VOLUME` | `FULL` everything; `MEDIUM` info and up, no lifecycle events; `LOW` full until `LOW_FULL_UNTIL_SCREEN` opens, then warnings and errors; `NONE`. |
+| `LoggingConfig.TIMBER` | false = a quiet debug build. |
+| `LoggingConfig.CALLER_LOCATION` | the `· method(File.kt:line)` part. |
 | `PRINT_CONFIG_ON_START` | one line at start-up with the build's mode (`Analytics.buildMode()`). |
 | `CRASHLYTICS_BREADCRUMBS`, `RECORD_CAUGHT_ERRORS`, `CRASH_RECORD_MAX_PER_TAG` | what release builds send to Crashlytics. |
 | `FAIL_RELEASE_ON_RAW_LOGS` | whether `checkLogging` fails the release build or only warns. |
 
 ## Checklist
 
-1. Before you write code, find the module: `core/integration/firebase/` (or the folder of `AppSwitches.kt`). Note its package.
+1. Before you write code, find the module: `core/integration/firebase/` (the switches: `core/foundation/config/`). Note its package.
 2. Each new class: `logDebug` at the decisions, `logging("Class.method", e)` in each catch, `logWarn` on fallbacks.
 3. A flow over several callbacks gets a `logFlow`. End it on every path: success, failure and cancel.
 4. A user-visible action gets a `firebaseEvent` too (and its row in `event.md`; `artisan check:events` compares).
@@ -88,7 +88,7 @@ It doesn't just say that a line ran: write "loaded 12 contacts from cache", not 
 
 ## Gotchas
 
-- `logDebug` and the rest print nothing when `LOGGING_VOLUME` filters them out. Under `MEDIUM`, `logDebug` is hidden, so if something must show under `MEDIUM`, log it with `logInfo`.
+- `logDebug` and the rest print nothing when `LoggingConfig.VOLUME` filters them out. Under `MEDIUM`, `logDebug` is hidden, so if something must show under `MEDIUM`, log it with `logInfo`.
 - Release builds have no Timber tree, and R8 removes `logDebug` and the others (`consumer-rules.pro`). Only `logging(...)` and `logFlow` reach release, as Crashlytics data.
 - `logging(tag, e)` records the same tag at most `CRASH_RECORD_MAX_PER_TAG` times per app start, so a unique tag per call site keeps reports apart (`"Player.prepare"`, not `"error"`).
 - The tag of `logDebug` comes from the stack. Inside a lambda it is still the outer class, which is what you want.

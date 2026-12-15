@@ -92,7 +92,7 @@ lifecycleScope.launch { val token = Messaging.token(); Messaging.subscribe("news
 ```
 
 Switches for debug / release (event box, live ads, log volume, splash wait) are one-liners in
-`core/integration/firebase/.../AppSwitches.kt`. Deeper: [firebase_module.md](firebase_module.md), [logging.md](logging.md),
+`core/foundation/config/.../config/*.kt` (one file per concern). Deeper: [firebase_module.md](firebase_module.md), [logging.md](logging.md),
 [analytics_events.md](analytics_events.md).
 
 ---
@@ -189,7 +189,7 @@ and add a row to the README table and to §5 here. Check core-ktx first (`isVisi
 
 ## 5b. `:core:foundation:anim`
 
-Import and call; Bootstrap already set it up from `AppSwitches` (`✨ Animations`). Off (a switch or the system's
+Import and call; `Anim` starts from `AnimConfig` (`config/anim.kt`) on its own. Off (a switch or the system's
 "remove animations") → every call lands on its end state at once. Full list, rules and "add an animation":
 `core/foundation/anim/README.md`.
 
@@ -240,7 +240,7 @@ Import and call; Bootstrap already set it up from `AppSwitches` (`✨ Animations
    The modules already declare `INTERNET` / `ACCESS_NETWORK_STATE`.
 6. **`App.kt`:** the chain in §1, with the app's `AdColors`, `AdTexts`, `PlayTexts` and their strings in
    `strings.xml` + `values-xx`.
-7. **Config:** `AppSwitches.kt` (`ENABLE_EVENT_BOX`, `ENABLE_LIVE_AD`; live AdMob id `""` → `ASK DEV`; each
+7. **Config:** `config/app.kt` + `config/ads.kt` (`AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS`; live AdMob id `""` → `ASK DEV`; each
    `const val` on one line, gradle reads them as text) and `remote/AdsConstant.kt` (keep the keys, empty the
    `live =` ids). Console template: `ai/src/main/java/ai/assets/remote_config_template.json`.
 8. **Slots and screens:** the new app's slots in `AdPlacements.kt` ([wire_ad.md](wire_ad.md)); splash

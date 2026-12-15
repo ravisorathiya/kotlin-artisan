@@ -5,7 +5,7 @@ opinionated, on [convention over configuration](#/architecture/philosophy), lear
 and pull requests welcome.
 
 **kotlin-artisan** is a code generator for Android, run from the terminal. One command turns a new Android Studio
-project into a whole app: ten core modules in three layers, a theme from one colour, four connected screens, and one
+project into a whole app: eleven core modules in three layers, a theme from one colour, four connected screens, and one
 chain in `App.kt` that starts everything. Each module is the same in every app you make, so you set it up once and
 then build your own screens.
 

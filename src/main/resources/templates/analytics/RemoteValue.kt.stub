@@ -1,10 +1,10 @@
 package {{APP}}.firebase.remote
 
 import {{APP}}.firebase.Analytics
-import {{APP}}.firebase.AppSwitches
 import {{APP}}.firebase.log.logging
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
+import {{APP}}.config.AppConfig
 
 // ╔══════════════════════════════════════════════════════════════════════════╗
 // ║ 🔑 REMOTE VALUE · Remote Config keys as properties                       ║
@@ -14,8 +14,8 @@ import kotlin.reflect.KProperty
 // ║ 🔢 var interGapSeconds by remoteInt(30, invalidFallback = 30)            ║
 // ║ ✍️ Properties stay writable (tests, local overrides)                     ║
 // ╟──────────────────────────────────────────────────────────────────────────╢
-// ║ 🧪 ENABLE_LIVE_AD = false → test id, Firebase ignored (no live ad in QA) ║
-// ║ 🚀 ENABLE_LIVE_AD = true → live id, Firebase may change it               ║
+// ║ 🧪 LIVE_ADS = false → test id, Firebase ignored (no live ad in QA)       ║
+// ║ 🚀 AppConfig.LIVE_ADS = true → live id, Firebase may change it           ║
 // ║ ⚠️ Empty live id → the test id (listed in the debug log)                 ║
 // ╚══════════════════════════════════════════════════════════════════════════╝
 
@@ -65,7 +65,7 @@ object RemoteRegistry {
         }
     }
 
-    /** Keys declared with an empty live id while AppSwitches.ENABLE_LIVE_AD is on: they use the test id. */
+    /** Keys declared with an empty live id while AppConfig.LIVE_ADS is on: they use the test id. */
     val emptyLive: List<String> get() = synchronized(missingLive) { missingLive.toList() }
 
     private val missingLive = mutableListOf<String>()
@@ -124,17 +124,17 @@ fun remoteString(
 fun remoteAdUnit(defaultValue: String, legacyKeys: List<String> = emptyList()) =
     remoteString(defaultValue, legacyKeys = legacyKeys)
 
-/** An ad unit, live or test by AppSwitches.ENABLE_LIVE_AD. Test mode ignores Firebase; an empty [live] falls back to [test]. */
+/** An ad unit, live or test by AppConfig.LIVE_ADS. Test mode ignores Firebase; an empty [live] falls back to [test]. */
 fun remoteAdUnit(test: String, live: String, legacyKeys: List<String> = emptyList()) =
     remoteString(test = test, live = live, legacyKeys = legacyKeys)
 
-/** Text, live or test by AppSwitches.ENABLE_LIVE_AD (e.g. a live and a test feed URL). Same rules as [remoteAdUnit]. */
+/** Text, live or test by AppConfig.LIVE_ADS (e.g. a live and a test feed URL). Same rules as [remoteAdUnit]. */
 fun remoteString(
     test: String,
     live: String,
     legacyKeys: List<String> = emptyList()
 ): RemoteDelegate<String> = when {
-    !AppSwitches.ENABLE_LIVE_AD -> RemoteDelegate(
+    !AppConfig.LIVE_ADS -> RemoteDelegate(
         RemoteValue(
             test,
             legacyKeys
@@ -154,9 +154,9 @@ fun remoteString(
         ) { raw, current -> raw.ifEmpty { current } })
 }
 
-/** A value that isn't a Remote Config key (an SDK banner id, say), live or test by AppSwitches.ENABLE_LIVE_AD. */
+/** A value that isn't a Remote Config key (an SDK banner id, say), live or test by AppConfig.LIVE_ADS. */
 fun adUnit(test: String, live: String): String =
-    if (AppSwitches.ENABLE_LIVE_AD && live.isNotEmpty()) live else test
+    if (AppConfig.LIVE_ADS && live.isNotEmpty()) live else test
 
 /** A whole number. Empty keeps the current value; text that isn't a number becomes [invalidFallback]. */
 fun remoteInt(defaultValue: Int, invalidFallback: Int = defaultValue) =

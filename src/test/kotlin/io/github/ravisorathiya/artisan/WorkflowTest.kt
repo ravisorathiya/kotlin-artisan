@@ -142,7 +142,7 @@ class WorkflowTest {
         val p = project()
         val doc = eventDoc(p, mapOf("MainActivity" to listOf("main_on_create")))
         assertTrue("## How to name an event" in doc && "## Example: PermissionActivity (a permission flow)" in doc && "`permi_phone_deny_2nd`" in doc)
-        assertTrue("ENABLE_EVENT_BOX" in doc && "artisan make:firebase" in doc, "no firebaseEvent in the demo app yet")
+        assertTrue("EVENT_BOX = true" in doc && "config/app.kt" in doc && "artisan make:firebase" in doc, "no firebaseEvent in the demo app yet")
         assertEquals(mapOf("MainActivity" to listOf("main_on_create")), parseEventDoc(doc).mapValues { (_, rows) -> rows.map { it.first } })
         assertTrue("## MainActivity\n\n`app/src/main/java/com/demo/presentation/main/MainActivity.kt`\n\n" in doc, doc.substringAfter("## MainActivity"))
     }
@@ -375,17 +375,18 @@ class WorkflowTest {
         assertNull(addJitpack(added, kts = true))
         assertNull(addJitpack("include ':app'\n", kts = false), "no dependencyResolutionManagement: say so instead")
 
-        // AppSwitches.kt: settings only (switches, bypass rules in snake_case); FirebaseEvents.kt: firebaseEvent; Analytics.kt: init
+        // config/app.kt + events.kt: settings only (switches, bypass rules in snake_case); FirebaseEvents.kt: firebaseEvent; Analytics.kt: init
         fun stub(name: String) = assertNotNull(javaClass.getResource("/templates/analytics/$name.stub")).readText()
-        val config = stub("AppSwitches.kt")
-        assertTrue("object AppSwitches" in config && "const val ENABLE_EVENT_BOX = true" in config && "const val ENABLE_LIVE_AD = false" in config && "QA_BUILD" !in config && "const val EVENT_BOX_BYPASS = true" in config)
+        val app = assertNotNull(javaClass.getResource("/templates/config/app.kt.stub")).readText()
+        val config = assertNotNull(javaClass.getResource("/templates/config/events.kt.stub")).readText()
+        assertTrue("object AppConfig" in app && "const val EVENT_BOX = true" in app && "const val LIVE_ADS = false" in app && "QA_BUILD" !in app && "const val BOX_BYPASS = true" in config)
         assertTrue(listOf("BYPASS_SUFFIXES", "BYPASS_PREFIXES", "BYPASS_NAMES", "ALWAYS_SHOW", "\"_on_create\"").all { it in config })
         val events = stub("FirebaseEvents.kt")
         assertTrue("fun firebaseEvent(name: String" in events && "fun Context.firebaseEvent(" in events && "androidx" !in events, "no androidx: the module has no dependency on it")
         assertTrue("OGEventBoxLog.log(name, bundle)" in events && "BuildConfig" !in events && "Handler" !in events)
         val init = stub("Analytics.kt")
         assertTrue("object Analytics" in init && "fun init(app: Application" in init && ".install(app)" in init)
-        // builder: optional settings before init; the AppSwitches consts stay the switches
+        // builder: optional settings before init; the config consts stay the switches
         assertTrue(listOf("fun setIcon(resId: Int): Analytics", "iconRes(bubbleIcon)", "fun setRemoteHolders(", "fun setDeltaTime(", "fun setStartState(").all { it in init })
         // Event Box 1.5.0: setBubbleStyle and setAvailability, none of the deprecated calls
         assertTrue("setEventBox(" !in init && "OGEventBoxLog.setBubbleStyle {" in init && ".setAvailability(eventBoxAvailability())" in init)

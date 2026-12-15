@@ -4,16 +4,15 @@ import android.app.Application
 import androidx.annotation.StyleRes
 import {{APP}}.ads.Ads
 import {{APP}}.anim.Anim
-import {{APP}}.anim.Category
 import {{APP}}.base.nav.Navigator
 import {{APP}}.firebase.Analytics
-import {{APP}}.firebase.AppSwitches
 import {{APP}}.firebase.events.firebaseEvent
 import {{APP}}.firebase.log.logging
 import {{APP}}.firebase.remote.AdsConstant
 import {{APP}}.firebase.remote.RemoteConfig
 import {{APP}}.playstore.PlayStore
 import {{APP}}.theme.AppTheme
+import {{APP}}.config.SplashConfig
 
 // ╔══════════════════════════════════════════════════════════════╗
 // ║ 🧩 BOOTSTRAP · sets up and wires every core module           ║
@@ -25,7 +24,7 @@ import {{APP}}.theme.AppTheme
 // ║ 🔌 init = the shared glue, the same in every app:            ║
 // ║    Ads ← app id, Firebase events, logging, Remote Config     ║
 // ║    PlayStore → Ads.noAppOpen() over the Play screens         ║
-// ║    Anim ← AppSwitches (ENABLE_ANIMATIONS...), events, logging║
+// ║    Anim ← events, logging (its switches: config/anim.kt)     ║
 // ║ 🧭 setRoutes { route(Routes.X, XActivity) }: the screens     ║
 // ║    other modules open with open(Routes.X)                    ║
 // ║ 🚀 Order: Theme → Analytics → Anim → Ads → PlayStore         ║
@@ -71,7 +70,7 @@ object Bootstrap {
     // ┌────────────────────────────┐
     // │ ✨ Anim                    │
     // └────────────────────────────┘
-    // 📌 always on: the switches come from AppSwitches (✨ Animations); call this only for the app's own look
+    // 📌 always on: the switches come from AnimConfig (config/anim.kt); call this only for the app's own look
     /** The app's part of the animations: the guide's colours (`setGuideStyle { ctx -> GuideStyle(...) }`). */
     fun setAnim(setup: Anim.() -> Unit): Bootstrap = apply { anim = setup }
     // endregion
@@ -125,14 +124,8 @@ object Bootstrap {
         // 📊 first: everything else logs, sends events and reads Remote Config through it
         Analytics.apply(analytics).init(app)
 
-        // ✨ the switches from AppSwitches, the guide's events and errors into Firebase, then the app's look
-        Anim.setEnabled(AppSwitches.ENABLE_ANIMATIONS)
-            .setSpeed(AppSwitches.ANIM_SPEED)
-            .setCategory(Category.LIST, AppSwitches.ANIM_LIST)
-            .setCategory(Category.NAVIGATION, AppSwitches.ANIM_NAVIGATION)
-            .setCategory(Category.GUIDE, AppSwitches.ANIM_GUIDE)
-            .setCategory(Category.LOOP, AppSwitches.ANIM_LOOPS)
-            .setEvents { name -> firebaseEvent(name) }
+        // ✨ the switches come from AnimConfig on their own; here the guide's events and errors into Firebase, then the app's look
+        Anim.setEvents { name -> firebaseEvent(name) }
             .setLogger { tag, e -> logging(tag, e) }
             .apply(anim)
 
@@ -149,7 +142,7 @@ object Bootstrap {
                     )
                 }
                 .setOnConfigChanged { listener -> RemoteConfig.onApplied(listener) }
-                .setSplashTimeout { AppSwitches.SPLASH_AD_WAIT_MILLIS }
+                .setSplashTimeout { SplashConfig.AD_WAIT_MILLIS }
                 .init(app)
         }
 

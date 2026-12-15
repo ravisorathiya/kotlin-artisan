@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
  *   googleInterMaxInterAdsShow     at most this many per session
  *   googleInterGapBetweenTwoInter  this many show() calls are skipped between two ads
  *   googleInterCountDownTimer      no ad for this long (ms) after one closes, unless force = true
- *   AppSwitches.INTER_WAIT_LOADER  true = a short "Loading ad" screen (INTER_WAIT_MILLIS) before the ad; false by default (local, not Remote Config)
+ *   AdsConfig.INTER_WAIT_LOADER  true = a short "Loading ad" screen (INTER_WAIT_MILLIS) before the ad; false by default (local, not Remote Config)
  *
  *     Ads.inter(this, "home_to_detail") { startActivity(detailIntent) }   // onDone: always called, once
  *     Ads.interThenFinish(this, "detail_back")                            // back: finish() once the ad closes

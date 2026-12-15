@@ -69,7 +69,7 @@ Run artisan anywhere inside your Android project. It finds the modules, the app,
 artisan make:app          # asks for one brand colour, then one module or many
 ```
 
-You get 10 core modules by layer (foundation, integration, platform), Firebase, ads, Play update and review, a theme
+You get 11 core modules by layer (foundation, integration, platform), Firebase, ads, Play update and review, a theme
 for light and dark, 4 connected screens, one `Bootstrap` chain in `App.kt` and the `:ai` workspace. It ends with a build.
 Walk-through: [Your first app](https://ravisorathiya.github.io/kotlin-artisan/#/guide/first-app).
 
@@ -92,6 +92,11 @@ app, other modules open the feature with `open(Routes.EDITOR)`. Guide: [Modules 
 | `make:ads` | `:core:integration:ads`: banner, native, interstitial, app open, splash, exit sheet, GDPR, More Apps fallback. One line per placement | [Ads](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/ads) |
 | `make:network` | `:core:foundation:network`: Retrofit, OkHttp, Gson, coroutines; `safeCall { }` never crashes, retries, knows "no internet". More Apps uses it | [Network](https://ravisorathiya.github.io/kotlin-artisan/#/basics/network) |
 | `make:lang [codes]` | Every string in 11 languages (or the ones you name) and the Android 13 locale config | [Languages](https://ravisorathiya.github.io/kotlin-artisan/#/basics/languages) |
+
+**Every switch in one folder.** Like Laravel's `config/`, the app's switches live in `:core:foundation:config`, one
+file per concern: `app.kt` (the two release flips), `ads.kt`, `splash.kt`, `language.kt`, `anim.kt` and more. Change
+one line, build: `LanguageConfig.LOADER = LangLoader.NONE`, `SplashConfig.MIN_MILLIS = 2000L`. Guide:
+[The config folder](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/configuration).
 
 **4. Keep it current.** Run a generator again after an artisan update: it refreshes the files artisan owns and
 never touches the ones your app owns. `artisan purge <name>` takes a setup out again; `artisan purge undo` brings it

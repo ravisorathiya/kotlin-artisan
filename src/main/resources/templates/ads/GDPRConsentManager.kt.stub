@@ -37,8 +37,8 @@ import java.lang.ref.WeakReference
  *     row.isVisible = GDPRConsentManager.isPrivacyOptionsRequired
  *     GDPRConsentManager.showPrivacyOptions(this)
  *
- * Debuggable builds: AppSwitches.GDPR_DEBUG_GEOGRAPHY ("EEA" = always show · "NOT_EEA" = never · "OFF" = real
- * location) and GDPR_RESET_ON_START. This device's test id is the MD5 of its ANDROID_ID, found automatically.
+ * Debuggable builds: GdprConfig.DEBUG_GEOGRAPHY ("EEA" = always show · "NOT_EEA" = never · "OFF" = real
+ * location) and GdprConfig.RESET_ON_START. This device's test id is the MD5 of its ANDROID_ID, found automatically.
  * Release builds use the real location and never reset.
  * Events: gdpr_load, gdpr_form_ready, gdpr_not_required, gdpr_show, gdpr_dismiss, gdpr_error (stage, error).
  */

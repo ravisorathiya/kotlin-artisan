@@ -24,9 +24,9 @@ Config. Timber and coroutines are `api`, so every module gets them. Import what 
 
 | File | What's in it |
 |---|---|
-| `AppSwitches.kt` | settings only: the event box switch, bypass rules, log tags, Crashlytics and Remote Config switches |
+| `config/*.kt` (`:core:foundation:config`) | the switches: `app.kt` (event box), `events.kt` (bypass rules), `logging.kt` (log tags), `firebase.kt` (Crashlytics, Remote Config) |
 | `events/FirebaseEvents.kt` | `firebaseEvent(...)` (top-level and `Context.`), for any thread. The event box part runs on Main through a coroutine. Debug builds warn about bad names |
-| `Analytics.kt` | `Analytics.init(app)`: Firebase, a Timber `DebugTree` for debug builds, Crashlytics collection, the [Event Box](https://github.com/JpOriginDev/event-box). Optional builder before `init` (wired into the Application by `make:firebase`): `setIcon(R.mipmap.ic_launcher)`, `setBubbleIconScaleType`, `setBubbleBackgroundColor`, `setBubbleBorderColor`, `setBubbleBorderWidthDp`, `setBubbleCornerRadiusDp` (-1 = round), `setDeltaTime(buttonVisible, shown)` (the clock, off by default), `setStartState(expanded, pinned)`, `setRemoteHolders(...)`. Needs Event Box 1.5.0+ (`setAvailability`, `setBubbleStyle`). Switches stay in `AppSwitches` |
+| `Analytics.kt` | `Analytics.init(app)`: Firebase, a Timber `DebugTree` for debug builds, Crashlytics collection, the [Event Box](https://github.com/JpOriginDev/event-box). Optional builder before `init` (wired into the Application by `make:firebase`): `setIcon(R.mipmap.ic_launcher)`, `setBubbleIconScaleType`, `setBubbleBackgroundColor`, `setBubbleBorderColor`, `setBubbleBorderWidthDp`, `setBubbleCornerRadiusDp` (-1 = round), `setDeltaTime(buttonVisible, shown)` (the clock, off by default), `setStartState(expanded, pinned)`, `setRemoteHolders(...)`. Needs Event Box 1.5.0+ (`setAvailability`, `setBubbleStyle`). Switches stay in `:core:foundation:config` |
 | `crash/`, `remote/`, `messaging/` | `Crash.log/record/setKey`, `RemoteConfig.fetch/bool/string/long`, `Messaging.token/subscribe` |
 | `log/Logging.kt` | `logging(...)` through Timber; caught errors become Crashlytics non-fatals in release |
 | `README.md` | how to use all of it |
@@ -39,18 +39,18 @@ A new module that should use it: `implementation(project(":core:integration:fire
   - put `Analytics.init(this)` in `Application.onCreate()`.
 - If the app already has its own `firebaseEvent` (top-level or an extension), keep it. The top of event.md says where it lives.
 - **Every project needs this setup.** `artisan make:ai` offers `make:firebase` when the app has no `firebaseEvent` yet.
-- **Bypass** (the `📦 Event box` region of `AppSwitches`, fully customisable, snake_case like the names): events kept out of
+- **Bypass** (`config/events.kt`, fully customisable, snake_case like the names): events kept out of
   the box so it shows what you're testing. They still go to Firebase and logcat.
 
   | Constant | Default | Effect |
   |---|---|---|
-  | `AppSwitches.EVENT_BOX_BYPASS` | `true` | `false` shows every event in the box |
-  | `AppSwitches.BYPASS_SUFFIXES` | lifecycle: `_on_create`, `_on_resume`, `_on_pause`, `_on_destroy`, `_on_backpress`, ... | Name endings to hide (any case; `_onCreate` matches too) |
-  | `AppSwitches.BYPASS_PREFIXES` | none | Name starts to hide, e.g. `appopen_` |
-  | `AppSwitches.BYPASS_NAMES` | none | Exact names to hide |
-  | `AppSwitches.ALWAYS_SHOW` | none | Exact names always shown, even when a rule hides them |
+  | `EventsConfig.BOX_BYPASS` | `true` | `false` shows every event in the box |
+  | `EventsConfig.BYPASS_SUFFIXES` | lifecycle: `_on_create`, `_on_resume`, `_on_pause`, `_on_destroy`, `_on_backpress`, ... | Name endings to hide (any case; `_onCreate` matches too) |
+  | `EventsConfig.BYPASS_PREFIXES` | none | Name starts to hide, e.g. `appopen_` |
+  | `EventsConfig.BYPASS_NAMES` | none | Exact names to hide |
+  | `EventsConfig.ALWAYS_SHOW` | none | Exact names always shown, even when a rule hides them |
 - Already using `OGEventBoxLog` elsewhere (an SDK that shares the box)? Keep one setup: the app's own `firebaseEvent` logs to it.
-- **`ENABLE_EVENT_BOX` must be `false` in any release build.** If you turned it on, note it in the task.
+- **`AppConfig.EVENT_BOX` must be `false` in any release build.** If you turned it on, note it in the task.
 
 ## 2. Naming
 

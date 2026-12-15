@@ -4,16 +4,18 @@ import android.os.SystemClock
 import androidx.lifecycle.viewModelScope
 import {{APP}}.base.BaseViewModel
 import {{APP}}.prefs.AppPrefs
-import {{APP}}.firebase.AppSwitches
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import {{APP}}.config.LanguageConfig
+import {{APP}}.config.SplashConfig
 
 /**
  * Where the launcher goes (first launch → language → main; afterwards → main), and the loading bar.
- * First launch also preloads the language native (`AppSwitches.PRELOAD_LANGUAGE_AD`).
+ * First launch also preloads the language native (`LanguageConfig.PRELOAD_AD`); `LanguageConfig.SHOW_FIRST_LAUNCH = false`
+ * skips the language screen. The splash shows at least `SplashConfig.MIN_MILLIS` (0 = off).
  *
  * The bar lives here, not in the Activity, so it never freezes or restarts:
  * - LOADING: it eases toward 95% over the splash timer (only loading time counts, so it never jumps);
@@ -22,8 +24,8 @@ import kotlinx.coroutines.launch
  */
 class SplashViewModel : BaseViewModel<SplashState, SplashAction, SplashEvent>(
     SplashState(
-        destination = if (!AppPrefs.languageDone) SplashDestination.LANGUAGE else SplashDestination.MAIN,
-        preloadLanguageAd = !AppPrefs.languageDone && AppSwitches.PRELOAD_LANGUAGE_AD,
+        destination = if (firstLanguage) SplashDestination.LANGUAGE else SplashDestination.MAIN,
+        preloadLanguageAd = firstLanguage && LanguageConfig.PRELOAD_AD,
     )
 ) {
     private var ticker: Job? = null
@@ -31,6 +33,8 @@ class SplashViewModel : BaseViewModel<SplashState, SplashAction, SplashEvent>(
     /** loading time so far, without the time the ad was up */
     private var loadingMillis = 0L
     private var sent = false
+    /** when the splash started: it leaves no sooner than SplashConfig.MIN_MILLIS after */
+    private val startedAt = SystemClock.elapsedRealtime()
 
     /**
      * Starts the bar for a splash timer of [timerMillis]. True the first time (start the ad step then); false after
@@ -86,10 +90,17 @@ class SplashViewModel : BaseViewModel<SplashState, SplashAction, SplashEvent>(
     private fun go() {
         if (sent) return
         sent = true
-        _event.trySend(SplashEvent.Go(state.value.destination))
+        val wait = SplashConfig.MIN_MILLIS - (SystemClock.elapsedRealtime() - startedAt)
+        if (wait <= 0) _event.trySend(SplashEvent.Go(state.value.destination))
+        else viewModelScope.launch {
+            delay(wait)
+            _event.trySend(SplashEvent.Go(state.value.destination))
+        }
     }
 
     private companion object {
+        /** first launch shows the language screen (unless LanguageConfig.SHOW_FIRST_LAUNCH is off) */
+        val firstLanguage get() = !AppPrefs.languageDone && LanguageConfig.SHOW_FIRST_LAUNCH
         const val FULL = 1000
         const val CREEP_MAX = 950f
         const val TICK_MILLIS = 16L

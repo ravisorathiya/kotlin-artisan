@@ -251,7 +251,7 @@ private fun planModule(run: PurgeRun, plan: PurgePlan, module: Module, libs: Lis
 }
 
 /**
- * The foundation modules make:firebase / make:ads brought in (theme, then common): each goes with them when nothing
+ * The foundation modules make:firebase / make:ads brought in (theme, common, then config): each goes with them when nothing
  * left uses it (no module depends on it, no code imports its package). Otherwise it stays, and the plan says why.
  */
 private fun planCommonPurge(run: PurgeRun, plan: PurgePlan, pkg: String) {
@@ -259,6 +259,8 @@ private fun planCommonPurge(run: PurgeRun, plan: PurgePlan, pkg: String) {
     planFoundationPurge(run, plan, ModuleKind.THEME, pkg.substringBeforeLast('.') + ".theme")
     planFoundationPurge(run, plan, ModuleKind.ANIM, pkg.substringBeforeLast('.') + ".anim")
     planFoundationPurge(run, plan, ModuleKind.COMMON, pkg)
+    // last: every module above reads its switches
+    planFoundationPurge(run, plan, ModuleKind.CONFIG, pkg.substringBeforeLast('.') + ".config")
 }
 
 private fun planFoundationPurge(run: PurgeRun, plan: PurgePlan, kind: ModuleKind, pkg: String) {
@@ -314,8 +316,9 @@ private fun planDebugConfigUnwiring(run: PurgeRun, plan: PurgePlan, module: Modu
         plan.kept += "${p.rel(build)}: the $DEBUG_CONFIG_SCRIPT line (removed)"
     }
     val manifest = File(app.dir, "src/main/AndroidManifest.xml").takeIf { it.isFile } ?: return
-    val config = sourceFiles(module, listOf(Regex("""^(?:DebugConfig|AppSwitches)\.kt$"""))).firstOrNull()?.readText().orEmpty()
-    val id = admobAppIdOf(config)
+    // the config folder (0.26), else an older AppSwitches / DebugConfig in the module
+    val old = sourceFiles(module, listOf(Regex("""^(?:DebugConfig|AppSwitches)\.kt$"""))).firstOrNull()?.readText()
+    val id = if (old != null) admobAppIdOf(old) else admobAppIdOf(projectConfig(p, null))
     removeAddedAdmobMeta(run.text(manifest))?.let {
         run.edit(plan, manifest, it)
         plan.kept += "${p.rel(manifest)}: the AdMob app id meta-data make:ads added (removed)"

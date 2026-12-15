@@ -1,0 +1,27 @@
+package {{APP}}.config
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🚦 APP · the two switches to flip for a release              ║
+// ║ 🚀 Release → EVENT_BOX = false, LIVE_ADS = true              ║
+// ║ 💰 Release → your app id in ads.kt (APP_ID_LIVE)             ║
+// ║ 📌 Keep each const val one line (read by Gradle)             ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 🛡️ Release build warns when not ready (checkReleaseSwitches) ║
+// ║ 📂 The rest, one file per concern in this folder:            ║
+// ║    ads · splash · language · anim · gdpr · logging ·         ║
+// ║    firebase · events                                         ║
+// ║ 📚 Every switch explained → README.md in this module         ║
+// ╚══════════════════════════════════════════════════════════════╝
+object AppConfig {
+
+    // region 🚦 Release
+    // ┌────────────────────────────┐
+    // │ 🚦 Release                 │
+    // └────────────────────────────┘
+    // 🎯 QA build: EVENT_BOX = true, LIVE_ADS = false · Play Store: false, true
+    // 📦 EVENT_BOX: the testers' event box on every screen, full logcat (logging.kt follows it)
+    // 💰 LIVE_ADS: your ad units and app id · false = Google's test ads
+    const val EVENT_BOX = true
+    const val LIVE_ADS = false
+    // endregion
+}
