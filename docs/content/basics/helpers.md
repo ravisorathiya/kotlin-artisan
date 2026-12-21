@@ -1,5 +1,9 @@
 # Helpers
 
+::: demo
+PhotoCraft's screens use them on every line: `binding.editorSave.onClick { }`, `toast(...)`, `start<PreviewActivity>()`, `16.dp`.
+:::
+
 `:core:foundation:common` holds the small helpers every screen and module ends up writing, written once. They're
 **pure functions and extensions only**: add the import and call it. There's no setup and nothing to wire.
 

@@ -1,20 +1,18 @@
-# Your first app
+# 1. Create PhotoCraft
 
-`artisan make:app` turns a new Android Studio project into a whole app that builds and runs. This page takes five
-minutes. The [Architecture](#/architecture/lifecycle) pages explain what you got.
+One command turns a new Android Studio project into a whole app that builds and runs. This is step 1 of
+[Build PhotoCraft](#/build/).
 
-::: tip What you'll have at the end
-- An app that runs: Splash → Language (first launch) → Main ↔ Settings, with a force-update dialog ready.
-- Firebase (events, Crashlytics, Remote Config, logging, the event box), every ad format with Google test ads, GDPR
-  consent, in-app update and review, saved settings, light and dark, animations, 12 languages.
-- One dependency in the app (`:core:platform:bootstrap`) and one chain in `App.kt` that starts everything.
-- The `:ai` workspace, with every event the app fires listed in `event.md`.
+::: demo What you'll see
+PhotoCraft on your phone: the splash, the language list (first launch), then Main with a test banner, and Settings
+from the toolbar. Back on Main opens the exit sheet. A bubble shows every event as it fires.
 :::
 
 ::: steps
 ### Create the project
 
-In Android Studio: **File → New → New Project → Empty Views Activity**, language Kotlin. Let it sync once.
+In Android Studio: **File → New → New Project → Empty Views Activity**. Name it **PhotoCraft**, package
+`com.demo.photocraft`, language Kotlin. Let it sync once.
 
 `make:app` only works on a fresh project. On an app you already have, use [make:firebase](#/integrations/firebase)
 and [make:ads](#/integrations/ads) instead.
@@ -22,36 +20,29 @@ and [make:ads](#/integrations/ads) instead.
 ### Run make:app
 
 ```sh
-cd MyApp
-artisan make:app                   # asks for the colour
-artisan make:app --color blue      # a preset by name
-artisan make:app --color "#6750A4" # your own
+cd PhotoCraft
+artisan make:app --multi --color purple
 ```
 
-The 12 presets are Red, Pink, Purple, Indigo, Blue, Sky, Teal, Green, Lime, Amber, Orange and Brown. Each one is
-readable on light and dark backgrounds and comes with an accent that suits it.
+`--multi` makes `:app` the launcher and gives each feature its own module (PhotoCraft adds two in step 2). The colour
+is one of 12 presets (Red, Pink, Purple, Indigo, Blue, Sky, Teal, Green, Lime, Amber, Orange, Brown) or your own
+`"#6750A4"`. Each one reads well on light and dark.
 
 It fetches the latest stable version of every library, writes the modules and the screens, then builds the app:
 
 ```text
 == make:app: the core modules ==
 Module                       Files     Package
-:core:foundation:common      16 files  com.demo.myapp.common
-:core:foundation:prefs       5 files   com.demo.myapp.prefs
-:core:foundation:anim        55 files  com.demo.myapp.anim
-:core:foundation:theme       11 files  com.demo.myapp.theme
-:core:integration:firebase   18 files  com.demo.myapp.firebase
-:core:integration:ads        65 files  com.demo.myapp.ads
-:core:integration:playstore  8 files   com.demo.myapp.playstore
-:core:platform:base          8 files   com.demo.myapp.base
-:core:platform:bootstrap     4 files   com.demo.myapp.bootstrap
+:core:foundation:common      16 files  com.demo.photocraft.common
+:core:foundation:theme       11 files  com.demo.photocraft.theme
+:core:integration:firebase   18 files  com.demo.photocraft.firebase
+:core:integration:ads        65 files  com.demo.photocraft.ads
+:core:platform:bootstrap     4 files   com.demo.photocraft.bootstrap
 ...
 == Verify ==
   Every library fits compileSdk 36: OK
 :app:assembleDebug: OK
 ```
-
-`--no-verify` skips the build at the end.
 
 ### Run it
 
@@ -61,37 +52,25 @@ Sync Gradle in Android Studio, then:
 artisan app:install
 ```
 
-First launch: the splash, then the language list with a test native under a radar loader. Pick a language and tap
-Done: a test interstitial, then Main with a test banner. Back on Main opens the exit sheet. The event box bubble
-shows every event as it fires.
-
 ### Connect Firebase
 
-1. Firebase console → Project settings → Your apps → add the Android app → download `google-services.json` into `app/`.
+1. Firebase console → Project settings → Your apps → add the Android app (`com.demo.photocraft`) → download
+   `google-services.json` into `app/`.
 2. Run `artisan make:firebase`. It adds the google-services and Crashlytics plugins and leaves the rest alone.
-
-### Build your first screen
-
-Read [Screens](#/basics/screens): a screen is five files in `feature/<name>/`, and `artisan make:screen <name>` writes them. Then add an ad slot with
-[Ads](#/integrations/ads#placements-adplacements-kt), and an event with [Firebase](#/integrations/firebase#events).
 :::
 
-## What changed in your project
+Next: [2. Gallery, editor, preview](#/build/screens).
 
+::: details What changed in the project
 | File | What changed |
 |---|---|
-| `settings.gradle.kts` | the 11 core modules, grouped by layer; `:ai`; JitPack (for Event Box) |
+| `settings.gradle.kts` | the 11 core modules, grouped by layer; `:feature:main`, `:domain`, `:data`, `:ai`; JitPack (for Event Box) |
 | `app/build.gradle.kts` | view binding, SDK 36 / 36 / 26, `implementation(project(":core:platform:bootstrap"))`, the switches script on the last line |
-| `AndroidManifest.xml` | `.App`, `AppTheme`, the locale config, `POST_NOTIFICATIONS`, the AdMob id from `config/ads.kt`, the four screens (Splash is the launcher) |
+| `AndroidManifest.xml` | `.App`, `AppTheme`, the locale config, `POST_NOTIFICATIONS`, the AdMob id from `config/ads.kt`, the screens (Splash is the launcher) |
 | `res/values*/strings.xml` | the screens' texts in 12 languages. Your strings stay |
 | `MainActivity.kt`, `activity_main.xml` | Studio's are replaced by `feature/main/`. If you had changed them, make:app asks first |
 
-Every version is the latest stable, fetched when you run it. Two checks keep the build working. When the newest
-Firebase BOM needs a newer Kotlin than your project has, artisan steps down to the newest one that compiles. When a
-library needs a compileSdk above 36, artisan steps it down to one that fits.
-
-## Before a release
-
-In `config/app.kt`: `EVENT_BOX = false`, `LIVE_ADS = true`; in `config/ads.kt` your `APP_ID_LIVE`. In
-`AdsConstant.kt`: every `live = ""` ad unit, `PRIVACY_POLICY` and `FEEDBACK_EMAIL`. A release build warns about any
-you missed. See [Ship a release](#/recipes/release).
+Every version is the latest stable, fetched when you run it. When the newest Firebase BOM needs a newer Kotlin than
+your project has, artisan steps down to the newest one that compiles; when a library needs a compileSdk above 36, it
+steps that library down too. `--no-verify` skips the build at the end.
+:::

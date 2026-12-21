@@ -1,5 +1,9 @@
 # QA on a phone
 
+::: demo
+Check PhotoCraft's editor in German, in dark mode and at a large font, then screenshot what's wrong for the bug report.
+:::
+
 A test pass touches dark mode, big fonts, rotation, languages and permissions, and needs screenshots for the bug report. Each of those is one command.
 
 ::: steps
@@ -44,7 +48,7 @@ artisan open:firebase crash     # Crashlytics for this project
 ### Deep links and typing
 
 ```sh
-artisan app:open myapp://product/42     # open a deep link in the app
+artisan app:open photocraft://photo/42     # open a deep link in the app
 artisan app:text "test@example.com"     # type into the focused field
 ```
 

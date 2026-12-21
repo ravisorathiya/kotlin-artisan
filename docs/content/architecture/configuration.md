@@ -4,7 +4,7 @@ Every switch in an artisan app lives in one module, `:core:foundation:config`, o
 `config/` folder for Android: `config/app.kt` for the release, `config/ads.kt` for ads, `config/language.kt` for the
 language screen. Open the file named after the thing you want to change, change one line, build.
 
-```text
+```tree
 core/foundation/config/src/main/java/com/example/app/config/
 ├── app.kt        AppConfig        the two release flips: EVENT_BOX, LIVE_ADS
 ├── ads.kt        AdsConfig        the AdMob app id, which test units, the wait loader
@@ -51,9 +51,9 @@ Two readers, one source:
   `${admobAppId}` and every release build checks `AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS`, `AdsConfig.APP_ID_LIVE`
   and `FirebaseConfig.REMOTE_AUDIT_IN_RELEASE`. That's why each switch is a one-line `const val`.
 
-```text
-config/app.kt ──▶ debug_config.gradle (reads the text) ──▶ ${admobAppId} in the manifest, the release guard
-             └──▶ AppConfig.EVENT_BOX / LIVE_ADS in Kotlin ──▶ Analytics, AdsConstant, every module
+```flow
+config/app.kt --read as text--> debug_config.gradle --> "${admobAppId} in the manifest, the release guard"
+config/app.kt --in Kotlin--> AppConfig.EVENT_BOX / LIVE_ADS --> "Analytics, AdsConstant, every module"
 ```
 
 ## The files

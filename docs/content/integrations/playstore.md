@@ -1,16 +1,19 @@
 # Play Store
 
+::: demo
+PhotoCraft checks for an update from Main (a Restart bar once it's downloaded) and can ask for a review at a happy moment, like after an export.
+:::
+
 `:core:integration:playstore` wraps Google Play's in-app update and in-app review, each behind one call. The app
 also gets a force-update dialog driven by Remote Config.
 
 ## How it connects
 
-```text
-App.kt ── setPlayStore { setTexts(PlayTexts(...)) } ──▶ Bootstrap.init ── PlayStore.init(app, onExternalFlow = { Ads.noAppOpen() })
-                                                        (no app-open ad over Play's update and review screens)
-Main ── InAppUpdate.check(this) ──▶ Play ── flexible download ──▶ a "Restart" bar
-a happy moment ── InAppReview.request(this) ──▶ Play's review card (Play decides if it shows)
-AdsConstant.updateNow = "yes" ──▶ UpdateDialog on every screen ──▶ the store page
+```flow
+App.kt --setPlayStore { setTexts(PlayTexts(...)) }--> Bootstrap.init --> PlayStore.init(app, onExternalFlow = { Ads.noAppOpen() }) // no app-open ad over Play's update and review screens
+Main --InAppUpdate.check(this)--> Play --flexible download--> "a Restart bar"
+"a happy moment" --InAppReview.request(this)--> "Play's review card" // Play decides if it shows
+AdsConstant.updateNow = "yes" --> UpdateDialog --> "the store page" // on every screen
 ```
 
 It uses the Firebase module for `logging` and `firebaseEvent` only. It reads no Remote Config: the app decides when to

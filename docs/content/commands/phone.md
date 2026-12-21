@@ -53,7 +53,7 @@ Add your own tags to the picker with `logcat.tags` in [artisan.json](#/guide/con
 
 ```sh
 artisan app:shot                 # screenshot, named for you   (Ctrl+g s)
-artisan app:shot home_dark       # your name
+artisan app:shot gallery_dark       # your name
 artisan app:record               # screen recording; Enter stops   (Ctrl+g r)
 artisan app:record repro 20      # 20 seconds
 ```
@@ -65,7 +65,7 @@ Files go to the notes workspace's `assets/` folder (or the `:ai` workspace's). `
 ```sh
 artisan app:text "hello@example.com"     # type into the focused field (no clipboard)
 artisan app:open https://example.com/p/1 # open a URL or deep link in the app
-artisan app:open myapp://settings
+artisan app:open photocraft://settings
 ```
 
 ## Permissions

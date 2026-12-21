@@ -1,5 +1,9 @@
 # Network
 
+::: demo
+PhotoCraft's More Apps card loads through this module. If PhotoCraft later fetches filters from a server, that's one Retrofit API and a `safeCall` in a repository.
+:::
+
 `:core:foundation:network` fetches data from a server: Retrofit, OkHttp, Gson and coroutines, set up once for every
 module. `safeCall { }` runs a call on the IO dispatcher and gives an `ApiResult`: it never throws, retries timeouts
 and server errors, and answers "no internet" at once. More Apps (the ads module) fetches through it.
@@ -10,14 +14,14 @@ artisan make:network     # make:app and make:ads write it too
 
 ## How it connects
 
-```text
-Ads.init / Application ── Network.init(context, onError)      once: the HTTP cache, errors into logging
-   └ Network.client        one OkHttpClient: 15 s timeouts, 10 MB cache, request log in debug builds
-       └ Network.api<T>(baseUrl)   one Retrofit (Gson) per base URL, each service kept
-           └ safeCall("tag") { api.call() } ──▶ ApiResult.Success(data) / Failure(reason, error)
-               ├ the repository maps it to the app's model (.map { })
-               └ the ViewModel maps it to the screen's state
-More Apps ── MoreAppsApi (POST index.php, account_name) ── safeCall ── the feed
+```flow
+Ads.init / Application --> Network.init(context, onError) // once: the HTTP cache, errors into logging
+  --> Network.client // one OkHttpClient: 15 s timeouts, 10 MB cache, request log in debug builds
+    --> Network.api<T>(baseUrl) // one Retrofit (Gson) per base URL, each service kept
+      --> safeCall("tag") { api.call() } --> ApiResult.Success(data) | Failure(reason, error)
+        --> "the repository maps it to the app's model (.map { })"
+        --> "the ViewModel maps it to the screen's state"
+More Apps --> MoreAppsApi --> safeCall --> "the feed" // POST index.php, account_name
 ```
 
 ## Use it

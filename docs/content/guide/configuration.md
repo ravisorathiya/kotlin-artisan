@@ -12,7 +12,7 @@ Every key is optional:
 
 ```json
 {
-  "package": "com.example.app",
+  "package": "com.demo.photocraft",
   "appModule": ":app",
   "notes": { "dir": "docs/notes" },
   "logcat": { "tags": ["MyTag", "OkHttp"] },

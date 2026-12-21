@@ -4,6 +4,11 @@
 opinionated, on [convention over configuration](#/architecture/philosophy), learned from DHH and Taylor Otwell. Ideas
 and pull requests welcome.
 
+::: tip A steering wheel for your code
+Think of artisan as a steering wheel: you or your agent drive, and artisan keeps the code on one road.
+[The steering wheel](#/guide/steering-wheel).
+:::
+
 **kotlin-artisan** is a code generator for Android, run from the terminal. One command turns a new Android Studio
 project into a whole app: eleven core modules in three layers, a theme from one colour, four connected screens, and one
 chain in `App.kt` that starts everything. Each module is the same in every app you make, so you set it up once and
@@ -36,7 +41,11 @@ It's written in Kotlin and runs anywhere a JDK runs: Windows, macOS and Linux.
 
 ::: steps
 ### Getting started
-[Install it](#/guide/installation), then build [your first app](#/guide/first-app) in five minutes.
+[Install it](#/guide/installation).
+
+### Build PhotoCraft
+[Five short steps](#/build/) build one real app, a photo editor: screens, ads, events, a signed release. Every other
+page uses the same app, so its examples are code you've already written.
 
 ### Architecture
 How the pieces connect: [the lifecycle](#/architecture/lifecycle) (what runs when the app starts),

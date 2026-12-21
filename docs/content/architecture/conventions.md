@@ -1,16 +1,22 @@
 # Conventions
 
+::: demo
+Every PhotoCraft screen follows these: Gallery, Editor and Preview are five files each, its events read like `editor_save_click`, and its colours are `?attr/app*`.
+:::
+
 The rules behind all of this, and why artisan is opinionated: [Convention over configuration](#/architecture/philosophy).
 
 A make:app project does the same thing the same way everywhere. Learn these once and every screen, module and
 generator reads the same.
+
+Why one way matters for a team: [One way, every day](#/guide/steering-wheel).
 
 ## A screen is five files
 
 `artisan make:screen editor` (or `make:feature editor`) writes them, with the layout, the manifest entry, the texts
 and the events:
 
-```text
+```tree
 app/src/main/java/<pkg>/feature/editor/
 ├── EditorActivity.kt     extends BaseActivity: view binding, draws the state, sends actions
 ├── EditorViewModel.kt    extends BaseViewModel<EditorState, EditorAction, EditorEvent>: the logic
@@ -69,7 +75,7 @@ On open, `onStart()` loads the data the same way: it updates the state, and the 
 
 ```kotlin title="core/integration/ads/.../Ads.kt"
 // artisan:managed 4f9c2a1e7b03     ← the first line: the hash of what artisan wrote
-package com.demo.app.ads
+package com.demo.photocraft.ads
 ```
 
 Change anything below that line and artisan treats the file as yours to merge: the next version arrives as

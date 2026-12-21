@@ -1,5 +1,9 @@
 # Keep a project up to date
 
+::: demo
+When artisan updates, PhotoCraft's core modules update with one command. The gallery and editor code is yours, and artisan never touches it.
+:::
+
 New artisan releases bring fixes and features to the modules it generated, like the Firebase module's builder for the event box bubble. Here's how a project picks them up without losing your changes.
 
 ::: steps

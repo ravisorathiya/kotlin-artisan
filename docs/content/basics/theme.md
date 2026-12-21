@@ -1,12 +1,16 @@
 # Theme
 
+::: demo
+PhotoCraft is Purple: one brand colour, the same in light and dark, with only the surfaces changing. The editor's toolbar, the Save button and the ad cards all read `?attr/app*`. Picked in [step 1](#/guide/first-app).
+:::
+
 Every colour in a make:app project comes from one scheme of theme attributes, `?attr/app*`, that resolves per mode.
 The same layout is right in light and in dark, with no `values-night` copy. One file holds the colours.
 
 `artisan make:app` writes it as `:core:foundation:theme`, from the colour you pick (12 presets or your own
 `#RRGGBB`). `make:ads` adds it to an older project, since the ads read their colours from it.
 
-```text
+```tree
 core/foundation/theme/src/main/
 ├── res/values/attrs.xml          the scheme: appPrimary, appCard, appTextPrimary, ... (17 roles)
 ├── res/values/app_colors.xml     the palette: the brand once, light_* / dark_* surfaces. Rebrand here (yours)
@@ -78,7 +82,7 @@ app:tint="?attr/appIconTint"
 ```
 
 ```kotlin
-import com.example.app.core.theme.R as ThemeR
+import com.demo.photocraft.core.theme.R as ThemeR
 
 val primary = AppTheme.color(context, ThemeR.attr.appPrimary)   // the mode in use, from any context
 val card = activity.themeColor(ThemeR.attr.appCard)              // a themed context (an Activity)

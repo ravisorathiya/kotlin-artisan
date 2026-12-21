@@ -1,21 +1,21 @@
 # Screens
 
+::: demo
+Gallery, Editor and Preview are three screens of five files each. The editor's slider sends `EditorAction.Brightness`, `EditorViewModel` updates `EditorState`, and the screen draws it. Built in [step 2](#/build/screens).
+:::
+
 Every screen is an Activity on `BaseActivity`, a ViewModel on `BaseViewModel`, a State and an Action, with an XML
 layout and view binding. The base classes live in `:core:platform:base`, so the app and any feature module have
 them through bootstrap.
 
 ## How it connects
 
-```text
-EditorActivity : BaseActivity ── attachBaseContext ──▶ AppLocale.wrap (the saved language, before the first frame)
-       │                       ── screenConfig ──────▶ Ads.setNoAppOpenOn, the bars
-       │ onAction(EditorAction.Save)
-       ▼
-EditorViewModel : BaseViewModel<EditorState, EditorAction, Nothing>
-       │ onStart()  ── the first time the state is collected: loads the data
-       │ _state.update { ... }
-       ▼
-state: StateFlow<EditorState> ── flowWithLifecycle ──▶ the Activity draws it
+```flow
+EditorActivity : BaseActivity --attachBaseContext--> AppLocale.wrap // the saved language, before the first frame
+  --screenConfig--> Ads.setNoAppOpenOn | "the bars"
+EditorActivity --onAction(EditorAction.Save)--> EditorViewModel : BaseViewModel<EditorState, EditorAction, Nothing>
+  --onStart()--> "loads the data, the first time the state is collected"
+EditorViewModel --_state.update { }--> state: StateFlow<EditorState> --flowWithLifecycle--> "the Activity draws it"
 ```
 
 ## Add a screen
@@ -143,7 +143,7 @@ Add its events to `event.md` (`artisan check:events` compares).
 start<EditorActivity>()                                        // common
 open(Routes.EDITOR)                                            // from another module: by its route (Navigator)
 startWith<EditorActivity>(Screen.FADE) { putExtra("id", id) }   // anim: with a transition
-Ads.inter(this, "main_open_editor") { start<EditorActivity>() } // an interstitial first
+Ads.inter(this, "editor_export") { start<PreviewActivity>() }  // an interstitial first
 ```
 :::
 
@@ -164,6 +164,7 @@ override val screenConfig get() = super.screenConfig.copy(
 )
 ```
 
+::: details Every field
 | Field | Default | Values |
 |---|---|---|
 | `showAppOpenAd` | `true` | `false`: no app-open ad when the app comes back to this screen |
@@ -179,6 +180,7 @@ override val screenConfig get() = super.screenConfig.copy(
 | `keepScreenOn` | `false` | `true`: the screen never dims or locks while this screen is open (a player, a reader) |
 | `blockScreenshots` | `false` | `true`: no screenshots or screen recording, and a blank preview in Recents |
 | `screenName` | `null` | the name in front of this screen's ad events (`editor_inter_show`). `null`: the class name, snake_case, without `Activity` |
+:::
 
 Splash, Language and Settings set `showAppOpenAd = false`. Language sets `insets = Insets.NONE` and pads its content
 view itself, so the radar loader covers the bars too.
@@ -200,14 +202,17 @@ override val viewModelConfig get() = super.viewModelConfig.copy(sharing = StateS
 override val viewModelConfig get() = super.viewModelConfig.copy(stopTimeoutMs = 30_000)   // a long call, then back
 ```
 
+::: details Every field
 | Field | Default | Values |
 |---|---|---|
 | `sharing` | `WHILE_VISIBLE` | `WHILE_VISIBLE` (`WhileSubscribed`): loads when the screen shows, again after `stopTimeoutMs` out of sight · `ONCE` (`Lazily`): loads at the first show, never again · `EAGER` (`Eagerly`): loads when the ViewModel is made, before the screen shows |
 | `stopTimeoutMs` | `5_000` | `WHILE_VISIBLE` only: how long the state outlives the screen. 5 s covers a rotation |
 | `loadOnStart` | `true` | `false`: `onStart()` doesn't run by itself; the screen starts with the initial state and a `Refresh` loads |
+:::
 
 ## `BaseViewModel` and `BaseAndroidViewModel`
 
+::: details Every member
 | Member | What it is |
 |---|---|
 | `state` | a `StateFlow<S>` the screen draws, kept through rotation, theme and language changes. Open: override it for a chain of your own |
@@ -219,6 +224,7 @@ override val viewModelConfig get() = super.viewModelConfig.copy(stopTimeoutMs = 
 | `context` | `BaseAndroidViewModel` only: the Application (files, resources, a content resolver). Never an Activity, so nothing leaks |
 
 A ViewModel that needs a Context extends `BaseAndroidViewModel<S, A, E>(app, initial)`; the rest is the same.
+:::
 
 ## `screenViewModel { }`: the SavedStateHandle and the dependencies
 

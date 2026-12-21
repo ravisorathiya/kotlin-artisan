@@ -27,10 +27,18 @@ function setSeo(title, desc, hash = '') {
 const SIDEBAR = [
   { text: 'Getting started', section: 'guide', items: [
     { text: 'Introduction', path: '/guide/introduction', file: 'guide/introduction.md' },
+    { text: 'The steering wheel', path: '/guide/steering-wheel', file: 'guide/steering-wheel.md' },
     { text: 'Installation', path: '/guide/installation', file: 'guide/installation.md' },
-    { text: 'Your first app', path: '/guide/first-app', file: 'guide/first-app.md' },
     { text: 'Configuration', path: '/guide/configuration', file: 'guide/configuration.md' },
     { text: 'In your terminal', path: '/guide/terminal', file: 'guide/terminal.md' },
+  ] },
+  { text: 'Build PhotoCraft', section: 'build', items: [
+    { text: 'The app we build', path: '/build/', file: 'build/index.md' },
+    { text: '1. Create it', path: '/guide/first-app', file: 'guide/first-app.md' },
+    { text: '2. Gallery, editor, preview', path: '/build/screens', file: 'build/screens.md' },
+    { text: '3. Ads', path: '/build/ads', file: 'build/ads.md' },
+    { text: '4. Events and Remote Config', path: '/build/firebase', file: 'build/firebase.md' },
+    { text: '5. Translate, test, ship', path: '/build/ship', file: 'build/ship.md' },
   ] },
   { text: 'Architecture', section: 'architecture', items: [
     { text: 'The lifecycle', path: '/architecture/lifecycle', file: 'architecture/lifecycle.md' },
@@ -81,6 +89,7 @@ const PAGES = SIDEBAR.flatMap(g => g.items.map(i => ({ ...i, group: g.text, sect
 
 const TOP_NAV = [
   { text: 'Docs', path: '/guide/introduction', section: 'guide' },
+  { text: 'Tutorial', path: '/build/', section: 'build' },
   { text: 'Architecture', path: '/architecture/lifecycle', section: 'architecture' },
   { text: 'Modules', path: '/basics/screens', section: 'basics' },
   { text: 'Commands', path: '/commands/', section: 'commands' },
@@ -98,6 +107,107 @@ const LANG_ALIAS = { sh: 'bash', shell: 'bash', zsh: 'bash', console: 'bash', ps
 /** GitHub's file octicon, for a code block's title. */
 const FILE_ICON = '<svg class="code-file" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>';
 
+/** A phone, for the PhotoCraft callout. */
+const PHONE_ICON = '<svg class="demo-ic" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M4.75 0h6.5C12.216 0 13 .784 13 1.75v12.5A1.75 1.75 0 0 1 11.25 16h-6.5A1.75 1.75 0 0 1 3 14.25V1.75C3 .784 3.784 0 4.75 0Zm0 1.5a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h6.5a.25.25 0 0 0 .25-.25V1.75a.25.25 0 0 0-.25-.25ZM8 11.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg>';
+const FOLDER_ICON = '<svg class="td-ic td-dir" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1H1.75Z"/></svg>';
+const TREE_FILE_ICON = FILE_ICON.replace('class="code-file"', 'class="td-ic td-file"');
+/** Inline `code` inside a diagram's text. */
+const inlineCode = s => escapeHtml(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+/**
+ * ```tree: a folder listing drawn as ASCII (├── │ └──) becomes a real tree.
+ * A line is: the prefix (4 characters a level), the name (a folder ends in /), two or more spaces, a comment.
+ */
+function renderTree(text) {
+  const rows = [];
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    const m = /^((?:[│ ]   )*)([├└]── )?(.*)$/.exec(line);
+    const depth = m[2] ? m[1].length / 4 + 1 : 0;
+    const rest = m[3].trim();
+    if (!m[2] && !/^\S/.test(line) && rows.length) {   // a wrapped comment: belongs to the row above
+      rows[rows.length - 1].note += ' ' + rest;
+      continue;
+    }
+    const [name, ...cols] = rest.split(/\s{2,}/);
+    // three columns (a name, a class, a comment): the middle one is code
+    const note = cols.length > 1 ? `\`${cols[0]}\` ${cols.slice(1).join(' ')}` : (cols[0] || '');
+    rows.push({ depth, name, note });
+  }
+  const html = rows.map(r => {
+    const dir = /\/$/.test(r.name) || r.depth === 0;   // the root is a folder or a package
+    const name = `${dir ? FOLDER_ICON : TREE_FILE_ICON}<span>${escapeHtml(r.name)}</span>`;
+    // a top-level row (often a long path) takes the whole width, so it doesn't widen the name column
+    if (r.depth === 0) return `<div class="td-name td-root${dir ? ' is-dir' : ''}" style="--d:0">${name}${r.note ? `<span class="td-note">${inlineCode(r.note)}</span>` : ''}</div>`;
+    return `<div class="td-name${dir ? ' is-dir' : ''}" style="--d:${r.depth}">${name}</div>` +
+      `<div class="td-note" style="--d:${r.depth}">${inlineCode(r.note)}</div>`;
+  }).join('');
+  return `<div class="tree-d">${html}</div>`;
+}
+
+/**
+ * ```flow: one row per line.
+ *   A --> B --label--> C     arrows (<-- left, <--> both, <--label-- left with a label)
+ *   A --> B | C | D          several targets
+ *   "plain words"            a node that is prose, not code
+ *   ... // note              a muted note at the end of the row
+ *   (leading spaces)         a branch of the row above; an empty first node means "from the row above"
+ *   # Title // subtitle      a titled group (a layer), up to the next #
+ */
+function renderFlow(text) {
+  const arrow = /(?:^|\s)(<-->|-->|<--(?:([^\s-][^]*?)--)?|--([^\s-][^]*?)-->)(?=\s|$)/g;
+  const node = (t, first) => {
+    t = t.trim();
+    if (!t) return '<span class="fd-hook" aria-hidden="true">↳</span>';
+    const prose = /^".*"$/.test(t);
+    const cls = prose ? 'fd-node is-prose' : `fd-node${first ? ' is-start' : ''}`;
+    return `<span class="${cls}">${inlineCode(prose ? t.slice(1, -1) : t)}</span>`;
+  };
+  const nodes = (t, first) => t.includes(' | ')
+    ? `<span class="fd-many">${t.split(' | ').map(x => node(x, false)).join('')}</span>` : node(t, first);
+  let started = false;
+  const row = (line) => {
+    const indent = Math.min(3, Math.floor(line.match(/^ */)[0].length / 2));
+    let body = line.trim(), note = '';
+    const n = body.indexOf(' // ');
+    if (n >= 0) { note = body.slice(n + 4); body = body.slice(0, n); }
+    // node, arrow, node, arrow, node ...: each arrow stays with the node it points to when the row wraps
+    const parts = [];
+    let last = 0;
+    for (const m of body.matchAll(arrow)) {
+      const start = m.index + (m[0].length - m[0].trimStart().length);
+      parts.push(nodes(body.slice(last, start), !started && last === 0));
+      started = true;
+      const [, tok, left, right] = m;
+      const kind = tok === '<-->' ? 'both' : tok.startsWith('<') ? 'left' : 'right';
+      const label = left || right || '';
+      parts.push(`<span class="fd-arrow ${kind}">${label ? `<span class="fd-label">${inlineCode(label)}</span>` : ''}<span class="fd-line"></span></span>`);
+      last = m.index + m[0].length;
+    }
+    parts.push(nodes(body.slice(last), !started));
+    started = true;
+    let html = parts[0];
+    for (let k = 1; k < parts.length; k += 2) html += `<span class="fd-step">${parts[k]}${parts[k + 1]}</span>`;
+    if (note) html += `<span class="fd-note">${inlineCode(note)}</span>`;
+    return `<div class="fd-row" style="--i:${indent}">${html}</div>`;
+  };
+  let out = '', group = null;
+  const close = () => { if (group !== null) { out += '</div></div>'; group = null; } };
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    const g = /^#\s+(.*?)(?:\s+\/\/\s+(.*))?$/.exec(line.trim());
+    if (g) {
+      close();
+      group = g[1];
+      out += `<div class="fd-group"><p class="fd-title">${inlineCode(g[1])}${g[2] ? `<small>${inlineCode(g[2])}</small>` : ''}</p><div class="fd-rows">`;
+      continue;
+    }
+    out += row(line);
+  }
+  close();
+  return `<div class="flow-d">${out}</div>`;
+}
+
 function renderMarkdown(src, fromRepo) {
   src = src.replace(/\r\n?/g, '\n');   // files saved on Windows
   const used = {};
@@ -114,6 +224,8 @@ function renderMarkdown(src, fromRepo) {
   renderer.code = function ({ text, lang }) {
     const info = (lang || '').trim();
     const raw = info.split(/\s+/)[0].toLowerCase();
+    if (raw === 'flow') return renderFlow(text);
+    if (raw === 'tree') return renderTree(text);
     const name = LANG_ALIAS[raw] || raw || 'plaintext';
     const title = (info.match(/\btitle="([^"]+)"/) || [])[1];
     const diff = /(^|\s)diff(\s|$)/.test(info.replace(/\btitle="[^"]*"/, '').replace(/^\S+/, ''));
@@ -160,16 +272,16 @@ function renderMarkdown(src, fromRepo) {
     return `<div class="table-wrap${cols > 2 ? ' is-wide' : ''}">${html}</div>`;
   };
 
-  // ::: tip|warning|danger|info|details [Title] ... :::   (VitePress-style blocks)
-  const titles = { tip: 'Tip', warning: 'Warning', danger: 'Careful', info: 'Note', details: 'Details' };
+  // ::: tip|warning|danger|info|details|demo [Title] ... :::   (VitePress-style blocks; demo: the PhotoCraft callout)
+  const titles = { tip: 'Tip', warning: 'Warning', danger: 'Careful', info: 'Note', details: 'Details', demo: 'In PhotoCraft' };
   // innermost first: a body never holds a ::: line, so a tip inside steps closes the tip, not the steps
-  const block = /^:::[ \t]*(tip|warning|danger|info|details|steps)\b[ \t]*(.*)\n((?:(?!^:::)[^])*?)\n:::[ \t]*$/m;
+  const block = /^:::[ \t]*(tip|warning|danger|info|details|demo|steps)\b[ \t]*(.*)\n((?:(?!^:::)[^])*?)\n:::[ \t]*$/m;
   for (let m; (m = block.exec(src));) {
     const [all, kind, title, body] = m;
     const t = title.trim() || titles[kind];
     const html = kind === 'steps' ? `<div class="steps">\n\n${body}\n\n</div>`
       : kind === 'details' ? `<details class="custom-block details"><summary>${t}</summary>\n\n${body}\n\n</details>`
-      : `<div class="custom-block ${kind}"><p class="custom-block-title">${t}</p>\n\n${body}\n\n</div>`;
+      : `<div class="custom-block ${kind}"><p class="custom-block-title">${kind === 'demo' ? PHONE_ICON : ''}${t}</p>\n\n${body}\n\n</div>`;
     // blank lines around it, so the Markdown after </div> isn't read as part of the HTML block
     src = src.slice(0, m.index) + `\n${html}\n` + src.slice(m.index + all.length);
   }

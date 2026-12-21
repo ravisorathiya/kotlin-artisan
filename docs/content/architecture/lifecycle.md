@@ -5,13 +5,14 @@ look for anything: a setting goes into the chain, a screen decision into its Vie
 `Bootstrap`.
 
 
-```text
-Application.onCreate
-  └─ App.kt ── Bootstrap.setTheme().setAnalytics{}.setAds{}.setPlayStore{}.init(this)
-                   └─ init: Theme → Analytics → Anim → Ads → PlayStore
-SplashActivity ──first launch──▶ LanguageActivity ──Done──▶ MainActivity ◀──▶ SettingsActivity
-       └──────────────── later launches ────────────────────▶┘
-UpdateDialog: over any screen while Remote Config says updateNow = yes
+```flow
+# The app starts
+Application.onCreate --> App.kt --> Bootstrap.setTheme().setAnalytics{}.setAds{}.setPlayStore{}.init(this)
+  init --> Theme --> Analytics --> Anim --> Ads --> PlayStore
+# The screens
+SplashActivity --first launch--> LanguageActivity --Done--> MainActivity <--> SettingsActivity
+SplashActivity --later launches--> MainActivity
+UpdateDialog // over any screen while Remote Config says updateNow = yes
 ```
 
 ## 1. `App.kt`: the app's part

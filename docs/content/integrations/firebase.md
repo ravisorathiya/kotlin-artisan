@@ -1,5 +1,9 @@
 # Firebase
 
+::: demo
+PhotoCraft logs `gallery_photo_click`, `editor_save_click` and `preview_export_click`, and the console switches the editor's native with `showEditorNativeAd`. Built in [step 4](#/build/firebase).
+:::
+
 `:core:integration:firebase` is the app's single place for Firebase, and for the two files every other module reads
 its values from: the config files in `:core:foundation:config` (build-time switches) and `AdsConstant` (Remote Config keys). It holds:
 
@@ -13,21 +17,20 @@ make:app writes it. In an app you already have, `artisan make:firebase` creates 
 
 ## How it connects
 
-```text
-App.kt ── setAnalytics { } ──▶ Bootstrap.init ── Analytics.init(app) ── first, before every other module
-                                    │
-   ads, playstore, anim ── firebaseEvent / logging ──▶ Firebase Analytics, Crashlytics, logcat, the event box
-   ads ── RemoteConfig.awaitFetch / onApplied ──▶ AdsConstant (every `by remote...` property, live)
-   app/build.gradle.kts ── debug_config.gradle ──▶ reads config/*.kt: the AdMob app id, the release guards
+```flow
+App.kt --setAnalytics { }--> Bootstrap.init --> Analytics.init(app) // first, before every other module
+  ads | playstore | anim --firebaseEvent / logging--> Firebase Analytics | Crashlytics | logcat | "the event box"
+  ads --RemoteConfig.awaitFetch / onApplied--> AdsConstant // every `by remote...` property, live
+  app/build.gradle.kts --debug_config.gradle--> config/*.kt // the AdMob app id, the release guards
 ```
 
-The code is under package `com.example.app.firebase`, one folder (subpackage) per feature:
+The code is under package `com.demo.photocraft.firebase`, one folder (subpackage) per feature:
 
-```text
-com.example.app.firebase
+```tree
+com.demo.photocraft.firebase
 ├── Analytics.kt          Analytics.init(app), setIcon, setRemoteHolders, setUserId, setUserProperty
 ├── events/
-│   └── FirebaseEvents.kt firebaseEvent(name, bundle)
+│   └── FirebaseEvents.kt  firebaseEvent(name, bundle)
 ├── remote/
 │   ├── AdsConstant.kt    ad units and remote switches: one line per key
 │   ├── RemoteValue.kt    remoteString / remoteAdUnit / remoteInt / remoteLong / remoteDouble / remoteBoolean
@@ -49,20 +52,21 @@ Next to the code: `consumer-rules.pro` (R8 strips logDebug / Timber from release
 Imports (Android Studio adds them on its own):
 
 ```kotlin
-import com.example.app.firebase.Analytics
-import com.example.app.firebase.events.firebaseEvent
-import com.example.app.firebase.remote.AdsConstant
-import com.example.app.firebase.remote.RemoteConfig
-import com.example.app.firebase.crash.Crash
-import com.example.app.firebase.messaging.Messaging
-import com.example.app.firebase.log.logging
-import com.example.app.firebase.log.logDebug
+import com.demo.photocraft.firebase.Analytics
+import com.demo.photocraft.firebase.events.firebaseEvent
+import com.demo.photocraft.firebase.remote.AdsConstant
+import com.demo.photocraft.firebase.remote.RemoteConfig
+import com.demo.photocraft.firebase.crash.Crash
+import com.demo.photocraft.firebase.messaging.Messaging
+import com.demo.photocraft.firebase.log.logging
+import com.demo.photocraft.firebase.log.logDebug
 ```
 
 A new feature goes in its own folder (e.g. `ads/`, `billing/`) with a matching package.
 
 ## Dependencies
 
+::: details The dependencies
 Everything Firebase comes from **one BOM** (`firebase-bom` (latest)), declared here as `api`. Every module that
 depends on this one gets the same versions:
 
@@ -88,9 +92,11 @@ depends on this one gets the same versions:
   artisan adds each one at the latest version (Google Maven) in the root build (`apply false`) and the app.
 - **Feature modules:** one line, `implementation(project(":core:platform:bootstrap"))` (or this module). The libraries
   come with it (`api`); the plugins stay in the app module only.
+:::
 
 ## What it changed in your project
 
+::: details Every file it changed
 | File | Change |
 |---|---|
 | `settings.gradle(.kts)` | `include(":core:integration:firebase")`, and JitPack for the Event Box |
@@ -99,6 +105,7 @@ depends on this one gets the same versions:
 | the app's build file | `apply(from = rootProject.file("core/integration/firebase/debug_config.gradle"))`, the plugins when `google-services.json` is there |
 | `AndroidManifest.xml` | the AdMob app id reads `${admobAppId}` |
 | your `Application` (or a new `App.kt`) | `Analytics...init(this)` in `onCreate()` |
+:::
 
 ## Wire it, step by step
 
@@ -116,7 +123,7 @@ Gradle sync, then run the app. The event box bubble shows on every screen, and l
 Call it where the user acts, then add its row to event.md under the screen's table:
 
 ```kotlin
-binding.btnSearch.setOnClickListener { firebaseEvent("home_search_click") }
+binding.editorSave.setOnClickListener { firebaseEvent("editor_save_click") }
 ```
 
 `artisan check:events` compares the code with event.md. Tap the button: the event shows in the box.
@@ -184,14 +191,14 @@ A new module that should log events or use Firebase: `implementation(project(":c
 ## Events
 
 ```kotlin
-firebaseEvent("home_search_click")
-firebaseEvent("home_contact_click", bundleOf("source" to "list"))
+firebaseEvent("editor_save_click")
+firebaseEvent("gallery_photo_click", bundleOf("source" to "grid"))
 ```
 
 Every `firebaseEvent(...)` the app fires is documented in one file, and a sheet for product and QA is generated from
 it. artisan keeps the three in sync:
 
-```text
+```tree
 ai/src/main/java/ai/event/
 ├── event.md            one table per screen: event, fired from, when
 └── event_sheet.xlsx    Event Name, Description (generated, never edited by hand)
@@ -203,7 +210,7 @@ ai/src/main/java/ai/event/
 |---|---|
 | snake_case: lowercase letters, digits and `_`, starting with a letter | `splash_on_create`, not `SplashActivity_onCreate` |
 | under 30 characters (Firebase allows 40, the house rule is 29) | `perm_contact_deny_2nd` |
-| `<screen>_<thing>_<action>` | `home_search_click` |
+| `<screen>_<thing>_<action>` | `editor_save_click` |
 
 Long words get short forms: activity → act, fragment → frag, dialog → dlg, permission → perm, notification → noti,
 button → btn, settings → setting, language → lang, interstitial → inter, native → nat.
@@ -242,6 +249,7 @@ Events work from any thread. Debug builds warn in logcat when a name breaks the 
 
 ### What the event box shows (bypass)
 
+::: details What it shows
 Edit `config/events.kt`. Left-out events still go to Firebase and logcat.
 
 | Setting | Default | Effect |
@@ -251,12 +259,13 @@ Edit `config/events.kt`. Left-out events still go to Firebase and logcat.
 | `BYPASS_PREFIXES` | none | name starts left out, e.g. `appopen_` |
 | `BYPASS_NAMES` | none | exact names left out |
 | `ALWAYS_SHOW` | none | exact names always shown, even when a rule above leaves them out |
+:::
 
 ## Crashlytics
 
 ```kotlin
 Crash.log("opened settings")                 // breadcrumb on the next report
-Crash.setKey("screen", "home")
+Crash.setKey("screen", "editor")
 try { load() } catch (e: IOException) { Crash.record(e, "PlayerActivity.load") }
 Analytics.setUserId(user.id)                 // your own id, never an email or phone number
 ```
@@ -283,8 +292,8 @@ Results are in the Firebase console › Performance, a few hours after the first
 ```kotlin
 object AdsConstant {
     // HOME: HomeActivity
-    var homeNativeAd by remoteAdUnit(test = "ca-app-pub-3940256099942544/2247696110", live = "ca-app-pub-xxx/yyy")   // key: "homeNativeAd"
-    var showHomeNativeAd by remoteString("yes")
+    var editorNativeAd by remoteAdUnit(test = "ca-app-pub-3940256099942544/2247696110", live = "ca-app-pub-xxx/yyy")   // key: "editorNativeAd"
+    var showEditorNativeAd by remoteString("yes")
     var interGapSeconds by remoteLong(30L)
 }
 ```
@@ -293,7 +302,7 @@ Then add the same key in the Firebase console (Remote Config) when you want to c
 like a normal property:
 
 ```kotlin
-if (AdsConstant.showHomeNativeAd == "yes") loadNative(AdsConstant.homeNativeAd)
+if (AdsConstant.showEditorNativeAd == "yes") loadNative(AdsConstant.editorNativeAd)
 ```
 
 What happens:
@@ -311,8 +320,8 @@ STATUS        | KEY              | LOCAL         | FIREBASE      | APPLIED
 --------------+------------------+---------------+---------------+--------
 LOCAL MISSING | oldBannerAd      | <no property> | "ca-app-..."  | <not used>
 OVERRIDE      | interGapSeconds  | "30"          | "45"          | "45"
-MISSING       | showHomeNativeAd | "yes"         | -             | "yes"
-MATCH         | homeNativeAd     | "ca-app-..."  | "ca-app-..."  | "ca-app-..."
+MISSING       | showEditorNativeAd | "yes"         | -             | "yes"
+MATCH         | editorNativeAd     | "ca-app-..."  | "ca-app-..."  | "ca-app-..."
 ```
 
 | Status | Means | Do |
@@ -331,6 +340,7 @@ MATCH         | homeNativeAd     | "ca-app-..."  | "ca-app-..."  | "ca-app-..."
 
 ### Keys every app has
 
+::: details The keys
 `AdsConstant` starts with the keys every app uses. Keep their names, because the Firebase console uses the same ones:
 
 | Section | Keys |
@@ -354,7 +364,7 @@ MATCH         | homeNativeAd     | "ca-app-..."  | "ca-app-..."  | "ca-app-..."
 ```kotlin
 when {
     AdsConstant.onlyShowMoreAppBanner == "yes" -> showMoreAppsBanner()
-    AdsConstant.showHomeBannerAd == "yes" -> loadBanner(AdsConstant.homeBannerAd, onFailed = {
+    AdsConstant.showGalleryBannerAd == "yes" -> loadBanner(AdsConstant.galleryBannerAd, onFailed = {
         if (AdsConstant.showMoreAppBanner == "yes") showMoreAppsBanner()
     })
 }
@@ -374,6 +384,7 @@ host, so use `https://`, or allow the host in the config.
 - **Events** (already in event.md): `remote_cfg_load_start`, `_load_success`, `_load_failed`, `_timeout`,
   `_live_applied`, `_live_failed`.
 - The ids in `AdsConstant` are Google's **test ids**. Replace them, or set them in the console, before a release.
+:::
 
 ### Publish the keys
 

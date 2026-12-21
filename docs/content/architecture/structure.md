@@ -5,24 +5,22 @@ the ones below it**: platform → integration → foundation. That one rule keep
 the same `core/` folder in your next app.
 
 
-```text
-                 :app  ──implementation──▶  :core:platform:bootstrap
-                                                 │ api (re-exports every module below)
-  ┌─ platform ────────────────────────────────────────────────────────────────┐
-  │   base        BaseActivity, BaseViewModel, ScreenConfig, routes           │
-  │   bootstrap   the one init chain                                          │
-  └───────────────────────────────────────────────────────────────────────────┘
-  ┌─ integration (one SDK each, wrapped) ─────────────────────────────────────┐
-  │   firebase    events, logs, Crashlytics, Remote Config                   │
-  │   ads ──▶ firebase       every ad format, AppActions, ActivityStack       │
-  │   playstore ──▶ firebase in-app update, in-app review                     │
-  └───────────────────────────────────────────────────────────────────────────┘
-  ┌─ foundation (no ad / Firebase SDKs) ──────────────────────────────────────┐
-  │   common      stateless helpers         prefs   saved settings            │
-  │   anim        every animation           theme ──▶ anim, common            │
-  │   network ──▶ common   Retrofit, OkHttp, safeCall (ads: More Apps)        │
-  │   config      every switch, one file per concern (the lowest module)      │
-  └───────────────────────────────────────────────────────────────────────────┘
+```flow
+:app --implementation--> :core:platform:bootstrap // api: re-exports every module below
+# platform
+base // BaseActivity, BaseViewModel, ScreenConfig, routes
+bootstrap // the one init chain
+# integration // one SDK each, wrapped
+firebase // events, logs, Crashlytics, Remote Config
+ads --> firebase // every ad format, AppActions, ActivityStack
+playstore --> firebase // in-app update, in-app review
+# foundation // no ad / Firebase SDKs
+common // stateless helpers
+prefs // saved settings
+anim // every animation
+theme --> anim | common
+network --> common // Retrofit, OkHttp, safeCall (ads: More Apps)
+config // every switch, one file per concern (the lowest module)
 ```
 
 ## The modules
@@ -46,16 +44,15 @@ The Kotlin package is `<app>.<module>`. The Gradle namespace (where `R` and the 
 
 ## The folders
 
-```text
-MyApp/
+```tree
+PhotoCraft/
 ├── app/src/main/java/<pkg>/
 │   ├── App.kt                         the one chain
-│   └── feature/
-│       ├── splash/    language/    main/    settings/    update/
+│   └── feature/                       splash, language, main, settings, update
 ├── core/
-│   ├── foundation/  config/  common/  prefs/  anim/  theme/  network/
-│   ├── integration/ firebase/  ads/  playstore/
-│   └── platform/    base/  bootstrap/
+│   ├── foundation/                    config, common, prefs, anim, theme, network
+│   ├── integration/                   firebase, ads, playstore
+│   └── platform/                      base, bootstrap
 ├── ai/                                the agent workspace (skills, plans, event.md, assets/remote_config.json)
 └── settings.gradle.kts                the modules, grouped by layer
 ```

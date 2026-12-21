@@ -1,5 +1,9 @@
 # Modules and features
 
+::: demo
+PhotoCraft has two features: `:feature:gallery` (with its own domain and data) and `:feature:editor` (Editor and Preview). Main opens the gallery by route. Built in [step 2](#/build/screens).
+:::
+
 ## What it sets up
 
 `make:app` can write the app as one module (the default) or as **many modules**: `:app` is the launcher, each feature
@@ -7,8 +11,8 @@ is its own module, and the shared business logic is in `:domain` and `:data`. `m
 `make:screen` adds one screen to a module you pick. No module depends on another feature or on the app: screens
 open each other **by route**, and repositories come from **`Locator`**. There's no DI library and no factory class.
 
-```text
-MyApp/
+```tree
+PhotoCraft/
 ├── app/                      the launcher: App.kt, Splash, Language, Settings, the update dialog
 ├── feature/
 │   ├── main/                 MainActivity (make:app)
@@ -47,12 +51,11 @@ MyApp/
 </figure>
 
 ::: details The same, as text
-```text
-            :app ──▶ :feature:main, :feature:editor, :feature:gallery:presentation, :data, :feature:gallery:data
-              │
-   :feature:* ──▶ :core:platform:bootstrap (every core module), :domain, its own :domain
-     its :data ──▶ its :domain, :domain
-        :data ──▶ :domain
+```flow
+:app --> :feature:main | :feature:editor | :feature:gallery:presentation | :data | :feature:gallery:data
+:feature:* --> :core:platform:bootstrap | :domain | its own :domain // bootstrap brings every core module
+"a feature's :data" --> its :domain | :domain
+:data --> :domain
 ```
 :::
 
@@ -93,9 +96,9 @@ With no name, `make:feature` and `make:screen` ask for one. Every form of a name
 ### Open the feature from another module
 
 ```kotlin
-binding.mainEdit.onClick { open(Routes.EDITOR) }
-binding.mainEdit.onClick { open(Routes.EDITOR) { putExtra("id", 42L) } }
-Ads.inter(this, "main_open_editor") { open(Routes.EDITOR) }   // an interstitial first
+binding.mainEdit.onClick { open(Routes.GALLERY) }                   // Main → Gallery
+open(Routes.EDITOR) { putExtra("id", photo.id) }                     // Gallery → Editor, with the photo
+Ads.inter(this, "main_open_gallery") { open(Routes.GALLERY) }        // an interstitial first
 ```
 
 `open` is in `<app>.base.nav`. Inside the same module, open a screen directly: `start<PreviewActivity>()`.
@@ -118,10 +121,10 @@ In `:domain` (or the feature's own `domain`), the interface. In `:data`, the imp
 
 ```kotlin
 // :domain
-interface NotesRepository { suspend fun all(): List<Note> }
+interface PhotoRepository { suspend fun all(): List<Photo> }
 
 // :data, Data.kt (App.kt calls Data.provide(this))
-Locator.provide(NotesRepository::class) { NotesRepositoryImpl(app) }
+Locator.provide(PhotoRepository::class) { PhotoRepositoryImpl(app) }
 
 // the screen
 private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Locator.get()) }

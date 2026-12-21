@@ -44,15 +44,15 @@ artisan make:apk --debug           # no key needed
 artisan make:apk --release --install   # install on the phone without asking
 ```
 
-```text
+```tree
 ai/src/main/java/ai/release/
 ├── .gitignore            the key, signing.properties, apk/ and aab/ stay out of git
 ├── README.md
 ├── signing.properties    storeFile, storePassword, keyAlias, keyPassword
 ├── upload.jks
 ├── developer.properties                           (your name for the file names: asked once, git-ignored)
-├── apk/Ravi_MyApp_v_1.2.0_12_12_2026.apk          (a debug build: ..._debug.apk)
-└── aab/Ravi_MyApp_v_1.2.0_12_12_2026.aab          (+ Ravi_MyApp_v_1.2.0_12_12_2026_universal.apk)
+├── apk/Ravi_PhotoCraft_v_1.2.0_12_12_2026.apk          (a debug build: ..._debug.apk)
+└── aab/Ravi_PhotoCraft_v_1.2.0_12_12_2026.aab          (+ Ravi_PhotoCraft_v_1.2.0_12_12_2026_universal.apk)
 ```
 
 The first `--release` build asks: **create a new key** (keytool: alias, password, your name) or **use one you

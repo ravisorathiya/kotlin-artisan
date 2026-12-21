@@ -1,5 +1,9 @@
 # Languages
 
+::: demo
+PhotoCraft ships in 12 languages. The gallery and editor titles arrive in English in every folder, and `check:strings` lists them until they're translated. See [step 5](#/build/ship).
+:::
+
 `artisan make:lang` adds languages to an app in one go. Each language gets every string, in English, marked for
 translation. The Android 13 locale config is added too, so users can pick the app's language in Settings. Then
 `check:strings` tells you, per module and language, what's left.
@@ -9,7 +13,7 @@ app. The sample is **NotesDemo**, with this `app/src/main/res/values/strings.xml
 
 ```xml
 <resources>
-    <string name="app_name">Notes</string>
+    <string name="app_name">PhotoCraft</string>
     <string name="new_note">New note</string>
     <string name="settings">Settings</string>
     <string name="notes_count">%1$d notes</string>
@@ -25,11 +29,10 @@ Every output below is real.
 
 ## How it connects
 
-```text
-AppPrefs.language ◀── LanguageActivity (Done) / AppLocale.adoptSystemPick (Android 13+ system pick)
-       │
-BaseActivity.attachBaseContext ── AppLocale.wrap ──▶ every screen opens in it (no restart, no flash)
-AppLanguage.kt (the list + flags) ◀──▶ res/xml/locales_config.xml ◀──▶ res/values-xx/strings.xml
+```flow
+LanguageActivity (Done) | AppLocale.adoptSystemPick --> AppPrefs.language // adoptSystemPick: the Android 13+ system pick
+AppPrefs.language --> BaseActivity.attachBaseContext --AppLocale.wrap--> "every screen opens in it (no restart, no flash)"
+AppLanguage.kt <--> res/xml/locales_config.xml <--> res/values-xx/strings.xml // the list and flags, kept in step
 ```
 
 A new language needs all three: a row in `AppLanguage.all`, a `<locale>` in `locales_config.xml`, and its
@@ -79,7 +82,7 @@ Or for every run in this project, in `artisan.json`: `"languages": ["de", "fr", 
 
 ```xml
 <resources>
-    <string name="app_name">Notes</string> <!-- artisan: translate -->
+    <string name="app_name">PhotoCraft</string> <!-- artisan: translate -->
     <string name="new_note">New note</string> <!-- artisan: translate -->
     <string name="settings">Settings</string> <!-- artisan: translate -->
     <string name="notes_count">%1$d notes</string> <!-- artisan: translate -->
@@ -184,7 +187,7 @@ artisan app:shot de_home         # a screenshot into the notes
 artisan app:lang reset           # back to the phone's language
 ```
 
-Users choose the language in Settings → Apps → Notes → Language (Android 13+), thanks to the locale config.
+Users choose the language in Settings → Apps → PhotoCraft → Language (Android 13+), thanks to the locale config.
 
 ### Keep it that way
 

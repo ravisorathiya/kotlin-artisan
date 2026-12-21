@@ -1,5 +1,9 @@
 # Ship a release
 
+::: demo
+PhotoCraft's release: the two switches, the AdMob app id, the live units for the gallery banner and the editor native, then `make:aab`. The short version is [step 5](#/build/ship).
+:::
+
 From "it works" to an AAB ready for the Play Console. Most of the work is the config folder: `core/foundation/config/.../config/`, one file per concern (`app.kt`,
 `ads.kt`, `logging.kt`, ...). It holds every switch the app has, and a new app starts as
 a **QA build**: the event box on and Google's test ads. This page goes through every value in it, file by file,

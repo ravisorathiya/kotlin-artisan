@@ -32,7 +32,7 @@ description: Use to place an ad in a screen, step by step:
 # Skill: Wire ad X into screen Y
 
 Use this when the developer says "wire <ad> in <screen>"
-(or "add a banner to the detail screen", "native in the exit sheet", ...).
+(or "add a banner to the gallery screen", "native in the exit sheet", ...).
 
 ## 0. Read the request
 ... the ad, the screen, where and when; then each step,

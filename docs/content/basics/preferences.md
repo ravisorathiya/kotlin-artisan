@@ -1,17 +1,21 @@
 # Preferences
 
+::: demo
+PhotoCraft keeps the language and the theme in `AppPrefs`. Its own setting, the last brightness, would be one more line there.
+:::
+
 `:core:foundation:prefs` saves settings: one line per value, typed, each with a `StateFlow` to redraw on change.
 It's ready before `Application.onCreate` (App Startup), so there's nothing to init.
 
 ## How it connects
 
-```text
-PrefStore("app") ── SharedPreferences "app" ── opened by PrefsInitializer (App Startup, before onCreate)
-   └ AppPrefs : PrefStore("app")      the settings several modules read
-       ├ languageDone, language ──▶ base/AppLocale, Splash, Language
-       ├ theme ──▶ Bootstrap.setTheme, Settings › Theme
-       └ notificationsAsked ──▶ Main (Android 13+ permission, asked once)
-   └ PlayPrefs : PrefStore(...)        a module's own settings stay in that module
+```flow
+PrefsInitializer --opens, before onCreate--> PrefStore("app") // SharedPreferences "app", via App Startup
+  --> AppPrefs : PrefStore("app") // the settings several modules read
+    languageDone, language --> base/AppLocale | Splash | Language
+    theme --> Bootstrap.setTheme | Settings › Theme
+    notificationsAsked --> Main // Android 13+ permission, asked once
+  --> PlayPrefs : PrefStore(...) // a module's own settings stay in that module
 ```
 
 ## Use it

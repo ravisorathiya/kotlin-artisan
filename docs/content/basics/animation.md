@@ -1,5 +1,9 @@
 # Animation
 
+::: demo
+PhotoCraft's screens slide in and out with no code. The gallery grid can come in with `animateItems()`, and a one-time guide (`guide("gallery_v1")`) can point at the first photo.
+:::
+
 `:core:foundation:anim` is every animation an app needs, as one-line calls: `view.fadeIn()`, `pin.shake()`,
 `coins.countTo(1200)`, `list.animateItems()`, `startWith<X>(Screen.RISE)`, a loader and a spotlight tour. View-based
 (no Compose, no Lottie), AndroidX only, RTL-aware, and every call obeys one set of switches. Write the motion once, in
@@ -7,27 +11,27 @@ the module, and stop writing it again in every app.
 
 ## Why not write it yourself
 
-You can. Here is a coin popping in and a balance counting up, by hand, the way most apps do it:
+You can. Here is PhotoCraft's Saved badge popping in and the export counting up to 100%, by hand, the way most apps do it:
 
 **By hand, in every screen** (about 25 lines):
 
 ```kotlin
-coin.alpha = 0f; coin.scaleX = 0.6f; coin.scaleY = 0.6f
-coin.animate().alpha(1f).scaleX(1f).scaleY(1f)
+savedBadge.alpha = 0f; savedBadge.scaleX = 0.6f; savedBadge.scaleY = 0.6f
+savedBadge.animate().alpha(1f).scaleX(1f).scaleY(1f)
     .setDuration(350)
     .setInterpolator(OvershootInterpolator(1.6f))
     .withEndAction {
         // heartbeat: three more animators…
     }
     .start()
-val counter = ValueAnimator.ofInt(0, 1200).apply {
+val counter = ValueAnimator.ofInt(0, 100).apply {
     duration = 1000
     addUpdateListener {
-        coins.text = "%,d".format(it.animatedValue as Int)
+        percent.text = "${it.animatedValue}%"
     }
 }
 counter.start()
-// onDestroy: counter.cancel(), coin.animate().cancel()…
+// onDestroy: counter.cancel(), savedBadge.animate().cancel()…
 ```
 
 - a second tap stacks a second animation: it jumps
@@ -38,8 +42,8 @@ counter.start()
 **With artisan** (2 lines):
 
 ```kotlin
-coin.popIn { coin.heartbeat() }
-coins.countTo(1200) { "%,d".format(it) }
+savedBadge.popIn { savedBadge.heartbeat() }
+percent.countTo(100) { "$it%" }
 ```
 
 - a new call on a view replaces the running one from where it is
@@ -99,7 +103,7 @@ there. It opens with a circle, sweeps, changes its caption as time passes, and i
 
 ```xml
 <!-- last child of the screen's root, so it covers everything -->
-<com.example.app.anim.loader.RadarLoader
+<com.demo.photocraft.anim.loader.RadarLoader
     android:id="@+id/loader"
     android:layout_width="match_parent"
     android:layout_height="match_parent" />
@@ -117,7 +121,7 @@ starts on a paused screen or under a dialog, sheet or ad, scrolls a target into 
 
 
 ```kotlin
-guide("home_v1") {
+guide("gallery_v1") {
     step(binding.search) { title(R.string.tour_search_title); text(R.string.tour_search_text) }
     step(binding.avatar) { circle(); title(R.string.tour_profile_title); text(R.string.tour_profile_text) }
     step(binding.fab) { circle(); tapHint(); title(R.string.tour_fab_title); text(R.string.tour_fab_text) }
@@ -220,6 +224,7 @@ like everything else. Then the next app gets it too. You, or your agent, pick th
 
 ### Ideas
 
+::: details The list
 All built from the public pieces above.
 
 
@@ -288,6 +293,7 @@ fun TextView.countdown(from: Int, onDone: () -> Unit) {
 
 binding.trial.postDelayed({ binding.trial.breathe(scale = 1.04f).bindTo(this) }, 1_200)
 ```
+:::
 
 ### Let your agent add it
 
@@ -300,6 +306,7 @@ It lands as an `Effect` + one extension in `attention/`, under `Category.ATTENTI
 
 ## Every call, with its defaults
 
+::: details Every call
 The same calls as the Studio, as a table to scan. Every one also takes `duration`, `delay` (where it makes sense) and
 `onEnd`, and returns an `AnimHandle`.
 
@@ -322,14 +329,15 @@ The same calls as the Studio, as a table to scan. Every one also takes `duration
 | `pressScale(0.95f)`, `pressBounce(0.92f)`, `pressFeedback(a, b, c)` | installed once | every touch after |
 | `countTo(to, from, format)`, `typewriter(text, perCharMs = 35)`, `ProgressBar.animateTo(p)` | `LONG * 2`, 35 ms a letter, `MEDIUM` | numbers, a message, progress |
 | `animateItems(Entrance.SLIDE_UP)` + `replay()`, `staggerIn(maxItems = 12)`, `smoothItemChanges()` | 40 ms apart, up to 14 | lists and groups |
+:::
 
 ## How it connects
 
-```text
-config/anim.kt (AnimConfig) ──▶ Anim reads it at start ── Anim.setEnabled / setCategory / setSpeed change it at run time
-                                                 └ setEvents { firebaseEvent } · setLogger { logging }
-theme ── android:windowAnimationStyle = @style/Animation.Anim.Screen ──▶ every screen slides in and out
-screens ── import <app>.anim.* ──▶ one call each; off = the end state at once
+```flow
+config/anim.kt (AnimConfig) --read at start--> Anim // Anim.setEnabled / setCategory / setSpeed change it at run time
+  --> setEvents { firebaseEvent } | setLogger { logging }
+theme --android:windowAnimationStyle--> @style/Animation.Anim.Screen --> "every screen slides in and out"
+screens --import <app>.anim.*--> "one call each; off = the end state at once"
 ```
 
 Nothing to wire by hand: `make:app` adds the module, `Anim` reads `config/anim.kt` itself.

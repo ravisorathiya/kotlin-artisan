@@ -1,5 +1,9 @@
 # Ads
 
+::: demo
+A banner under the gallery, a native in the editor, an interstitial before the preview: two keys, one line and one call each. Built in [step 3](#/build/ads).
+:::
+
 Banner, native, interstitial, app open and splash ads, plus the **More Apps** fallback (your own cross-promotion). It
 uses Google Mobile Ads (the next-gen SDK) and runs on the Firebase module (`:core:integration:firebase`):
 - every ad unit and switch is a key in `AdsConstant` there, so the console can change them;
@@ -7,16 +11,15 @@ uses Google Mobile Ads (the next-gen SDK) and runs on the Firebase module (`:cor
 - errors go through `logging`.
 
 make:app writes it as `:core:integration:ads`. In an app you already have, `artisan make:ads` creates it (the
-[Firebase module](#/integrations/firebase) comes first). Code: package `com.example.app.ads`.
+[Firebase module](#/integrations/firebase) comes first). Code: package `com.demo.photocraft.ads`.
 
 ## How it connects
 
-```text
-App.kt ── setAds { setColors { } setTexts() setEnabled { } } ──▶ Bootstrap.init ── Ads.init(app)
-                                     Bootstrap adds: app id, firebaseEvent, logging, Remote Config waits
-AdsConstant (firebase) ── unit + show switch per slot ──▶ AdPlacements.kt ── one line per slot
-the screen ── Ads.native(this, AdPlacements.main, binding.mainNative) ──▶ shimmer → Google ad → More Apps → hidden
-theme ── ?attr/appAdCard, appPrimary... ──▶ setColors { } runs in light and dark
+```flow
+App.kt --setAds { setColors { } setTexts() setEnabled { } }--> Bootstrap.init --> Ads.init(app) // Bootstrap adds: app id, firebaseEvent, logging, Remote Config waits
+AdsConstant (firebase) --unit + show switch per slot--> AdPlacements.kt // one line per slot
+"the screen" --Ads.native(this, AdPlacements.main, binding.mainNative)--> "shimmer" --> "Google ad" --> "More Apps" --> "hidden"
+theme --?attr/appAdCard, appPrimary...--> setColors { } // runs in light and dark
 ```
 
 ## What you write
@@ -35,9 +38,9 @@ events, the paid hook, the app-open skip after a click, and the ad destroyed wit
 
 ```kotlin
 if (AdsConstant.onlyShowMoreAppNativeBanner == "yes" && moreApps.isNotEmpty()) showMoreAppsCard(binding.flNative)
-else if (AdsConstant.showHomeNativeAd == "yes") {
+else if (AdsConstant.showEditorNativeAd == "yes") {
     binding.shimmer.visibility = View.VISIBLE
-    firebaseEvent("home_nat_load")
+    firebaseEvent("editor_nat_load")
     NativeAdLoader.load(request, object : NativeAdLoaderCallback {
         override fun onNativeAdLoaded(ad: NativeAd) { /* inflate, fill, register, hide shimmer, event */ }
         override fun onAdFailedToLoad(error: LoadAdError) { /* event, More Apps if showMoreApp... = "yes", else hide */ }
@@ -48,11 +51,11 @@ else if (AdsConstant.showHomeNativeAd == "yes") {
 **After:** one line.
 
 ```kotlin
-Ads.native(this, AdPlacements.home, binding.flNative)
+Ads.native(this, AdPlacements.editor, binding.flNative)
 ```
 
-```text
-com.example.app.ads
+```tree
+com.demo.photocraft.ads
 ├── Ads.kt                 every call: set...() then init, banner, native, inter, interThenFinish, splash, consent, noAppOpen
 ├── AdPlacements.kt        YOUR placements, one line each (artisan never changes it)
 ├── Placement.kt           Placement.banner(...) / Placement.native(...), MoreAppsKeys
@@ -63,11 +66,11 @@ com.example.app.ads
 ├── exit/ExitAdDialog.kt   the exit sheet: ExitAdDialog.attach(this) on the main screen
 ├── gdpr/                  GDPR consent (UMP): asked before the first ad where it applies
 └── actions/AppActions.kt  share, rate, privacy policy, feedback, privacy options
-
-res/layout                 native_<size>, shimmer_native_<size>, more_apps_<size>, more_apps_banner,
-                           banner_shimmer, banner_shimmer_rect, inter_loader, exit_sheet
-Colours and texts          from the app: setColors(AdColors(...)), setTexts(AdTexts(...))
 ```
+
+The layouts are in `res/layout`: `native_<size>`, `shimmer_native_<size>`, `more_apps_<size>`, `more_apps_banner`,
+`banner_shimmer`, `banner_shimmer_rect`, `inter_loader`, `exit_sheet`. Colours and texts come from the app:
+`setColors(AdColors(...))`, `setTexts(AdTexts(...))`.
 
 ## Set up (once)
 
@@ -98,7 +101,7 @@ Every slot of the app, one line each. `make:ads` writes it once, with the slots 
 
 ```kotlin
 object AdPlacements {
-    val home = Placement.banner("home", unit = { AdsConstant.homeBannerAd }, show = { AdsConstant.showHomeBannerAd })
+    val gallery = Placement.banner("gallery", unit = { AdsConstant.galleryBannerAd }, show = { AdsConstant.showGalleryBannerAd })
     val lang = Placement.native(
         "lang", NativeSize.SMALL, unit = { AdsConstant.languageSmallNativeAd }, show = { AdsConstant.showLanguageNativeAd },
         moreApps = MoreAppsKeys.language,
@@ -110,24 +113,24 @@ object AdPlacements {
 }
 ```
 
-**Add a slot** (a native on the home screen):
+**Add a slot** (a native in the editor):
 
 1. Its keys in `AdsConstant`:
    ```kotlin
-   var homeNativeAd by remoteAdUnit(test = TestAdIds.native, live = "")
-   var showHomeNativeAd by remoteString("yes")
+   var editorNativeAd by remoteAdUnit(test = TestAdIds.native, live = "")
+   var showEditorNativeAd by remoteString("yes")
    ```
 2. Its line in `AdPlacements.kt`:
    ```kotlin
-   val home = Placement.native("home", NativeSize.SMALL, unit = { AdsConstant.homeNativeAd }, show = { AdsConstant.showHomeNativeAd })
+   val editor = Placement.native("editor", NativeSize.SMALL, unit = { AdsConstant.editorNativeAd }, show = { AdsConstant.showEditorNativeAd })
    ```
 3. A `FrameLayout` in the screen's layout, and the call:
    ```kotlin
-   Ads.native(this, AdPlacements.home, binding.flNative)
+   Ads.native(this, AdPlacements.editor, binding.flNative)
    ```
 4. `artisan make:ads` again: it adds the slot's events to event.md.
 
-- The name is short and snake_case, 14 characters at most: every event starts with it (`home_native_show`).
+- The name is short and snake_case, 14 characters at most: every event starts with it (`editor_native_show`).
 - `unit` and `show` are read when the ad shows, so a Remote Config change applies on the next show.
 - `show` defaults to `"yes"` (always on).
 
@@ -137,8 +140,8 @@ object AdPlacements {
 |---|---|
 | `Ads.banner(this, AdPlacements.main, container)` | the banner: adaptive, as wide as the slot |
 | `Ads.native(this, AdPlacements.exit, container)` | the native, in its size's layout |
-| `Ads.inter(this, "detail_open") { next() }` | the interstitial if the pacing allows it, then `next()` (always, once) |
-| `Ads.interThenFinish(this, "detail_back")` | back: the interstitial, then `finish()` once it closes |
+| `Ads.inter(this, "editor_export") { next() }` | the interstitial if the pacing allows it, then `next()` (always, once) |
+| `Ads.interThenFinish(this, "preview_back")` | back: the interstitial, then `finish()` once it closes |
 | `Ads.splash(this) { goNext() }` | the splash ad, then `goNext()` (always, once) |
 | `Ads.noAppOpen()` | skip the next app-open ad: before share, camera, a browser |
 | `Ads.interReady` | an interstitial is loaded |
@@ -149,6 +152,7 @@ object AdPlacements {
 
 ## Every placement follows one rule
 
+::: details The rule, and the More Apps keys, as tables
 | `Ads.enabled` | `onlyShowMoreApp...` | `show...` | Google ad | Result |
 |---|---|---|---|---|
 | `false` | any | any | not loaded | hidden (premium) |
@@ -172,9 +176,11 @@ One screen on its own pair: `moreApps = MoreAppsKeys({ AdsConstant.showMoreAppHo
 
 An `AdsConstant` from 0.21 or older has one shared `showMoreAppNBanner` pair. `artisan make:ads` adds the new pairs,
 and they read the old key from the console until you set theirs (`legacyKeys`).
+:::
 
 ## Native sizes
 
+::: details The four sizes
 | `NativeSize` | Layout | View |
 |---|---|---|
 | `SMALL` | `native_small` | icon, title, text and button in one row: a native banner |
@@ -183,6 +189,7 @@ and they read the old key from the console until you set theirs (`legacyKeys`).
 | `FULL` | `native_full` | fills the container, the media takes the space left: give the container `match_parent` height |
 
 Each size has a shimmer (`shimmer_native_<size>`) and a More Apps twin (`more_apps_<size>`).
+:::
 
 ## The look
 
@@ -205,8 +212,8 @@ Each size has a shimmer (`shimmer_native_<size>`) and a More Apps twin (`more_ap
 ## Interstitial
 
 ```kotlin
-Ads.inter(this, "home_to_detail") { startActivity(detailIntent) }   // next step: always runs, once
-Ads.interThenFinish(this, "detail_back")                            // in onBackPressed / the back callback
+Ads.inter(this, "editor_export") { start<PreviewActivity>() }   // next step: always runs, once
+Ads.interThenFinish(this, "preview_back")                            // in onBackPressed / the back callback
 ```
 
 | Key | Effect |
@@ -249,6 +256,7 @@ The ad is preloaded after Remote Config answers, and again after each one.
 
 ## Events
 
+::: details Every event name
 Every ad event reads `<where>_<ad>_<what>`:
 
 | Ad | Where | What happened |
@@ -278,9 +286,11 @@ Examples: `lang_native_success`, `main_native_show`, `language_inter_dismiss`, `
   (`LanguageActivity ads`), and the module's own. On an older event.md it first removes the old names
   (`_nat_*`, `_ok`, `inter_*`, `appopen_*`, `splash_ad_*`, `ads_init`). `check:events` knows them all.
 - `Ads.events = { name, params -> }` gets each one after Firebase: for your own analytics or a test log.
+:::
 
 ## Updating the module
 
+::: details What an update changes, and notes for older versions
 Run `artisan make:ads` again in a project that has it:
 
 - the files artisan wrote are replaced, unless you changed them: then the new version goes next to yours (`.new`);
@@ -319,6 +329,7 @@ gets a dark scrim.
 | `Ads.init(this, excluded = list)` | `Ads.init(this, noAppOpenOn = list)` |
 | `Ads.suppressAppOpen()` | `Ads.noAppOpen()` |
 | `NativeAds.Style`, `MoreAppsViews.accent` | the colors `ads_*` in the app's `res/values` |
+:::
 
 ## Rules
 

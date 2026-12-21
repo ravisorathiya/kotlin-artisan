@@ -1,0 +1,103 @@
+# 2. Gallery, editor, preview
+
+PhotoCraft gets its three screens: two feature modules and one extra screen, opened from each other by route. Step 2
+of [Build PhotoCraft](#/build/).
+
+::: demo What you'll see
+Main → tap **Edit a photo** → the gallery grid → tap a photo → the editor with a brightness slider and Save →
+**Export** opens the preview.
+:::
+
+```flow
+MainActivity --open(Routes.GALLERY)--> GalleryActivity --open(Routes.EDITOR) { id }--> EditorActivity --start<PreviewActivity>()--> PreviewActivity
+```
+
+::: steps
+### Add the two features
+
+```sh
+artisan make:feature gallery --layers    # :feature:gallery:presentation, :domain and :data
+artisan make:feature editor              # :feature:editor
+artisan make:screen preview --module :feature:editor
+```
+
+Each screen comes as five files (Activity, ViewModel, State, Action, Event), a layout, its title in every language
+and its events in `event.md`. `make:feature` also adds `Routes.GALLERY` and `Routes.EDITOR`, and registers them in
+`App.kt`. Sync Gradle.
+
+### Give the gallery its photos
+
+The interface in the feature's `domain`, the implementation in its `data`, provided once:
+
+```kotlin title="feature/gallery/domain/.../GalleryRepository.kt"
+data class Photo(val id: Long, val uri: String)
+
+interface GalleryRepository { suspend fun photos(): List<Photo> }
+```
+
+```kotlin title="feature/gallery/data/.../GalleryData.kt"
+Locator.provide(GalleryRepository::class) { GalleryRepositoryImpl(app) }   // reads MediaStore
+```
+
+### The gallery's State, Action and ViewModel
+
+```kotlin title="feature/gallery/presentation/.../GalleryViewModel.kt"
+data class GalleryState(val photos: List<Photo> = emptyList(), val loading: Boolean = true)
+sealed interface GalleryAction { data class Open(val photo: Photo) : GalleryAction }
+sealed interface GalleryEvent { data class OpenEditor(val id: Long) : GalleryEvent }
+
+class GalleryViewModel(
+    private val handle: SavedStateHandle,
+    private val repo: GalleryRepository,
+) : BaseViewModel<GalleryState, GalleryAction, GalleryEvent>(GalleryState()) {
+    override suspend fun onStart() {                       // runs when the screen shows: no load call in the Activity
+        _state.update { it.copy(photos = repo.photos(), loading = false) }
+    }
+
+    override fun onAction(action: GalleryAction) {
+        when (action) {
+            is GalleryAction.Open -> _event.trySend(GalleryEvent.OpenEditor(action.photo.id))
+        }
+    }
+}
+```
+
+The Activity makes it with `screenViewModel { handle -> GalleryViewModel(handle, Locator.get()) }`, draws `state`
+into the grid, and opens the editor on the event: `open(Routes.EDITOR) { putExtra("id", event.id) }`.
+
+### The editor
+
+```kotlin title="feature/editor/.../EditorViewModel.kt"
+data class EditorState(val photoId: Long = 0, val brightness: Float = 0f, val saving: Boolean = false)
+sealed interface EditorAction {
+    data class Brightness(val value: Float) : EditorAction
+    data object Save : EditorAction
+}
+
+class EditorViewModel(private val handle: SavedStateHandle) :
+    BaseViewModel<EditorState, EditorAction, EditorEvent>(EditorState(photoId = handle["id"] ?: 0L)) {
+    override fun onAction(action: EditorAction) {
+        when (action) {
+            is EditorAction.Brightness -> _state.update { it.copy(brightness = action.value) }
+            EditorAction.Save -> _state.update { it.copy(saving = true) }   // save, then saving = false
+        }
+    }
+}
+```
+
+The slider sends `Brightness`, the Save button sends `Save`. Export opens the preview, in the same module, so no
+route: `start<PreviewActivity>()`.
+
+### Open the gallery from Main
+
+```kotlin title="feature/main/.../MainActivity.kt"
+binding.mainEdit.onClick { open(Routes.GALLERY) }
+```
+
+Run it: `artisan app:install`.
+:::
+
+Next: [3. Ads](#/build/ads).
+
+**Go deeper:** [Screens](#/basics/screens) (the base classes, `ScreenConfig`), [Modules and features](#/architecture/modules)
+(routes, `Locator`), [Conventions](#/architecture/conventions) (the five files).
