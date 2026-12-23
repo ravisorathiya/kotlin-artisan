@@ -56,7 +56,7 @@ plumbing in every app, and spend your time on the code that is yours.
 <p class="shad-head">Same idea as <a href="https://ui.shadcn.com" target="_blank" rel="noopener noreferrer">shadcn/ui</a>, taken <strong>beyond UI</strong>.</p>
 <div class="shad-pair">
 <div class="win"><div class="win-bar"><i></i><i></i><i></i><span>shadcn/ui</span></div><code class="win-cmd"><b>$</b> npx shadcn add button</code><span class="win-out"><i style="--k:1">components/ui/button.tsx</i></span><span class="win-cap"><span class="scope" style="--w:22%"></span>one component</span></div>
-<div class="win big"><div class="win-bar"><i></i><i></i><i></i><span>kotlin-artisan</span></div><code class="win-cmd"><b>$</b> artisan make:ads</code><span class="win-out"><i style="--k:1">core/integration/ads/</i><i style="--k:2">Ads.kt, AdPlacements.kt</i><i style="--k:3">wired into App.kt, Gradle</i><i style="--k:4">events in event.md</i><i style="--k:5">README.md, an agent skill</i></span><span class="win-cap"><span class="scope" style="--w:100%"></span>a whole feature</span></div>
+<div class="win big"><div class="win-bar"><i></i><i></i><i></i><span>kotlin-artisan</span></div><code class="win-cmd"><b>$</b> artisan make:ads</code><span class="win-out"><i style="--k:1">core/integration/ads/</i><i style="--k:2">Ads.kt, AdPlacements.kt</i><i style="--k:3">wired at start, Gradle</i><i style="--k:4">events in event.md</i><i style="--k:5">README.md, an agent skill</i></span><span class="win-cap"><span class="scope" style="--w:100%"></span>a whole feature</span></div>
 </div>
 <div class="shad-facts"><span>✓ You own the code</span><span>✓ No runtime dependency</span><span>✓ Copied in, not installed</span></div>
 </div>
@@ -116,7 +116,7 @@ a team's apps look alike. kotlin-artisan does the same for Android.
 | `laravel new`, a starter kit | `rails new` | [`make:app`](#/guide/first-app): nine layered modules, splash, language, settings |
 | `make:controller`, `make:model` | `rails generate controller`, `rails generate model` | `make:screen`, `make:feature` |
 | first-party packages | first-party gems | generated core modules: [Firebase](#/integrations/firebase), [Ads](#/integrations/ads), [Network](#/basics/network), [Languages](#/basics/languages), [Theme](#/basics/theme), Analytics |
-| `config/` and `.env` | `config/` | `:core:foundation:config` (`app.kt`, `ads.kt`, `splash.kt`, ...), `AdsConstant.kt` (Remote Config) |
+| `config/` and `.env` | `config/` | `:config` (`app.kt`, `ads.kt`, `splash.kt`, ...), `AdsConstant.kt` (Remote Config) |
 
 Two rows are shared by all three:
 
@@ -134,6 +134,8 @@ artisan tells you how to do certain things, and it says so. It is not neutral.
 |---|---|---|
 | A screen is five files: Activity, ViewModel, State, Action, Event | every screen reads the same | write the extra files you need next to them |
 | State is a data class, and the ViewModel loads it in `onStart()` | no `savedInstanceState` checks in the Activity | one line of `viewModelConfig`, or override `state` |
+| A screen that differs overrides one setting: [The Override](#/architecture/override) | base classes never check `this is SomeScreen` | override the member itself (`state`, `onCreate`) |
+| A new screen behaviour is a pipe: `artisan make:pipe` ([the Screen Pipeline](#/architecture/override)) | `BaseActivity` never grows; one file per behaviour | a one-off for one screen goes in its `onCreate` |
 | One-time things (a toast, a navigation) are events | they fire once, not on every rotation | none needed |
 | Logs go through `logDebug`, never `Log.d` | release builds stay clean | none needed |
 | Colours are `?attr/app*` only | light and dark stay one system | copy the layout into the app |

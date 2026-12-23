@@ -50,8 +50,10 @@ Before changing production code:
    - adding or reading a Remote Config key (`AdsConstant`): `skill/remote_keys.md`;
    - updating libraries: `skill/dependency_update.md`; AGP / Gradle / Kotlin / targetSdk: `skill/upgrade.md`;
    - data from a server (Retrofit, `safeCall`): `skill/network.md`;
+   - data on the phone (Room tables, migrations): `skill/database.md`;
    - a release APK or AAB, signing: `skill/release_build.md`;
-   - unit tests for a ViewModel: `skill/testing.md`.
+   - unit tests for a ViewModel: `skill/testing.md`;
+   - a screen from a Figma design, checked on a phone: `skill/figma_screen.md`.
 5. Only then change code. Search for an existing implementation, utility or earlier fix first — extend, don't duplicate.
 
 **Source of truth, in order:** (1) the developer's current instruction, (2) repo `AGENTS.md`/`CLAUDE.md`,
@@ -113,7 +115,8 @@ create folders ahead of time. The developer may rename, move, add or remove fold
   - Its top part explains the wiring, the event box and the naming rules, plus `## Example: ...` sections to copy.
   - It must match the code exactly. See [Analytics event sync](#analytics-event-sync--critical).
 - **`event_sheet.xlsx`**: the same events as a spreadsheet for product, QA and managers.
-  - Two columns: Event Name and Description (the When text). Each screen is a bold row above its events.
+  - Three columns: No., Event Name and Description (the When text). Each screen is a box in its own colour: a
+    coloured band with its name, then its events on a light tint of it. Lexend 13, the header stays on top.
   - **Generated from event.md, never edit it.** `check:events`, `event:sheet` and the pre-commit hook rebuild it, and the hook stages it with event.md.
 
 ### skill
@@ -121,14 +124,19 @@ create folders ahead of time. The developer may rename, move, add or remove fold
 **What goes here:** reusable how-tos, one file per kind of task. A skill gives the rules, the code shape, the event names, the checklist and the gotchas. [skill/README.md](skill/README.md) lists them.
 
 - `workflow.md`: how work is tracked here: a plan per feature, its stage set with `plan:set`, the tables artisan writes.
-- `feature.md`: a new screen or feature (`make:screen`, `make:feature`), routes between modules, `Locator`, the ViewModel's SavedStateHandle.
+- `feature.md`: a new screen or feature (`make:screen`, `make:feature`), routes between modules, the Container, the ViewModel's SavedStateHandle.
+- `navigation.md`: open or add a screen: read `app/navigation/routes.kt` first; `needs`, `onlyWhen`, guards (`artisan make:guard`).
+- `screen_pipeline.md`: a screen behaves differently at the window level: a `ScreenConfig` setting and a pipe, `artisan make:pipe` first.
+- `figma_screen.md`: a screen from a Figma design, pixel-perfect: every layer read, mapped onto the theme, run on a phone, compared with `scripts/figma_compare.py`.
+- `flags.md`: a feature ships off or rolls out: `val X by flag(false)` in `config/features.kt`, read `.isOn`.
+- `container.md`: code needs something another module makes: bind it in a `ServiceProvider` (listed in `Providers.kt`), take it in the constructor.
 - `permission.md`: runtime permissions (ask → 1st deny → 2nd deny → back → Settings) with events, by hand.
 - `analytics_events.md`: `firebaseEvent` wiring, naming, and keeping event.md and the sheet in sync.
 - `crash_hardening.md`: fixing a stack trace without changing behaviour (guard, narrow catch, log, fallback).
 - `firebase_module.md`: the `:core:integration:firebase` module. Covers adding a remote key in one `AdsConstant` line, the audit
   table, a new Firebase product or feature folder, and versions.
 - `bootstrap.md`: the core modules `make:app` writes (`:core:foundation:common`, `:core:integration:firebase`, `:core:integration:ads`, `:core:integration:playstore`,
-  `:core:platform:bootstrap`): which call to use for what, and the one `Bootstrap` chain in `App.kt`.
+  `:core:platform:bootstrap`): which call to use for what, and the start in `boot/` (`App.kt` is one line, `Bootstrap.inject(this)`).
 - `wire_ad.md`: placing an ad in a screen, step by step (keys, the `AdPlacements` line, the slot, the call).
 - Add a skill when the same kind of task comes up a second time. Update it when the code it describes changes.
 

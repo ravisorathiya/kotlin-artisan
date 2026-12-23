@@ -85,7 +85,7 @@ internal fun screenModules(p: Project): List<String> =
         .filter { it.startsWith(":feature:") && !it.endsWith(":domain") && !it.endsWith(":data") }.sorted()
 
 /** The app's namespace (its package). */
-private fun appNamespace(p: Project): String =
+internal fun appNamespace(p: Project): String =
     p.appModule?.buildFile?.readText()?.let { Gradle.namespace(it) } ?: p.packageName ?: throw CliError("No namespace in the app module.")
 
 /** A module's java root (src/main/java or src/main/kotlin), as a path from the project root. */
@@ -93,11 +93,30 @@ private fun javaRoot(p: Project, dir: File): String =
     listOf("src/main/java", "src/main/kotlin").map { File(dir, it) }.firstOrNull { it.isDirectory }?.let { p.rel(it) } ?: "${p.rel(dir)}/src/main/java"
 
 /** The app's App.kt (make:app), or null. */
-internal fun appKtFile(p: Project): File? {
+internal fun appKtFile(p: Project): File? = appSource(p, "App.kt")
+
+/** A file in the app's package folder (`boot/AppBoot.kt`, `Providers.kt`), or null. */
+internal fun appSource(p: Project, path: String): File? {
     val app = p.appModule ?: return null
-    val ns = appNamespace(p).replace('.', '/')
-    return listOf("src/main/java", "src/main/kotlin").map { File(app.dir, "$it/$ns/App.kt") }.firstOrNull { it.isFile }
+    val ns = runCatching { appNamespace(p) }.getOrNull()?.replace('.', '/') ?: return null
+    return listOf("src/main/java", "src/main/kotlin").map { File(app.dir, "$it/$ns/$path") }.firstOrNull { it.isFile }
 }
+
+/**
+ * Where the app starts: boot/AppBoot.kt (make:app 0.27+: App.kt is one line, `Bootstrap.inject(this)`), else
+ * App.kt (older apps). The container boots here.
+ */
+internal fun startFile(p: Project): File? = appSource(p, "boot/AppBoot.kt") ?: appKtFile(p)
+
+/**
+ * The app's map of screens, where the route lines go: navigation/routes.kt (`Routes.X opens XActivity::class`), else
+ * boot/RoutesBoot.kt or an older App.kt's `setRoutes { route(...) }`.
+ */
+internal fun routesMapFile(p: Project): File? =
+    appSource(p, "navigation/routes.kt") ?: appSource(p, "boot/RoutesBoot.kt") ?: appKtFile(p)
+
+/** The app's Providers.kt: in boot/ next to AppBoot.kt, or in the app package (older apps). */
+internal fun providersFile(p: Project): File? = appSource(p, "boot/Providers.kt") ?: appSource(p, "Providers.kt")
 
 /** :core:platform:base's Routes.kt, or null (a project from before 0.25). */
 internal fun routesFile(p: Project): File? {
@@ -117,8 +136,14 @@ internal fun appLanguageFolders(p: Project): List<String> {
 /** Where make:feature adds a line in Routes.kt and in App.kt's `setRoutes { }`. */
 internal const val ROUTE_MARKER = "// artisan make:feature adds a route here"
 
-/** Where make:feature --layers adds a `provide(this)` line in App.kt. */
+/** Where make:feature --layers added a `provide(this)` line in App.kt, before the container (0.25 – 0.26 apps). */
 internal const val PROVIDE_MARKER = "// artisan make:feature adds a provide here"
+
+/** Where artisan adds a module's `XServiceProvider(app),` in Providers.kt. */
+internal const val PROVIDER_MARKER = "// artisan adds a provider here"
+
+/** The line in App.kt that boots every provider. */
+internal const val CONTAINER_BOOT = "Container.boot(Providers.all(this))"
 
 /** [text] with [line] (indented like the marker) right before the line holding [marker]. Null when the marker is missing. */
 internal fun insertBeforeMarker(text: String, marker: String, line: String): String? {
@@ -144,20 +169,55 @@ internal fun addImport(kt: String, fqn: String): String {
     return kt.substring(0, end) + sep + "import $fqn" + kt.substring(end)
 }
 
-/** App.kt with `route(Routes.X, XActivity::class.java)` in setRoutes { } and the imports. Null when it has no marker. */
-internal fun addRouteLine(appKt: String, route: String, activityFqn: String, routesFqn: String): String? {
+/** A routes file in today's words: `routes { Routes.X opens XActivity::class }` (navigation/routes.kt). */
+internal fun isRouteMap(kt: String): Boolean = Regex("""\broutes\s*\{""").containsMatchIn(kt)
+
+/**
+ * The routes file with a line for [route] → [activityFqn] and its imports; unchanged when the route has a line.
+ * Today's file gets `Routes.X opens XActivity::class [needs "id"]`; an older App.kt gets
+ * `route(Routes.X, XActivity::class.java)`. Null when it has no marker.
+ */
+internal fun addRouteLine(kt: String, route: String, activityFqn: String, routesFqn: String, needs: List<String> = emptyList()): String? {
     val cls = activityFqn.substringAfterLast('.')
-    if (Regex("""route\(\s*Routes\.$route\s*,""").containsMatchIn(appKt)) return appKt
-    val withLine = insertBeforeMarker(appKt, ROUTE_MARKER, "route(Routes.$route, $cls::class.java)") ?: return null
-    return addImport(addImport(withLine, routesFqn), activityFqn)
+    val map = isRouteMap(kt)
+    if (Regex("""(?m)^[ \t]*(route\(\s*Routes\.$route\s*,|Routes\.$route\s+opens\b)""").containsMatchIn(kt)) return kt
+    val line = if (!map) "route(Routes.$route, $cls::class.java)"
+    else "Routes.$route opens $cls::class" + when (needs.size) {
+        0 -> ""
+        1 -> " needs \"${needs[0]}\""
+        else -> " needs(${needs.joinToString { "\"$it\"" }})"
+    }
+    val withLine = insertBeforeMarker(kt, ROUTE_MARKER, line) ?: return null
+    val imported = addImport(addImport(withLine, routesFqn), activityFqn)
+    return imported
 }
 
-/** App.kt with `XData.provide(this)` before the provide marker and its import. Null when it has no marker. */
-internal fun addProvideLine(appKt: String, objectFqn: String): String? {
-    val obj = objectFqn.substringAfterLast('.')
-    if ("$obj.provide(" in appKt) return appKt
-    val withLine = insertBeforeMarker(appKt, PROVIDE_MARKER, "$obj.provide(this)") ?: return null
-    return addImport(withLine, objectFqn)
+/**
+ * [kt] without the route line of [route] (either form), with any lines chained under it (`.needs(...)`,
+ * `needs "id"` on its own line).
+ */
+internal fun removeRouteLine(kt: String, route: String): String {
+    val nl = if ("\r\n" in kt) "\r\n" else "\n"
+    val lines = kt.split(nl).toMutableList()
+    val head = Regex("""^\s*(route\(\s*Routes\.$route\s*,|Routes\.$route\s+opens\b)""")
+    val chained = Regex("""^\s*(\.|needs\b|onlyWhen\b|behind\s+\w)""")
+    var i = 0
+    while (i < lines.size) {
+        if (head.containsMatchIn(lines[i])) {
+            lines.removeAt(i)
+            while (i < lines.size && chained.containsMatchIn(lines[i])) lines.removeAt(i)
+        } else i++
+    }
+    val out = lines.joinToString(nl)
+    return out
+}
+
+/** Providers.kt with `XServiceProvider(app),` before the provider marker and its import. Null when it has no marker. */
+internal fun addProviderLine(providersKt: String, providerFqn: String): String? {
+    val cls = providerFqn.substringAfterLast('.')
+    if (Regex("""\b$cls\(""").containsMatchIn(providersKt)) return providersKt
+    val withLine = insertBeforeMarker(providersKt, PROVIDER_MARKER, "$cls(app),") ?: return null
+    return addImport(withLine, providerFqn)
 }
 
 /**
@@ -238,11 +298,11 @@ internal fun screenFiles(s: ScreenSpec): LinkedHashMap<String, String> {
     val n = s.name
     val repoType = "${s.featurePkg}.domain.${n.pascal}Repository"
     val values = mapOf(
-        "{{IMPORTS}}" to (if (s.repository) "import ${s.app}.domain.Locator\n" else ""),
+        "{{IMPORTS}}" to (if (s.repository) "import ${s.app}.domain.Container\n" else ""),
         "{{NEW_VM}}" to buildList {
             if (s.context) add("application")
             add("handle")
-            if (s.repository) add("Locator.get()")
+            if (s.repository) add("Container.get()")
         }.joinToString(", ", "${n.pascal}ViewModel(", ")"),
         "{{OPEN_DOC}}" to if (s.routed) " * Open it from any module: `open(Routes.${n.route})`.\n" else " * Open it from its module: `start<${n.pascal}Activity>()`.\n",
         "{{VM_IMPORTS}}" to (if (s.repository) "import $repoType\n" else ""),
@@ -254,7 +314,7 @@ internal fun screenFiles(s: ScreenSpec): LinkedHashMap<String, String> {
             "        if (item == null) _event.trySend(${n.pascal}Event.Toast(\"Couldn't load\"))",
         ) else listOf(
             "        _state.update { it.copy(loading = true) }",
-            "        // load what the screen shows here: a repository is a constructor parameter (Locator.get() in the Activity)",
+            "        // load what the screen shows here: a repository is a constructor parameter (Container.get() in the Activity)",
             "        _state.update { it.copy(loading = false, message = \"${n.title}\") }",
         )).joinToString("\n"),
         "{{PKG}}" to s.pkg, "{{Name}}" to n.pascal, "{{name}}" to n.snake, "{{id}}" to n.camel, "{{Title}}" to n.title,
@@ -317,10 +377,10 @@ private fun GenPlan.putStrings(resDir: String, languages: List<String>, n: Featu
     }
 }
 
-/** The app's App.kt with a route line for [route] → [activityFqn] (a note when it can't). */
-private fun GenPlan.routeInApp(route: String, activityFqn: String) {
+/** navigation/routes.kt (or an older app's App.kt) with a route line for [route] → [activityFqn] (a note when it can't). */
+private fun GenPlan.routeInApp(route: String, activityFqn: String, needs: List<String> = emptyList()) {
     val p = p
-    val appKt = appKtFile(p)
+    val appKt = routesMapFile(p)
     val routes = routesFile(p)
     if (appKt == null || routes == null) {
         notes += "No Routes.kt / App.kt from make:app 0.25+: open the screen with start<${activityFqn.substringAfterLast('.')}>() from its module."
@@ -333,13 +393,16 @@ private fun GenPlan.routeInApp(route: String, activityFqn: String) {
     if (newRoutes == null) notes += "No \"$ROUTE_MARKER\" line in ${p.rel(routes)}: add const val $name = \"${name.lowercase()}\" by hand."
     else put(p.rel(routes), newRoutes)
     val appText = text(p.rel(appKt))!!
-    val newApp = addRouteLine(appText, name, activityFqn, "${appNamespace(p)}.base.nav.Routes")
-    if (newApp == null) notes += "No \"$ROUTE_MARKER\" line in ${p.rel(appKt)}: add route(Routes.$name, ${activityFqn.substringAfterLast('.')}::class.java) to Bootstrap.setRoutes { }."
+    val newApp = addRouteLine(appText, name, activityFqn, "${appNamespace(p)}.base.nav.Routes", needs)
+    val cls = activityFqn.substringAfterLast('.')
+    if (newApp == null) notes += "No \"$ROUTE_MARKER\" line in ${p.rel(appKt)}: add " +
+        (if (isRouteMap(appText)) "Routes.$name opens $cls::class to routes { }." else "route(Routes.$name, $cls::class.java) to Bootstrap.setRoutes { }.")
     else put(p.rel(appKt), newApp)
+    if (needs.isNotEmpty() && newApp != null && !isRouteMap(appText)) notes += "--needs is for navigation/routes.kt (make:app 0.27+): ${p.rel(appKt)} has no routes { }."
 }
 
 /** [module] depends on [path] (implementation), in its build file's style. */
-private fun GenPlan.depend(module: String, path: String) {
+internal fun GenPlan.depend(module: String, path: String) {
     val f = p.modules.firstOrNull { it.name == module }?.buildFile ?: return
     val build = text(p.rel(f))!!
     if (Regex("""project\(\s*["']${Regex.escape(path)}["']\s*\)""").containsMatchIn(build)) return
@@ -348,7 +411,7 @@ private fun GenPlan.depend(module: String, path: String) {
 }
 
 /** The settings include of [path] in [group]. */
-private fun GenPlan.include(path: String, group: String, comment: String) {
+internal fun GenPlan.include(path: String, group: String, comment: String) {
     val f = p.settingsFile
     put(p.rel(f), addGroupedInclude(text(p.rel(f))!!, f.name.endsWith(".kts"), path, group, comment))
 }
@@ -388,6 +451,7 @@ private fun bootstrapPath(p: Project): String = ModuleKind.BOOTSTRAP.pathIn(p)
 /** make:feature's plan for [n]: its own module in a multi-module app, a package in :app otherwise. */
 internal fun planFeature(
     p: Project, n: FeatureName, layers: Boolean, context: Boolean, latest: (String) -> String? = ::fetchLatestVersion,
+    needs: List<String> = emptyList(),
 ): GenPlan {
     val plan = GenPlan(p)
     val app = p.appModule ?: throw CliError("No app module (com.android.application) found.")
@@ -411,7 +475,7 @@ internal fun planFeature(
         plan.put(manifest, addActivity(plan.text(manifest), fqn))
         val build = app.buildFile!!
         plan.put(p.rel(build), addViewBinding(plan.text(p.rel(build))!!, build.name.endsWith(".kts")))
-        if (routed) plan.routeInApp(n.route, fqn)
+        if (routed) plan.routeInApp(n.route, fqn, needs)
         return plan
     }
 
@@ -429,7 +493,7 @@ internal fun planFeature(
     val deps = buildList {
         add("// BaseActivity, screenViewModel { }, routes, every core module (re-exported)")
         add(style.project("implementation", bootstrap))
-        if (domain != null) { add("// the shared models and repositories, and Locator"); add(style.project("implementation", domain)) }
+        if (domain != null) { add("// the shared models and repositories, and the Container"); add(style.project("implementation", domain)) }
         if (layers) { add("// this feature's own models and repository"); add(style.project("implementation", ownDomain)) }
         add("")
         addAll(featureLibs(style))
@@ -446,21 +510,21 @@ internal fun planFeature(
     plan.putStrings("$dir/src/main/res", languages, n)
     plan.include(ui, "feature", FEATURE_GROUP)
     plan.depend(app.name, ui)
-    plan.routeInApp(n.route, uiFqn)
+    plan.routeInApp(n.route, uiFqn, needs)
 
     if (layers) {
         fun fillLayer(t: String) = fillCore(t.replace("{{PKG}}", pkg).replace("{{Name}}", n.pascal).replace("{{Title}}", n.title), ns, pkg)
         val dDir = plan.libraryModule(
             style, ownDomain, "$pkg.domain",
             "// ${n.title}'s own models and repository interfaces: plain Kotlin, no Android types (artisan $command --layers).\n",
-            if (domain != null) listOf("// Locator and the shared models", style.project("api", domain)) else emptyList(), viewBinding = false,
+            if (domain != null) listOf("// the Container and the shared models", style.project("api", domain)) else emptyList(), viewBinding = false,
         )
         val dCode = "$dDir/src/main/java/${"$pkg.domain".replace('.', '/')}"
         plan.put("$dCode/${n.pascal}Item.kt", fillLayer(templateText("feature/layers/Item.kt.stub")))
         plan.put("$dCode/${n.pascal}Repository.kt", fillLayer(templateText("feature/layers/Repository.kt.stub")))
         val aDir = plan.libraryModule(
             style, ownData, "$pkg.data",
-            "// ${n.title}'s repository implementations, provided to Locator from App.kt (artisan $command --layers).\n",
+            "// ${n.title}'s repository implementations, bound in ${n.pascal}ServiceProvider (artisan $command --layers).\n",
             listOfNotNull(
                 style.project("implementation", ownDomain),
                 domain?.let { style.project("implementation", it) },
@@ -470,16 +534,12 @@ internal fun planFeature(
         )
         val aCode = "$aDir/src/main/java/${"$pkg.data".replace('.', '/')}"
         plan.put("$aCode/${n.pascal}RepositoryImpl.kt", fillLayer(templateText("feature/layers/RepositoryImpl.kt.stub")))
-        plan.put("$aCode/${n.pascal}Data.kt", fillLayer(templateText("feature/layers/Data.kt.stub")))
+        plan.put("$aCode/${n.pascal}ServiceProvider.kt", fillLayer(templateText("feature/layers/ServiceProvider.kt.stub")))
         plan.include(ownDomain, "feature", FEATURE_GROUP)
         plan.include(ownData, "feature", FEATURE_GROUP)
         plan.depend(app.name, ownData)
-        if (domain == null) plan.notes += "No :domain module: Locator is missing. Run make:app with multi-module, or add :domain with Locator.kt."
-        appKtFile(p)?.let { f ->
-            val t = addProvideLine(plan.text(p.rel(f))!!, "$pkg.data.${n.pascal}Data")
-            if (t == null) plan.notes += "No \"$PROVIDE_MARKER\" line in ${p.rel(f)}: add ${n.pascal}Data.provide(this) before Bootstrap."
-            else plan.put(p.rel(f), t)
-        }
+        if (domain == null) plan.notes += "No :domain module: the Container is missing. Run make:app with multi-module, or add :domain."
+        else plan.provider(ns, "$pkg.data.${n.pascal}ServiceProvider")
     }
     style.putShared(plan.changed)
     return plan
@@ -488,7 +548,7 @@ internal fun planFeature(
 // ---------- make:screen ----------
 
 /** make:screen's plan for [n] in [module] (:app or a :feature:* module). */
-internal fun planScreen(p: Project, n: FeatureName, module: String, context: Boolean, route: Boolean): GenPlan {
+internal fun planScreen(p: Project, n: FeatureName, module: String, context: Boolean, route: Boolean, needs: List<String> = emptyList()): GenPlan {
     val plan = GenPlan(p)
     val app = p.appModule ?: throw CliError("No app module (com.android.application) found.")
     val m = p.modules.firstOrNull { it.name == module } ?: throw CliError("No module $module in ${p.settingsFile.name}.")
@@ -510,7 +570,7 @@ internal fun planScreen(p: Project, n: FeatureName, module: String, context: Boo
     val manifest = "${p.rel(m.dir)}/src/main/AndroidManifest.xml"
     plan.put(manifest, addActivity(plan.text(manifest), fqn))
     plan.put(p.rel(build), addViewBinding(plan.text(p.rel(build))!!, build.name.endsWith(".kts")))
-    if (routed) plan.routeInApp(n.route, fqn)
+    if (routed) plan.routeInApp(n.route, fqn, needs)
     return plan
 }
 
@@ -524,8 +584,8 @@ internal val MAIN_STRINGS = setOf("settings_title")
 
 /**
  * The modules of a multi-module make:app around the screens planAppScreens(multi = true) wrote: :feature:main's
- * build file and manifest, :domain (Locator) and :data (Data.provide), the settings groups, the app's dependencies and
- * `Data.provide(this)` in App.kt.
+ * build file and manifest, :domain (the Container) and :data (DataServiceProvider), the settings groups, the app's
+ * dependencies, Providers.kt and `Container.boot(Providers.all(this))` in App.kt.
  */
 internal fun planMultiModules(p: Project, latest: (String) -> String? = ::fetchLatestVersion): GenPlan {
     val plan = GenPlan(p)
@@ -536,21 +596,21 @@ internal fun planMultiModules(p: Project, latest: (String) -> String? = ::fetchL
 
     plan.libraryModule(
         style, ":domain", "$ns.domain",
-        "// The app's business logic, shared by every feature: models, repository interfaces, use cases and Locator.\n" +
+        "// The app's business logic, shared by every feature: models, repository interfaces, use cases and the Container.\n" +
             "// Plain Kotlin only, no Android types (artisan make:app). See README.md.\n",
         emptyList(), viewBinding = false,
     )
     plan.put("domain/README.md", fillCore(templateText("domain/README.md.stub"), ns, "$ns.domain"))
-    plan.put("domain/src/main/java/${ns.replace('.', '/')}/domain/Locator.kt", fillCore(templateText("domain/Locator.kt.stub"), ns, "$ns.domain"))
+    plan.put(containerPath(ns), fillCore(templateText("domain/Container.kt.stub"), ns, "$ns.domain"))
 
     plan.libraryModule(
         style, ":data", "$ns.data",
-        "// How the app stores and loads what :domain describes: the repository implementations, provided to Locator\n" +
-            "// from App.kt with Data.provide(this) (artisan make:app). See README.md.\n",
+        "// How the app stores and loads what :domain describes: the repository implementations, bound in\n" +
+            "// DataServiceProvider (artisan make:app). See README.md.\n",
         listOf(style.project("implementation", ":domain"), "", coroutines(style)), viewBinding = false,
     )
     plan.put("data/README.md", fillCore(templateText("data/README.md.stub"), ns, "$ns.data"))
-    plan.put("data/src/main/java/${ns.replace('.', '/')}/data/Data.kt", fillCore(templateText("data/Data.kt.stub"), ns, "$ns.data"))
+    plan.put("data/src/main/java/${ns.replace('.', '/')}/data/DataServiceProvider.kt", fillCore(templateText("data/DataServiceProvider.kt.stub"), ns, "$ns.data"))
 
     // :feature:main: the screen's files are there already (planAppScreens)
     val mainPkg = "$ns.feature.main"
@@ -563,7 +623,7 @@ internal fun planMultiModules(p: Project, latest: (String) -> String? = ::fetchL
             listOf(
                 "// BaseActivity, screenViewModel { }, routes, every core module (re-exported)",
                 style.project("implementation", bootstrap),
-                "// the shared models and repositories, and Locator",
+                "// the shared models and repositories, and the Container",
                 style.project("implementation", ":domain"),
                 "",
             ) + featureLibs(style),
@@ -578,27 +638,67 @@ internal fun planMultiModules(p: Project, latest: (String) -> String? = ::fetchL
     plan.include(":data", "data", DATA_GROUP)
     plan.depend(app.name, ":feature:main")
     plan.depend(app.name, ":data")
-    appKtFile(p)?.let { f -> plan.put(p.rel(f), addDataProvide(plan.text(p.rel(f))!!, ns)) }
+    plan.provider(ns, "$ns.data.DataServiceProvider")
     style.putShared(plan.changed)
     return plan
 }
 
-/** App.kt with `Data.provide(this)` and the provide marker before the Bootstrap chain. Unchanged when it has them. */
-internal fun addDataProvide(appKt: String, ns: String): String {
-    if ("Data.provide(this)" in appKt) return appKt
-    val nl = if ("\r\n" in appKt) "\r\n" else "\n"
-    val chain = Regex("""(?m)^([ \t]*)Bootstrap\s*$""").find(appKt) ?: Regex("""(?m)^([ \t]*)Bootstrap\b""").find(appKt) ?: return appKt
-    val i = chain.groupValues[1]
-    val lines = "${i}// the repositories (Locator, in :domain): each data module provides its own, before any screen$nl" +
-        "${i}Data.provide(this)$nl${i}$PROVIDE_MARKER$nl$nl"
-    // above the comment lines that introduce the chain, so they stay with it
-    var at = chain.range.first
-    while (at > 0) {
-        val prevStart = appKt.lastIndexOf('\n', at - 2) + 1
-        if (!appKt.substring(prevStart, at).trimStart().startsWith("//")) break
-        at = prevStart
+/** Where :domain's Container.kt goes. */
+private fun containerPath(ns: String) = "domain/src/main/java/${ns.replace('.', '/')}/domain/Container.kt"
+
+/**
+ * The container's wiring, then [providerFqn] in Providers.kt: Container.kt in :domain (an app from before the
+ * container keeps its Locator next to it), Providers.kt in :app, and the boot line in App.kt. Each only when missing.
+ */
+internal fun GenPlan.provider(ns: String, providerFqn: String) {
+    val app = p.appModule ?: return
+    if (text(containerPath(ns)) == null) {
+        put(containerPath(ns), fillCore(templateText("domain/Container.kt.stub"), ns, "$ns.domain"))
     }
-    return addImport(appKt.substring(0, at) + lines + appKt.substring(at), "$ns.data.Data")
+    // App.kt and Providers.kt use the Container: :app needs :domain itself (:data's implementation doesn't pass it on)
+    depend(app.name, ":domain")
+    val appDir = javaRoot(p, app.dir)
+    // next to AppBoot.kt (boot/), or in the app package for an app from before boot/
+    val start = startFile(p)
+    val boot = start?.name == "AppBoot.kt"
+    val providers = providersFile(p)?.let { p.rel(it) } ?: "$appDir/${ns.replace('.', '/')}/${if (boot) "boot/" else ""}Providers.kt"
+    val stub = fillCore(templateText("app/Providers.kt.stub"), ns, ns).let { if (providers.endsWith("/boot/Providers.kt")) it else it.replaceFirst("package $ns.boot", "package $ns") }
+    val current = text(providers) ?: stub
+    val withLine = addProviderLine(current, providerFqn)
+    if (withLine == null) notes += "No \"$PROVIDER_MARKER\" line in $providers: add ${providerFqn.substringAfterLast('.')}(app) to its list."
+    else put(providers, withLine)
+    start?.let { f ->
+        val t = addContainerBoot(text(p.rel(f))!!, ns, if (boot) "app" else "this")
+        if (t == null) notes += "No Bootstrap chain in ${p.rel(f)}: add $CONTAINER_BOOT at the start of onCreate."
+        else put(p.rel(f), t)
+    }
+}
+
+/**
+ * App.kt with `Container.boot(Providers.all(this))` before the Bootstrap chain (after an older app's
+ * `XData.provide(this)` lines), and its import. Unchanged when it has it; null when there's no Bootstrap chain.
+ */
+internal fun addContainerBoot(appKt: String, ns: String, app: String = "this"): String? {
+    val bootLine = "Container.boot(Providers.all($app))"
+    if ("Container.boot(Providers.all(" in appKt) return appKt
+    val withBoot = if (PROVIDE_MARKER in appKt) {
+        insertBeforeMarker(appKt, PROVIDE_MARKER, bootLine)!!
+    } else {
+        val nl = if ("\r\n" in appKt) "\r\n" else "\n"
+        val chain = Regex("""(?m)^([ \t]*)Bootstrap\s*$""").find(appKt) ?: Regex("""(?m)^([ \t]*)Bootstrap\b""").find(appKt) ?: return null
+        val i = chain.groupValues[1]
+        val lines = "${i}// every module's dependencies (the Container, in :domain): each module's ServiceProvider, listed in Providers.kt$nl" +
+            "${i}$bootLine$nl$nl"
+        // above the comment lines that introduce the chain, so they stay with it
+        var at = chain.range.first
+        while (at > 0) {
+            val prevStart = appKt.lastIndexOf('\n', at - 2) + 1
+            if (!appKt.substring(prevStart, at).trimStart().startsWith("//")) break
+            at = prevStart
+        }
+        appKt.substring(0, at) + lines + appKt.substring(at)
+    }
+    return addImport(withBoot, "$ns.domain.Container")
 }
 
 // ---------- the commands ----------
@@ -640,12 +740,20 @@ private fun documentScreen(p: Project, plan: GenPlan, n: FeatureName) {
  */
 private fun refreshBase(p: Project) {
     val fresh = Project.find(p.root) ?: p
-    refreshCoreCode(fresh, ModuleKind.BASE).forEach { (f, what) -> Ui.say("  $f: $what (the base module today's code uses)", Tone.OK) }
+    ensurePipelineModule(fresh).forEach { Ui.say("  $it (the base module today's code uses)", Tone.OK) }
 }
+
+/** `--needs id,mode`: the extras a route needs, in order. */
+private fun needsOption(ctx: Ctx): List<String> =
+    ctx.option("--needs")?.split(',', ' ')?.map { it.trim() }?.filter { it.isNotEmpty() }?.distinct().orEmpty()
+
+/** How a screen opens: `open(Routes.EDITOR, "id" to ...)`. */
+internal fun openExample(route: String, needs: List<String>): String =
+    "open(Routes.$route" + needs.joinToString("") { ", \"$it\" to ..." } + ")"
 
 internal fun registerFeatures() {
     Registry.add(
-        "make:feature", "make:feature [name] [--layers] [--context]",
+        "make:feature", "make:feature [name] [--layers] [--context] [--needs id,...]",
         "A feature: its module (or a package in a single-module app) with Activity, ViewModel, State, Action, Event and layout, wired with a route",
     ) { ctx ->
         val p = ctx.project
@@ -655,20 +763,20 @@ internal fun registerFeatures() {
         val context = ctx.has("--context") || askYesNo("Does ${n.pascal}ViewModel need a Context (files, resources, a content resolver)?")
         if (multi) Ui.say("Fetching the latest versions (AndroidX, Material)...", Tone.DIM)
         refreshBase(p)
-        val plan = planFeature(p, n, layers, context)
+        val plan = planFeature(p, n, layers, context, needs = needsOption(ctx))
         plan.apply()
         report("make:feature ${n.kebab}", plan)
         documentScreen(p, plan, n)
         val where = if (multi && layers) ":feature:${n.kebab}:presentation" else if (multi) ":feature:${n.kebab}" else "${p.appModule?.name ?: ":app"} (feature/${n.pkg})"
         Ui.say("${n.pascal}Activity, ${n.pascal}ViewModel (${if (context) "BaseAndroidViewModel" else "BaseViewModel"}), ${n.pascal}State, ${n.pascal}Action, ${n.pascal}Event in $where.", Tone.OK)
-        if (layers) Ui.say("Next to it in feature/${n.kebab}/: :feature:${n.kebab}:domain (${n.pascal}Repository) and :data (${n.pascal}RepositoryImpl, provided in App.kt).", Tone.OK)
-        if (routesFile(p) != null) Ui.say("Open it from any module: open(Routes.${n.route})", Tone.OK)
+        if (layers) Ui.say("Next to it in feature/${n.kebab}/: :feature:${n.kebab}:domain (${n.pascal}Repository) and :data (${n.pascal}RepositoryImpl, bound in ${n.pascal}ServiceProvider, listed in Providers.kt).", Tone.OK)
+        if (routesFile(p) != null) Ui.say("Open it from any module: ${openExample(n.route, needsOption(ctx))}", Tone.OK)
         else Ui.say("Open it: start<${n.pascal}Activity>()", Tone.OK)
         Ui.say("  Sync Gradle in Android Studio. Its texts are in English in every language folder: translate them there.", Tone.DIM)
     }
 
     Registry.add(
-        "make:screen", "make:screen [name] [--module <path>] [--context] [--route]",
+        "make:screen", "make:screen [name] [--module <path>] [--context] [--route] [--needs id,...]",
         "A screen in a module you pick: Activity, ViewModel, State, Action, Event and layout, with its manifest entry",
     ) { ctx ->
         val p = ctx.project
@@ -681,12 +789,12 @@ internal fun registerFeatures() {
         if (module !in modules) throw CliError("$module isn't a screen module. Pick one of: ${modules.joinToString(", ")}")
         val context = ctx.has("--context") || askYesNo("Does ${n.pascal}ViewModel need a Context (files, resources, a content resolver)?")
         refreshBase(p)
-        val plan = planScreen(p, n, module, context, ctx.has("--route"))
+        val plan = planScreen(p, n, module, context, ctx.has("--route"), needsOption(ctx))
         plan.apply()
         report("make:screen ${n.kebab}", plan)
         documentScreen(p, plan, n)
         Ui.say("${n.pascal}Activity, ${n.pascal}ViewModel (${if (context) "BaseAndroidViewModel" else "BaseViewModel"}), ${n.pascal}State, ${n.pascal}Action, ${n.pascal}Event in $module.", Tone.OK)
-        if (ctx.has("--route") && routesFile(p) != null) Ui.say("Open it from any module: open(Routes.${n.route})", Tone.OK)
+        if (ctx.has("--route") && routesFile(p) != null) Ui.say("Open it from any module: ${openExample(n.route, needsOption(ctx))}", Tone.OK)
         else Ui.say("Open it from $module: start<${n.pascal}Activity>()", Tone.OK)
     }
 }
@@ -708,7 +816,7 @@ internal fun removeStrings(strings: String, names: Set<String>): String =
 /** What `purge feature <name>` removes: the folders to delete, and the new text of each file it changes. */
 internal class FeaturePurge(val delete: List<File>, val change: LinkedHashMap<File, String>)
 
-/** `purge feature [n]`: undoes make:feature (its module or package, includes, dependencies, route, provide, strings, events). */
+/** `purge feature [n]`: undoes make:feature (its module or package, includes, dependencies, route, provider, strings, events). */
 internal fun planFeaturePurge(p: Project, n: FeatureName): FeaturePurge {
     if (n.pkg in TAKEN) throw CliError("${n.snake} is one of make:app's own screens: purge takes out only what make:feature wrote.")
     val ns = appNamespace(p)
@@ -738,11 +846,15 @@ internal fun planFeaturePurge(p: Project, n: FeatureName): FeaturePurge {
             .forEach { edit(it, removeStrings(text(it), setOf("${n.snake}_title", "${n.snake}_back"))) }
     }
     routesFile(p)?.let { edit(it, removeLinesWith(text(it), Regex("""\bconst\s+val\s+${n.route}\s*="""))) }
-    appKtFile(p)?.let { f ->
-        var t = removeLinesWith(text(f), Regex("""route\(\s*Routes\.${n.route}\s*,"""))
+    listOfNotNull(routesMapFile(p), appKtFile(p)).distinct().forEach { f ->
+        var t = removeRouteLine(text(f), n.route)
         t = removeLinesWith(t, Regex("""\b${n.pascal}Data\.provide\("""))
         t = removeLinesWith(t, Regex("""^import\s+${Regex.escape(pkg)}\.""".removePrefix("^")))
         edit(f, t)
+    }
+    providersFile(p)?.let { f ->
+        val t = removeLinesWith(text(f), Regex("""\b${n.pascal}ServiceProvider\("""))
+        edit(f, removeLinesWith(t, Regex("""import\s+${Regex.escape(pkg)}\.""")))
     }
     eventFile(p)?.takeIf { it.isFile }?.let { doc ->
         edit(doc, removeEventRows(text(doc), screenEvents(n).flatMap { s -> s.third.map { it.first } }.toSet()).first)

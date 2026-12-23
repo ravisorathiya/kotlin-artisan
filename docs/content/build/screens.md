@@ -22,12 +22,12 @@ artisan make:screen preview --module :feature:editor
 ```
 
 Each screen comes as five files (Activity, ViewModel, State, Action, Event), a layout, its title in every language
-and its events in `event.md`. `make:feature` also adds `Routes.GALLERY` and `Routes.EDITOR`, and registers them in
-`App.kt`. Sync Gradle.
+and its events in `event.md`. `make:feature` also adds `Routes.GALLERY` and `Routes.EDITOR`, and says which screen each opens in
+`navigation/routes.kt`. Sync Gradle.
 
 ### Give the gallery its photos
 
-The interface in the feature's `domain`, the implementation in its `data`, provided once:
+The interface in the feature's `domain`, the implementation in its `data`, bound once:
 
 ```kotlin title="feature/gallery/domain/.../GalleryRepository.kt"
 data class Photo(val id: Long, val uri: String)
@@ -35,8 +35,8 @@ data class Photo(val id: Long, val uri: String)
 interface GalleryRepository { suspend fun photos(): List<Photo> }
 ```
 
-```kotlin title="feature/gallery/data/.../GalleryData.kt"
-Locator.provide(GalleryRepository::class) { GalleryRepositoryImpl(app) }   // reads MediaStore
+```kotlin title="feature/gallery/data/.../GalleryServiceProvider.kt"
+singleton<GalleryRepository> { GalleryRepositoryImpl(app) }   // reads MediaStore
 ```
 
 ### The gallery's State, Action and ViewModel
@@ -62,7 +62,7 @@ class GalleryViewModel(
 }
 ```
 
-The Activity makes it with `screenViewModel { handle -> GalleryViewModel(handle, Locator.get()) }`, draws `state`
+The Activity makes it with `screenViewModel { handle -> GalleryViewModel(handle, Container.get()) }`, draws `state`
 into the grid, and opens the editor on the event: `open(Routes.EDITOR) { putExtra("id", event.id) }`.
 
 ### The editor
@@ -100,4 +100,4 @@ Run it: `artisan app:install`.
 Next: [3. Ads](#/build/ads).
 
 **Go deeper:** [Screens](#/basics/screens) (the base classes, `ScreenConfig`), [Modules and features](#/architecture/modules)
-(routes, `Locator`), [Conventions](#/architecture/conventions) (the five files).
+(routes), [The container](#/architecture/container), [Conventions](#/architecture/conventions) (the five files).

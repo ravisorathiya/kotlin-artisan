@@ -1,0 +1,14 @@
+package {{APP}}.pipeline.pipes
+
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.ScreenConfig
+import {{APP}}.base.screen.ScreenPipe
+import {{APP}}.pipeline.keepScreenOn
+
+/** The screen never dims or locks while this screen is open (ScreenConfig.keepScreenOn): a player, a reader. */
+object KeepScreenOnPipe : ScreenPipe {
+
+    override fun handle(screen: BaseActivity, config: ScreenConfig) {
+        if (config.keepScreenOn) screen.keepScreenOn()
+    }
+}

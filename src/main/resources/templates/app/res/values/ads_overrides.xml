@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?><!--
     App-side restyle of :core:integration:ads shapes (same names here win).
-    Ad colours are not here: they're passed in App.kt, Ads.init(colors = AdColors(...), darkColors = ...).
+    Ad colours are not here: they're set in boot/AdsBoot.kt (setColors { AdColors(...) }), from the theme.
 -->
 <resources>
 

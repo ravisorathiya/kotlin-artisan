@@ -2,7 +2,7 @@
 // ║ 🛠️ DEBUG CONFIG IN THE BUILD (artisan make:firebase)                               ║
 // ║ 📌 The app's build file applies it, as its last line:                              ║
 // ║    apply(from = "<this module>/debug_config.gradle")                               ║
-// ║ 🔀 The settings → :core:foundation:config (config/app.kt, ads.kt, logging.kt ...)  ║
+// ║ 🔀 The settings → :config (config/app.kt, ads.kt, logging.kt ...)                  ║
 // ║    make:firebase keeps this file current                                           ║
 // ╟────────────────────────────────────────────────────────────────────────────────────╢
 // ║ 🆔 AdMob app id → manifestPlaceholders.admobAppId (LIVE_ADS, APP_ID_*)             ║
@@ -20,8 +20,9 @@
 def artisanModule = rootProject.findProject(":core:integration:firebase")
 def artisanModuleDir = artisanModule != null ? artisanModule.projectDir : rootProject.file(":core:integration:firebase".substring(1).replace(':', '/'))
 // the switches: every file of the config package (app.kt, ads.kt, logging.kt ...), keyed Object.NAME
-def artisanConfigModule = rootProject.findProject(":core:foundation:config")
-def artisanConfigModuleDir = artisanConfigModule != null ? artisanConfigModule.projectDir : rootProject.file("core/foundation/config")
+// (:config at the root; an app from 0.26.0 has it at :core:foundation:config)
+def artisanConfigModule = rootProject.findProject(":config") ?: rootProject.findProject(":core:foundation:config")
+def artisanConfigModuleDir = artisanConfigModule != null ? artisanConfigModule.projectDir : rootProject.file("config")
 def artisanDebugConfig = new File(artisanConfigModuleDir, "src/main/java/" + "{{APP}}.config".replace('.', '/'))
 def artisanConfig = ArtisanDebugConfig.read(artisanDebugConfig)
 if (artisanConfig.isEmpty()) {
@@ -132,6 +133,7 @@ class ArtisanReleaseSwitches extends DefaultTask {
         if (c["AppConfig.EVENT_BOX"] == "true") wrong << "config/app.kt: EVENT_BOX = true: testers' event box on every screen"
         if (c["AppConfig.LIVE_ADS"] != "true") wrong << "config/app.kt: LIVE_ADS = false: Google's TEST ads and app id"
         else if (!c["AdsConfig.APP_ID_LIVE"]) wrong << "config/ads.kt: APP_ID_LIVE is empty: the test app id is used"
+        if (c["AdsConfig.ADS_ENABLED"] == "false") wrong << "config/ads.kt: ADS_ENABLED = false: no ads at all in this build"
         if (c["FirebaseConfig.REMOTE_AUDIT_IN_RELEASE"] == "true") wrong << "config/firebase.kt: REMOTE_AUDIT_IN_RELEASE = true: every Remote Config key and value in logcat"
         if (wrong.isEmpty()) {
             logger.lifecycle("Release guard: the config is release-ready (live ads, live app id, no event box).")
@@ -198,7 +200,7 @@ class ArtisanLoggingGuard extends DefaultTask {
 }
 
 /**
- * exportRemoteConfig: every `by remote...` property of AdsConstant with its default, in Firebase's template format
+ * exportRemoteConfig: every `by remote...` property of AdsConstant, then every flag of config/features.kt, with its default, in Firebase's template format
  * (console: Remote Config › Publish from a file). Test / live pairs follow AppConfig.LIVE_ADS, as the app does. Values it
  * can't read (an expression) are left out, with a warning. Writes only when the text changed.
  */
@@ -261,6 +263,12 @@ class ArtisanRemoteConfig extends DefaultTask {
             if (raw == null) { skipped << key; continue }
             def type = fn == "remoteBoolean" ? "BOOLEAN" : fn in ["remoteInt", "remoteLong", "remoteDouble"] ? "NUMBER" : "STRING"
             params << [key, raw, type]
+        }
+        // the feature flags (config/features.kt): `val NEW_EDITOR by flag(false)` -> new_editor, BOOLEAN
+        def features = new File(debugConfig, "features.kt")
+        if (features.isFile()) {
+            def f = features.text =~ /(?m)^\s*val\s+(\w+)\s+by\s+flag\(\s*(?:default\s*=\s*)?(true|false)\s*(?:,\s*key\s*=\s*"([^"]+)"\s*)?\)/
+            f.each { g -> params << [g[3] ?: g[1].toLowerCase(), g[2], "BOOLEAN"] }
         }
         def body = params.collect { p ->
             "    ${json(p[0])}: {\n      \"defaultValue\": { \"value\": ${json(p[1])} },\n      \"valueType\": \"${p[2]}\"\n    }"

@@ -5,7 +5,7 @@ Screens make one-line calls: `view.fadeIn()`, `pin.shake()`, `cta.pressBounce()`
 (no Compose, no Lottie), AndroidX only, and works over Java and RTL.
 
 It comes with `:core:platform:bootstrap` (`api`), so the app and feature modules already have it. Bootstrap also sets
-it up from `AnimConfig` (`config/anim.kt` in `:core:foundation:config`), so **nothing has to be wired by hand**. A core module adds
+it up from `AnimConfig` (`config/anim.kt` in `:config`), so **nothing has to be wired by hand**. A core module adds
 `implementation(project(":core:foundation:anim"))`.
 
 ## Wiring (what an installer does, all of it)
@@ -17,7 +17,7 @@ it up from `AnimConfig` (`config/anim.kt` in `:core:foundation:config`), so **no
 | `Bootstrap.init` | `Anim.setEnabled(AnimConfig.ENABLED)...setEvents { firebaseEvent(it) }.setLogger { t, e -> logging(t, e) }` (there already) |
 | `config/anim.kt` | `AnimConfig`: `AnimConfig.ENABLED`, `AnimConfig.LIST`, `AnimConfig.NAVIGATION`, `AnimConfig.GUIDE`, `AnimConfig.LOOPS`, `AnimConfig.SPEED` |
 | app theme (optional) | `<item name="android:windowAnimationStyle">@style/Animation.Anim.Screen</item>`: the app-wide screen transition (`:core:foundation:theme` sets it) |
-| `App.kt` (optional) | `Bootstrap.setAnim { setGuideStyle { ctx -> GuideStyle(...) } }`: the guide in the app's colours |
+| `boot/AppBoot.kt` (optional) | `Bootstrap.setAnim { setGuideStyle { ctx -> GuideStyle(...) } }`: the guide in the app's colours |
 | catalog | `androidx-recyclerview`, `androidx-lifecycle-runtime-ktx`, `androidx-core-ktx`, `androidx-activity-ktx` |
 
 The module carries its own defaults (colours in `values` / `values-night`, guide texts in the app's 12 languages,

@@ -10,7 +10,7 @@ also gets a force-update dialog driven by Remote Config.
 ## How it connects
 
 ```flow
-App.kt --setPlayStore { setTexts(PlayTexts(...)) }--> Bootstrap.init --> PlayStore.init(app, onExternalFlow = { Ads.noAppOpen() }) // no app-open ad over Play's update and review screens
+boot/PlayStoreBoot.kt --setPlayStore(PlayStoreBoot.playStore): setTexts(PlayTexts(...))--> Bootstrap.init --> PlayStore.init(app, onExternalFlow = { Ads.noAppOpen() }) // no app-open ad over Play's update and review screens
 Main --InAppUpdate.check(this)--> Play --flexible download--> "a Restart bar"
 "a happy moment" --InAppReview.request(this)--> "Play's review card" // Play decides if it shows
 AdsConstant.updateNow = "yes" --> UpdateDialog --> "the store page" // on every screen
@@ -49,7 +49,7 @@ instead (`AppActions.rateApp`).
 `feature/update/UpdateDialog.kt` is in the app (make:app writes it). It shows when the Remote Config key `updateNow`
 is `yes`, and it can't be closed: no back, no tap outside. Update Now opens the store page.
 
-- `App.kt` shows it on every screen as it comes to the front, and on the current screen when a Remote Config change
+- `boot/UpdateBoot.kt` shows it on every screen as it comes to the front, and on the current screen when a Remote Config change
   turns it on while the app is open.
 - The splash stays behind it, and no splash ad shows.
 - Its events: `update_dlg_show`, `update_dlg_now_click`.

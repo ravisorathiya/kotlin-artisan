@@ -64,7 +64,7 @@ Next: [2. Gallery, editor, preview](#/build/screens).
 ::: details What changed in the project
 | File | What changed |
 |---|---|
-| `settings.gradle.kts` | the 11 core modules, grouped by layer; `:feature:main`, `:domain`, `:data`, `:ai`; JitPack (for Event Box) |
+| `settings.gradle.kts` | `:config`, the 11 core modules grouped by layer; `:feature:main`, `:domain`, `:data`, `:ai`; JitPack (for Event Box) |
 | `app/build.gradle.kts` | view binding, SDK 36 / 36 / 26, `implementation(project(":core:platform:bootstrap"))`, the switches script on the last line |
 | `AndroidManifest.xml` | `.App`, `AppTheme`, the locale config, `POST_NOTIFICATIONS`, the AdMob id from `config/ads.kt`, the screens (Splash is the launcher) |
 | `res/values*/strings.xml` | the screens' texts in 12 languages. Your strings stay |

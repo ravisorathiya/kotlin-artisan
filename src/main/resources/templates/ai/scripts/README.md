@@ -7,6 +7,7 @@ module may import or run them at build time.
 | Script | What it does | Needs |
 |---|---|---|
 | [recolor.py](recolor.py) | Recolours one colour of a PNG into one variant per theme (`<name>_<theme>.webp`) | Python 3, Pillow |
+| [figma_compare.py](figma_compare.py) | Compares a Figma export with a phone screenshot: side by side, overlay, diff, numbered boxes, a report in px and dp (`figma_screen` skill) | Python 3, Pillow |
 
 ## Rules
 

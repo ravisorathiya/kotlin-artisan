@@ -1,4 +1,4 @@
-# `:core:foundation:config`: every switch of the app, one file per concern
+# `:config`: every switch of the app, one file per concern
 
 Like Laravel's `config/` folder: each concern has its own file, and each file holds one object of `const val`
 switches. A module reads its own file; a new switch is one line in the right file.
@@ -34,6 +34,7 @@ Flip two lines in `app.kt`, and put your app id in `ads.kt`:
 const val EVENT_BOX = false     // app.kt
 const val LIVE_ADS = true       // app.kt
 const val APP_ID_LIVE = "ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy"     // ads.kt
+const val ADS_ENABLED = true    // ads.kt (false only while you work without ads)
 ```
 
 A release build warns when these aren't ready (`checkReleaseSwitches`, in the Firebase module's
@@ -45,6 +46,7 @@ A release build warns when these aren't ready (`checkReleaseSwitches`, in the Fi
 |---|---|---|---|
 | app | `EVENT_BOX` | `true` | the testers' event box on every screen, full logcat. `false` for the Play Store |
 | app | `LIVE_ADS` | `false` | your ad units and app id. `false` = Google's test ads |
+| ads | `ADS_ENABLED` | `true` | the master switch: `false` = no ads at all (no SDK, no requests, no consent form), the splash goes on |
 | ads | `APP_ID_LIVE` / `APP_ID_TEST` | `""` / Google's test id | the AdMob app id; the manifest gets `APP_ID` through `${admobAppId}` |
 | ads | `TEST_IDS` | `NEXT_GEN` | which test units: `NEXT_GEN` (`/21775744923/example/…`) or `ADMOB` (`ca-app-pub-3940256099942544/…`) |
 | ads | `INTER_WAIT_LOADER` / `INTER_WAIT_MILLIS` | `false` / `1000L` | a short "Loading ad" screen before each interstitial, and how long (5000 at most) |
@@ -78,6 +80,16 @@ A release build warns when these aren't ready (`checkReleaseSwitches`, in the Fi
 | events | `BOX_SESSION_HOURS` | `0.5` | the box's list restarts after this long in the background |
 | events | `BOX_BYPASS` + `BYPASS_SUFFIXES` / `PREFIXES` / `NAMES` | lifecycle hidden | names the box leaves out (they still go to Firebase) |
 | events | `ALWAYS_SHOW` | empty | names the box always shows, bypass or not |
+
+## Feature flags (features.kt)
+
+```kotlin
+val NEW_EDITOR by flag(false)                         // features.kt; Remote Config key new_editor
+if (FeaturesConfig.NEW_EDITOR.isOn) { ... }           // anywhere
+```
+
+A test's `Flags.fake(...)`, then the phone (`artisan app:flag new_editor on`, debug builds only), then Remote Config,
+then the default. Every flag goes into `remote_config.json`. How it decides: `Flags.kt`.
 
 ## A new switch
 

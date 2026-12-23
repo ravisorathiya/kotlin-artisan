@@ -1,0 +1,13 @@
+package {{PKG}}.data
+
+import android.content.Context
+import {{APP}}.domain.ServiceProvider
+import {{APP}}.domain.singleton
+import {{PKG}}.domain.{{Name}}Repository
+
+/** Binds {{Title}}'s repositories. Listed in Providers.kt (in :app) by artisan. */
+class {{Name}}ServiceProvider(private val app: Context) : ServiceProvider {
+    override fun register() {
+        singleton<{{Name}}Repository> { {{Name}}RepositoryImpl(app) }
+    }
+}

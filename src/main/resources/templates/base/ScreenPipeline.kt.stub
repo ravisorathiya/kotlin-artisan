@@ -1,0 +1,99 @@
+package {{APP}}.base.screen
+
+import {{APP}}.base.BaseActivity
+
+/*
+ * The engine: the words the timetable is written in (pipeline/pipeline.kt in :core:platform:pipeline), and the one
+ * call BaseActivity makes at each moment:
+ *
+ *     val appPipeline = pipeline {
+ *         KeepScreenOnPipe runs onCreate
+ *         IdleLockPipe runs onResume and onTouch
+ *     }
+ */
+
+/** A moment in a screen's life, in the order a screen meets them. */
+enum class Moment {
+    /** Before `super.onCreate`: the theme, window features. No views yet. */
+    BEFORE_CREATE,
+
+    /** After `super.onCreate`: window flags, orientation, the keyboard mode, back handling. */
+    CREATE,
+
+    /** After each `setContentView`: insets, the cutout, anything that needs the content view. */
+    CONTENT,
+
+    /** Every `onResume`: the bars, things that may have changed while the screen was away. */
+    RESUME,
+
+    /** `onUserLeaveHint`: the user is leaving (Home, Recents). Picture-in-picture goes here. */
+    LEAVE,
+
+    /** `onUserInteraction`: any touch or key. Idle timers go here. */
+    TOUCH,
+}
+
+/** A moment as a timetable line says it: `onCreate`. */
+class Moments internal constructor(internal val all: Set<Moment>)
+
+/** One timetable line: a pipe and when it runs. `and` adds a moment: `IdleLockPipe runs onResume and onTouch`. */
+class Timing internal constructor(
+    internal val pipe: ScreenPipe,
+    internal val moments: MutableSet<Moment>,
+) {
+    infix fun and(more: Moments): Timing = apply { moments += more.all }
+}
+
+/** The inside of `pipeline { }`: each line says which pipe runs when, and the lines run in the order written. */
+class Pipeline internal constructor() {
+
+    private val timetable = mutableListOf<Timing>()
+
+    val beforeCreate = Moments(setOf(Moment.BEFORE_CREATE))
+    val onCreate = Moments(setOf(Moment.CREATE))
+    val onContent = Moments(setOf(Moment.CONTENT))
+    val onResume = Moments(setOf(Moment.RESUME))
+    val onLeave = Moments(setOf(Moment.LEAVE))
+    val onTouch = Moments(setOf(Moment.TOUCH))
+
+    /** `KeepScreenOnPipe runs onCreate`. */
+    infix fun ScreenPipe.runs(moments: Moments): Timing =
+        Timing(this, moments.all.toMutableSet()).also { timetable += it }
+
+    /** The pipes that run at [moment], in the order they were written. */
+    internal fun at(moment: Moment): List<ScreenPipe> =
+        timetable.filter { moment in it.moments }.map { it.pipe }
+}
+
+/** A timetable: `pipeline { KeepScreenOnPipe runs onCreate }`. */
+fun pipeline(timetable: Pipeline.() -> Unit): Pipeline = Pipeline().apply(timetable)
+
+/** No pipes of its own: what a screen has until it says otherwise. */
+val noPipes: Pipeline = pipeline {}
+
+/**
+ * The app's timetable. :core:platform:pipeline installs it at start-up (App Startup, PipelineInitializer), before
+ * the first screen: nothing to call.
+ */
+object ScreenPipeline {
+
+    private var app: Pipeline? = null
+
+    /** The pipes every screen runs: `ScreenPipeline.install(appPipeline)`. */
+    fun install(pipeline: Pipeline) {
+        app = pipeline
+    }
+
+    internal fun at(moment: Moment): List<ScreenPipe> {
+        // :core:platform:pipeline comes with :core:platform:bootstrap; its startup entry installs it
+        val pipeline = app ?: error("No screen pipeline: the app needs :core:platform:pipeline")
+        return pipeline.at(moment)
+    }
+}
+
+/** Runs what the timetable says for [moment]: the app's pipes, then the screen's own (ScreenConfig.pipes). */
+internal fun BaseActivity.flow(moment: Moment) {
+    val config = screenConfig
+    val pipes = ScreenPipeline.at(moment) + config.pipes.at(moment)
+    pipes.forEach { pipe -> pipe.handle(this, config) }
+}

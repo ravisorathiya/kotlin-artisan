@@ -16,8 +16,9 @@ fun registerAi() {
 /** Files every workspace gets from templates/ai/ (also added to an existing workspace when missing). */
 internal val AI_TEMPLATE_FILES = listOf(
     "skill/README.md", "skill/artisan.md", "skill/app_map.md", "skill/feature.md", "skill/firebase_module.md", "skill/ads.md", "skill/bootstrap.md", "skill/wire_ad.md", "skill/theme.md", "skill/logging.md", "skill/permission.md", "skill/analytics_events.md", "skill/crash_hardening.md", "skill/workflow.md",
-    "skill/r8_keep.md", "skill/remote_keys.md", "skill/dependency_update.md", "skill/upgrade.md", "skill/release_build.md", "skill/testing.md", "skill/network.md",
-    "scripts/README.md", "scripts/recolor.py",
+    "skill/r8_keep.md", "skill/remote_keys.md", "skill/dependency_update.md", "skill/upgrade.md", "skill/release_build.md", "skill/testing.md", "skill/network.md", "skill/database.md", "skill/navigation.md",
+    "skill/screen_pipeline.md", "skill/flags.md", "skill/container.md", "skill/figma_screen.md",
+    "scripts/README.md", "scripts/recolor.py", "scripts/figma_compare.py",
 )
 
 private fun aiTemplate(path: String): String =
@@ -424,7 +425,7 @@ internal fun aiReadme(p: Project, version: String): String {
         add("├── plan/")
         add("│   ├── MASTER_OVERVIEW.md    (feature index + apply order: start here)")
         add("│   └── <feature>/            (overview.md, reference/*.txt, apply_bundle.ps1)")
-        add("├── scripts/                  (README.md rules, recolor.py, ... helper scripts)")
+        add("├── scripts/                  (README.md rules, recolor.py, figma_compare.py, ... helper scripts)")
         add("├── skill/                    (logging.md, permission.md, analytics_events.md, crash_hardening.md)")
         add("└── workflow/")
         add("    └── ${"$version/".padEnd(22)}(overview.md, phase_1.md)")

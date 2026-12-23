@@ -33,10 +33,13 @@ One file per feature. The roadmap and the order are in [workflow/v_0_17/overview
 | [viewmodel_onstart.md](viewmodel_onstart.md) | 0.25.9 | `[x]` |
 | [viewmodel_config.md](viewmodel_config.md) | 0.25.10 | `[x]` |
 | [config_folder.md](config_folder.md) | 0.26.0 | `[x]` |
-| [make_billing.md](make_billing.md) | 0.27.0 | `[ ]` |
-| [make_update.md](make_update.md) | 0.28.0 | `[ ]` |
-| [make_notify.md](make_notify.md) | 0.29.0 | `[ ]` |
-| [make_worker.md](make_worker.md) | 0.30.0 | `[ ]` |
-| [check_release.md](check_release.md) | 0.31.0 | `[ ]` |
-| [deps.md](deps.md) | 0.32.0 | `[ ]` |
+| [laravel_magic.md](laravel_magic.md) | 0.27.0 | `[x]` |
+| [navigation.md](navigation.md) | 0.27.0 | `[x]` |
+| [screen_pipeline.md](screen_pipeline.md) | 0.27.0 | `[x]` |
+| [make_billing.md](make_billing.md) | 0.28.0 | `[ ]` |
+| [make_update.md](make_update.md) | 0.29.0 | `[ ]` |
+| [make_notify.md](make_notify.md) | 0.30.0 | `[ ]` |
+| [make_worker.md](make_worker.md) | 0.31.0 | `[ ]` |
+| [check_release.md](check_release.md) | 0.32.0 | `[ ]` |
+| [deps.md](deps.md) | 0.33.0 | `[ ]` |
 <!-- /artisan:plans -->

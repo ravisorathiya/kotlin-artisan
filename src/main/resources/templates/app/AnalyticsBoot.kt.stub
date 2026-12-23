@@ -1,0 +1,27 @@
+package {{APP}}.boot
+
+import android.app.Application
+import android.widget.ImageView
+import {{APP}}.R
+import {{APP}}.firebase.Analytics
+import {{APP}}.theme.AppTheme
+import {{APP}}.core.theme.R as ThemeR
+
+/** The event box testers see (debug builds): its look and its shake. Colours come from the theme. */
+object AnalyticsBoot {
+    fun eventBox(app: Application): Analytics.() -> Unit = {
+        setIcon(R.drawable.ic_event_box) // events glyph, not the app icon
+            .setBubbleIconScaleType(ImageView.ScaleType.CENTER_INSIDE)
+            .setBubbleBackgroundColor(AppTheme.color(app, ThemeR.attr.appPrimary))
+            .setBubbleBorderColor(AppTheme.color(app, ThemeR.attr.appAccent))
+            .setBubbleBorderWidthDp(1.5f)
+            .setBubbleCornerRadiusDp(-1f) // -1 = fully round
+            .setStartState(pinned = true)
+            .setShake(
+                enabled = true,             // shake the phone: the box comes back, a shake button in its header
+                canShakeDisabled = true,    // a shake also hides it (the session and the log stay)
+                canShakeEndSession = false, // true: a shake ends the session and clears the log, no undo
+                sensitivity = Analytics.ShakeSensitivity.MEDIUM, // LIGHT (emulators) / MEDIUM / HARD
+            )
+    }
+}

@@ -1,0 +1,51 @@
+package {{APP}}.pipeline
+
+import {{APP}}.base.screen.pipeline
+import {{APP}}.pipeline.pipes.AppOpenAdPipe
+import {{APP}}.pipeline.pipes.BrightnessPipe
+import {{APP}}.pipeline.pipes.CutoutPipe
+import {{APP}}.pipeline.pipes.InsetsPipe
+import {{APP}}.pipeline.pipes.KeepScreenOnPipe
+import {{APP}}.pipeline.pipes.KeyboardPipe
+import {{APP}}.pipeline.pipes.OrientationPipe
+import {{APP}}.pipeline.pipes.SecurePipe
+import {{APP}}.pipeline.pipes.SystemBarsPipe
+import {{APP}}.pipeline.pipes.ThemeLockPipe
+import {{APP}}.pipeline.pipes.TransitionPipe
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🚰 THE SCREEN PIPELINE · read this first                     ║
+// ║ Every screen behaviour, and when it runs, in order.          ║
+// ║ A screen turns one on: copy(keepScreenOn = true)             ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ ➕ A new behaviour: artisan make:pipe <name>                 ║
+// ║ 🔎 What's there:    artisan list:pipes                       ║
+// ║ ➖ Not needed:      artisan purge pipe <name>                ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * One line per pipe, read aloud: "keep screen on pipe runs on create". The moments, in the order a screen meets
+ * them: beforeCreate, onCreate, onContent (after setContentView), onResume, onLeave (Home, Recents), onTouch.
+ *
+ *     PipPipe runs onLeave
+ *     IdleLockPipe runs onResume and onTouch
+ *
+ * The order matters where two pipes touch the same thing. A screen adds its own, after these:
+ * `copy(pipes = pipeline { FullScreenVideoPipe runs onCreate })`.
+ */
+val appPipeline = pipeline {
+
+    ThemeLockPipe runs beforeCreate
+    OrientationPipe runs onCreate
+    KeyboardPipe runs onCreate
+    BrightnessPipe runs onCreate
+    KeepScreenOnPipe runs onCreate
+    SecurePipe runs onCreate
+    TransitionPipe runs onCreate
+    AppOpenAdPipe runs onCreate
+    InsetsPipe runs onContent
+    // after InsetsPipe: edge-to-edge sets its own cutout mode
+    CutoutPipe runs onContent
+    SystemBarsPipe runs onResume
+    // artisan make:pipe adds a pipe here
+}

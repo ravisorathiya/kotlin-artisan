@@ -1,0 +1,32 @@
+package {{APP}}.base.nav
+
+/**
+ * Asked before a screen opens, like Laravel middleware: may it open now? One answer, quickly: it runs on the tap.
+ *
+ *     object PremiumGuard : Guard {
+ *         override fun check(route: String) =
+ *             if (Premium.active) letThrough() else sendTo(Routes.PAYWALL)
+ *     }
+ *
+ * Put it in front of screens in app/navigation/routes.kt: `behind(PremiumGuard) { ... }`.
+ * `artisan make:guard <name> --on <route>` writes one and puts it there.
+ */
+fun interface Guard {
+    fun check(route: String): Verdict
+}
+
+/** What a [Guard] answers. */
+sealed interface Verdict {
+    data object Open : Verdict
+    data class SendTo(val route: String) : Verdict
+    data class Stop(val why: String) : Verdict
+}
+
+/** The screen opens. */
+fun letThrough(): Verdict = Verdict.Open
+
+/** Another screen opens instead: the paywall, the sign-in, the onboarding. */
+fun sendTo(route: String): Verdict = Verdict.SendTo(route)
+
+/** Nothing opens, and [why] goes to the log. */
+fun stop(why: String): Verdict = Verdict.Stop(why)

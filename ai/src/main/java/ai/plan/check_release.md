@@ -1,6 +1,6 @@
 # check:release
 
-Version: 0.31.0
+Version: 0.32.0
 Workflow: v_0_17
 Summary: `check:release` + gate in `make:apk` / `make:aab --release`
 Status: `[ ]`

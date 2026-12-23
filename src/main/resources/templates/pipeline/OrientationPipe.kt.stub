@@ -1,0 +1,14 @@
+package {{APP}}.pipeline.pipes
+
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.ScreenConfig
+import {{APP}}.base.screen.ScreenPipe
+import {{APP}}.pipeline.turn
+
+/** Which way the screen turns (ScreenConfig.orientation). Default: it doesn't (nosensor, as the manifest). */
+object OrientationPipe : ScreenPipe {
+
+    override fun handle(screen: BaseActivity, config: ScreenConfig) {
+        screen.turn(config.orientation)
+    }
+}

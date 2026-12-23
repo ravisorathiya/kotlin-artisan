@@ -19,7 +19,7 @@ same change. `<app>` is the app's package (`com.example.app`), `<pkg>` the same 
    the Google Mobile Ads SDK, Play Core or `Toast.makeText` / `Log` straight from a screen.
 2. **The app depends on `:core:platform:bootstrap` only.** It re-exports every core module (`api`), so every import below
    already resolves in `:app`. Never add `implementation(project(":core:integration:ads"))` etc. to the app.
-3. **No setup in screens.** Everything is set up once by the `Bootstrap` chain in `App.kt`. Screens only call.
+3. **No setup in screens.** Everything is set up once, at start: `App.kt` calls `Bootstrap.inject(this)`, and `boot/AppBoot.kt` runs the `Bootstrap` chain. Screens only call.
 4. **Nothing exists for it?** Generic and stateless → add it to `:core:foundation:common` (§5). About ads / analytics / Play →
    the module that owns it, with its README. Not sure → `ASK DEV`.
 
@@ -33,24 +33,44 @@ same change. `<app>` is the app's package (`com.example.app`), `<pkg>` the same 
 | `:core:integration:ads`       | `<app>.ads`       | every ad, GDPR, `AppActions` (share / rate / links), `ActivityStack`      |
 | `:core:integration:playstore` | `<app>.playstore` | in-app update, in-app review                                              |
 | `:core:platform:base`        | `<app>.base`      | `BaseActivity` (saved language, app-open switch, bar icons), `BaseViewModel`, `AppLocale` |
-| `:core:platform:bootstrap` | `<app>.bootstrap` | the one init chain in `App.kt`, nothing else                              |
+| `:core:platform:bootstrap` | `<app>.bootstrap` | the one init chain (called from `boot/AppBoot.kt`), nothing else                              |
 
 ---
 
-## 1. `App.kt`: the one chain (already there)
+## 1. The start: `App.kt` is one line, `boot/` does the work (already there)
+
+`App.kt` is `Bootstrap.inject(this)` and never changes. Everything the app sets up at start is in
+`app/.../boot/`, one file per concern, and `AppBoot.kt` runs them in order:
+
+| File | What | Change it for |
+|---|---|---|
+| `AppBoot.kt` | `fun Bootstrap.inject(app)`: the language, the container, the chain, the update dialog | a new start step (a new SDK, a new concern: a new `XBoot.kt`, one line here) |
+| `AnalyticsBoot.kt` | the event box look and its shake | the testers' bubble |
+| `AdsBoot.kt` | the ads' colours, texts, `setEnabled { }`, events | a premium flag, the ads' look |
+| `PlayStoreBoot.kt` | the update Snackbar texts | Play texts |
+| `UpdateBoot.kt` | the force-update dialog on every screen | how the dialog shows |
+| `Providers.kt` | every module's ServiceProvider | artisan adds a line per module; yours the same way |
+
+The screens are in `app/.../navigation/routes.kt` (`Routes.X opens XActivity::class`): see the `navigation` skill.
 
 ```kotlin
-Bootstrap
-    .setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme)    // first: every module reads AppTheme
-    .setAnalytics { setIcon(R.drawable.<icon>).setStartState(pinned = true) }
-    .setAds {
-        setColors { AdColors(background = themeColor(ThemeR.attr.appCard), ...) }   // runs in light and in dark
-            .setTexts(AdTexts(badge = R.string.ads_badge, install = ..., loading = ..., tapToExit = ..., noAppFound = ...))
-            .setEnabled { true }                                    // a premium flag goes here: false = no ads anywhere
-    }
-    .setPlayStore { setTexts(PlayTexts(updateDownloaded = R.string.play_update_downloaded, restart = R.string.play_update_restart)) }
-    .init(this)
+// boot/AppBoot.kt
+fun Bootstrap.inject(app: Application) {
+    AppLanguage.adoptSystemPick()
+    Container.boot(Providers.all(app))                                   // multi-module apps
+    Bootstrap
+        .setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme)          // first: every module reads AppTheme
+        .setRoutes(appRoutes)                                            // navigation/routes.kt
+        .setAnalytics(AnalyticsBoot.eventBox(app))
+        .setAds(AdsBoot.ads)                                             // setColors / setTexts / setEnabled { true }
+        .setPlayStore(PlayStoreBoot.playStore)
+        .init(app)
+    UpdateBoot.start(app)
+}
 ```
+
+Never put setup code back into `App.kt`, and never in a screen. Older apps (before `boot/`) keep the whole chain
+in `App.kt`; artisan writes their routes and container line there.
 
 - Core modules have **no strings of their own** (colours: only the theme module's palette): the app passes its ids (`AdTexts`, `PlayTexts`,
   `AdColors`) and translates them in `values-xx`. `init` throws when a required `setTexts` / `setColors` is missing.
@@ -92,7 +112,7 @@ lifecycleScope.launch { val token = Messaging.token(); Messaging.subscribe("news
 ```
 
 Switches for debug / release (event box, live ads, log volume, splash wait) are one-liners in
-`core/foundation/config/.../config/*.kt` (one file per concern). Deeper: [firebase_module.md](firebase_module.md), [logging.md](logging.md),
+`config/.../config/*.kt` (one file per concern). Deeper: [firebase_module.md](firebase_module.md), [logging.md](logging.md),
 [analytics_events.md](analytics_events.md).
 
 ---
@@ -238,7 +258,7 @@ Import and call; `Anim` starts from `AnimConfig` (`config/anim.kt`) on its own. 
 5. **Manifest:** `android:name=".App"` and
    `<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobAppId}" />`.
    The modules already declare `INTERNET` / `ACCESS_NETWORK_STATE`.
-6. **`App.kt`:** the chain in §1, with the app's `AdColors`, `AdTexts`, `PlayTexts` and their strings in
+6. **`boot/`:** the start in §1 (`App.kt` = `Bootstrap.inject(this)`), with the app's `AdColors`, `AdTexts`, `PlayTexts` and their strings in
    `strings.xml` + `values-xx`.
 7. **Config:** `config/app.kt` + `config/ads.kt` (`AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS`; live AdMob id `""` → `ASK DEV`; each
    `const val` on one line, gradle reads them as text) and `remote/AdsConstant.kt` (keep the keys, empty the

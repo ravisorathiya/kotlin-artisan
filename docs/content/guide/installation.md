@@ -80,7 +80,7 @@ The check never slows a command by more than about 1.5 s. It stays quiet when yo
 **Before a generator** (`make:*`, `install:skills`) artisan asks first, because a newer artisan writes newer templates:
 
 ```text
-artisan 0.26.0 is out (you have 0.25.1). make:app writes newer templates on it. Update first? [Y/n]
+artisan 0.27.0 is out (you have 0.26.0). make:app writes newer templates on it. Update first? [Y/n]
 ```
 
 Enter updates and runs the same command on the new version (on Windows it prints the line to run again, because the update finishes after the command exits). `n` runs it on your version and doesn't ask again for that release. It never asks with `-y`, from scripts, agents or CI.

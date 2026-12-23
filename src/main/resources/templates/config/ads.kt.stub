@@ -1,7 +1,8 @@
 package {{APP}}.config
 
 // ╔══════════════════════════════════════════════════════════════╗
-// ║ 💰 ADS · the AdMob app id, test units, the wait loader       ║
+// ║ 💰 ADS · the master switch, the AdMob app id, test units     ║
+// ║ 🔌 ADS_ENABLED = false → no ads at all: no SDK, no requests  ║
 // ║ 🚀 Release → your app id in APP_ID_LIVE                      ║
 // ║ 🔀 Live or test → AppConfig.LIVE_ADS (app.kt)                ║
 // ║ 📡 Ad units, show / hide keys → AdsConstant (Remote Config)  ║
@@ -10,6 +11,16 @@ package {{APP}}.config
 // ║ 📚 Every switch explained → README.md in this module         ║
 // ╚══════════════════════════════════════════════════════════════╝
 object AdsConfig {
+
+    // region 🔌 Master switch
+    // ┌────────────────────────────┐
+    // │ 🔌 Master switch           │
+    // └────────────────────────────┘
+    // 🔌 false = no ads anywhere: the AdMob SDK isn't started, nothing loads, no consent form, no More Apps;
+    //    every placement hides and the splash goes straight on. For work where ads get in the way (a demo,
+    //    a store video, testing a flow). Back to true before a release (artisan config:show warns)
+    const val ADS_ENABLED = true
+    // endregion
 
     // region 🆔 App id
     // ┌────────────────────────────┐

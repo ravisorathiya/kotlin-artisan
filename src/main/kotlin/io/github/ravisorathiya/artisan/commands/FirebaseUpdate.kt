@@ -183,7 +183,7 @@ internal fun planAppWiring(p: Project, analyticsPkg: String, pending: Map<String
         val src = pending[path] ?: file.readText()
         val java = file.name.endsWith(".java")
         // a make:app project: Bootstrap.init starts Analytics, a second init would run it twice
-        if (Regex("""\bBootstrap\b[\s\S]*?\.init\(""").containsMatchIn(src)) return AppWiring(done = "$path: Analytics starts in Bootstrap.init (left as is)")
+        if (Regex("""\bBootstrap\b[\s\S]*?\.(init|inject)\(""").containsMatchIn(src)) return AppWiring(done = "$path: Analytics starts in Bootstrap (left as is)")
         val wired = wireAnalytics(src, cls, analyticsPkg, ns, icon, java)
             ?: return if (findAnalyticsInit(src) != null) AppWiring(done = "$path: Analytics is already set up (left as is)")
             else AppWiring(todo = "Couldn't find class $cls in $path. $manual")
@@ -511,7 +511,7 @@ internal fun addPerfMonitoring(p: Project, fm: FirebaseModule, latest: (String) 
 /** make:firebase when the module is already there: refresh its code, wire the Application, report. */
 internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
     Ui.say("${fm.name} is already here: bringing it up to this artisan (your config values and AdsConstant stay as they are).", Tone.DIM)
-    // today's code reads :core:foundation:config: an older AppSwitches (DebugConfig before 0.23) is split into it first, values kept
+    // today's code reads :config: an older AppSwitches (DebugConfig before 0.23) is split into it first, values kept
     val (configRows, configNotes) = upgradeToConfig(p)
     // today's code uses :core:foundation:common (camelToSnake): written first when it's missing, then the Firebase module uses it
     val common = ensureCommonModule(p)
@@ -569,7 +569,7 @@ internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
 
 // ---------- the managed marker for module code ----------
 
-private val KT_MANAGED = Regex("""^(?://|#) artisan:managed ([0-9a-f]{12})\r?\n""")
+internal val KT_MANAGED = Regex("""^(?://|#) artisan:managed ([0-9a-f]{12})\r?\n""")
 
 /** [text] with the managed marker: `<!-- ... -->` for Markdown, `// ...` for Kotlin and Gradle, `# ...` for R8 rules. */
 internal fun managedSource(name: String, text: String): String = when {

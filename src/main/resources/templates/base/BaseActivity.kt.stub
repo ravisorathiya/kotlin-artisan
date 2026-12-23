@@ -1,25 +1,18 @@
 package {{APP}}.base
 
 import android.content.Context
-import android.content.pm.ActivityInfo
-import android.os.Build
 import android.os.Bundle
-import android.view.ViewGroup
-import android.view.WindowManager
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import {{APP}}.ads.AdScreen
-import {{APP}}.ads.Ads
 import {{APP}}.ads.defaultScreenName
-import {{APP}}.anim.nav.screenMotion
-import {{APP}}.common.ui.edgeToEdge
+import {{APP}}.base.screen.Moment
+import {{APP}}.base.screen.flow
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Every screen's base: its [screenConfig] (orientation, bars, insets, transition, theme lock, keyboard, app-open ad,
- * the ad-event screen name...) and [hasFocus]. Edge-to-edge is applied here, after setContentView: a screen doesn't
- * call it.
+ * Every screen's base: its [screenConfig] (orientation, bars, insets, transition, theme lock, keyboard,
+ * app-open ad, the ad-event screen name...), applied by the screen pipes (pipeline/pipeline.kt), and
+ * [hasFocus]. Edge-to-edge is applied after setContentView (InsetsPipe): a screen doesn't call it.
  * The screen writes its own `onCreate` as a normal Activity:
  *
  *     class FooActivity : BaseActivity() {
@@ -43,7 +36,8 @@ abstract class BaseActivity : AppCompatActivity(), AdScreen {
     open val screenConfig = ScreenConfig()
 
     /** The name in front of this screen's ad events: [ScreenConfig.screenName], else `language` for LanguageActivity. */
-    override val adScreenName: String get() = screenConfig.screenName ?: defaultScreenName(javaClass)
+    override val adScreenName: String
+        get() = screenConfig.screenName ?: defaultScreenName(javaClass)
 
     /** Whether this window has focus (e.g. no dialog or ad over it). */
     val hasFocus = AtomicBoolean(false)
@@ -53,67 +47,32 @@ abstract class BaseActivity : AppCompatActivity(), AdScreen {
         super.attachBaseContext(AppLocale.wrap(newBase))
     }
 
+    // The Override sets it, a pipe handles it: pipeline/pipeline.kt says which pipe runs at each
+    // moment below. A new behaviour is `artisan make:pipe <name>`, never an if here.
     override fun onCreate(savedInstanceState: Bundle?) {
-        val config = screenConfig
-        // 🌗 this screen only; the app-wide mode stays AppTheme's
-        when (config.themeLock) {
-            ThemeLock.FOLLOW_APP -> Unit
-            ThemeLock.ALWAYS_DARK -> delegate.localNightMode = AppCompatDelegate.MODE_NIGHT_YES
-            ThemeLock.ALWAYS_LIGHT -> delegate.localNightMode = AppCompatDelegate.MODE_NIGHT_NO
-        }
+        flow(Moment.BEFORE_CREATE)
         super.onCreate(savedInstanceState)
-        // 🔒 no rotation (nosensor, as the manifest) unless the screen asks: copy(orientation = Orientation.SENSOR)
-        requestedOrientation = when (config.orientation) {
-            Orientation.NOSENSOR -> ActivityInfo.SCREEN_ORIENTATION_NOSENSOR
-            Orientation.SENSOR -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            Orientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            Orientation.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        }
-        window.setSoftInputMode(
-            when (config.keyboard) {
-                Keyboard.RESIZE -> WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-                Keyboard.PAN -> WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
-                Keyboard.SHOW_ON_OPEN -> WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
-                        WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
-            }
-        )
-        if (config.brightness == Brightness.MAX) {
-            window.attributes = window.attributes.apply {
-                screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
-            }
-        }
-        if (config.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        if (config.blockScreenshots) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        config.transition?.let { screenMotion(it) }
-        // the ads module checks this list each time an app-open ad would show
-        if (!config.showAppOpenAd) Ads.setNoAppOpenOn(javaClass)
+        flow(Moment.CREATE)
     }
 
-    /** After each setContentView: edge-to-edge, the bars padding the content as [ScreenConfig.insets] says. */
     override fun onContentChanged() {
         super.onContentChanged()
-        val config = screenConfig
-        val root = findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0) ?: return
-        if (config.insets == Insets.NONE) enableEdgeToEdge() // no padding: the screen pads its own views
-        else edgeToEdge(
-            root,
-            top = config.insets != Insets.BOTTOM_ONLY,
-            bottom = config.insets != Insets.TOP_ONLY,
-            keyboard = config.keyboard != Keyboard.PAN,
-        )
-        // after edgeToEdge: it sets its own cutout mode
-        if (config.cutout != Cutout.DEFAULT && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = if (config.cutout == Cutout.NEVER) {
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
-                } else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-        }
+        flow(Moment.CONTENT)
     }
 
     override fun onResume() {
         super.onResume()
-        updateSystemUI()
+        flow(Moment.RESUME)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        flow(Moment.LEAVE)
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        flow(Moment.TOUCH)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

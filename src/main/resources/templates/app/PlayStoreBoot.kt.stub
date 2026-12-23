@@ -1,0 +1,17 @@
+package {{APP}}.boot
+
+import {{APP}}.R
+import {{APP}}.playstore.PlayStore
+import {{APP}}.playstore.PlayTexts
+
+/** In-app update and review: the texts of the "update downloaded" Snackbar. No app-open ad over the Play screens. */
+object PlayStoreBoot {
+    val playStore: PlayStore.() -> Unit = {
+        setTexts(
+            PlayTexts(
+                updateDownloaded = R.string.play_update_downloaded,
+                restart = R.string.play_update_restart,
+            )
+        )
+    }
+}

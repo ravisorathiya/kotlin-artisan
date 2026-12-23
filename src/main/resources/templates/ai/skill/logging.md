@@ -63,7 +63,7 @@ It doesn't just say that a line ran: write "loaded 12 contacts from cache", not 
 | `logging("x ${e.stackTraceToString()}")` | `logging("x", e)` | Crashlytics groups by the throwable |
 | Phone numbers, emails, names, tokens, passwords, exact location in a log | ids, counts, `maskNumber(n)` | logs end up in Crashlytics and bug reports |
 | Logging inside tight loops (every frame, every list item bind) | once before and after, with a count | floods logcat; use `logVerbose` if you really need it |
-| Changing config values to make your own testing easier and leaving them | ask, or change them back | `:core:foundation:config` belongs to the person: `AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS` and the ad ids decide what ships |
+| Changing config values to make your own testing easier and leaving them | ask, or change them back | `:config` belongs to the person: `AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS` and the ad ids decide what ships |
 
 ## The switches (`config/app.kt` and `config/logging.kt`, read them, change them only when asked)
 
@@ -79,7 +79,7 @@ It doesn't just say that a line ran: write "loaded 12 contacts from cache", not 
 
 ## Checklist
 
-1. Before you write code, find the module: `core/integration/firebase/` (the switches: `core/foundation/config/`). Note its package.
+1. Before you write code, find the module: `core/integration/firebase/` (the switches: `config/`). Note its package.
 2. Each new class: `logDebug` at the decisions, `logging("Class.method", e)` in each catch, `logWarn` on fallbacks.
 3. A flow over several callbacks gets a `logFlow`. End it on every path: success, failure and cancel.
 4. A user-visible action gets a `firebaseEvent` too (and its row in `event.md`; `artisan check:events` compares).

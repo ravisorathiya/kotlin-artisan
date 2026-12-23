@@ -26,6 +26,7 @@ import {{APP}}.firebase.log.isLoggable as passesVolume
 import {{APP}}.config.AdsConfig
 import {{APP}}.config.AppConfig
 import {{APP}}.config.EventsConfig
+import {{APP}}.config.Flags
 import {{APP}}.config.FirebaseConfig
 import {{APP}}.config.LoggingConfig
 
@@ -71,7 +72,7 @@ object Analytics {
     // │ 🎨 Builder                 │
     // └────────────────────────────┘
     // 🎯 Analytics.setIcon(R.mipmap.ic_launcher).setBubbleBackgroundColor(0xFF0D9379.toInt()).init(this)
-    // 🔘 every setting has a default · switches (event box, session hours, Crashlytics) stay in :core:foundation:config
+    // 🔘 every setting has a default · switches (event box, session hours, Crashlytics) stay in :config
 
     @Volatile
     private var bubbleIcon = 0
@@ -246,6 +247,8 @@ object Analytics {
             logging("Analytics.init", e)
         }
         RemoteConfig.start(*(if (remoteHolders.isNotEmpty()) remoteHolders else holders))
+        // 🚩 feature flags (config/features.kt): the phone's override in a debug build, then Remote Config, then the default
+        Flags.init(app) { key -> Flags.parse(RemoteConfig.string(key)) }
     }
 
     // endregion
@@ -264,6 +267,7 @@ object Analytics {
         "event box " + if (AppConfig.EVENT_BOX) "ON" else "OFF",
         "crashlytics " + if (!debuggable || FirebaseConfig.CRASHLYTICS_IN_DEBUG) "ON" else "OFF",
         "remote config " + if (FirebaseConfig.REMOTE_LIVE_UPDATES) "live" else "fetch only",
+        "ads " + if (AdsConfig.ADS_ENABLED) "on" else "OFF (AdsConfig.ADS_ENABLED)",
     ).joinToString(" · ")
 
     /** LOW volume: everything until LoggingConfig.LOW_FULL_UNTIL_SCREEN opens, then warnings and errors only. */

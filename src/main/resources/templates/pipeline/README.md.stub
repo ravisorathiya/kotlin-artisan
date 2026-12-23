@@ -1,0 +1,46 @@
+# `:core:platform:pipeline`: every screen behaviour, one object each
+
+A screen says what it needs in one line, `screenConfig.copy(keepScreenOn = true)` (the Override). This module holds
+what then happens: one `ScreenPipe` per behaviour, and **`pipeline.kt`**, which says when each one runs.
+
+```kotlin
+object KeepScreenOnPipe : ScreenPipe {
+
+    override fun handle(screen: BaseActivity, config: ScreenConfig) {
+        if (config.keepScreenOn) screen.keepScreenOn()
+    }
+}
+
+val appPipeline = pipeline {
+
+    KeepScreenOnPipe runs onCreate
+    IdleLockPipe runs onResume and onTouch
+}
+```
+
+## What's where
+
+| File | What it holds |
+|---|---|
+| `pipeline.kt` | the timetable: every pipe and its moment, in the order they run. **Yours**: artisan only adds lines |
+| `pipes/` | one `object XPipe : ScreenPipe` per behaviour, its `handle(screen, config)` |
+| `Window.kt` | the verbs the pipes are written in: `keepScreenOn()`, `turn(orientation)`, `lockTheme(lock)`... |
+| `PipelineInitializer.kt` | App Startup: installs `appPipeline` before `Application.onCreate`. Nothing to call |
+
+The engine (`ScreenPipe`, `pipeline { }`, the moments) and `ScreenConfig` are in `:core:platform:base`, which
+`BaseActivity` calls at each step: beforeCreate, onCreate, onContent, onResume, onLeave, onTouch.
+
+## Wiring (what an installer does, all of it)
+
+| Where | Line |
+|---|---|
+| `settings.gradle.kts` | `include(":core:platform:pipeline")` |
+| `core/platform/bootstrap/build.gradle.kts` | `api(project(":core:platform:pipeline"))` |
+| this module's manifest | the `PipelineInitializer` startup entry (there already) |
+
+## Commands
+
+- `artisan make:pipe <name> [--kind on-off|one-of|several|value|none] [--when onCreate]`: the setting in
+  ScreenConfig, the pipe here, its line in `pipeline.kt`.
+- `artisan list:pipes`: each pipe, when it runs, the setting it reads, the screens that set it.
+- `artisan purge pipe <name>`: the pipe, its line and its setting, gone.

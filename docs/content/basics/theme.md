@@ -91,7 +91,7 @@ val dark = AppTheme.dark(context).themeColor(ThemeR.attr.appCard)
 
 ## Wire it
 
-- `App.kt` sets it first in the chain: `Bootstrap.setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme)`. The saved
+- `boot/AppBoot.kt` sets it first in the chain: `Bootstrap.setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme)`. The saved
   light / dark / system mode applies before any screen opens.
 - The ads take their colours from it: `setAds { setColors { AdColors(background = themeColor(ThemeR.attr.appCard), ...) } }`.
   The block runs once in light and once in dark.

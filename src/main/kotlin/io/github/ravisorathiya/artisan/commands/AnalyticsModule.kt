@@ -289,7 +289,8 @@ internal val ANALYTICS_SOURCES: List<String> by lazy { coreFiles("analytics").fi
 internal enum class ModuleKind(
     val defaultPath: String, val legacyPath: String?, val pkgSuffix: String, val templates: String, val owned: Set<String> = emptySet(),
 ) {
-    CONFIG(":core:foundation:config", null, "config", "config", CONFIG_FILES.map { it.first }.toSet()),
+    // at the root, next to :app and :ai: the app's own switches, the module a dev opens most (0.26.0 had it in foundation)
+    CONFIG(":config", ":core:foundation:config", "config", "config", CONFIG_FILES.map { it.first }.toSet()),
     COMMON(":core:foundation:common", ":core:common", "common", "common"),
     PREFS(":core:foundation:prefs", null, "prefs", "prefs", setOf("AppPrefs.kt")),
     THEME(":core:foundation:theme", null, "theme", "theme", setOf("values/app_colors.xml")),
@@ -298,7 +299,8 @@ internal enum class ModuleKind(
     FIREBASE(":core:integration:firebase", ":core:firebase", "firebase", "analytics", setOf("remote/AdsConstant.kt")),
     ADS(":core:integration:ads", ":core:ads", "ads", "ads", setOf("AdPlacements.kt", "preload/NativePreload.kt", "exit/ExitSheetLook.kt")),
     PLAYSTORE(":core:integration:playstore", ":core:playstore", "playstore", "playstore"),
-    BASE(":core:platform:base", null, "base", "base", setOf("nav/Routes.kt")),
+    BASE(":core:platform:base", null, "base", "base", setOf("nav/Routes.kt", "ScreenConfig.kt")),
+    PIPELINE(":core:platform:pipeline", null, "pipeline", "pipeline", setOf("pipeline.kt")),
     BOOTSTRAP(":core:platform:bootstrap", ":core:bootstrap", "bootstrap", "bootstrap", setOf("Bootstrap.kt"));
 
     /** Both places this module may be: today's layered path, then the old flat one. */
@@ -432,7 +434,7 @@ internal fun addAdsKeys(adsConstant: String): String? {
     val block = nl + regionHeader("➕ Added by make:ads", 5, "💰 keys the ads module reads · defaults, change them freely", nl) +
         missing.joinToString("") { "    ${it.second}$nl" } + "    // endregion$nl"
     val out = adsConstant.substring(0, close).trimEnd() + nl + block + "}" + adsConstant.substring(close + 1)
-    // APP_ID reads AdsConfig (<app>.config, :core:foundation:config)
+    // APP_ID reads AdsConfig (<app>.config, :config)
     val pkg = Regex("""(?m)^package\s+([\w.]+)""").find(out)?.groupValues?.get(1)
     return if (missing.any { it.first == "APP_ID" } && pkg != null && !Regex("""(?m)^import\s+[\w.]+\.AdsConfig\s*$""").containsMatchIn(out))
         addImports(out, listOf("${pkg.removeSuffix(".remote").removeSuffix(".firebase")}.config.AdsConfig"), java = false) else out
@@ -601,12 +603,10 @@ internal fun planAnalyticsModule(
         ModuleKind.BASE -> listOf(
             "// the saved language (AppPrefs.language)",
             project("api", core(ModuleKind.PREFS)),
-            "// Ads.setNoAppOpenOn (ScreenConfig.showAppOpenAd), logging",
+            "// AdScreen (BaseActivity names its ad events), logging",
             project("implementation", core(ModuleKind.ADS)),
             "// ScreenConfig.transition is an anim Screen (screenMotion)",
             project("api", core(ModuleKind.ANIM)),
-            "// edgeToEdge (ScreenConfig.insets / keyboard)",
-            project("implementation", core(ModuleKind.COMMON)),
             "",
             lib("api", "androidx.appcompat:appcompat", "androidx-appcompat"),
             lib("api", "androidx.lifecycle:lifecycle-viewmodel-ktx", "androidx-lifecycle-viewmodel-ktx"),
@@ -614,6 +614,19 @@ internal fun planAnalyticsModule(
             lib("api", "androidx.lifecycle:lifecycle-viewmodel-savedstate", "androidx-lifecycle-viewmodel-savedstate"),
             lib("api", "androidx.activity:activity-ktx", "androidx-activity-ktx"),
             lib("implementation", "androidx.core:core-ktx", "androidx-core-ktx"),
+        )
+        ModuleKind.PIPELINE -> listOf(
+            "// BaseActivity, ScreenConfig and the engine the pipes plug into (ScreenPipe, pipeline { })",
+            project("api", core(ModuleKind.BASE)),
+            "// Ads.setNoAppOpenOn (AppOpenAdPipe)",
+            project("implementation", core(ModuleKind.ADS)),
+            "// edgeToEdge (InsetsPipe)",
+            project("implementation", core(ModuleKind.COMMON)),
+            "",
+            "// PipelineInitializer: installs appPipeline before Application.onCreate",
+            lib("implementation", "androidx.startup:startup-runtime", "androidx-startup-runtime"),
+            lib("implementation", "androidx.appcompat:appcompat", "androidx-appcompat"),
+            lib("implementation", "androidx.activity:activity-ktx", "androidx-activity-ktx"),
         )
         ModuleKind.PLAYSTORE -> listOf(
             "// logging and firebaseEvent, like the ads module (no Remote Config here)",
@@ -641,6 +654,7 @@ internal fun planAnalyticsModule(
             project("api", core(ModuleKind.ANIM)),
             project("api", core(ModuleKind.PREFS)),
             project("api", core(ModuleKind.BASE)),
+            project("api", core(ModuleKind.PIPELINE)),
         )
         ModuleKind.FIREBASE -> {
             appBom = appVersion("com.google.firebase:firebase-bom")
@@ -713,8 +727,9 @@ internal fun planAnalyticsModule(
         ModuleKind.PREFS -> "// Saved settings for every module: PrefStore (one prefs file, typed one-line prefs, each with a StateFlow) and AppPrefs\n// (the settings several modules read). Ready before Application.onCreate (App Startup): no init call (artisan make:app).\n"
         ModuleKind.THEME -> "// The design system: the app's theme for every module. Resources: the ?attr/app* scheme (attrs.xml), its light / dark\n// palette (app_colors.xml: rebrand there), Base.AppTheme / AppTheme. Kotlin: AppTheme (mode, colours, the crossfaded switch) (artisan make:app).\n"
         ModuleKind.NETWORK -> "// Data from an API for every module: one OkHttp client, Retrofit per base URL, safeCall { } -> ApiResult\n// (no crash, retries, no internet) (artisan make:network). See README.md.\n"
-        ModuleKind.ANIM -> "// Motion for every module: one Anim API (enter / exit, attention, loops, lists, screen transitions, the guide tour,\n// the radar loader), switched from AnimConfig in :core:foundation:config (artisan make:app). See README.md.\n"
+        ModuleKind.ANIM -> "// Motion for every module: one Anim API (enter / exit, attention, loops, lists, screen transitions, the guide tour,\n// the radar loader), switched from AnimConfig in :config (artisan make:app). See README.md.\n"
         ModuleKind.BASE -> "// What every screen extends, in any module: BaseActivity (saved language, edge-to-edge, ScreenConfig switches), BaseViewModel /\n// BaseAndroidViewModel, screenViewModel { }, ScreenConfig, AppLocale, and the routes between modules (Navigator) (artisan make:app).\n"
+        ModuleKind.PIPELINE -> "// Every screen behaviour, one ScreenPipe object each, and pipeline.kt: when each one runs. Installed at start-up\n// (App Startup); BaseActivity runs it at each step. A new one: artisan make:pipe. See README.md.\n"
         ModuleKind.FIREBASE -> "// Firebase for every module: events, Crashlytics, Performance, Messaging, Remote Config, Timber (artisan make:firebase). See README.md.\n"
         ModuleKind.ADS -> "// Ads for every module: banner, native, interstitial, app open, splash, exit sheet, GDPR, More Apps fallback (artisan make:ads). See README.md.\n"
         ModuleKind.PLAYSTORE -> "// Google Play in-app update and in-app review for every module; logs and sends events through the Firebase module (artisan make:app). See README.md.\n"
@@ -976,6 +991,7 @@ internal val MODULE_EVENTS = listOf(
 /** The ads module's own events, per section (= the class that fires them): (section, file, events). */
 internal val ADS_EVENTS: List<Triple<String, String, List<Triple<String, String, String>>>> = listOf(
     Triple("Ads", "/Ads.kt", listOf(
+        Triple("ads_disabled", "`Ads.init()`", "AdsConfig.ADS_ENABLED = false: this build shows no ads (the SDK isn't started)"),
         Triple("admob_init", "`Ads.init()`", "The AdMob SDK finished starting"),
     )),
     // interstitial and app-open events carry the screen in front (screenAdEvents); the splash ad is splash_appopen_*

@@ -21,7 +21,7 @@ import java.lang.ref.WeakReference
  *
  * Ported from PDFReaderOrigin's `Tracker` (its activity-stack half). Its app-open half maps to `Ads`:
  * `preventAppOpenAd()` → `Ads.noAppOpen()`, `allowOpenAdToShow()` → `Ads.noAppOpen(0)`,
- * `screenConfig.showAppOpenAd = false` → `Ads.setNoAppOpenOn(...)` in App.kt.
+ * `screenConfig.showAppOpenAd = false` → `Ads.setNoAppOpenOn(...)` in boot/AdsBoot.kt.
  */
 object ActivityStack {
 

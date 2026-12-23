@@ -26,7 +26,7 @@ core/integration/firebase/src/main/java/<app>/firebase/
 └── log/LogFlow.kt             logFlow("Name").step() / .fail() / .end(), maskNumber()
 core/integration/firebase/consumer-rules.pro   R8 strips logDebug / Timber from release builds
 core/integration/firebase/debug_config.gradle  applied by the app: ${admobAppId} from config/ads.kt, checkReleaseSwitches, checkLogging
-core/foundation/config/.../config/*.kt     the switches, one file per concern (app.kt, logging.kt, firebase.kt, events.kt, ads.kt ...)
+config/.../config/*.kt     the switches, one file per concern (app.kt, logging.kt, firebase.kt, events.kt, ads.kt ...)
 ```
 
 **Logging in app code: follow [logging.md](logging.md)** (which call, where, what never goes in a log).
@@ -64,7 +64,7 @@ existed then; a module added later needs this line).
 3. Tell the developer the key to add in the Firebase console (same name, same type), and its default. The next build
    writes it to this workspace's `assets/remote_config.json` (every key with its default), which they can publish in the
    console (Remote Config › Publish from a file). A value only set locally, never from the console, is a
-   `const val` in the file of its concern in `:core:foundation:config` instead (like `INTER_WAIT_LOADER`), not a key. Don't invent
+   `const val` in the file of its concern in `:config` instead (like `INTER_WAIT_LOADER`), not a key. Don't invent
    production ad unit ids: put Google's test id in `test =`, leave `live = ""` and say `ASK DEV` for the real one.
    Test mode (`AppConfig.LIVE_ADS = false`) always uses `test` and ignores the console; an empty
    `live` falls back to `test` and start-up logs it (`RemoteConfigAudit`).
@@ -104,7 +104,7 @@ Report LOCAL MISSING and unexpected OVERRIDE rows in the task notes.
   here. Never put ad loading code in this module.
 - **A new feature area** (in-app billing, app update, in-app review): a folder with a matching package,
   `core/integration/firebase/src/main/java/<app>/firebase/<area>/`, only if it's Firebase- or ads-related; anything else is its own
-  module. The switches live in `:core:foundation:config`: a new area gets its own file there (`billing.kt` with `object BillingConfig`).
+  module. The switches live in `:config`: a new area gets its own file there (`billing.kt` with `object BillingConfig`).
 - **A new Firebase product** (Performance, App Check, In-App Messaging): add it to `core/integration/firebase`'s dependencies
   *without a version* (the BOM sets it), as `api` if other modules call it; a Gradle plugin it needs (perf) goes in
   the app and the root, in the project's plugin style (catalog alias or id). Wrap its calls in a small object

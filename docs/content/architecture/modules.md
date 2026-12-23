@@ -9,20 +9,21 @@ PhotoCraft has two features: `:feature:gallery` (with its own domain and data) a
 `make:app` can write the app as one module (the default) or as **many modules**: `:app` is the launcher, each feature
 is its own module, and the shared business logic is in `:domain` and `:data`. `make:feature` adds a feature, and
 `make:screen` adds one screen to a module you pick. No module depends on another feature or on the app: screens
-open each other **by route**, and repositories come from **`Locator`**. There's no DI library and no factory class.
+open each other **by route**, and repositories come from the **[Container](#/architecture/container)**. There's no DI library and no factory class.
 
 ```tree
 PhotoCraft/
-├── app/                      the launcher: App.kt, Splash, Language, Settings, the update dialog
+├── app/                      the launcher: App.kt (one line), boot/, Splash, Language, Settings, the update dialog
 ├── feature/
 │   ├── main/                 MainActivity (make:app)
 │   ├── editor/               make:feature editor: one module, its screens
 │   └── gallery/              make:feature gallery --layers: a folder with three modules side by side
 │       ├── presentation/     GalleryActivity, ViewModel, State, Action, Event, layout, strings
 │       ├── domain/           GalleryRepository, GalleryItem (plain Kotlin)
-│       └── data/             GalleryRepositoryImpl, GalleryData.provide()
-├── domain/                   shared: models, repository interfaces, Locator (plain Kotlin)
-├── data/                     shared: the repository implementations, Data.provide()
+│       └── data/             GalleryRepositoryImpl, GalleryServiceProvider
+├── domain/                   shared: models, repository interfaces, the Container (plain Kotlin)
+├── data/                     shared: the repository implementations, DataServiceProvider
+├── config/                   every switch, one file per concern (app.kt, ads.kt ...)
 └── core/                     the 11 core modules (the same in every app)
 ```
 
@@ -86,7 +87,7 @@ With no name, `make:feature` and `make:screen` ask for one. Every form of a name
 | `feature/<name>/build.gradle(.kts)` (with `--layers`: `feature/<name>/presentation/`, `domain/`, `data/`) | a library module in the app's style (plugins, compileSdk, minSdk, JVM target, catalog), `viewBinding = true` |
 | `feature/<name>/src/main/AndroidManifest.xml` | the feature's activity (`nosensor`, like every screen) |
 | `core/platform/base/.../nav/Routes.kt` | `const val EDITOR = "editor"` (yours: never overwritten) |
-| `app/.../App.kt` | `route(Routes.EDITOR, EditorActivity::class.java)` in `Bootstrap.setRoutes { }`; `EditorData.provide(this)` with `--layers` |
+| `app/.../navigation/routes.kt` | `Routes.EDITOR opens EditorActivity::class`; with `--layers`, `EditorServiceProvider(app)` in `boot/Providers.kt` |
 | `values*/strings.xml` | `editor_title`, `editor_back`, in English in every language folder: translate them there |
 | `ai/.../event/event.md` | `editor_on_create`, `editor_on_resume`, `editor_on_pause`, `editor_on_destroy`, `editor_back_click` |
 
@@ -117,17 +118,17 @@ class EditorViewModel(
 
 ### Give it a repository
 
-In `:domain` (or the feature's own `domain`), the interface. In `:data`, the implementation, provided once:
+In `:domain` (or the feature's own `domain`), the interface. In `:data`, the implementation, bound once:
 
 ```kotlin
 // :domain
 interface PhotoRepository { suspend fun all(): List<Photo> }
 
-// :data, Data.kt (App.kt calls Data.provide(this))
-Locator.provide(PhotoRepository::class) { PhotoRepositoryImpl(app) }
+// :data, DataServiceProvider.kt (listed in Providers.kt)
+singleton<PhotoRepository> { PhotoRepositoryImpl(app) }
 
 // the screen
-private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Locator.get()) }
+private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Container.get()) }
 ```
 
 ### A ViewModel that needs a Context
@@ -146,25 +147,27 @@ private val viewModel by screenViewModel { handle -> GalleryViewModel(applicatio
 
 ## How it works
 
-- **Routes.** `Navigator` (in `:core:platform:base`) maps a route name to an Activity class. `App.kt` is the only
-  module that sees every Activity, so it fills the map in `Bootstrap.setRoutes { }` before any screen opens. A
-  feature calls `open(Routes.X)`: it never imports another module's Activity, so there's no cycle. `open` returns
-  `false` and logs when a route isn't registered. `Navigator.screen(route)` (used by Splash and Language) fails with a
-  message naming App.kt, because that's a wiring mistake.
+- **Routes.** `Navigator` (in `:core:platform:base`) maps a route name to an Activity class. `:app` is the only
+  module that sees every Activity, so [`navigation/routes.kt`](#/architecture/navigation) fills the map before any
+  screen opens. A feature calls `open(Routes.X)`: it never imports another module's Activity, so there's no cycle.
+  `open` returns `false` and logs why when a screen stays shut (no line for it, a flag off, a guard, a missing
+  extra). `Navigator.screen(route)` (used by Splash and Language) fails with a message naming routes.kt, because
+  that's a wiring mistake.
 - **`screenViewModel { }`.** It's `by viewModels { viewModelFactory { initializer { create(createSavedStateHandle()) } } }`:
   the lambda is the factory, and it runs once per ViewModel. `createSavedStateHandle()` fills the handle with the
   Intent's extras and saves it with the Activity's state.
-- **`Locator`.** A map from an interface to a lazy maker. `provide` registers it, and `get` makes it the first time,
-  then keeps it. Nothing provided fails with a message naming the data module. A test never touches it: it passes a
-  fake to the ViewModel's constructor.
-- **The markers.** `make:feature` writes in `Routes.kt` and `App.kt` before the lines
-  `// artisan make:feature adds a route here` and `// artisan make:feature adds a provide here`. Keep them.
+- **The Container.** A map from an interface to its maker. Each data module binds its own in a `ServiceProvider`;
+  `boot/Providers.kt` lists them, and `boot/AppBoot.kt` boots them once. A `singleton` is made the first time it's asked for, then
+  kept. Nothing bound fails with a message naming the ServiceProvider. A test never touches it: it passes a fake to
+  the ViewModel's constructor. More in [The container](#/architecture/container).
+- **The markers.** `make:feature` writes in `Routes.kt`, `navigation/routes.kt` and `boot/Providers.kt` before the lines
+  `// artisan make:feature adds a route here` and `// artisan adds a provider here`. Keep them.
 
 ## Takeaways
 
 - A feature depends on `:core:platform:bootstrap` and `:domain`, never on another feature.
 - Another module's screen opens with `open(Routes.X)`; a screen in the same module with `start<X>()`.
-- A dependency is a ViewModel constructor parameter; `screenViewModel { handle -> X(handle, Locator.get()) }`
+- A dependency is a ViewModel constructor parameter; `screenViewModel { handle -> X(handle, Container.get()) }`
   passes it.
 - Shared logic goes in `:domain` / `:data`; logic only one feature uses goes in its own `--layers` modules.
 

@@ -1,0 +1,17 @@
+package {{APP}}.boot
+
+import android.content.Context
+import {{APP}}.domain.ServiceProvider
+
+/**
+ * Every module's ServiceProvider, booted once from boot/AppBoot.kt: `Container.boot(Providers.all(app))`. artisan adds a line
+ * for each module it makes (make:feature --layers, make:database, make:network); add your own the same way.
+ */
+object Providers {
+    fun all(context: Context): List<ServiceProvider> {
+        val app = context.applicationContext
+        return listOf(
+            // artisan adds a provider here
+        )
+    }
+}

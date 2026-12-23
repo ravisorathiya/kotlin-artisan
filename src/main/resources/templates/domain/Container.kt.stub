@@ -1,0 +1,97 @@
+package {{APP}}.domain
+
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.reflect.KClass
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 📦 CONTAINER · the app's dependencies, by hand, no library   ║
+// ║ A module binds in its ServiceProvider:                       ║
+// ║   singleton<EditorRepository> { EditorRepositoryImpl(get()) }║
+// ║ A screen asks:  EditorViewModel(handle, Container.get())     ║
+// ║ An Activity:    val repo: EditorRepository by inject()       ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 🧭 Providers.kt (in :app) lists every provider: artisan adds ║
+// ║    a line for each module it makes                           ║
+// ║ 🧪 Tests pass fakes to the constructor                       ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * The app's dependencies without a DI library, like Laravel's service container:
+ * - [singleton]: made once, the first time it's asked for, then kept (a repository, the database, the API).
+ * - [bind]: made again on every [get] (something cheap or with state per use).
+ * - [get]: the one bound for a type. Inside a binding, `get()` resolves what it needs, by type.
+ *
+ * Each module binds its own in a [ServiceProvider]; boot/AppBoot.kt boots them all once: `Container.boot(Providers.all(app))`.
+ * Classes never call the container themselves: they take what they need as constructor parameters, so a test passes
+ * fakes and never touches it.
+ */
+object Container {
+    private val bindings = ConcurrentHashMap<KClass<*>, Binding>()
+
+    private class Binding(val create: () -> Any, val shared: Boolean) {
+        val once: Lazy<Any> = lazy(create)
+        fun value(): Any = if (shared) once.value else create()
+    }
+
+    /** [type] made by [create] once, the first time it's asked for. A second binding for a type replaces it. */
+    fun <T : Any> singleton(type: KClass<T>, create: Container.() -> T) {
+        bindings[type] = Binding({ create() }, shared = true)
+    }
+
+    /** [type] made by [create] on every [get]. */
+    fun <T : Any> bind(type: KClass<T>, create: Container.() -> T) {
+        bindings[type] = Binding({ create() }, shared = false)
+    }
+
+    inline fun <reified T : Any> singleton(noinline create: Container.() -> T) = singleton(T::class, create)
+    inline fun <reified T : Any> bind(noinline create: Container.() -> T) = bind(T::class, create)
+
+    /** The one bound for [type]. Nothing bound is a wiring mistake, so it says where to fix it. */
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> get(type: KClass<T>): T = bindings[type]?.value() as? T
+        ?: error("Nothing bound for ${type.simpleName}: add singleton<${type.simpleName}> { ... } to its module's ServiceProvider, listed in Providers.kt")
+
+    inline fun <reified T : Any> get(): T = get(T::class)
+
+    /** True when something is bound for [type]. */
+    fun has(type: KClass<*>): Boolean = bindings.containsKey(type)
+
+    /** Runs every provider's [ServiceProvider.register], then every [ServiceProvider.boot]. Call once, at start (boot/AppBoot.kt). */
+    fun boot(providers: List<ServiceProvider>) {
+        providers.forEach { it.register() }
+        providers.forEach { it.boot() }
+    }
+
+    /** For tests: [instance] is what [get] returns for [T]. */
+    inline fun <reified T : Any> fake(instance: T) = singleton(T::class) { instance }
+
+    /** For tests: forgets every binding. */
+    fun reset() = bindings.clear()
+}
+
+/**
+ * One module's bindings. artisan writes one per data module and lists it in Providers.kt (in :app). Inside
+ * [register], `singleton { }`, `bind { }` and `get()` are the container's:
+ *
+ *     class EditorServiceProvider(private val app: Context) : ServiceProvider {
+ *         override fun register() {
+ *             singleton<EditorRepository> { EditorRepositoryImpl(app, get()) }
+ *         }
+ *     }
+ */
+interface ServiceProvider {
+    /** Bind what this module provides. Nothing is made yet: each binding runs the first time it's asked for. */
+    fun register()
+
+    /** Runs after every provider registered: work that needs another module's bindings. Nothing by default. */
+    fun boot() {}
+
+    fun <T : Any> singleton(type: KClass<T>, create: Container.() -> T) = Container.singleton(type, create)
+    fun <T : Any> bind(type: KClass<T>, create: Container.() -> T) = Container.bind(type, create)
+}
+
+inline fun <reified T : Any> ServiceProvider.singleton(noinline create: Container.() -> T) = singleton(T::class, create)
+inline fun <reified T : Any> ServiceProvider.bind(noinline create: Container.() -> T) = bind(T::class, create)
+
+/** `private val repo: EditorRepository by inject()`: asked for the first time it's read (an Activity, a Worker, a Service). */
+inline fun <reified T : Any> inject(): Lazy<T> = lazy { Container.get(T::class) }

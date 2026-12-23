@@ -1,9 +1,9 @@
 package {{APP}}.base.nav
 
 /**
- * Every screen another module opens, by name (yours: artisan never overwrites it). App.kt maps each to its Activity
- * in `Bootstrap.setRoutes { }`; any module opens one with `open(Routes.SETTINGS)`.
- * `artisan make:feature <name>` adds a line here and one in App.kt.
+ * The name of every screen another module opens (yours: artisan never overwrites it). Which screen each name opens,
+ * and what it takes, is in app/navigation/routes.kt: `Routes.SETTINGS opens SettingsActivity::class`.
+ * Any module opens one with `open(Routes.SETTINGS)`. `artisan make:feature <name>` adds a line here and one there.
  */
 object Routes {
     const val MAIN = "main"

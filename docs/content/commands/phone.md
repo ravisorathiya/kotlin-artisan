@@ -77,6 +77,18 @@ artisan app:revoke               # the app restarts
 artisan app:reset-perms          # revoke all of them: the first-run flow again
 ```
 
+## Feature flags
+
+```sh
+artisan app:flag                     # every flag in config/features.kt: its key, default and the phone's override
+artisan app:flag new_editor on       # on, on this phone; the app restarts
+artisan app:flag new_editor off
+artisan app:flag new_editor reset    # back to Remote Config, else the default
+```
+
+It writes the override in the app's own storage through `run-as`, so it works on a debug build only, and a release
+build ignores it. See [Feature flags](#/architecture/flags).
+
 ## Mirror
 
 ```sh

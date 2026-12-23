@@ -15,7 +15,7 @@ internal class RemoteConfigExport(val json: String, val skipped: List<String>)
  * AppConfig.LIVE_ADS (live when on and set, else the test value), as the app does. The same rules as
  * `ArtisanRemoteConfig` in debug_config.gradle, which rewrites the file on every build.
  */
-internal fun remoteConfigJson(adsConstant: String, testAdIds: String, config: Map<String, String>): RemoteConfigExport {
+internal fun remoteConfigJson(adsConstant: String, testAdIds: String, config: Map<String, String>, flags: List<FeatureFlag> = emptyList()): RemoteConfigExport {
     val live = config["AppConfig.LIVE_ADS"] == "true"
     val nextGen = config["AdsConfig.TEST_IDS"]?.substringAfterLast('.')?.let { it == "NEXT_GEN" } ?: true
     val testIds = Regex("""(?m)^\s*val\s+(\w+)\s*:\s*String\s+get\(\)\s*=\s*if\s*\(nextGen\)\s*"([^"]*)"\s*else\s*"([^"]*)"""")
@@ -53,6 +53,8 @@ internal fun remoteConfigJson(adsConstant: String, testAdIds: String, config: Ma
         }
         params += Triple(key, raw, type)
     }
+    // the feature flags (config/features.kt), after AdsConstant's keys
+    flags.forEach { params += Triple(it.key, it.default.toString(), "BOOLEAN") }
     val body = params.joinToString(",\n") { (k, v, t) ->
         "    ${jsonString(k)}: {\n      \"defaultValue\": { \"value\": ${jsonString(v)} },\n      \"valueType\": \"$t\"\n    }"
     }
@@ -125,6 +127,6 @@ internal fun writeRemoteConfigJson(p: Project, fm: FirebaseModule): String? {
     val config = projectConfig(p, fm).takeIf { it.isNotEmpty() } ?: return null
     val testIds = File(fm.adsConstant.parentFile, "TestAdIds.kt").takeIf { it.isFile }?.readText().orEmpty()
     out.parentFile.mkdirs()
-    out.writeText(remoteConfigJson(fm.adsConstant.readText(), testIds, config).json)
+    out.writeText(remoteConfigJson(fm.adsConstant.readText(), testIds, config, projectFlags(p)).json)
     return p.rel(out)
 }

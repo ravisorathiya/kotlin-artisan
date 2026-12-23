@@ -1,6 +1,6 @@
 # make:billing
 
-Version: 0.27.0
+Version: 0.28.0
 Workflow: v_0_17
 Summary: `make:billing`: `:core:integration:billing`, Premium turns off ads
 Status: `[ ]`

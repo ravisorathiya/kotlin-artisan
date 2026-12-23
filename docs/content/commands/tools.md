@@ -121,7 +121,7 @@ Besides one skill per module (ads, Firebase, theme, screens), every project gets
 read by reflection, release-only crashes), `dependency-update` (libraries one group at a time), `upgrade` (AGP,
 Gradle, Kotlin, targetSdk and its behaviour changes), `release-build` (switches, live ids, signing, the build that
 ships), and with Firebase `remote-keys` (console values that can't break the app); a `make:app` app also gets
-`testing` (ViewModel unit tests), and an app with the network module gets `network` (Retrofit APIs, `safeCall`,
+`testing` (ViewModel unit tests) and `figma-screen` (a Figma frame built and compared on a phone), and an app with the network module gets `network` (Retrofit APIs, `safeCall`,
 `ApiResult` on screen).
 
 Run it again after an update: unedited skills are refreshed, an edited one is kept and the new text goes next to it
@@ -150,7 +150,7 @@ artisan purge undo                  # put back what the last purge removed
 | `hooks` | artisan's git hooks (your own hooks come back) |
 | `config` | `artisan.json`, `artisan/stubs/`, the `.gradle/artisan` cache |
 | `skills` | What `install:skills` wrote: `.claude/skills/artisan-*`, `.agents/skills/artisan-*`, `.cursor/rules/artisan-*.mdc`, and artisan's block in `AGENTS.md` (the rest of the file stays) |
-| `feature <name>` | A feature from `make:feature`: its module (or `feature/<name>/` package, layout, strings, manifest entry), includes, the app dependency, the route and provide lines in App.kt, its events |
+| `feature <name>` | A feature from `make:feature`: its module (or `feature/<name>/` package, layout, strings, manifest entry), includes, the app dependency, the route and provider lines in `boot/` (App.kt in older apps), its events |
 
 It's careful by design:
 

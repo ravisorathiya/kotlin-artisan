@@ -1,0 +1,14 @@
+package {{APP}}.pipeline.pipes
+
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.ScreenConfig
+import {{APP}}.base.screen.ScreenPipe
+import {{APP}}.pipeline.blockScreenshots
+
+/** No screenshots or screen recording, a blank preview in Recents (ScreenConfig.blockScreenshots): payment, private content. */
+object SecurePipe : ScreenPipe {
+
+    override fun handle(screen: BaseActivity, config: ScreenConfig) {
+        if (config.blockScreenshots) screen.blockScreenshots()
+    }
+}

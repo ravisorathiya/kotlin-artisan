@@ -1,0 +1,18 @@
+package {{APP}}.navigation.guards
+
+import {{APP}}.base.nav.Guard
+import {{APP}}.base.nav.Routes
+import {{APP}}.base.nav.letThrough
+import {{APP}}.base.nav.sendTo
+
+/**
+ * {{DOC}}
+ * Asked on the tap, before any screen behind it opens (app/navigation/routes.kt): keep it quick.
+ */
+object {{NAME}}Guard : Guard {
+    override fun check(route: String) =
+        if (allowed) letThrough() else sendTo(Routes.MAIN)
+
+    /** The one question this guard asks. TODO(artisan): your answer, e.g. Premium.active. */
+    private val allowed: Boolean get() = true
+}

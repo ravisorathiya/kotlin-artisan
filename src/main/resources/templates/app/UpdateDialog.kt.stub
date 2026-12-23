@@ -24,7 +24,7 @@ import java.util.WeakHashMap
  * older version…", Update Now. Shown while Remote Config `updateNow` is "yes"; it can't be closed (no back, no tap
  * outside) and Update Now opens the Play Store page, so the only way past it is to update.
  *
- * Wired once in App.kt, nothing per screen:
+ * Wired once in boot/UpdateBoot.kt, nothing per screen:
  *
  *     UpdateDialog.onResumed(activity)                     // every BaseActivity's onResume
  *     RemoteConfig.onApplied { UpdateDialog.showOnCurrent() } // the flag turned on while the app is open

@@ -57,7 +57,7 @@ percent.countTo(100) { "$it%" }
 Every call obeys `config/anim.kt`. `SPEED` scales every duration (`2.0f` is slow motion, good for checking one), and
 `ENABLED = false` lands everything on its end state at once: nothing is lost, nothing waits, and `onEnd` still runs.
 
-```kotlin title="core/foundation/config/src/main/java/<app>/config/anim.kt"
+```kotlin title="config/src/main/java/<app>/config/anim.kt"
 object AnimConfig {
     const val ENABLED = true      // false: every animation lands on its end state at once
     const val LIST = true         // list entrances
@@ -368,7 +368,7 @@ Nothing to wire by hand: `make:app` adds the module, `Anim` reads `config/anim.k
 | `AnimConfig.SPEED` | `1.0f` as designed, `2.0f` slow motion (to check one), `0.5f` twice as fast |
 
 Developer options › "Remove animations" always wins. The guide's look: `Bootstrap.setAnim { setGuideStyle { ctx -> GuideStyle(...) } }`
-in `App.kt`. The module's colours, guide texts (12 languages) and `res/anim` transitions are defaults: redefine an
+in `boot/AppBoot.kt`. The module's colours, guide texts (12 languages) and `res/anim` transitions are defaults: redefine an
 `anim_*` name in the app to change one.
 
 ## Rules

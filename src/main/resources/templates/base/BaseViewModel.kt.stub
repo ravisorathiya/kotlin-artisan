@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.stateIn
  *         }
  *     }
  *
- * The Activity makes it with no factory class: `private val viewModel by screenViewModel { handle -> FooViewModel(handle, Locator.get()) }`.
+ * The Activity makes it with no factory class: `private val viewModel by screenViewModel { handle -> FooViewModel(handle, Container.get()) }`.
  * A ViewModel that needs a Context (files, resources, a content resolver) extends [BaseAndroidViewModel] instead.
  *
  * ### When onStart() runs

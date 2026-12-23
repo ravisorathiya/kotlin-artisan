@@ -4,7 +4,8 @@ Read this first on any task in an app `artisan make:app` made. It is the map. Th
 details: [bootstrap.md](bootstrap.md) (every core call), [wire_ad.md](wire_ad.md) (an ad in a screen), [theme.md](theme.md)
 (colours), [analytics_events.md](analytics_events.md) (events), [logging.md](logging.md) (logs).
 
-If the code disagrees with this file, the code wins. Fix this file in the same change. `<app>` is the app's package.
+To see this app as it is now: `artisan about` (modules, features, routes, providers), `artisan route:list` (every
+route and its Activity), `artisan config:show` (every switch). If the code disagrees with this file, the code wins. Fix this file in the same change. `<app>` is the app's package.
 
 ---
 
@@ -17,15 +18,17 @@ platform     base (BaseActivity, BaseViewModel, ScreenConfig, AppLocale) · boot
    ▼
 integration  firebase (events, logs, Crashlytics, Remote Config) · ads (every ad, AppActions) · playstore (update, review)
    ▼
-foundation   config (every switch, one file per concern) · common (helpers) · prefs (AppPrefs, PrefStore) · theme (?attr/app*, AppTheme) · anim (every animation)
+foundation   common (helpers) · prefs (AppPrefs, PrefStore) · theme (?attr/app*, AppTheme) · anim (every animation)
 ```
+
+:config, at the root next to :app and :ai: every switch, one file per concern. Every module reads it.
 
 A module uses only its own layer or the ones below. Never add a `project(":core:...")` line to `:app`, and never let a
 foundation module import an integration one.
 
 | Module | Owns | You touch it for |
 |---|---|---|
-| `foundation:config` | `AppConfig`, `AdsConfig`, `SplashConfig`, `LanguageConfig`, `AnimConfig` ... (`config/app.kt`, `ads.kt` ...) | a build switch: one `const val` in its concern's file |
+| `:config` (root) | `AppConfig`, `AdsConfig`, `SplashConfig`, `LanguageConfig`, `AnimConfig` ... (`config/app.kt`, `ads.kt` ...) | a build switch: one `const val` in its concern's file |
 | `foundation:common` | `onClick`, `toast`, `dp`, `edgeToEdge`, `themeColor`, formats | a stateless helper |
 | `foundation:prefs` | `AppPrefs` (shared settings), `PrefStore` | a saved value: one line in `AppPrefs` |
 | `foundation:theme` | `app_colors.xml`, `?attr/app*`, `AppTheme` | a colour or a rebrand |
@@ -33,7 +36,8 @@ foundation module import an integration one.
 | `integration:firebase` | `firebaseEvent`, `logging`, `AdsConstant` | an event, a log, a remote value |
 | `integration:ads` | `Ads.*`, `AdPlacements`, `AppActions`, `ActivityStack` | an ad, share / rate / privacy |
 | `integration:playstore` | `InAppUpdate`, `InAppReview` | update or review prompts |
-| `platform:base` | `BaseActivity`, `BaseViewModel`, `ScreenConfig`, `ViewModelConfig`, `AppLocale` | every new screen extends these |
+| `platform:base` | `BaseActivity`, `BaseViewModel`, `ScreenConfig` + `screen/` (the Screen Pipeline's engine), `ViewModelConfig`, `AppLocale` | every new screen extends these |
+| `platform:pipeline` | the screen pipes (`object XPipe : ScreenPipe`), `pipeline.kt` (when each runs), `Window.kt` verbs | a screen behaviour: `artisan make:pipe` |
 | `platform:bootstrap` | `Bootstrap` | nothing, unless a module gets a new setting |
 
 ## 2. Start-up, in order
@@ -41,7 +45,7 @@ foundation module import an integration one.
 1. `App.onCreate`: `AppLanguage.adoptSystemPick()`, then the chain
    `Bootstrap.setTheme(...).setAnalytics { }.setAds { }.setPlayStore { }.init(this)`.
    `init` runs Theme → Analytics → Anim → Ads → PlayStore. App-specific values (texts, colours, the event box look)
-   live in `App.kt`. Shared wiring (Firebase events into the ads, Remote Config waits, the switches) lives in
+   live in `app/.../boot/` (one file per concern: `AnalyticsBoot`, `AdsBoot`, `PlayStoreBoot`, `UpdateBoot`, `Providers`; `AppBoot.kt` runs them in order; the screens are in `navigation/routes.kt`). `App.kt` is one line and never changes. Shared wiring (Firebase events into the ads, Remote Config waits, the switches) lives in
    `Bootstrap.kt`.
 2. `App.onCreate` also registers `UpdateDialog`: while Remote Config `updateNow` is `yes`, every screen shows the
    force-update dialog.
@@ -60,7 +64,7 @@ foundation module import an integration one.
 **Generate it, don't hand-write it:** `artisan make:screen <name>` (one screen, in a module you pick) or
 `artisan make:feature <name>` (a feature: its own module in a multi-module app). Both write the five classes, the
 layout, the manifest entry, the strings and the events. [feature.md](feature.md) has the module rules, routes and
-`Locator`. By hand, the shape is:
+the Container ([container.md](container.md)). By hand, the shape is:
 
 ```
 app/src/main/java/<pkg>/feature/<x>/
@@ -84,6 +88,9 @@ app/src/main/java/<pkg>/feature/<x>/
    Also `orientation`, `systemBars`, `barIcons`, `insets`, `transition`, `themeLock`, `cutout`, `keyboard`,
    `brightness`, `keepScreenOn`, `blockScreenshots`, `screenName` (base/ScreenConfig.kt lists the values). Never
    write that by hand in the Activity (requestedOrientation, window flags, edgeToEdge, screenMotion).
+   A behaviour no setting covers yet (Back, picture-in-picture, privacy, an idle lock): `artisan list:pipes`, then
+   `artisan make:pipe <name>`: a setting and a pipe in :core:platform:pipeline's pipes/. Never an `if` in BaseActivity (the
+   screen-pipeline skill).
    The ViewModel's state has its own switches the same way: `override val viewModelConfig get() =
    super.viewModelConfig.copy(sharing = StateSharing.ONCE)` (load once), `loadOnStart = false` (a button loads),
    `stopTimeoutMs` (base/ViewModelConfig.kt). Only a screen that mixes other flows into its state overrides `state`
@@ -97,7 +104,7 @@ app/src/main/java/<pkg>/feature/<x>/
 
 | You need | Put it in |
 |---|---|
-| a build-time switch (on/off, a timeout) | the file of its concern in `:core:foundation:config` (`config/splash.kt`, `ads.kt` ...): one `const val` per line |
+| a build-time switch (on/off, a timeout) | the file of its concern in `:config` (`config/splash.kt`, `ads.kt` ...): one `const val` per line |
 | a value the server can change | `AdsConstant.kt`: one `remoteString` / `remoteAdUnit` line |
 | an ad slot | `AdsConstant` (unit + `show...` switch), one line in `AdPlacements.kt`, one call in the screen ([wire_ad.md](wire_ad.md)) |
 | a saved setting several screens read | `AppPrefs.kt`: `var x by boolean("x", false)` |

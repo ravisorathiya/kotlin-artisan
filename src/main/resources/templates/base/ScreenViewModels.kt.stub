@@ -13,7 +13,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
  *
  *     private val viewModel by screenViewModel { handle -> EditorViewModel(handle) }
  *     private val viewModel by screenViewModel { handle -> EditorViewModel(application, handle) }     // BaseAndroidViewModel
- *     private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Locator.get()) }   // a repository
+ *     private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Container.get()) }   // a repository
  *
  * The handle already holds the Intent's extras (`handle.get<String>("id")`) and keeps what you put in it through
  * process death (`handle["query"] = text`, `handle.getStateFlow("query", "")`). [create] runs once per ViewModel,

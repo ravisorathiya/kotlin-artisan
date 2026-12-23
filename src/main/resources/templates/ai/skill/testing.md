@@ -10,7 +10,7 @@ the JVM with no phone.
 ```kotlin
 class EditorViewModel(
     private val handle: SavedStateHandle,
-    private val repo: EditorRepository,          // from Locator.get() in the Activity
+    private val repo: EditorRepository,          // from Container.get() in the Activity
 ) : BaseViewModel<EditorState, EditorAction, EditorEvent>(EditorState(id = handle["id"] ?: 0)) {
     override fun onAction(action: EditorAction) { ... _state.update { ... }  ...  _event.trySend(...) }
 }
@@ -22,7 +22,7 @@ class EditorViewModel(
   To test the reload, cancel that collector, advance 5 s of virtual time, collect again. A ViewModel with
   `viewModelConfig` `sharing = StateSharing.ONCE` loads once only; with `loadOnStart = false`, send `Refresh` first.
 - `event: Flow<E>`: a Channel. Read the next one with `viewModel.event.first()` inside `runTest`.
-- Dependencies are constructor parameters, so a test passes a **fake**. Never call `Locator` in a test.
+- Dependencies are constructor parameters, so a test passes a **fake**. Never call the `Container` in a unit test.
 
 ## 2. Setup (once per module)
 

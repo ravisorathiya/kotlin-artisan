@@ -44,8 +44,12 @@ const SIDEBAR = [
     { text: 'The lifecycle', path: '/architecture/lifecycle', file: 'architecture/lifecycle.md' },
     { text: 'The structure', path: '/architecture/structure', file: 'architecture/structure.md' },
     { text: 'Modules and features', path: '/architecture/modules', file: 'architecture/modules.md' },
+    { text: 'The container', path: '/architecture/container', file: 'architecture/container.md' },
+    { text: 'Navigation', path: '/architecture/navigation', file: 'architecture/navigation.md' },
     { text: 'Conventions', path: '/architecture/conventions', file: 'architecture/conventions.md' },
     { text: 'The config folder', path: '/architecture/configuration', file: 'architecture/configuration.md' },
+    { text: 'Feature flags', path: '/architecture/flags', file: 'architecture/flags.md' },
+    { text: 'The Override', path: '/architecture/override', file: 'architecture/override.md' },
     { text: 'Convention over configuration', path: '/architecture/philosophy', file: 'architecture/philosophy.md' },
   ] },
   { text: 'The basics', section: 'basics', items: [
@@ -55,6 +59,7 @@ const SIDEBAR = [
     { text: 'Preferences', path: '/basics/preferences', file: 'basics/preferences.md' },
     { text: 'Helpers', path: '/basics/helpers', file: 'basics/helpers.md' },
     { text: 'Network', path: '/basics/network', file: 'basics/network.md' },
+    { text: 'Database', path: '/basics/database', file: 'basics/database.md' },
     { text: 'Languages', path: '/basics/languages', file: 'basics/languages.md' },
   ] },
   { text: 'Integrations', section: 'integrations', items: [
@@ -394,7 +399,7 @@ createApp({
     terminal: [
       { cmd: 'artisan make:app --color red', note: '  # a new Studio project' },
       { c: '  ✓ 11 core modules: foundation · integration · platform' },
-      { c: '  ✓ App.kt: Bootstrap.setTheme().setAnalytics{}.setAds{}.init(this)' },
+      { c: '  ✓ App.kt: Bootstrap.inject(this), the start in boot/' },
       { c: '  ✓ Splash → Language → Main ↔ Settings, 12 languages' },
       { c: '  ✓ :app:assembleDebug OK' },
       { cmd: 'artisan app:install', note: '            # run it on the phone' },
@@ -403,11 +408,11 @@ createApp({
     layers: [
       { name: 'platform', modules: ['base', 'bootstrap'], text: 'What every screen plugs into: BaseActivity, BaseViewModel, the one init chain.' },
       { name: 'integration', modules: ['firebase', 'ads', 'playstore'], text: 'One SDK each, wrapped: events, logs, Remote Config, every ad format, update and review.' },
-      { name: 'foundation', modules: ['common', 'prefs', 'anim', 'theme', 'network'], text: 'No SDKs: helpers, saved settings, every animation, the colour scheme.' },
+      { name: 'foundation', modules: ['common', 'prefs', 'anim', 'theme', 'network', 'database'], text: 'Helpers, saved settings, every animation, the colour scheme, HTTP, the database.' },
     ],
     features: [
       { icon: '🏗️', title: 'A whole app in one command', text: 'Splash, Language, Main and Settings, wired to Firebase, ads, in-app update and review, in 12 languages. It builds before it says done.', link: '/guide/first-app' },
-      { icon: '🧱', title: 'Modules in layers', text: 'Eleven core modules, each one job. The app depends on one of them, and App.kt starts them all with one chain.', link: '/architecture/structure' },
+      { icon: '🧱', title: 'Modules in layers', text: 'Eleven core modules, each one job. The app depends on one of them, and App.kt starts them all with one line.', link: '/architecture/structure' },
       { icon: '🎨', title: 'One colour, both modes', text: 'Pick a vibrant brand colour. It stays the same in light and dark; only the surfaces change. Rebrand in one file.', link: '/basics/theme' },
       { icon: '💰', title: 'Ads in one line', text: 'A line in AdPlacements, one call in the screen. Shimmer, More Apps fallback, events and the console switch come with it.', link: '/integrations/ads' },
       { icon: '🔥', title: 'Firebase, kept in sync', text: 'Events checked against event.md, Remote Config from one-line keys, the event box for QA, release guards.', link: '/integrations/firebase' },

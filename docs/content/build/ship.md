@@ -32,7 +32,7 @@ artisan app:shot editor_dark   # a screenshot, for the bug report
 
 ### Flip the two release switches
 
-```kotlin title="core/foundation/config/.../config/app.kt"
+```kotlin title="config/.../config/app.kt"
 const val EVENT_BOX = false   // was true
 const val LIVE_ADS = true     // was false
 ```

@@ -2,6 +2,8 @@ package io.github.ravisorathiya.artisan
 
 import io.github.ravisorathiya.artisan.commands.CONFIG_FILES
 import io.github.ravisorathiya.artisan.commands.FirebaseModule
+import io.github.ravisorathiya.artisan.commands.ModuleKind
+import io.github.ravisorathiya.artisan.commands.configDir
 import io.github.ravisorathiya.artisan.commands.SWITCH_RENAMES
 import io.github.ravisorathiya.artisan.commands.addMissingSwitches
 import io.github.ravisorathiya.artisan.commands.appSwitchesAsConfig
@@ -22,7 +24,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** :core:foundation:config (0.26.0): the files, the split of an older AppSwitches.kt, new switches on a re-run. */
+/** :config (at the root; 0.26.0 had :core:foundation:config): the files, the split of an older AppSwitches.kt, new switches on a re-run. */
 class ConfigModuleTest {
     private val tmp: File = Files.createTempDirectory("artisan-config").toFile()
 
@@ -78,6 +80,25 @@ class ConfigModuleTest {
         |""".trimMargin()
 
     @Test
+    fun `config is found at the root and where 0_26_0 put it`() {
+        write("settings.gradle.kts", "include(\":app\")\ninclude(\":core:foundation:config\")\n")
+        write("app/build.gradle.kts", "plugins {\n    id(\"com.android.application\")\n}\nandroid { namespace = \"com.demo.fx\" }\n")
+        write("core/foundation/config/build.gradle.kts", "plugins {\n    id(\"com.android.library\")\n}\n")
+        write("core/foundation/config/src/main/java/com/demo/fx/config/app.kt", "package com.demo.fx.config\n\nobject AppConfig {\n}\n")
+        val old = assertNotNull(Project.find(tmp))
+        assertEquals(":core:foundation:config", ModuleKind.CONFIG.pathIn(old))
+        assertEquals(File(tmp, "core/foundation/config/src/main/java/com/demo/fx/config"), configDir(old))
+
+        File(tmp, "core").deleteRecursively()
+        write("settings.gradle.kts", "include(\":app\")\ninclude(\":config\")\n")
+        write("config/build.gradle.kts", "plugins {\n    id(\"com.android.library\")\n}\n")
+        write("config/src/main/java/com/demo/fx/config/app.kt", "package com.demo.fx.config\n\nobject AppConfig {\n}\n")
+        val now = assertNotNull(Project.find(tmp))
+        assertEquals(":config", ModuleKind.CONFIG.pathIn(now))
+        assertEquals(File(tmp, "config/src/main/java/com/demo/fx/config"), configDir(now))
+    }
+
+    @Test
     fun `the split keeps every value in the file of its concern`() {
         val (files, unknown) = splitSwitchesText(oldSwitches, "com.demo.fx")
         assertEquals(CONFIG_FILES.map { it.first }.toSet(), files.keys)
@@ -111,7 +132,8 @@ class ConfigModuleTest {
         assertTrue("APP_ID: String get() = if (AppConfig.LIVE_ADS)" in files.getValue("ads.kt"), "the derived id stays the template's")
         assertTrue(files.values.all { "{{" !in it && "package com.demo.fx.config" in it })
         // still one-object files the reader can walk
-        files.forEach { (name, text) -> assertTrue(declarations(text).isNotEmpty(), name) }
+        // (features.kt starts with no flags: the app adds them)
+        files.filterKeys { it != "features.kt" }.forEach { (name, text) -> assertTrue(declarations(text).isNotEmpty(), name) }
     }
 
     @Test
@@ -165,7 +187,7 @@ class ConfigModuleTest {
         write("$fb/log/Log.kt", managedSource("Log.kt", "package com.demo.fx.firebase.log\n\nval on = AppSwitches.ENABLE_TIMBER\n"))
         write("app/src/main/java/com/demo/fx/App.kt", "package com.demo.fx\n\nimport com.demo.fx.firebase.AppSwitches\n\nval x = AppSwitches.MY_FLAG\n")
         write("ai/src/main/java/ai/notes.kt", "// AppSwitches stays in the notes\n")
-        val configSrc = File(tmp, "core/foundation/config/src/main/java/com/demo/fx/config")
+        val configSrc = File(tmp, "config/src/main/java/com/demo/fx/config")
 
         val p = assertNotNull(Project.find(tmp))
         val fm = FirebaseModule(":core:integration:firebase", "com.demo.fx.firebase", File(tmp, "$fb/remote/AdsConstant.kt"))
@@ -173,7 +195,7 @@ class ConfigModuleTest {
         assertEquals("$fb/AppSwitches.kt", split.removed)
         assertEquals(listOf("MY_FLAG"), split.moved)
         assertEquals(emptyList(), split.leftovers)
-        assertTrue(CONFIG_FILES.all { (f, _) -> "core/foundation/config/src/main/java/com/demo/fx/config/$f" in split.changed })
+        assertTrue(CONFIG_FILES.all { (f, _) -> "config/src/main/java/com/demo/fx/config/$f" in split.changed })
         val constant = split.changed.getValue("$fb/remote/AdsConstant.kt")
         assertTrue("AdsConfig.APP_ID" in constant && "import com.demo.fx.config.AdsConfig" in constant, constant)
         val log = split.changed.getValue("$fb/log/Log.kt")

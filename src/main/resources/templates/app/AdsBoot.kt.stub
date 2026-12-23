@@ -1,0 +1,41 @@
+package {{APP}}.boot
+
+import {{APP}}.R
+import {{APP}}.ads.AdColors
+import {{APP}}.ads.AdTexts
+import {{APP}}.ads.Ads
+import {{APP}}.common.context.themeColor
+import {{APP}}.firebase.log.logDebug
+import {{APP}}.core.theme.R as ThemeR
+
+/** The ads' look and texts, and when they show. The placements are in AdPlacements.kt, the switches in config/ads.kt. */
+object AdsBoot {
+    val ads: Ads.() -> Unit = {
+        // run on AppTheme once in light and once in dark: the ads follow the app's scheme in both
+        setColors {
+            AdColors(
+                background = themeColor(ThemeR.attr.appAdCard),
+                title = themeColor(ThemeR.attr.appTextPrimary),
+                body = themeColor(ThemeR.attr.appTextSecondary),
+                accent = themeColor(ThemeR.attr.appPrimary),
+                accentText = themeColor(ThemeR.attr.appOnPrimary),
+                shimmer = themeColor(ThemeR.attr.appCardHigh),
+                waitDim = themeColor(ThemeR.attr.appScrim),
+                exitCard = themeColor(ThemeR.attr.appCardHigh),
+                exitButton = themeColor(ThemeR.attr.appCardHighest),
+                exitButtonText = themeColor(ThemeR.attr.appTextPrimary),
+            )
+        }
+            .setTexts(
+                AdTexts(
+                    badge = R.string.ads_badge,
+                    install = R.string.ads_install,
+                    loading = R.string.ads_loading,
+                    tapToExit = R.string.ads_tap_to_exit,
+                    noAppFound = R.string.ads_no_app_found, // share / rate / links toast
+                )
+            )
+            .setEnabled { true } // no ad anywhere when this is false: a premium flag (artisan make:billing) goes here
+            .setEvents { name, params -> logDebug("ad event $name $params") } // every ad event also in logcat
+    }
+}

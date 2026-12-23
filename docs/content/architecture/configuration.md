@@ -1,20 +1,24 @@
 # The config folder
 
-Every switch in an artisan app lives in one module, `:core:foundation:config`, one file per concern. It's Laravel's
-`config/` folder for Android: `config/app.kt` for the release, `config/ads.kt` for ads, `config/language.kt` for the
-language screen. Open the file named after the thing you want to change, change one line, build.
+Every switch in an artisan app lives in one module, `:config`, one file per concern. It's Laravel's
+`config/` folder for Android, and it sits at the root of the project next to `app/` and `ai/`: `config/app.kt` for
+the release, `config/ads.kt` for ads, `config/language.kt` for the language screen. Open the file named after the
+thing you want to change, change one line, build.
+
+An app made with 0.26.0 has it at `:core:foundation:config`. It stays there: every command finds it in either place.
 
 ```tree
-core/foundation/config/src/main/java/com/example/app/config/
+config/src/main/java/com/example/app/config/
 ├── app.kt        AppConfig        the two release flips: EVENT_BOX, LIVE_ADS
-├── ads.kt        AdsConfig        the AdMob app id, which test units, the wait loader
+├── ads.kt        AdsConfig        ads on or off, the AdMob app id, which test units, the wait loader
 ├── splash.kt     SplashConfig     how long the splash waits for its ad, the shortest it shows
 ├── language.kt   LanguageConfig   first launch, the native preload, the loader
 ├── anim.kt       AnimConfig       motion on/off by kind, speed, the list entrance
 ├── gdpr.kt       GdprConfig       the consent form while testing
 ├── logging.kt    LoggingConfig    logcat: Timber, volume, tags, the raw-log check
 ├── firebase.kt   FirebaseConfig   Crashlytics and Remote Config
-└── events.kt     EventsConfig     the event box: session, which events it hides
+├── events.kt     EventsConfig     the event box: session, which events it hides
+└── features.kt   FeaturesConfig   feature flags: val NEW_EDITOR by flag(false)
 ```
 
 ## Flip a switch, see what changes
@@ -29,8 +33,9 @@ One line in one file. The module that owns the feature reads it, and Gradle read
 | `AnimConfig.LIST_STYLE = ListStyle.POP` | `:core:foundation:anim` | every list's items pop in |
 | `AppConfig.LIVE_ADS = true` | Gradle (the manifest's AdMob app id) and the ads module | real ads, your ad units |
 | `AppConfig.EVENT_BOX = false` | `Analytics` in `:core:integration:firebase` | no event box for testers |
+| `AdsConfig.ADS_ENABLED = false` | the ads module | no ads at all: no SDK, no requests, no consent form; the splash goes straight on |
 
-```kotlin title="core/foundation/config/src/main/java/<app>/config/language.kt" diff
+```kotlin title="config/src/main/java/<app>/config/language.kt" diff
   object LanguageConfig {
       const val SHOW_FIRST_LAUNCH = true
       const val PRELOAD_AD = true
@@ -48,8 +53,9 @@ Two readers, one source:
 - **Kotlin.** Config is the lowest module: `common`, `anim`, `firebase`, `ads` and the features all see it (Firebase
   and Bootstrap re-export it as `api`). `Anim` reads `AnimConfig` itself; `AdsConstant.APP_ID` is `AdsConfig.APP_ID`.
 - **Gradle.** `debug_config.gradle` (applied by the app) reads every `config/*.kt` as text, so the manifest gets
-  `${admobAppId}` and every release build checks `AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS`, `AdsConfig.APP_ID_LIVE`
-  and `FirebaseConfig.REMOTE_AUDIT_IN_RELEASE`. That's why each switch is a one-line `const val`.
+  `${admobAppId}` and every release build checks `AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS`, `AdsConfig.APP_ID_LIVE`,
+  `AdsConfig.ADS_ENABLED` and `FirebaseConfig.REMOTE_AUDIT_IN_RELEASE`. It also puts every flag of `features.kt` in
+  `remote_config.json`. That's why each switch is a one-line `const val`.
 
 ```flow
 config/app.kt --read as text--> debug_config.gradle --> "${admobAppId} in the manifest, the release guard"
@@ -71,10 +77,19 @@ These two are the release: `EVENT_BOX = false`, `LIVE_ADS = true`. See [Ship a r
 
 | Switch | Default | What it does |
 |---|---|---|
+| `ADS_ENABLED` | `true` | The master switch. `false`: no ads anywhere. The SDK isn't started, nothing loads, no consent form, no More Apps; every placement hides and the splash goes on. For a demo, a store video, or testing a flow without ads in the way. The release build and `artisan config:show` warn while it's off |
 | `APP_ID_LIVE` | `""` | Your AdMob app id |
 | `APP_ID` | follows `LIVE_ADS` | The id the app and the manifest use. `🔗 auto` |
 | `TEST_IDS` | `NEXT_GEN` | Google's sample units: `NEXT_GEN` or `ADMOB` |
 | `INTER_WAIT_LOADER` / `INTER_WAIT_MILLIS` | `false` / `1000L` | The short "Loading ad" screen before an interstitial |
+
+`ADS_ENABLED` is the build's switch. A premium user is the app's own rule, set at run time:
+`Bootstrap.setAds { setEnabled { !Premium.active } }`. Ads show only when both say yes.
+
+### features.kt: feature flags
+
+One line per flag: `val NEW_EDITOR by flag(false)`, read with `FeaturesConfig.NEW_EDITOR.isOn`. Remote Config can
+turn it on for everyone and `artisan app:flag` on your phone. See [Feature flags](#/architecture/flags).
 
 ### splash.kt
 

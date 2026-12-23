@@ -23,6 +23,10 @@ internal class AgentSkill(val name: String, val template: String, val descriptio
 private fun hasApp(p: Project) = ModuleKind.BOOTSTRAP.existsIn(p) || ModuleKind.BASE.existsIn(p)
 private fun hasFirebase(p: Project) = ModuleKind.FIREBASE.existsIn(p)
 private fun hasAds(p: Project) = ModuleKind.ADS.existsIn(p)
+private fun hasContainer(p: Project) = p.modules.any { it.name == ":domain" }
+private fun hasConfig(p: Project) = ModuleKind.CONFIG.existsIn(p)
+private fun hasDatabase(p: Project) = databaseModule(p) != null
+private fun hasBase(p: Project) = ModuleKind.BASE.existsIn(p)
 private fun hasWorkspace(p: Project) = File(p.root, Project.AI_WORKSPACE).isDirectory
 
 internal val AGENT_SKILLS = listOf(
@@ -31,9 +35,19 @@ internal val AGENT_SKILLS = listOf(
     AgentSkill("app-map", "app_map",
         "Read first in this app: its layers and modules, the start-up order, adding a screen, and where each kind of code goes.", ::hasApp),
     AgentSkill("feature", "feature",
-        "Use for a new screen or feature (make:screen, make:feature), opening another module's screen through routes, a repository (Locator), or a ViewModel's SavedStateHandle.", ::hasApp),
+        "Use for a new screen or feature (make:screen, make:feature), opening another module's screen through routes, a repository (the Container, a ServiceProvider), or a ViewModel's SavedStateHandle.", ::hasApp),
+    AgentSkill("container", "container",
+        "Use when code needs something another module makes (a repository, the database, the API): bind it in the module's ServiceProvider, listed in Providers.kt, and take it as a constructor parameter. No DI library.", ::hasContainer),
+    AgentSkill("screen-pipeline", "screen_pipeline",
+        "Use when a screen should behave differently at the Activity or window level (orientation, window flags, bars, insets, Back, picture-in-picture, privacy, brightness, idle timeout): a ScreenConfig setting and a pipe, added with artisan make:pipe. Never an if in BaseActivity.", ::hasBase),
+    AgentSkill("navigation", "navigation",
+        "Use when opening a screen from another module, adding a screen, or deciding who may open it: app/navigation/routes.kt (Routes.X opens XActivity::class), open(Routes.X, \"id\" to id), needs, onlyWhen a flag, and guards (artisan make:guard). Read routes.kt first.", ::hasBase),
+    AgentSkill("flags", "flags",
+        "Use when a feature should ship off, roll out to some users, or be switched off remotely: one line in config/features.kt (val X by flag(false)), read with .isOn; Remote Config and artisan app:flag turn it on.", ::hasConfig),
     AgentSkill("bootstrap", "bootstrap",
         "Use for anything the core modules already do: an event, a log, a remote flag, an ad, share / rate, an in-app update or review, a small helper, or the Bootstrap chain in App.kt.", ::hasApp),
+    AgentSkill("figma-screen", "figma_screen",
+        "Use when a screen is built from a Figma design, made to match one, or checked against one: read every layer (Figma MCP or the REST API with FIGMA_ACCESS_TOKEN), map it onto the theme roles, text styles and ScreenConfig in the screen's own toolkit (XML views or Compose), run it on a phone, and compare the screenshot with the Figma export (scripts/figma_compare.py) until only rendering differences are left.", ::hasApp),
     AgentSkill("theme", "theme",
         "Use for a colour in a layout, drawable or code, light / dark mode, or a rebrand (?attr/app*, app_colors.xml).", ::hasApp),
     AgentSkill("firebase", "firebase_module",
@@ -56,6 +70,8 @@ internal val AGENT_SKILLS = listOf(
         "Use when you write a class read by reflection (a Gson / Moshi / Firestore model, an enum read by name) or a crash happens only in the release build: @Keep on the class, the mapping file.") { true },
     AgentSkill("network", "network",
         "Use when code fetches data from a server: a Retrofit API, @Keep response classes, a repository with safeCall, ApiResult errors on screen (the network module).", ::hasNetwork),
+    AgentSkill("database", "database",
+        "Use when the app keeps data on the phone: a new table (artisan make:database), a column and its Migration, a DAO query, a repository over a table, a test with an in-memory database (Room, one AppDatabase in the container).", ::hasDatabase),
     AgentSkill("remote-keys", "remote_keys",
         "Use when you add or read a Remote Config key in AdsConstant: .isOn for switches, clamped numbers, checked URLs and JSON, legacyKeys for renames, so a console value can't break the app.", ::hasFirebase),
     AgentSkill("dependency-update", "dependency_update",

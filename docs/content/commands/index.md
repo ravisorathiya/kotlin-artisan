@@ -23,7 +23,8 @@ Plain `artisan` searches all of these as you type, by name, word, initials or de
 | `hooks [install\|uninstall\|status]` | Git hooks: block commits with event.md or translations out of sync |
 | `status` | Version, phase table and every open item |
 | `stats` | Code per module, biggest files, notes totals |
-| `purge [ai\|ads\|firebase\|permission\|notes\|hooks\|config\|skills\|feature <name>\|all\|undo] [--dry-run]` | Remove what artisan generated: shows everything first, stops if your code still uses it |
+| `about` | The app at a glance: name, version, AGP, SDKs, what artisan set up, and whether a release is ready |
+| `purge [ai\|ads\|firebase\|database\|permission\|notes\|hooks\|config\|skills\|feature <name>\|pipe <name>\|all\|undo] [--dry-run]` | Remove what artisan generated: shows everything first, stops if your code still uses it |
 | `bump [patch\|minor\|major\|code]` | Raise versionName / versionCode in the app build file and start the workflow folder |
 
 ## Phone: `app:`
@@ -44,6 +45,7 @@ Plain `artisan` searches all of these as you type, by name, word, initials or de
 | `app:open [url\|deeplink]` | Open a deep link / URL in the app |
 | `app:grant [permission]` | Grant one runtime permission |
 | `app:revoke [permission]` | Revoke one runtime permission (the app restarts) |
+| `app:flag [name] [on\|off\|reset]` | Turn a feature flag on or off on the phone (debug builds only); no name lists them |
 | `app:reset-perms` | Revoke every permission the manifest asks for: test the first-run flow again |
 | `app:clear` | Wipe the app's data (asks), then launch it fresh |
 | `app:demo [on\|off]` | Clean status bar for store screenshots (12:00, full battery and signal) |
@@ -58,10 +60,12 @@ More in [Phone](#/commands/phone).
 | `make:lang [codes...] [--module :x]` | Add languages: each values-xx/strings.xml gets every string, in English to translate, + the Android 13 locale config |
 | `make:firebase [--path :core:integration:firebase] [--build] [--no-verify]` | A :core:integration:firebase module for all of Firebase, Timber and the Event Box, wired into every Android module (alias `make:analytics`) |
 | `make:ads [--path :core:integration:ads] [--no-verify]` | A :core:integration:ads module: banner, native, interstitial, app open, splash, the exit sheet, GDPR consent, More Apps fallback |
+| `make:database [--name app.db] [--tables a,b] [--columns "a=title,size:long"]` | A :core:foundation:database module (Room): asks the name, the tables and their columns; one entity and DAO per table, one `AppDatabase` bound in the container. Again: adds tables with their migration |
 | `make:network` | A :core:foundation:network module: one OkHttp client, Retrofit per base URL, `safeCall { }` -> `ApiResult` (retries, no internet, no crash), its R8 rules |
-| `make:app [--color <name\|#RRGGBB>] [--multi\|--single] [--no-verify]` | A new Studio project becomes the whole app: 11 core modules by layer, a theme from one colour, Splash, Language, Main, Settings, the update dialog and the `:ai` workspace, wired; one app module or many (`:feature:main`, `:domain`, `:data`) |
+| `make:app [--color <name\|#RRGGBB>] [--multi\|--single] [--no-verify]` | A new Studio project becomes the whole app: :config and 11 core modules by layer, a theme from one colour, Splash, Language, Main, Settings, the update dialog and the `:ai` workspace, wired; one app module or many (`:feature:main`, `:domain`, `:data`) |
 | `make:feature [name] [--layers] [--context]` | A feature: its module (or a package in a one-module app) with Activity, ViewModel, State, Action, Event and layout, wired with a route. `--layers`: presentation, domain and data modules side by side |
 | `make:screen [name] [--module <path>] [--context] [--route]` | One screen in the module you pick, with its manifest entry, texts and events |
+| `make:pipe [name] [--kind ...] [--values A,B] [--type Long] [--when onCreate]` | A screen behaviour: a ScreenConfig setting, its pipe (:core:platform:pipeline), and its line in pipeline.kt |
 | `make:bundle [feature] --since <tag\|commit>` | Snapshot what changed into a plan/&lt;feature&gt;/ re-apply bundle with its apply_bundle.ps1 |
 | `make:ai [x.y] [stage] [--refresh-skills]` | Add the :ai agent-workspace module; on an existing one, add what's missing |
 | `make:plan [name]` | New plan file: plans/&lt;name&gt;.md (plan/&lt;name&gt;.md in the :ai workspace) |
@@ -83,6 +87,9 @@ More in [Generators](#/commands/generators).
 | `list:todo [module] [-v]` | TODO / FIXME / HACK comments in source |
 | `list:verify [-md]` | All VERIFY ON DEVICE items as a checklist |
 | `list:plans` | Every plan with its status |
+| `list:pipes` | Every screen pipe: its hooks, the ScreenConfig setting it reads, the screens that set it |
+| `config:show [file]` | Every switch in the config folder with its value; the ones not ready for a release flagged |
+| `route:list` | Every route: its Routes constant, the Activity it opens, the module that Activity is in |
 | `plan:set [plan] [stage]` | Set a plan's stage (planned, building, installed, published, blocked) and update the plan tables |
 | `plan:sync` | Write the plan tables in the workflow overview and MASTER_OVERVIEW.md from the plan files |
 | `event:sheet` | Rebuild event/event_sheet.xlsx from event.md |

@@ -16,7 +16,7 @@ make:app writes it as `:core:integration:ads`. In an app you already have, `arti
 ## How it connects
 
 ```flow
-App.kt --setAds { setColors { } setTexts() setEnabled { } }--> Bootstrap.init --> Ads.init(app) // Bootstrap adds: app id, firebaseEvent, logging, Remote Config waits
+boot/AdsBoot.kt --setAds(AdsBoot.ads): setColors { } setTexts() setEnabled { }--> Bootstrap.init --> Ads.init(app) // Bootstrap adds: app id, firebaseEvent, logging, Remote Config waits
 AdsConstant (firebase) --unit + show switch per slot--> AdPlacements.kt // one line per slot
 "the screen" --Ads.native(this, AdPlacements.main, binding.mainNative)--> "shimmer" --> "Google ad" --> "More Apps" --> "hidden"
 theme --?attr/appAdCard, appPrimary...--> setColors { } // runs in light and dark

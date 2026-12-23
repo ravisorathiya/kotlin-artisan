@@ -1,0 +1,14 @@
+package {{APP}}.pipeline.pipes
+
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.ScreenConfig
+import {{APP}}.base.screen.ScreenPipe
+import {{APP}}.pipeline.makeRoomForKeyboard
+
+/** What the screen does when the keyboard opens (ScreenConfig.keyboard). */
+object KeyboardPipe : ScreenPipe {
+
+    override fun handle(screen: BaseActivity, config: ScreenConfig) {
+        screen.makeRoomForKeyboard(config.keyboard)
+    }
+}

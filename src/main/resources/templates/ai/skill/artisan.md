@@ -14,6 +14,7 @@ goes to an agent it prints compact tab-separated rows (`== Title ==`, a header l
 |---|---|---|
 | A new screen (Activity, ViewModel, State, Action, Event, layout, manifest, texts, events) | `artisan make:screen <Name>` | fill in the ViewModel and layout (see the feature skill) |
 | A new feature module wired in with a route | `artisan make:feature <name>` | open it from another screen through its route |
+| A new screen behaviour (Back, PiP, privacy, a window flag) that screens turn on with `screenConfig.copy(...)` | `artisan make:pipe <name>` (`artisan list:pipes` first) | fill the branches in its pipe (see the screen-pipeline skill) |
 | The Firebase module (events, Crashlytics, Remote Config keys) | `artisan make:firebase` | keys go in `AdsConstant` |
 | The ads module (every format, More Apps fallback) | `artisan make:ads` | one line per placement in `AdPlacements.kt` |
 | Every language with every string | `artisan make:lang [codes]` | |
@@ -26,7 +27,19 @@ re-run the generator instead of editing generated files by hand.
 Don't add a command for one item: one string, one event row or one permission is written in the code, and the
 checks below keep it honest.
 
-## 2. Check before a commit
+## 2. Look before you change
+
+| To see | Run |
+|---|---|
+| The app at a glance: version, SDKs, core modules, features, routes, providers, release state | `artisan about` |
+| Every switch in the config folder and its value; what a release still needs | `artisan config:show [file]` |
+| Every route, the Activity it opens and its module | `artisan route:list` |
+| Every screen pipe, its setting and the screens that set it | `artisan list:pipes` |
+| The feature flags and the phone's overrides | `artisan config:show features`, `artisan app:flag` |
+
+Read these instead of guessing from memory: they read the code each time.
+
+## 3. Check before a commit
 
 | Check | Run |
 |---|---|
@@ -36,14 +49,14 @@ checks below keep it honest.
 | Broken links in Markdown, unused assets | `artisan check:links`, `artisan check:assets` |
 | Java, SDK, adb, phone and project health | `artisan doctor` |
 
-## 3. Drive the phone
+## 4. Drive the phone
 
 `artisan app:install` builds and installs the debug app, `make:apk --debug|--release` / `make:aab --release` build
 into `ai/src/main/java/ai/release/` (signing key included, see [release_build.md](release_build.md)), `app:logcat [tag]` shows the app's log, `app:shot [name]` takes a
 screenshot, `app:dark on|off`, `app:lang <code>`, `app:font <scale>` and `app:rotate` switch the phone for a check,
-`app:clear` clears the app's data, `app:grant` / `app:revoke` handle permissions.
+`app:flag <name> on|off|reset` switches a feature flag (debug builds), `app:clear` clears the app's data, `app:grant` / `app:revoke` handle permissions.
 
-## 4. Undo and update
+## 5. Undo and update
 
 - `artisan purge <what>` removes what a generator wrote (`ads`, `firebase`, `ai`, `feature <name>`, `skills`). It
   shows everything first and stops if your code still uses it; `artisan purge undo` brings it back.
@@ -52,10 +65,11 @@ screenshot, `app:dark on|off`, `app:lang <code>`, `app:font <scale>` and `app:ro
 
 ## Checklist
 
-1. New UI or module: the generator first (`make:screen`, `make:feature`, `make:ads`...), then your code.
-2. Follow the skill for the area (app map, feature, ads, Firebase, theme, logging).
-3. `artisan check:strings` and `artisan check:events` before the commit.
-4. Try it on a phone with `app:install`, `app:logcat`, `app:shot`.
+1. Unsure where it goes: `artisan about`, `artisan route:list`, `artisan config:show`.
+2. New UI or module: the generator first (`make:screen`, `make:feature`, `make:ads`...), then your code.
+3. Follow the skill for the area (app map, feature, ads, Firebase, theme, logging).
+4. `artisan check:strings` and `artisan check:events` before the commit.
+5. Try it on a phone with `app:install`, `app:logcat`, `app:shot`.
 
 ## Gotchas
 

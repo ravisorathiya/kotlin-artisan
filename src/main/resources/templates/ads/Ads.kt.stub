@@ -19,6 +19,7 @@ import {{APP}}.ads.gdpr.GDPRConsentManager
 import {{APP}}.ads.inter.Interstitial
 import {{APP}}.ads.moreapps.MoreApps
 import {{APP}}.ads.nativead.NativeAds
+import {{APP}}.config.AdsConfig
 import {{APP}}.network.Network
 import {{APP}}.theme.AppTheme
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +55,9 @@ import java.lang.ref.WeakReference
  *     Ads.splash(this) { goNext() }
  *     Ads.consent(this) { Ads.splash(this) { goNext() } }   // GDPR form first, where needed (gdpr/GDPRConsentManager)
  *     Ads.noAppOpen(); startActivity(shareIntent)
+ *
+ * AdsConfig.ADS_ENABLED = false (config/ads.kt) turns the whole module off: the SDK isn't started, nothing loads,
+ * [consent] answers "no ads" at once, every placement hides and [splash] goes straight on.
  *
  * The module has no colours and no texts of its own: they all come from [setColors] / [setTexts]. This file reads
  * nothing from :core:integration:firebase: the app id, events, logging and the Remote Config wait come in through [setAppId],
@@ -202,6 +206,12 @@ object Ads {
         started = true
         // the shared HTTP client (More Apps fetches through it): its cache, and its errors into the app's logging
         Network.init(app) { tag, e -> log(tag, e) }
+        // 🔌 the master switch off: no SDK, no requests, no preloads (every placement hides, the splash goes on)
+        if (!AdsConfig.ADS_ENABLED) {
+            event("ads_disabled")
+            Timber.tag("Ads").i("AdsConfig.ADS_ENABLED = false: no ads in this build")
+            return
+        }
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
                 current = WeakReference(activity)
@@ -340,8 +350,11 @@ object Ads {
      * The GDPR consent form if this user still has to answer (EEA / UK), then [onDone] with whether ads may be
      * requested. Load and show in one call; split them with GDPRConsentManager.load / show. Debug switches: GdprConfig (config/gdpr.kt).
      */
-    fun consent(activity: Activity, onDone: (canRequestAds: Boolean) -> Unit = {}) =
+    fun consent(activity: Activity, onDone: (canRequestAds: Boolean) -> Unit = {}) {
+        // no ads, no form to ask for them
+        if (!AdsConfig.ADS_ENABLED) return onDone(false)
         GDPRConsentManager.loadAndShow(activity, onDone)
+    }
 
     /**
      * The next app-open ad on resume is skipped for [millis]: call before leaving the app on purpose (share, camera,
@@ -358,7 +371,7 @@ object Ads {
      * loads one, so it never competes with the splash ad. Does nothing when setAppOpenOnResume(false).
      */
     fun loadAppOpen() {
-        if (!appOpenOnResume) return
+        if (!appOpenOnResume || !AdsConfig.ADS_ENABLED) return
         scope.launch {
             awaitConfig()
             AppOpenAds.arm()
@@ -372,9 +385,9 @@ object Ads {
 
     internal val isAppOpenSuppressed: Boolean get() = System.currentTimeMillis() < suppressAppOpenUntil
 
-    /** [enabled], never throwing. */
+    /** AdsConfig.ADS_ENABLED (the master switch), then [enabled] (the premium switch), never throwing. */
     internal val isEnabled: Boolean
-        get() = try {
+        get() = AdsConfig.ADS_ENABLED && try {
             enabled()
         } catch (e: Exception) {
             log("Ads.enabled", e)

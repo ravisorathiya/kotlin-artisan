@@ -8,7 +8,7 @@ import io.github.ravisorathiya.artisan.project.Project
 import java.io.File
 
 /*
- * :core:foundation:config (0.26.0): the app's switches, one file per concern, like Laravel's config/ folder.
+ * :config (0.26.0): the app's switches, one file per concern, like Laravel's config/ folder.
  * app.kt (AppConfig), ads.kt (AdsConfig), splash.kt, language.kt, anim.kt, gdpr.kt, logging.kt, firebase.kt, events.kt.
  * Every file is the app's: written once, values never overwritten; a later artisan adds the switches a file lacks.
  * AppSwitches.kt (0.23 to 0.25, in the Firebase module) is split into them by splitAppSwitches, values kept.
@@ -25,6 +25,7 @@ internal val CONFIG_FILES: List<Pair<String, String>> = listOf(
     "logging.kt" to "LoggingConfig",
     "firebase.kt" to "FirebaseConfig",
     "events.kt" to "EventsConfig",
+    "features.kt" to "FeaturesConfig",
 )
 
 /** AppSwitches name -> (config object, its name there). The nested enums move with their switches. */
@@ -437,9 +438,21 @@ internal fun addMissingSwitches(current: String, template: String): String? {
     val nl = if ("\r\n" in current) "\r\n" else "\n"
     val close = current.trimEnd().lastIndexOf('}')
     if (close < 0) return null
-    val body = missing.joinToString("") { d -> d.text.trimEnd().replace("\n", nl) + nl }
+    val body = missing.joinToString("") { d -> leadingComment(template, d.range.first).replace("\n", nl) + d.text.trimEnd().replace("\n", nl) + nl }
     val block = nl + regionHeader("➕ Added by artisan", 5, "🧩 switches this artisan reads · defaults, change them freely", nl) + body + "    // endregion$nl"
     return current.substring(0, close).trimEnd() + nl + block + "}" + current.substring(close + 1)
+}
+
+/** The `//` lines right above [at] in [text] that say what the switch does (not region or box lines), each ending in a newline. */
+private fun leadingComment(text: String, at: Int): String {
+    val lines = text.substring(0, at).trimEnd(' ', '\t').removeSuffix("\n").removeSuffix("\r").split('\n')
+    val out = ArrayDeque<String>()
+    for (l in lines.asReversed()) {
+        val t = l.trim()
+        if (!t.startsWith("//") || t.startsWith("// region") || t.startsWith("// endregion") || t.drop(2).trimStart().firstOrNull() in setOf('┌', '│', '└')) break
+        out.addFirst(l.trimEnd('\r'))
+    }
+    return out.joinToString("") { "$it\n" }
 }
 
 /** Every config file of [p] brought up to the templates: a missing file written, missing switches added. (path, what). */
@@ -457,7 +470,7 @@ internal fun refreshConfigFiles(p: Project): List<Pair<String, String>> {
 }
 
 /**
- * make:firebase / make:ads on a project from artisan 0.25 or older: writes :core:foundation:config when it's
+ * make:firebase / make:ads on a project from artisan 0.25 or older: writes :config when it's
  * missing, splits AppSwitches.kt into it (values kept, every reference rewritten, AppSwitches.kt deleted), wires the
  * Firebase module to it, and adds the switches an existing config file lacks. (path, what) for each change, and
  * notes for the person.
@@ -465,7 +478,7 @@ internal fun refreshConfigFiles(p: Project): List<Pair<String, String>> {
 internal fun upgradeToConfig(p: Project, latest: (String) -> String? = ::fetchLatestVersion): Pair<List<Pair<String, String>>, List<String>> {
     val out = mutableListOf<Pair<String, String>>()
     val notes = mutableListOf<String>()
-    ensureCoreModule(p, ModuleKind.CONFIG, latest).forEach { out += it to "created (:core:foundation:config, the switches)" }
+    ensureCoreModule(p, ModuleKind.CONFIG, latest).forEach { out += it to "created (:config, the switches)" }
     var q = Project.find(p.root) ?: p
     val fm = findFirebaseModule(q)
     val dir = configDir(q) ?: throw CliError("${ModuleKind.CONFIG.defaultPath} has no app.kt (object AppConfig): restore it or delete the module and run again.")
@@ -494,6 +507,8 @@ internal fun upgradeToConfig(p: Project, latest: (String) -> String? = ::fetchLa
         q = Project.find(q.root) ?: q
     }
     out += refreshConfigFiles(q)
+    // the config module's own code (Flags.kt) that today's Firebase code reads
+    out += refreshCoreCode(Project.find(q.root) ?: q, ModuleKind.CONFIG)
     return out.distinctBy { it.first } to notes
 }
 

@@ -1,0 +1,36 @@
+package {{APP}}.navigation
+
+import {{APP}}.base.nav.Routes
+import {{APP}}.base.nav.routes
+import {{APP}}.feature.language.LanguageActivity
+import {{APP}}.feature.main.MainActivity
+import {{APP}}.feature.settings.SettingsActivity
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🧭 ROUTES · every screen of the app, like routes/web.php      ║
+// ║ Read a line aloud: "editor opens EditorActivity, needs id"   ║
+// ║ 🚪 Open one from any module: open(Routes.EDITOR, "id" to 7)  ║
+// ║ ➕ artisan make:feature / make:screen add a line here         ║
+// ║ 🛡 artisan make:guard premium --on editor: asked first        ║
+// ║ 🔍 artisan route:list: the whole map, with its rules         ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * Every screen another module opens, and what it takes to open it. AppBoot hands it over: setRoutes(appRoutes).
+ * The words, for when a screen needs more than a name:
+ *
+ *     Routes.EDITOR opens EditorActivity::class needs "id"
+ *     Routes.FILTERS opens FiltersActivity::class onlyWhen FeaturesConfig.NEW_FILTERS
+ *     Routes.TOUR opens TourActivity::class onlyWhen { !AppPrefs.toured }
+ *
+ *     behind(PremiumGuard) {
+ *         Routes.EXPORT_HD opens ExportHdActivity::class
+ *     }
+ */
+val appRoutes = routes {
+
+    Routes.MAIN opens MainActivity::class
+    Routes.SETTINGS opens SettingsActivity::class
+    Routes.LANGUAGE opens LanguageActivity::class
+    // artisan make:feature adds a route here
+}

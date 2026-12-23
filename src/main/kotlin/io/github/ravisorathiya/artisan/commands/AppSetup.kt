@@ -18,7 +18,7 @@ import java.io.File
  *     (firebase, ads, playstore), platform (base, bootstrap); each from templates/<module>, through planAnalyticsModule;
  *   - the theme in one colour (12 presets or #RRGGBB): the theme module's palette, read everywhere through ?attr/app*;
  *   - the app on :core:platform:bootstrap only, App.kt with the one Bootstrap chain, view binding, the debug_config script;
- *   - :core:foundation:config first: every switch, one file per concern (app.kt, ads.kt, splash.kt, language.kt ...);
+ *   - :config first (at the root, next to :app): every switch, one file per concern (app.kt, ads.kt, splash.kt, language.kt ...);
  *   - four connected screens: Splash -> Language (first run) -> Main <-> Settings (-> Language). No ad in Settings;
  *   - the :ai workspace (artisan make:ai), when the project has none.
  * The app's files are written once and are the app's from then on (no managed marker).
@@ -28,7 +28,7 @@ import java.io.File
 internal val CORE_ORDER = listOf(
     ModuleKind.CONFIG, ModuleKind.COMMON, ModuleKind.PREFS, ModuleKind.ANIM, ModuleKind.THEME, ModuleKind.NETWORK,
     ModuleKind.FIREBASE, ModuleKind.ADS, ModuleKind.PLAYSTORE,
-    ModuleKind.BASE, ModuleKind.BOOTSTRAP,
+    ModuleKind.BASE, ModuleKind.PIPELINE, ModuleKind.BOOTSTRAP,
 )
 
 /** The libraries the app's screens use directly (the core modules come through :core:platform:bootstrap). */
@@ -71,9 +71,13 @@ internal fun refreshCoreCode(p: Project, kind: ModuleKind): List<Pair<String, St
     val r = module.buildFile?.readText()?.let { Gradle.namespace(it) } ?: coreNamespace(appNs, kind.pkgSuffix)
     val pkgPath = "$appNs.${kind.pkgSuffix}".replace('.', '/')
     val out = mutableListOf<Pair<String, String>>()
-    for (f in coreFiles(kind.templates).filter { it.kind == "src" && it.path !in kind.owned }) {
+    for (f in coreFiles(kind.templates).filter { it.kind == "src" }) {
         val t = fillCore(coreStub(kind.templates, f), appNs, r)
         val file = File(module.dir, "src/main/java/$pkgPath/${f.path}")
+        if (f.path in kind.owned) {
+            ownedRefresh(file, t)?.let { (suffix, what) -> out += p.rel(file) + suffix to what }
+            continue
+        }
         val written = managedSource(file.name, t)
         if (!file.exists()) { file.parentFile.mkdirs(); file.writeText(written); out += p.rel(file) to "added"; continue }
         val (body, unedited) = managedCodeState(file.readText())
@@ -84,6 +88,20 @@ internal fun refreshCoreCode(p: Project, kind: ModuleKind): List<Pair<String, St
         }
     }
     return out
+}
+
+/**
+ * An app-owned file ([t] is its template): written when missing; a copy artisan still manages (from before the file
+ * became the app's) is replaced when nobody changed it, else the new version goes next to it as `.new`. A file that's
+ * already the app's is left alone. (suffix of the path written, what happened), or null.
+ */
+private fun ownedRefresh(file: File, t: String): Pair<String, String>? {
+    if (!file.exists()) { file.parentFile.mkdirs(); file.writeText(t); return "" to "added" }
+    val text = file.readText()
+    if (KT_MANAGED.find(text) == null) return null
+    if (managedCodeState(text).second) { file.writeText(t); return "" to "updated, and yours from now on" }
+    File(file.parentFile, file.name + ".new").writeText(t)
+    return ".new" to "you changed ${file.name}: merge the new version (yours from now on), then delete the .new"
 }
 
 /** Adds `api(project(":core:foundation:common"))` (or implementation) to [module]'s build file when it lacks it. Its path, or null. */
@@ -393,8 +411,63 @@ internal fun planAppScreens(p: Project, latest: (String) -> String? = ::fetchLat
         build = addDependencyLine(build, "implementation(project(${if (kts) "\"$bootstrap\"" else "'$bootstrap'"}))")
     }
     if (build != build0) changed[p.rel(buildFile)] = build
-    if (tomlFile != null && toml != null && toml != tomlFile.readText()) changed[p.rel(tomlFile)] = toml
+    // the Kotlin the newest Firebase libraries need, declared at the root (Studio's template has AGP's own, older one)
+    val rootBuildFile = listOf("build.gradle.kts", "build.gradle").map { File(p.root, it) }.firstOrNull { it.isFile }
+    var catalog = toml
+    rootBuildFile?.let { f ->
+        val (root, t, note) = raiseKotlin(f.readText(), catalog, f.name.endsWith(".kts"))
+        if (root != f.readText()) changed[p.rel(f)] = root
+        catalog = t
+        note?.let { notes += it }
+    }
+    if (tomlFile != null && catalog != null && catalog != tomlFile.readText()) changed[p.rel(tomlFile)] = catalog!!
     return AppScreensPlan(created, changed, deleted, replacing, kept, notes)
+}
+
+/**
+ * The Kotlin make:app sets, tested with AGP 9.5 and Firebase BOM 35.x: the newest Firebase libraries carry Kotlin 2.4
+ * metadata, which the compiler AGP brings (2.2) can't read. Raise it when it's older, never lower it.
+ */
+internal const val KOTLIN_VERSION = "2.4.21"
+private const val KOTLIN_PLUGIN = "org.jetbrains.kotlin.android"
+
+/**
+ * [rootBuild] and [toml] with the Kotlin Gradle plugin at [KOTLIN_VERSION] or newer: declared `apply false` at the
+ * root when the project has none (AGP's built-in Kotlin then uses it), or its version raised where it's written.
+ * (root build, catalog, a note when something changed).
+ */
+internal fun raiseKotlin(rootBuild: String, toml: String?, kts: Boolean): Triple<String, String?, String?> {
+    val current = pluginVersion(toml, rootBuild, KOTLIN_PLUGIN)
+    if (current != null && compareVersions(current, KOTLIN_VERSION) >= 0) return Triple(rootBuild, toml, null)
+    val note = "Kotlin ${current?.let { "$it -> " } ?: ""}$KOTLIN_VERSION (the Firebase libraries need it)."
+    if (current != null) {
+        // raised where it's written: the catalog's version (or its version.ref), else the root build's
+        val key = toml?.let { pluginKey(it, KOTLIN_PLUGIN) }
+        if (toml != null && key != null) {
+            val line = tomlEntries(toml, "plugins").getValue(key)
+            val ref = Regex("""\bversion\.ref\s*=\s*"([^"]+)"""").find(line)?.groupValues?.get(1)
+            val raised = if (ref != null) {
+                toml.replace(Regex("""(?m)^(\s*${Regex.escape(ref)}\s*=\s*")[^"]+(")"""), "$1$KOTLIN_VERSION$2")
+            } else {
+                toml.replace(line, line.replace(Regex("""(\bversion\s*=\s*")[^"]+(")"""), "$1$KOTLIN_VERSION$2"))
+            }
+            return Triple(rootBuild, raised, note)
+        }
+        val raised = rootBuild.replace(
+            Regex("""(id\s*\(?\s*["']${Regex.escape(KOTLIN_PLUGIN)}["']\s*\)?\s*version\s*["'])[^"']+(["'])"""),
+            "$1$KOTLIN_VERSION$2",
+        )
+        return Triple(raised, toml, note)
+    }
+    if (toml != null && Regex("""alias\(libs\.plugins\.""").containsMatchIn(rootBuild)) {
+        val versionKey = if (tomlEntries(toml, "versions").containsKey("kotlin")) "kotlinAndroid" else "kotlin"
+        var t = addTomlEntry(toml, "versions", "$versionKey = \"$KOTLIN_VERSION\"")
+        val pluginKey = if (tomlEntries(t, "plugins").containsKey("kotlin-android")) "jetbrains-kotlin-android" else "kotlin-android"
+        t = addTomlEntry(t, "plugins", "$pluginKey = { id = \"$KOTLIN_PLUGIN\", version.ref = \"$versionKey\" }")
+        return Triple(addToPluginsBlock(rootBuild, "alias(libs.plugins.${catalogAccessor(pluginKey)}) apply false"), t, note)
+    }
+    val line = if (kts) "id(\"$KOTLIN_PLUGIN\") version \"$KOTLIN_VERSION\" apply false" else "id '$KOTLIN_PLUGIN' version '$KOTLIN_VERSION' apply false"
+    return Triple(addToPluginsBlock(rootBuild, line), toml, note)
 }
 
 /** The language list's codes besides English (AppLanguage.kt), each with its strings. */
@@ -450,7 +523,7 @@ internal fun writeCoreModules(
 internal fun groupCoreIncludes(settings: String, kts: Boolean): String {
     val nl = if ("\r\n" in settings) "\r\n" else "\n"
     val paths = CORE_ORDER.map { it.defaultPath }
-    val line = Regex("""(?m)^[ \t]*include\s*\(?\s*["'](:core:[\w:]+)["']\s*\)?[ \t]*\r?\n""")
+    val line = Regex("""(?m)^[ \t]*include\s*\(?\s*["'](:core:[\w:]+|:config)["']\s*\)?[ \t]*\r?\n""")
     val found = line.findAll(settings).filter { it.groupValues[1] in paths }.toList()
     if (found.size < paths.size) return settings
     var out = settings
@@ -458,17 +531,20 @@ internal fun groupCoreIncludes(settings: String, kts: Boolean): String {
     fun inc(path: String) = if (kts) "include(\"$path\")" else "include '$path'"
     val block = listOf(
         "",
+        "// the switches: every setting of the app, one file per concern (config/app.kt, ads.kt...). Every module reads it",
+        inc(ModuleKind.CONFIG.defaultPath),
+        "",
         "// core, by layer. A module depends only on its own group or the ones below it: platform → integration → foundation.",
         "",
-        "// foundation: what everything stands on (the switches, pure helpers, saved state, the theme, the animations, HTTP)",
-        inc(ModuleKind.CONFIG.defaultPath), inc(ModuleKind.COMMON.defaultPath), inc(ModuleKind.PREFS.defaultPath), inc(ModuleKind.THEME.defaultPath), inc(ModuleKind.ANIM.defaultPath),
+        "// foundation: what everything stands on (pure helpers, saved state, the theme, the animations, HTTP)",
+        inc(ModuleKind.COMMON.defaultPath), inc(ModuleKind.PREFS.defaultPath), inc(ModuleKind.THEME.defaultPath), inc(ModuleKind.ANIM.defaultPath),
         inc(ModuleKind.NETWORK.defaultPath),
         "",
         "// integration: one third-party SDK each, wrapped",
         inc(ModuleKind.FIREBASE.defaultPath), inc(ModuleKind.ADS.defaultPath), inc(ModuleKind.PLAYSTORE.defaultPath),
         "",
-        "// platform: what the app and feature modules plug into (screen bases, the one-chain setup)",
-        inc(ModuleKind.BASE.defaultPath), inc(ModuleKind.BOOTSTRAP.defaultPath),
+        "// platform: what the app and feature modules plug into (screen bases, screen behaviours, the one-chain setup)",
+        inc(ModuleKind.BASE.defaultPath), inc(ModuleKind.PIPELINE.defaultPath), inc(ModuleKind.BOOTSTRAP.defaultPath),
     ).joinToString(nl) + nl
     if (block.trimStart('\r', '\n') in settings) return settings // grouped already
     val at = found.first().range.first
@@ -525,7 +601,7 @@ private fun fitCompileSdk(p: Project, plans: List<AnalyticsModulePlan>): Boolean
 internal fun registerAppSetup() {
     Registry.add(
         "make:app", "make:app [--color <name|#RRGGBB>] [--multi|--single] [--no-verify]",
-        "A whole app on a fresh project: 11 core modules by layer, a theme from one colour, Splash, Language, Main and Settings screens and the :ai workspace, wired",
+        "A whole app on a fresh project: :config and 11 core modules by layer, a theme from one colour, Splash, Language, Main and Settings screens and the :ai workspace, wired",
     ) { makeApp(it) }
 }
 
@@ -622,7 +698,7 @@ private fun makeApp(ctx: Ctx) {
         Ui.say("Modules: :app is the launcher (Splash, Language, Settings), Main is :feature:main, shared logic in :domain and :data.", Tone.OK)
         Ui.say("Screens of other modules open by route: open(Routes.SETTINGS). A new feature: artisan make:feature <name>.", Tone.OK)
     }
-    Ui.say("One chain in App.kt sets up every module: Bootstrap.setTheme(...).setAnalytics { }.setAds { }.setPlayStore { }.init(this)", Tone.OK)
+    Ui.say("App.kt is one line, Bootstrap.inject(this): the start is in app/.../boot/, one file per concern (AppBoot.kt runs them). A new route, provider or SDK goes there.", Tone.OK)
     Ui.say("Theme: ${seed.name} ${hexOf(seed.primary)}. Layouts use ?attr/app* (appPrimary, appCard, appTextPrimary...); rebrand in core/foundation/theme/src/main/res/values/app_colors.xml.", Tone.OK)
     notes.distinct().forEach { Ui.say("  $it", Tone.WARN) }
     Ui.say("Still to do (once):", Tone.WARN)

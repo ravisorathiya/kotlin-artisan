@@ -1,0 +1,15 @@
+package {{APP}}.pipeline.pipes
+
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.ScreenConfig
+import {{APP}}.base.screen.ScreenPipe
+import {{APP}}.pipeline.lockTheme
+
+/** This screen in one mode, whatever the app's light / dark setting (ScreenConfig.themeLock). Before super.onCreate. */
+object ThemeLockPipe : ScreenPipe {
+
+    override fun handle(screen: BaseActivity, config: ScreenConfig) {
+        // this screen only; the app-wide mode stays AppTheme's
+        screen.lockTheme(config.themeLock)
+    }
+}

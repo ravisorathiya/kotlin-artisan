@@ -30,7 +30,7 @@ File                                      What
 .../Analytics.kt                          builder added (setIcon, bubble style, setRemoteHolders); the rest kept
 .../events/FirebaseEvents.kt.new          you changed this file: the new version is next to it, merge then delete the .new
 app/src/main/java/com/demo/App.kt         changed
-.../firebase/AppSwitches.kt               split into core/foundation/config/ (0.26.0); your values kept, then removed
+.../firebase/AppSwitches.kt               split into config/ (0.26.0); your values kept, then removed
 .../remote/AdsConstant.kt                 interWaitLoader / interWaitMillis moved to config/ads.kt; the rest kept
 core/integration/firebase/build.gradle.kts  Performance Monitoring added (firebase-perf)
 app/build.gradle.kts                      Performance Monitoring added (firebase-perf)
@@ -46,7 +46,7 @@ app/build.gradle.kts                      Performance Monitoring added (firebase
 
 What that looks like in a config file after an update (`config/splash.kt` here):
 
-```kotlin title="core/foundation/config/.../config/splash.kt" diff
+```kotlin title="config/.../config/splash.kt" diff
   const val AD_WAIT_MILLIS = 6000L      // your value: kept
 
 + // region ➕ Added by artisan
@@ -54,15 +54,22 @@ What that looks like in a config file after an update (`config/splash.kt` here):
 + // endregion
 ```
 
+### From 0.26
+
+- **The config module.** New apps get `:config` at the root, next to `:app`. Yours stays at
+  `:core:foundation:config`, and every command still finds it there. Nothing to move.
+- **The Screen Pipeline.** Your next `make:screen` or `make:pipe` brings it in: base gets the engine, and a new
+  `:core:platform:pipeline` module gets the pipes and `pipeline.kt`. `ScreenConfig.kt` keeps your values.
+
 ### From 0.25
 
 `make:firebase` (or `make:ads`) on an app made before 0.26.0 moves the switches out of the Firebase module:
 
-- `AppSwitches.kt` becomes the `:core:foundation:config` module, one file per concern. Every value carries over
+- `AppSwitches.kt` becomes the `:config` module, one file per concern. Every value carries over
   (`ENABLE_LIVE_AD = true` becomes `AppConfig.LIVE_ADS = true`, `LANG_RADAR_SHOW = false` becomes
   `LanguageConfig.LOADER = LangLoader.NONE`). A switch of your own goes to `config/app.kt`.
 - Every `AppSwitches.X` in your code is rewritten to the new name, imports included. Then `AppSwitches.kt` is deleted.
-- The Firebase module gets `api(project(":core:foundation:config"))`, so a module that sees Firebase sees the config.
+- The Firebase module gets `api(project(":config"))`, so a module that sees Firebase sees the config.
 - The name map is on the [Configuration](#/architecture/configuration) page.
 
 ### From 0.24.0

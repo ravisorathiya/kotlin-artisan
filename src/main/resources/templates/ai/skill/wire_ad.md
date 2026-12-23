@@ -222,12 +222,12 @@ ExitAdDialog.attach(this) { moveTaskToBack(true) }            // or a custom exi
 
 Look: colours `exitCard`, `exitButton`, `exitButtonText` (and `background` for the sheet) in
 `AdColors`, passed to
-`Ads.setColors(...)` / `setDarkColors(...)` in `App.kt`, the button text `AdTexts.tapToExit`
+`Ads.setColors(...)` / `setDarkColors(...)` in `boot/AdsBoot.kt`, the button text `AdTexts.tapToExit`
 (`setTexts`); shape/style in `res/values/ads_exit.xml`.
 
 ## G. Keep the app-open ad off
 
-- **Never on screen Y**: add it to the list in `App.kt`:
+- **Never on screen Y**: add it to the list in `boot/AdsBoot.kt`:
   `.setNoAppOpenOn(SplashActivity::class.java, ..., YActivity::class.java)` in the `Ads` chain.
 - **Not after leaving the app on purpose** (share sheet, camera, picker, browser, Play Store):
     - share / rate / store page / privacy / a link / feedback mail: `AppActions` does it for you,
@@ -246,7 +246,7 @@ each call. Its app-open half is already `Ads`; its activity stack is `ActivitySt
 |---------------------------------------------------|------------------------------------------------------------------------------------|
 | `Tracker.preventAppOpenAd()`                      | `Ads.noAppOpen()` (clears itself after 15 s; pass millis for longer)               |
 | `Tracker.allowOpenAdToShow()`                     | `Ads.noAppOpen(0)`                                                                 |
-| `BaseActivity.screenConfig.showAppOpenAd = false` | the screen in `.setNoAppOpenOn(...)` (`App.kt`)                                    |
+| `BaseActivity.screenConfig.showAppOpenAd = false` | the screen in `.setNoAppOpenOn(...)` (`boot/AdsBoot.kt`)                                    |
 | `Tracker.isAdSafeActivity`                        | nothing to call: `AppOpenAds` checks the resumed screen and full-screen ads itself |
 | `Tracker.get(X::class.java)` / `getFirst()`       | `ActivityStack.get(X::class.java)` / `ActivityStack.first` (`top` = newest)        |
 | `Tracker.finish(A, B)`                            | `ActivityStack.finish(A::class.java, B::class.java)`                               |
@@ -345,7 +345,7 @@ binding.settingsVersion.text = getString(R.string.settings_app_version) + " " + 
   interstitial before an action puts the action in the callback ([C](#c-interstitial-before-an-action)):
   `Ads.inter(this, "main_share") { AppActions.shareApp(this) }`.
 - **Fragment**: pass `requireActivity()`.
-- **Toast text**: `AdTexts.noAppFound` in the `Ads.setTexts(...)` chain in `App.kt` (here
+- **Toast text**: `AdTexts.noAppFound` in the `Ads.setTexts(...)` chain in `boot/AdsBoot.kt` (here
   `R.string.ads_no_app_found`).
   The module has no default.
 - **New link from the console**: a `remoteString` key in `AdsConstant` (e.g.
@@ -366,7 +366,7 @@ whether a screen is open, restart the other screens, know whether the user left 
 `core/integration/ads/src/main/java/<pkg>/ads/app/ActivityStack.kt`,
 `import <app>.ads.app.ActivityStack`. No keys, no layout.
 
-It is fed by `Ads.init` (already in `App.kt`), so it knows every screen opened after app start. Weak
+It is fed by `Ads.init` (already at start, `boot/AppBoot.kt`), so it knows every screen opened after app start. Weak
 references: it
 never keeps a closed screen alive. Main thread only. Every call catches and logs its own errors.
 

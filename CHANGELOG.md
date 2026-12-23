@@ -1,5 +1,96 @@
 # Changelog
 
+## 0.27.0: a service container, routes.kt and the Screen Pipeline
+
+- **Kotlin for the newest Firebase.** The newest Firebase libraries are built with Kotlin 2.4, and the Kotlin a
+  fresh Android Studio project gets (2.2, built into AGP) can't read them. `make:app` declares Kotlin 2.4.21 at the
+  root when the project's is older, so a new app builds on the newest Firebase BOM with nothing pinned by hand. It
+  never lowers a newer Kotlin.
+- **`:config` at the root.** The switches module sits next to `:app` and `:ai` now, because it's the module you
+  open most: `config/app.kt`, `config/ads.kt`... In `settings.gradle` it comes right after `:app`. An app made with
+  0.26.0 keeps `:core:foundation:config`, and every command still finds it there.
+- **A Figma skill, `figma_screen`.** It tells an agent how to build a screen from a Figma frame and prove it on the
+  phone: read every layer (the Figma MCP tools, or the REST API with `FIGMA_ACCESS_TOKEN`, never printed), map it
+  onto `?attr/app*` roles, text styles and `ScreenConfig` (in XML views or Compose, whichever the screen uses), install, screenshot, and compare in rounds until only
+  rendering differences are left. `scripts/figma_compare.py` does the comparison: side by side, an overlay, a diff,
+  numbered boxes and a report in px and dp. `install:skills` installs it, and new workspaces get it.
+- New workspaces also get the `screen_pipeline`, `flags` and `container` skills, which they were missing.
+- **The container.** Dependencies come from a small hand-written `Container` in `:domain`, like Laravel's service
+  container. No DI library. `singleton<T> { }` makes one and keeps it, `bind<T> { }` makes a new one each time, and
+  `get()` inside a binding finds what it needs by type. `by inject()` works where Android makes the class (an
+  Activity, a Worker, a Service).
+- **A ServiceProvider per module.** `make:app --multi` writes `DataServiceProvider`. `make:feature --layers` writes
+  `<Name>ServiceProvider` with its repository bound. `Providers.kt` (in `:app`) lists them, artisan adds a line for
+  each module it makes, and App.kt boots them with `Container.boot(Providers.all(this))`. A screen passes
+  `Container.get()` to its ViewModel.
+- **Older apps keep working.** An app with `Locator` gets the container on its first `make:feature --layers`. Its
+  `Locator` and `XData.provide(this)` lines stay. `purge feature` takes the provider line out of `Providers.kt`.
+- **The Screen Pipeline.** `BaseActivity` holds no `if` or `when` for `ScreenConfig` now. Each setting is done by
+  one pipe, in a module of its own, `:core:platform:pipeline` (`OrientationPipe`, `InsetsPipe`, ...), so new
+  behaviours never crowd the base module. Its `pipeline.kt`, the timetable, says when each runs, one line per pipe like routes.kt: `KeepScreenOnPipe runs onCreate`,
+  `IdleLockPipe runs onResume and onTouch`. The moments: beforeCreate, onCreate, onContent, onResume, onLeave and
+  onTouch. A screen can add its own with `copy(pipes = pipeline { MyPipe runs onCreate })`.
+  Each pipe is an `object XPipe : ScreenPipe` with one method, `handle(screen, config)`, that reads like a sentence:
+  `if (config.keepScreenOn) screen.keepScreenOn()`. App Startup installs the timetable, so there's nothing to call.
+  `ScreenConfig` and the engine stay in the base module, which `BaseActivity` calls. The window work has names in
+  the module's `Window.kt`:
+  `keepScreenOn()`, `blockScreenshots()`, `turn(orientation)`, `shineAtFullBrightness()`, `skipAppOpenAds()`.
+- **`make:pipe`** adds a screen behaviour in one go: the `ScreenConfig` setting (on/off, one of, several of, a value,
+  or none), its pipe, and its line in the timetable at the moments you pick (`--when onResume,onTouch`). Each case
+  becomes a named verb (`BackPress.BLOCK -> blockScreen(screen)`), and you fill in what the verb does.
+  **`list:pipes`** shows every pipe, when it runs, its setting and the screens that set it. **`purge pipe <name>`**
+  takes one out. An app from before the pipeline gets the module on its next `make:screen` or `make:pipe`; `ScreenConfig.kt`
+  and `pipeline.kt` are the app's own from then on. `ScreenConfig.kt` has one line per setting, no comment on
+  each, and one-line enums.
+- **`artisan about`**, like Laravel's: the app's name, package and version; AGP, Kotlin and the SDKs; the core modules,
+  features, routes, providers and screen pipes artisan set up; and whether a release is ready (the switches and the
+  signing key).
+- **`artisan config:show [file]`**: every switch in the config folder with its value, one table per file. The ones a
+  Play Store build must change are flagged (`EVENT_BOX`, `LIVE_ADS`, `APP_ID_LIVE`, `REMOTE_AUDIT_IN_RELEASE`), and
+  a switch that follows another says which.
+- **`artisan route:list`**: every route in `Routes.kt`, the Activity App.kt opens for it, and that Activity's module.
+  A route with no `route(...)` line is flagged.
+- **Feature flags**, like Laravel Pennant. One line in the new `config/features.kt`: `val NEW_EDITOR by flag(false)`,
+  read with `FeaturesConfig.NEW_EDITOR.isOn`. The first answer wins: a test's `Flags.fake(...)`, the phone's
+  override (debug builds), the Remote Config key `new_editor`, then the default. Every flag goes into
+  `remote_config.json`, the Remote Config audit in logcat lists them, and `config:show features` and `about` show them.
+- **`artisan app:flag [name] [on|off|reset]`** turns a flag on or off on your phone and restarts the app. It works on
+  a debug build only (through `run-as`); a release build ignores it. With no name it lists the flags.
+- **`AdsConfig.ADS_ENABLED`** in `config/ads.kt`, `true` by default. `false` turns ads off completely: the AdMob SDK
+  isn't started, nothing loads, no consent form, no More Apps, every placement hides and the splash goes on. For a
+  demo, a store video, or testing a flow without ads in the way. The release build, `config:show` and `about` warn
+  while it's off. An app made before gets the switch and `features.kt` on its next `make:ads` or `make:firebase`.
+- **A one-line `App.kt`.** `make:app` writes `App.kt` as `Bootstrap.inject(this)`, and it stays that way. The start
+  lives in `app/.../boot/`, one file per concern like `config/`: `AppBoot.kt` (the steps, in order),
+  `AnalyticsBoot.kt`, `AdsBoot.kt`, `PlayStoreBoot.kt`, `UpdateBoot.kt` and `Providers.kt`. Every provider goes in
+  `boot/Providers.kt`. A new concern is a new `XBoot.kt` and one line in `AppBoot.kt`. Apps made before keep their
+  `App.kt`: artisan still writes their routes and container line there.
+- **`navigation/routes.kt`, the app's map.** Like Laravel's `routes/web.php`: every screen, one sentence each:
+  `Routes.EDITOR opens EditorActivity::class needs "id"`. `open(Routes.EDITOR, "id" to photo.id)` opens it
+  from any module. A route can say what it takes: `needs "id"` (no extra, no screen), `onlyWhen FeaturesConfig.X`
+  (a flag off, no screen), or `behind(PremiumGuard) { ... }`. A screen that stays shut logs why instead of crashing.
+  `make:feature` and `make:screen --route` add the line (`--needs id` too), `purge feature` takes it out, and
+  `route:list` shows the needs, flags and guards of every route.
+- **`make:guard`**: Laravel's middleware for screens. `artisan make:guard premium --on export_hd` writes
+  `navigation/guards/PremiumGuard.kt` (`if (allowed) letThrough() else sendTo(Routes.MAIN)`) and puts it in front of
+  the routes you name. `artisan purge guard premium` takes it out again.
+- **`make:database`**: `:core:foundation:database`, the app's Room database. It asks the database name, then the tables,
+  then each table's columns (`title`, `sizeBytes:long`, `note:string?`), or takes `--name`, `--tables` and
+  `--columns`. Each table gets an entity and a DAO in its own folder, with `id` and `createdAt`. ONE `AppDatabase` for
+  the app: `DatabaseServiceProvider` in `:data` makes it as a container singleton and binds every DAO, with no
+  `@Volatile INSTANCE`. A test swaps in `AppDatabase.inMemory(context)` with `Container.fake`.
+- **More tables later.** `make:database` again adds the new tables to `AppDatabase` and the provider, raises the
+  version and writes the `Migration` with the same `CREATE TABLE` Room expects. `config/database.kt` has the name and
+  `DESTRUCTIVE_IN_DEBUG` (a debug build with a missing migration starts empty instead of crashing).
+- **`artisan purge database`** takes out the module, its config file, the provider and the Room and KSP plugins.
+- **A prettier event sheet.** `event_sheet.xlsx` has a No. column, Lexend 13, and each screen as a box in its own
+  colour: a band with the screen's name, then its events on a light tint of it, framed in the same colour. Six colours
+  take turns. Rows are as tall as their description.
+- **Agent skills.** A new `database` skill: a table, a column and its migration, a DAO in a repository, a test.
+- **Agent skills.** A new `screen-pipeline` skill: a new screen behaviour starts with `artisan make:pipe`. A new `container` skill; `feature`, `app-map` and `testing` use the container.
+- **Docs.** A new page, "The Override": how `screenConfig` and `viewModelConfig` replace `if (this is SomeScreen)` in
+  base classes, with every setting and its default. A new page, "The container". The modules, screens and generators pages use it.
+
 ## 0.26.0: a config folder, one file per concern
 
 - **`:core:foundation:config`**, like Laravel's `config/`: the switches that were in one `AppSwitches.kt` now live in

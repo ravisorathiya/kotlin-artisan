@@ -6,6 +6,10 @@ src BaseAndroidViewModel.kt
 src ViewModelConfig.kt
 src ScreenConfig.kt
 src SystemUi.kt
+src screen/ScreenPipe.kt
+src screen/ScreenPipeline.kt
 src vm/ScreenViewModels.kt
 src nav/Navigator.kt
 src nav/Routes.kt
+src nav/Routing.kt
+src nav/Guard.kt

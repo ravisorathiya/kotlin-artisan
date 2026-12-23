@@ -1,0 +1,14 @@
+package {{APP}}.pipeline.pipes
+
+import {{APP}}.anim.nav.screenMotion
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.ScreenConfig
+import {{APP}}.base.screen.ScreenPipe
+
+/** How this screen comes in and goes out (ScreenConfig.transition). null: the app-wide default. */
+object TransitionPipe : ScreenPipe {
+
+    override fun handle(screen: BaseActivity, config: ScreenConfig) {
+        config.transition?.let { screen.screenMotion(it) }
+    }
+}

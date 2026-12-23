@@ -47,7 +47,7 @@ class AnalyticsModuleTest {
     private fun write(path: String, text: String) = File(tmp, path).apply { parentFile.mkdirs(); writeText(text) }
     private fun read(path: String) = File(tmp, path).readText()
 
-    /** make:firebase writes :core:foundation:config first: the same here. The project as it is then. */
+    /** make:firebase writes :config first: the same here. The project as it is then. */
     private fun withConfig(p: Project, latest: (String) -> String?): Project {
         ensureCoreModule(p, ModuleKind.CONFIG, latest)
         return assertNotNull(Project.find(p.root))
@@ -154,7 +154,7 @@ class AnalyticsModuleTest {
         assertTrue(plan.notes.any { "34.17.0 -> 35.1.0" in it })
 
         val settings = read("settings.gradle.kts")
-        assertTrue("include(\":domain\")\ninclude(\":core:foundation:config\")\ninclude(\":core:firebase\")" in settings && "        maven(\"https://jitpack.io\")\n    }" in settings, settings)
+        assertTrue("include(\":domain\")\ninclude(\":config\")\ninclude(\":core:firebase\")" in settings && "        maven(\"https://jitpack.io\")\n    }" in settings, settings)
         assertTrue("    implementation(project(\":core:firebase\"))\n    implementation(libs.androidx.core.ktx)" in read("app/build.gradle.kts"))
         assertTrue("implementation(project(\":core:firebase\"))" in read("feature/build.gradle.kts"))
         assertTrue("core:firebase" !in read("domain/build.gradle.kts"))
@@ -178,10 +178,10 @@ class AnalyticsModuleTest {
         }
         assertEquals("com.demo.fx.firebase", plan.pkg)
         assertTrue("import com.demo.fx.firebase.events.firebaseEvent" in read("$base/remote/RemoteConfig.kt"))
-        assertFalse(File(tmp, "$base/AppSwitches.kt").exists(), "the switches are in :core:foundation:config")
-        val config = read("core/foundation/config/src/main/java/com/demo/fx/config/app.kt")
+        assertFalse(File(tmp, "$base/AppSwitches.kt").exists(), "the switches are in :config")
+        val config = read("config/src/main/java/com/demo/fx/config/app.kt")
         assertTrue("object AppConfig" in config && "fun " !in config && "import" !in config, "settings only")
-        assertTrue("project(\":core:foundation:config\")" in read("core/firebase/build.gradle.kts"), "the module reads its switches")
+        assertTrue("project(\":config\")" in read("core/firebase/build.gradle.kts"), "the module reads its switches")
         val events = read("$base/events/FirebaseEvents.kt")
         assertTrue("Dispatchers.Main" in events && "Handler" !in events && "Timber" in events)
         assertTrue("Timber.plant(object : Timber.DebugTree()" in read("$base/Analytics.kt"), "a volume-aware debug tree")
@@ -279,7 +279,7 @@ class AnalyticsModuleTest {
         assertTrue(plan.notes.any { "Event Box 1.2.0 is older than Analytics.kt needs" in it }, plan.notes.toString())
         assertTrue(plan.notes.any { "Offline" in it })
         assertTrue("    id 'com.android.application' version '9.4.1' apply false\n    id 'com.android.library' version '9.4.1' apply false\n" in read("build.gradle"))
-        assertTrue("include ':app'\ninclude ':core:foundation:config'\ninclude ':core:firebase'" in read("settings.gradle") && "        maven { url 'https://jitpack.io' }\n" in read("settings.gradle"))
+        assertTrue("include ':app'\ninclude ':config'\ninclude ':core:firebase'" in read("settings.gradle") && "        maven { url 'https://jitpack.io' }\n" in read("settings.gradle"))
         // google-services is there; crashlytics is added (json present), with a root entry at the pinned version
         val app = read("app/build.gradle")
         assertTrue("    id 'com.google.gms.google-services'\n    id 'com.google.firebase.crashlytics'\n    id 'com.google.firebase.firebase-perf'\n}" in app && "    implementation(project(':core:firebase'))\n" in app, app)
@@ -365,7 +365,7 @@ class AnalyticsModuleTest {
         val rc = read("$src/remote/RemoteConfig.kt")
         assertTrue("addOnConfigUpdateListener" in rc && "fun awaitFetch(" in rc && "fun onApplied(" in rc && "LOCAL MISSING" in rc && "RemoteRegistry.apply" in rc)
         assertTrue("fun init(app: Application, vararg remoteHolders: Any)" in read("$src/Analytics.kt") && "holders: Array<out Any> = arrayOf(AdsConstant)" in read("$src/Analytics.kt") && "RemoteConfig.start(*(if (remoteHolders.isNotEmpty()) remoteHolders else holders))" in read("$src/Analytics.kt"))
-        val firebaseConfig = read("core/foundation/config/src/main/java/com/demo/fx/config/firebase.kt")
+        val firebaseConfig = read("config/src/main/java/com/demo/fx/config/firebase.kt")
         assertTrue("AWAIT_REMOTE_FETCH_MILLIS" in firebaseConfig && "REMOTE_LIVE_UPDATES" in firebaseConfig)
         assertTrue("LOCAL MISSING" in read("core/firebase/README.md") && "legacyKeys" in read("core/firebase/README.md"))
 

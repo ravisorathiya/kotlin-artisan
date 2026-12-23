@@ -69,8 +69,8 @@ Run artisan anywhere inside your Android project. It finds the modules, the app,
 artisan make:app          # asks for one brand colour, then one module or many
 ```
 
-You get 11 core modules by layer (foundation, integration, platform), Firebase, ads, Play update and review, a theme
-for light and dark, 4 connected screens, one `Bootstrap` chain in `App.kt` and the `:ai` workspace. It ends with a build.
+You get `:config` (every switch) and 11 core modules by layer (foundation, integration, platform), Firebase, ads, Play update and review, a theme
+for light and dark, 4 connected screens, a one-line `App.kt` (`Bootstrap.inject(this)`, the start in `boot/`, one file per concern) and the `:ai` workspace. It ends with a build.
 Walk-through: [Your first app](https://ravisorathiya.github.io/kotlin-artisan/#/guide/first-app).
 
 **2. Add features and screens.**
@@ -91,12 +91,18 @@ app, other modules open the feature with `open(Routes.EDITOR)`. Guide: [Modules 
 | `make:firebase` | `:core:integration:firebase`: events, Crashlytics, Performance, Remote Config from one-line keys, logging, the Event Box | [Firebase](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/firebase) |
 | `make:ads` | `:core:integration:ads`: banner, native, interstitial, app open, splash, exit sheet, GDPR, More Apps fallback. One line per placement | [Ads](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/ads) |
 | `make:network` | `:core:foundation:network`: Retrofit, OkHttp, Gson, coroutines; `safeCall { }` never crashes, retries, knows "no internet". More Apps uses it | [Network](https://ravisorathiya.github.io/kotlin-artisan/#/basics/network) |
+| `make:database` | `:core:foundation:database` (Room): asks the name, the tables and their columns. One entity and DAO per table, ONE database for the app (a container singleton). Again: new tables, with their migration | [Database](https://ravisorathiya.github.io/kotlin-artisan/#/basics/database) |
 | `make:lang [codes]` | Every string in 11 languages (or the ones you name) and the Android 13 locale config | [Languages](https://ravisorathiya.github.io/kotlin-artisan/#/basics/languages) |
 
-**Every switch in one folder.** Like Laravel's `config/`, the app's switches live in `:core:foundation:config`, one
+**Every switch in one folder.** Like Laravel's `config/`, the app's switches live in `:config`, one
 file per concern: `app.kt` (the two release flips), `ads.kt`, `splash.kt`, `language.kt`, `anim.kt` and more. Change
 one line, build: `LanguageConfig.LOADER = LangLoader.NONE`, `SplashConfig.MIN_MILLIS = 2000L`. Guide:
 [The config folder](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/configuration).
+
+**Dependencies by hand, like Laravel's container.** No Hilt, no Koin. Each data module binds what it makes in its own
+`ServiceProvider` (`singleton<EditorRepository> { EditorRepositoryImpl(app, get()) }`), `Providers.kt` lists them
+(artisan adds the line), and `boot/AppBoot.kt` boots them once. A screen passes `Container.get()` to its ViewModel; a test passes
+a fake. Guide: [The container](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/container).
 
 **4. Keep it current.** Run a generator again after an artisan update: it refreshes the files artisan owns and
 never touches the ones your app owns. `artisan purge <name>` takes a setup out again; `artisan purge undo` brings it
@@ -157,16 +163,18 @@ More: [AI workspace](https://ravisorathiya.github.io/kotlin-artisan/#/workspace/
 
 | Group | Commands |
 |---|---|
-| — | `find [words]` `list` `version` `doctor` `setup` `completion [shell]` `hotkeys` `hooks` `bump` `init [notes]` `status` `stats` `purge [what]` |
+| — | `find [words]` `list` `version` `doctor` `setup` `completion [shell]` `hotkeys` `hooks` `bump` `init [notes]` `status` `stats` `about` `purge [what]` |
 | `self:` | `update` |
 | `install:` | `skills [--agent claude\|codex\|cursor] [--all]` |
-| `make:` | `app` `feature [name]` `screen [name]` `firebase` `ads` `network` `lang [codes]` `apk [--release\|--debug]` `aab [--release\|--debug]` `bundle` `plan` `version` `phase` `bug [--shot]` `ai` |
+| `make:` | `app` `feature [name]` `screen [name]` `pipe [name]` `guard [name]` `firebase` `ads` `network` `database` `lang [codes]` `apk [--release\|--debug]` `aab [--release\|--debug]` `bundle` `plan` `version` `phase` `bug [--shot]` `ai` |
 | `event:` | `sheet` `box [version]` |
 | `del:` | `asset` |
 | `check:` | `strings [lang] [-v]` `events` `staged` `links` `assets` |
-| `list:` | `verify [-md]` `plans` `todo [module] [-v]` |
+| `list:` | `verify [-md]` `plans` `pipes` `todo [module] [-v]` |
 | `plan:` | `set [plan] [stage]` `sync` |
-| `app:` | `install` `logcat [tag]` `clean` `shot [name]` `record [name] [sec]` `lang [code]` `dark [on\|off]` `light` `font [scale]` `rotate [land\|port\|auto]` `text` `open` `grant` `revoke` `reset-perms` `clear` `demo` `mirror` |
+| `config:` | `show [file]` |
+| `route:` | `list` |
+| `app:` | `install` `logcat [tag]` `clean` `shot [name]` `record [name] [sec]` `lang [code]` `dark [on\|off]` `light` `font [scale]` `rotate [land\|port\|auto]` `text` `open` `grant` `revoke` `reset-perms` `flag [name] [on\|off\|reset]` `clear` `demo` `mirror` |
 | `open:` | `firebase [overview\|crash\|config\|analytics]` `play` `admob` `app` `studio` `report` `folder` |
 
 `artisan list` shows them all; `artisan <command>` with a value left out asks for it; plain `artisan` searches as

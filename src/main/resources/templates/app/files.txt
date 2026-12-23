@@ -1,4 +1,10 @@
 src App.kt
+src boot/AppBoot.kt
+src navigation/routes.kt
+src boot/AnalyticsBoot.kt
+src boot/AdsBoot.kt
+src boot/PlayStoreBoot.kt
+src boot/UpdateBoot.kt
 src feature/language/AppLanguage.kt
 src feature/splash/SplashActivity.kt
 src feature/splash/SplashState.kt

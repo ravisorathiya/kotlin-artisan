@@ -84,7 +84,10 @@ Ads.interThenFinish(this, "detail_back")                 // back press: finish()
   Ad clicks and More Apps clicks already skip it.
 - **Splash:** `Ads.splash(this) { goNext() }`, the only way the splash continues. With `onlineSplashAppOpen` = `"yes"`
   it waits for Remote Config first (inside the timeout).
-- **Premium:** `Ads.enabled = { !Premium.active }` once in the Application. Never check premium in a screen.
+- **Premium:** `setEnabled { !Premium.active }` once, in `Bootstrap.setAds { }`. Never check premium in a screen.
+- **No ads in this build:** `AdsConfig.ADS_ENABLED = false` (config/ads.kt) turns the whole module off: no SDK, no
+  requests, no consent form, the splash goes on. Use it while working on something where ads get in the way; never
+  add `if`s around ad calls for that. Set it back to `true` before a release (`artisan config:show ads` warns).
 
 ## 5. Look and More Apps
 

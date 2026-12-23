@@ -1,0 +1,14 @@
+package {{APP}}.pipeline.pipes
+
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.ScreenConfig
+import {{APP}}.base.screen.ScreenPipe
+import {{APP}}.base.updateSystemUI
+
+/** The bars shown or hidden and their icons light or dark, on every resume (ScreenConfig.systemBars, barIcons). */
+object SystemBarsPipe : ScreenPipe {
+
+    override fun handle(screen: BaseActivity, config: ScreenConfig) {
+        screen.updateSystemUI()
+    }
+}

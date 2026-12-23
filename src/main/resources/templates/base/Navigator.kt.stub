@@ -3,45 +3,92 @@ package {{APP}}.base.nav
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import androidx.core.os.bundleOf
 import {{APP}}.firebase.log.logError
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Opens a screen of another module by its route ([Routes]), so a feature module never depends on another one, or on
- * the app. The app names every screen once, in App.kt (it is the only module that sees them all):
+ * Opens a screen of another module by its name ([Routes]), so a feature module never depends on another one, or on
+ * the app. The app says which screen each name opens once, in app/navigation/routes.kt (the only module that sees
+ * them all):
  *
- *     Bootstrap.setRoutes {
- *         route(Routes.MAIN, MainActivity::class.java)
- *         route(Routes.EDITOR, EditorActivity::class.java)
- *     }
+ *     Routes.EDITOR opens EditorActivity::class needs "id"
  *
- * Then, from any module: `open(Routes.EDITOR)`, or `open(Routes.EDITOR) { putExtra("id", id) }`.
+ * Then, from any module: `open(Routes.EDITOR, "id" to photo.id)`.
  * A screen in the same module opens directly: `start<PreviewActivity>()`.
  */
 object Navigator {
-    private val routes = ConcurrentHashMap<String, Class<out Activity>>()
+    private val routes = ConcurrentHashMap<String, Route>()
 
-    /** [screen] opens for [route]. */
-    fun route(route: String, screen: Class<out Activity>): Navigator = apply { routes[route] = screen }
+    /** One screen and its rules, from `routes { }`. */
+    internal fun register(route: Route) {
+        routes[route.name] = route
+    }
 
-    /** The screen of [route], or null when the app didn't register it. */
-    fun classOf(route: String): Class<out Activity>? = routes[route]
+    /** [screen] opens for [route]: the older form (an App.kt with `setRoutes { route(...) }`), still understood. */
+    fun route(route: String, screen: Class<out Activity>): Navigator =
+        apply { routes[route] = Route(route, screen) }
 
-    /** The screen of [route]; a missing route is a wiring mistake, so it says where to fix it. */
-    fun screen(route: String): Class<out Activity> = routes[route]
-        ?: error("No screen for route \"$route\": add route(Routes.X, XActivity::class.java) to Bootstrap.setRoutes { } in App.kt")
+    /** The screen of [route], or null when the app didn't map it. */
+    fun classOf(route: String): Class<out Activity>? = routes[route]?.screen
 
-    /** An Intent for [route], or null when it isn't registered. */
-    fun intent(context: Context, route: String): Intent? = classOf(route)?.let { Intent(context, it) }
+    /** The screen of [route]; a missing one is a wiring mistake, so it says where to fix it. */
+    fun screen(route: String): Class<out Activity> = classOf(route)
+        ?: error("No screen for \"$route\": add `Routes.X opens X::class` to navigation/routes.kt")
+
+    /** An Intent for [route], or null when it isn't mapped. No guard is asked: [open] is the way in for screens. */
+    fun intent(context: Context, route: String): Intent? =
+        classOf(route)?.let { Intent(context, it) }
+
+    internal fun ruleOf(route: String): Route? = routes[route]
 }
 
-/** Opens the screen of [route]; [extras] fills the intent. False (and a log line) when no screen is registered for it. */
-fun Context.open(route: String, extras: Intent.() -> Unit = {}): Boolean {
-    val intent = Navigator.intent(this, route) ?: run {
-        logError("Navigator: no screen for route \"$route\" (Bootstrap.setRoutes in App.kt)")
-        return false
+/** Opens [route] with its extras: `open(Routes.EDITOR, "id" to photo.id)`. False, with a log line, when it can't. */
+fun Context.open(route: String, extra: Extra, vararg more: Extra): Boolean =
+    open(route) { putExtras(bundleOf(extra, *more)) }
+
+/** One extra a screen is opened with: `"id" to photo.id`. */
+typealias Extra = Pair<String, Any?>
+
+/** Opens [route]; [extras] fills the intent. False, with a log line saying why, when it stays shut. */
+fun Context.open(route: String, extras: Intent.() -> Unit = {}): Boolean =
+    enter(route, extras, sentFrom = null)
+
+/** The way in, in order: a screen for the name, its onlyWhen, its guards, its needs. */
+private fun Context.enter(route: String, extras: Intent.() -> Unit, sentFrom: String?): Boolean {
+    val rule = Navigator.ruleOf(route)
+        ?: return shut(route, "no screen for it: add `Routes.X opens X::class` to routes.kt")
+
+    rule.conditions.firstOrNull { !it.holds() }?.let { return shut(route, "${it.label} is off") }
+
+    for (guard in rule.guards) {
+        val name = guard.javaClass.simpleName
+        when (val verdict = guard.check(route)) {
+            Verdict.Open -> Unit
+            is Verdict.Stop -> return shut(route, "$name: ${verdict.why}")
+            is Verdict.SendTo -> {
+                // one redirect only: a guard that sends on again would loop
+                val sentOnAgain = sentFrom != null || verdict.route == route
+                val to = verdict.route
+                if (sentOnAgain) return shut(route, "$name sent it to \"$to\", which sent it on")
+                return enter(verdict.route, {}, sentFrom = route)
+            }
+        }
     }
+
+    val intent = Intent(this, rule.screen).apply(extras)
+    val missing = rule.required.filterNot(intent::hasExtra)
+    if (missing.isNotEmpty()) {
+        val names = missing.joinToString { "\"$it\"" }
+        return shut(route, "it needs $names: open(Routes.X, \"${missing[0]}\" to ...)")
+    }
+
     if (this !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    startActivity(intent.apply(extras))
+    startActivity(intent)
     return true
+}
+
+private fun shut(route: String, why: String): Boolean {
+    logError("Navigator: \"$route\" didn't open: $why")
+    return false
 }

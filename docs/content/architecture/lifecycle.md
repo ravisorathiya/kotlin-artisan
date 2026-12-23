@@ -7,7 +7,7 @@ look for anything: a setting goes into the chain, a screen decision into its Vie
 
 ```flow
 # The app starts
-Application.onCreate --> App.kt --> Bootstrap.setTheme().setAnalytics{}.setAds{}.setPlayStore{}.init(this)
+Application.onCreate --> App.kt: Bootstrap.inject(this) --> boot/AppBoot.kt --> Bootstrap.setTheme().setRoutes().setAnalytics().setAds().setPlayStore().init(app)
   init --> Theme --> Analytics --> Anim --> Ads --> PlayStore
 # The screens
 SplashActivity --first launch--> LanguageActivity --Done--> MainActivity <--> SettingsActivity
@@ -15,31 +15,57 @@ SplashActivity --later launches--> MainActivity
 UpdateDialog // over any screen while Remote Config says updateNow = yes
 ```
 
-## 1. `App.kt`: the app's part
+## 1. `App.kt` and `boot/`: the app's part
 
-`App.kt` is yours. artisan writes it once and never changes it.
+`App.kt` is one line, and it stays one line however much the app grows:
 
 ```kotlin title="app/src/main/java/<pkg>/App.kt"
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
-        AppLanguage.adoptSystemPick()          // Android 13+: the language picked in system settings
-
-        Bootstrap
-            .setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme)   // first: every module reads the theme
-            .setAnalytics { setIcon(...).setShake(...) }               // the event box testers see
-            .setAds { setColors { ... }.setTexts(AdTexts(...)) }        // how ads look, when they show
-            .setPlayStore { setTexts(PlayTexts(...)) }                  // in-app update and review
-            .init(this)                                                 // last, once
-
-        // the force-update dialog: on every screen as it comes to the front
-        registerActivityLifecycleCallbacks(...) { UpdateDialog.onResumed(activity) }
-        RemoteConfig.onApplied { UpdateDialog.showOnCurrent() }
+        Bootstrap.inject(this)
     }
 }
 ```
 
-Each `setX { }` block is the **app's** part: colours, texts, switches. Inside the block, `this` is the module's
+`Bootstrap.inject` is in `boot/AppBoot.kt`, next to one file per concern. Like `config/`, each thing you change at
+start has its own small file, so a new route, provider or SDK never means editing the App class:
+
+```tree
+app/src/main/java/<pkg>/boot/
+├── AppBoot.kt         Bootstrap.inject(app): the steps, in order
+├── AnalyticsBoot.kt   the event box testers see
+├── AdsBoot.kt         how ads look, their texts, when they show (setEnabled { })
+├── PlayStoreBoot.kt   in-app update and review texts
+├── UpdateBoot.kt      the force-update dialog on every screen
+└── Providers.kt       every module's ServiceProvider (multi-module apps)
+```
+
+The screens have a file of their own, the one to read first: [`navigation/routes.kt`](#/architecture/navigation),
+like Laravel's `routes/web.php`.
+
+```kotlin title="app/src/main/java/<pkg>/boot/AppBoot.kt"
+fun Bootstrap.inject(app: Application) {
+    AppLanguage.adoptSystemPick()                 // Android 13+: the language picked in system settings
+    Container.boot(Providers.all(app))            // multi-module apps: every module's dependencies
+
+    Bootstrap
+        .setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme)   // first: every module reads the theme
+        .setRoutes(appRoutes)                                     // navigation/routes.kt: the screens
+        .setAnalytics(AnalyticsBoot.eventBox(app))                // the event box testers see
+        .setAds(AdsBoot.ads)                                      // how ads look, when they show
+        .setPlayStore(PlayStoreBoot.playStore)                    // in-app update and review
+        .init(app)                                                // last, once
+
+    UpdateBoot.start(app)                                         // the force-update dialog, on every screen
+    // artisan adds a boot step here
+}
+```
+
+A new concern (billing, a crash reporter, a push SDK) is a new `XBoot.kt` and one line in `AppBoot.kt`. Apps made
+before `boot/` keep the whole chain in `App.kt`, and artisan keeps writing their routes there.
+
+Each `setX(...)` gets the **app's** part from its boot file: colours, texts, switches. Inside those blocks, `this` is the module's
 object (`Analytics`, `Ads`, `PlayStore`), so you call its setters directly. A module left out of the chain never
 starts. Without `setAds`, `Ads.banner(...)` does nothing.
 
@@ -105,12 +131,12 @@ Say `:core:integration:billing`. Four small edits, and every screen can call it:
   }
 ```
 
-```kotlin title="app/src/main/java/<pkg>/App.kt" diff
+```kotlin title="app/src/main/java/<pkg>/boot/AppBoot.kt" diff
   Bootstrap
       .setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme)
-      .setPlayStore { setTexts(PlayTexts(...)) }
-+     .setBilling { setProducts("premium_monthly") }   // the app's part, like every setX { }
-      .init(this)
+      .setPlayStore(PlayStoreBoot.playStore)
++     .setBilling(BillingBoot.billing)   // the app's part in its own boot/BillingBoot.kt, like every setX
+      .init(app)
 ```
 
 ## 3. Splash

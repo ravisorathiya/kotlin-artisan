@@ -1,0 +1,43 @@
+package {{APP}}.boot
+
+import android.app.Application
+import {{APP}}.bootstrap.Bootstrap
+import {{APP}}.feature.language.AppLanguage
+import {{APP}}.navigation.appRoutes
+import {{APP}}.prefs.AppPrefs
+import {{APP}}.core.theme.R as ThemeR // the scheme's attrs and AppTheme (:core:foundation:theme)
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🚀 BOOT · everything the app sets up at start, in order       ║
+// ║ App.kt calls it: Bootstrap.inject(this). App.kt never grows  ║
+// ║ 📁 One file per concern next to this one:                    ║
+// ║    AnalyticsBoot (the event box) · PlayStoreBoot             ║
+// ║    AdsBoot (colours, texts, on/off)                          ║
+// ║    UpdateBoot (force update) · Providers (the container)      ║
+// ║ 🧭 The screens: navigation/routes.kt (read that one first)   ║
+// ║ ➕ A new concern: a XBoot.kt here, one line below            ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * The app's start, step by step. The shared wiring of every core module is in :core:platform:bootstrap; the app's
+ * own part (texts, looks, routes) is in the boot/ files this calls.
+ */
+fun Bootstrap.inject(app: Application) {
+    // AppPrefs and every PrefStore are ready already (App Startup, :core:foundation:prefs): no init
+    // the language is applied per screen by BaseActivity.attachBaseContext
+    AppLanguage.adoptSystemPick()
+
+    // every core module, one chain (Theme first, so every module reads AppTheme; then Analytics, Ads with its app id /
+    // Firebase events / logging / Remote Config wait, then PlayStore)
+    Bootstrap
+        // the saved light / dark / system, before any screen
+        .setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme)
+        .setRoutes(appRoutes)
+        .setAnalytics(AnalyticsBoot.eventBox(app))
+        .setAds(AdsBoot.ads)
+        .setPlayStore(PlayStoreBoot.playStore)
+        .init(app)
+
+    UpdateBoot.start(app)
+    // artisan adds a boot step here
+}

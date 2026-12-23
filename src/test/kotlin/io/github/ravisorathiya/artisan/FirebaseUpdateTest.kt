@@ -183,7 +183,11 @@ class FirebaseUpdateTest {
         write("app/src/main/AndroidManifest.xml", assertNotNull(addManifestAppName(manifest, ".App")))
         write("app/src/main/java/com/demo/App.kt", "package com.demo\n\nimport android.app.Application\n\nclass App : Application() {\n    override fun onCreate() {\n        super.onCreate()\n        Bootstrap\n            .setAnalytics { }\n            .init(this)\n    }\n}\n")
         val w = planAppWiring(assertNotNull(Project.find(tmp)), "com.demo.firebase")
-        assertTrue(w.changed.isEmpty() && w.created.isEmpty() && "Bootstrap.init" in w.done.orEmpty(), "${w.changed} ${w.done}")
+        assertTrue(w.changed.isEmpty() && w.created.isEmpty() && "starts in Bootstrap" in w.done.orEmpty(), "${w.changed} ${w.done}")
+        // the thin App.kt (make:app 0.27+): Bootstrap.inject(this) starts it too
+        write("app/src/main/java/com/demo/App.kt", "package com.demo\n\nimport android.app.Application\n\nclass App : Application() {\n    override fun onCreate() {\n        super.onCreate()\n        Bootstrap.inject(this)\n    }\n}\n")
+        val thin = planAppWiring(assertNotNull(Project.find(tmp)), "com.demo.firebase")
+        assertTrue(thin.changed.isEmpty() && thin.created.isEmpty(), "${thin.changed}")
     }
 
     private val template get() = resource("/templates/analytics/Analytics.kt.stub").replace("{{PACKAGE}}", "com.demo.firebase")

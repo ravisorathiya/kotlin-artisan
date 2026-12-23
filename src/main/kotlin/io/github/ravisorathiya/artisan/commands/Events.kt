@@ -361,7 +361,7 @@ internal fun makeAnalytics(ctx: Ctx) {
     findFirebaseModule(p)?.let { updateFirebaseModule(ctx, p, it); return }
     firebaseEventDefinition(p)?.let { throw CliError("firebaseEvent is already defined in $it. event.md documents how it's wired (artisan make:ai).") }
     if (findFirebaseEvent(p) != null) throw CliError("The app already has its own firebaseEvent. Keep it; event.md documents how it's wired.")
-    // the Firebase code reads :core:foundation:config (the switches) and uses :core:foundation:common (camelToSnake): they come first
+    // the Firebase code reads :config (the switches) and uses :core:foundation:common (camelToSnake): they come first
     val common = ensureCoreModule(p, ModuleKind.CONFIG) + ensureCommonModule(Project.find(p.root) ?: p)
     p = Project.find(p.root) ?: p
     Ui.say("Fetching the latest versions (Firebase BOM, Timber, coroutines, Event Box, plugins)...", Tone.DIM)
@@ -380,7 +380,7 @@ internal fun makeAnalytics(ctx: Ctx) {
 
     Ui.table(
         "make:firebase: ${plan.module}", listOf("File", "What"),
-        common.map { Row(listOf(it, "created (${if ("/config/" in it) ":core:foundation:config" else ":core:foundation:common"})"), colors = listOf(null, Tone.OK)) } +
+        common.map { Row(listOf(it, "created (${if ("/config/" in it) ":config" else ":core:foundation:common"})"), colors = listOf(null, Tone.OK)) } +
             plan.created.keys.map { Row(listOf(it, "created"), colors = listOf(null, Tone.OK)) } +
             plan.changed.keys.map { Row(listOf(it, "changed"), colors = listOf(null, Tone.WARN)) },
     )

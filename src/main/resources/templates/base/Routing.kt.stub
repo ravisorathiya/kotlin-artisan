@@ -1,0 +1,80 @@
+package {{APP}}.base.nav
+
+import android.app.Activity
+import {{APP}}.config.Flag
+import kotlin.reflect.KClass
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🧭 ROUTING · the words app/navigation/routes.kt is made of    ║
+// ║    Routes.EDITOR opens EditorActivity::class needs "id" ║
+// ║    Routes.FILTERS opens FiltersActivity::class ║
+// ║                   onlyWhen FeaturesConfig.NEW_FILTERS        ║
+// ║    behind(PremiumGuard) { Routes.EXPORT opens ... }          ║
+// ║ 🔍 artisan route:list reads them all back                    ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * The app's map of screens, written as sentences (app/navigation/routes.kt):
+ *
+ *     val appRoutes = routes {
+ *         Routes.MAIN opens MainActivity::class
+ *         Routes.EDITOR opens EditorActivity::class needs "id"
+ *
+ *         behind(PremiumGuard) {
+ *             Routes.EXPORT_HD opens ExportHdActivity::class
+ *         }
+ *     }
+ *
+ * `Bootstrap.setRoutes(appRoutes)` hands it to the [Navigator]; from then on any module says `open(Routes.EDITOR)`.
+ */
+fun routes(map: RouteMap.() -> Unit): Navigator.() -> Unit = {
+    RouteMap().apply(map).all.forEach { register(it) }
+}
+
+/** Where a name meets its screen: the inside of `routes { }`. */
+class RouteMap internal constructor() {
+    internal val all = mutableListOf<Route>()
+    private var guards = emptyList<Guard>()
+
+    /** `Routes.EDITOR opens EditorActivity::class`: the screen behind a name. */
+    infix fun String.opens(screen: KClass<out Activity>): Route =
+        Route(this, screen.java).also { route ->
+            route.guards += guards
+            all += route
+        }
+
+    /** Every route inside asks [guards] first, in order, like a Laravel middleware group. */
+    fun behind(vararg guards: Guard, map: RouteMap.() -> Unit) {
+        val outside = this.guards
+        this.guards = outside + guards
+        map()
+        this.guards = outside
+    }
+}
+
+/** One screen, and what it takes to open it. */
+class Route internal constructor(val name: String, val screen: Class<out Activity>) {
+    internal val required = mutableListOf<String>()
+    internal val conditions = mutableListOf<Condition>()
+    internal val guards = mutableListOf<Guard>()
+
+    /** `needs "id"`: open() must pass it, or the screen stays shut (a half-filled screen is worse than none). */
+    infix fun needs(extra: String): Route = apply { required += extra }
+
+    /** `.needs("id", "mode")`: several at once. */
+    fun needs(vararg extras: String): Route = apply { required += extras }
+
+    /** `onlyWhen FeaturesConfig.NEW_FILTERS`: while the flag is off, the screen doesn't exist for the user. */
+    infix fun onlyWhen(flag: Flag): Route =
+        apply { conditions += Condition(flag.name) { flag.isOn } }
+
+    /** `onlyWhen { AppPrefs.onboarded }`: anything else that decides, read at the moment of the tap. */
+    infix fun onlyWhen(check: () -> Boolean): Route =
+        apply { conditions += Condition("its onlyWhen check", check) }
+
+    /** `behind PremiumGuard`: one guard for one route; a group of them goes in `behind(PremiumGuard) { }`. */
+    infix fun behind(guard: Guard): Route = apply { guards += guard }
+}
+
+/** An `onlyWhen`: [label] is what the log names when it says no. */
+internal class Condition(val label: String, val holds: () -> Boolean)

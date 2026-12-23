@@ -1,0 +1,132 @@
+package {{APP}}.config
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.properties.ReadOnlyProperty
+import kotlin.reflect.KProperty
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🚩 FLAGS · turn a feature on or off without a new release    ║
+// ║ ➕ One line in features.kt: val NEW_EDITOR by flag(false)    ║
+// ║ 🔍 Read it: if (FeaturesConfig.NEW_EDITOR.isOn) { ... }      ║
+// ║ 🥇 Who decides, first answer wins:                           ║
+// ║    1 a test: Flags.fake(FeaturesConfig.NEW_EDITOR, true)     ║
+// ║    2 the phone, debug builds only: artisan app:flag x on     ║
+// ║    3 Remote Config: the key new_editor = true / false        ║
+// ║    4 the default in features.kt                              ║
+// ║ 📤 Every flag goes into remote_config.json (exportRemote...) ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ ⏳ Remote values arrive after the splash: read a flag when   ║
+// ║    you use it, never keep it in a field at start-up          ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/** One feature flag: `val NEW_EDITOR by flag(false)` in config/features.kt. Read it with [isOn]. */
+class Flag internal constructor(
+    /** The name in features.kt: NEW_EDITOR. */
+    val name: String,
+    /** The Remote Config key and the phone override's name: new_editor. */
+    val key: String,
+    /** The value when nothing else answers. */
+    val default: Boolean,
+) {
+    /** A test's fake, else the phone's override (debug builds), else Remote Config, else [default]. */
+    val isOn: Boolean get() = Flags.valueOf(this)
+
+    val isOff: Boolean get() = !isOn
+
+    override fun toString() = "$name=${if (isOn) "on" else "off"}"
+}
+
+/** A flag in features.kt: `val NEW_EDITOR by flag(false)`. Its key is the name in lower case, or [key]. */
+fun flag(default: Boolean, key: String? = null): FlagDelegate = FlagDelegate(default, key)
+
+/** Makes the [Flag] once, when FeaturesConfig loads, and registers it so Flags.all lists it. */
+class FlagDelegate internal constructor(private val default: Boolean, private val key: String?) {
+    operator fun provideDelegate(
+        thisRef: Any?,
+        property: KProperty<*>,
+    ): ReadOnlyProperty<Any?, Flag> {
+        val f = Flag(property.name, key ?: property.name.lowercase(), default)
+        Flags.register(f)
+        return ReadOnlyProperty { _, _ -> f }
+    }
+}
+
+/** Where a flag's value can come from. Null = no answer, ask the next one. */
+fun interface FlagSource {
+    fun value(key: String): Boolean?
+}
+
+object Flags {
+    /** The file `artisan app:flag` writes on the phone (shared_prefs/artisan_flags.xml). Read in debug builds only. */
+    const val PHONE_FILE = "artisan_flags"
+
+    private val registry = ConcurrentHashMap<String, Flag>()
+    private val fakes = ConcurrentHashMap<String, Boolean>()
+    private val sources = CopyOnWriteArrayList<FlagSource>()
+    private var phone: Map<String, Boolean> = emptyMap()
+
+    /** Every flag in features.kt (loading FeaturesConfig registers them). */
+    val all: List<Flag>
+        get() {
+            FeaturesConfig.toString()
+            return registry.values.sortedBy { it.name }
+        }
+
+    internal fun register(f: Flag) {
+        registry[f.name] = f
+    }
+
+    /**
+     * Once, at start-up (Analytics.init does it): the phone's overrides, in a debug build only, then [remote]
+     * (Firebase Remote Config). Without it every flag is its default.
+     */
+    fun init(context: Context, remote: FlagSource? = null) {
+        val debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        phone = if (debuggable) readPhone(context) else emptyMap()
+        sources.clear()
+        if (phone.isNotEmpty()) sources += FlagSource { phone[it] }
+        if (remote != null) sources += remote
+    }
+
+    /** The phone's override of [f] (artisan app:flag), or null. */
+    fun phoneValue(f: Flag): Boolean? = phone[f.key]
+
+    /** For a test: [f] is [on] until [reset]. */
+    fun fake(f: Flag, on: Boolean) {
+        fakes[f.key] = on
+    }
+
+    /** Takes back every [fake]. */
+    fun reset() = fakes.clear()
+
+    internal fun valueOf(f: Flag): Boolean {
+        fakes[f.key]?.let { return it }
+        for (s in sources) {
+            val v = try {
+                s.value(f.key)
+            } catch (e: Exception) {
+                null
+            }
+            if (v != null) return v
+        }
+        return f.default
+    }
+
+    /** "true" / "yes" / "1" / "on" and their opposites, any case; anything else is null (no answer). */
+    fun parse(text: String?): Boolean? = when (text?.trim()?.lowercase()) {
+        "true", "yes", "1", "on" -> true
+        "false", "no", "0", "off" -> false
+        else -> null
+    }
+
+    private fun readPhone(context: Context): Map<String, Boolean> = try {
+        context.getSharedPreferences(PHONE_FILE, Context.MODE_PRIVATE).all
+            .mapNotNull { (k, v) -> (v as? Boolean ?: parse(v?.toString()))?.let { k to it } }
+            .toMap()
+    } catch (e: Exception) {
+        emptyMap()
+    }
+}

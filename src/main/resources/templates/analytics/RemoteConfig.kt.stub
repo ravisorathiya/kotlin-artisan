@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import {{APP}}.config.FirebaseConfig
+import {{APP}}.config.Flags
 
 // ╔════════════════════════════════════════════════════════════════════════════════════════╗
 // ║ 🌐 REMOTE CONFIG · fetch, apply, live updates                                          ║
@@ -208,7 +209,8 @@ object RemoteConfig {
      */
     private fun audit(c: FirebaseRemoteConfig) {
         val applied = RemoteRegistry.snapshot()
-        val known = RemoteRegistry.all.flatMap { (key, v) -> listOf(key) + v.legacyKeys }.toSet()
+        val flags = Flags.all
+        val known = RemoteRegistry.all.flatMap { (key, v) -> listOf(key) + v.legacyKeys }.toSet() + flags.map { it.key }
         val rows = RemoteRegistry.all.map { (key, v) ->
             val used =
                 (listOf(key) + v.legacyKeys).firstOrNull { c.getString(it).trim().isNotEmpty() }
@@ -230,6 +232,17 @@ object RemoteConfig {
                 if (remote) firebase.quoted() else "-",
                 applied[key].toString().quoted()
             )
+        } + flags.map { f ->
+            // a feature flag (config/features.kt): same statuses; APPLIED is what the app reads now (phone override first)
+            val fv = c.getValue(f.key)
+            val remote = fv.source == FirebaseRemoteConfig.VALUE_SOURCE_REMOTE
+            val firebase = fv.asString().trim()
+            val (rank, status) = when {
+                !remote -> 1 to "MISSING"
+                Flags.parse(firebase) != f.default -> 2 to "OVERRIDE"
+                else -> 0 to "MATCH"
+            }
+            Row(rank, status, "${f.key} (flag)", f.default.toString().quoted(), if (remote) firebase.quoted() else "-", f.isOn.toString().quoted())
         } + c.all.filter { (key, v) -> key !in known && v.source == FirebaseRemoteConfig.VALUE_SOURCE_REMOTE }
             .map { (key, v) ->
                 Row(

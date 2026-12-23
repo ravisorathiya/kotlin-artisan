@@ -1,0 +1,16 @@
+root README.md
+root src/main/AndroidManifest.xml
+src pipeline.kt
+src PipelineInitializer.kt
+src Window.kt
+src pipes/ThemeLockPipe.kt
+src pipes/OrientationPipe.kt
+src pipes/KeyboardPipe.kt
+src pipes/BrightnessPipe.kt
+src pipes/KeepScreenOnPipe.kt
+src pipes/SecurePipe.kt
+src pipes/TransitionPipe.kt
+src pipes/AppOpenAdPipe.kt
+src pipes/InsetsPipe.kt
+src pipes/CutoutPipe.kt
+src pipes/SystemBarsPipe.kt

@@ -24,9 +24,9 @@ Config. Timber and coroutines are `api`, so every module gets them. Import what 
 
 | File | What's in it |
 |---|---|
-| `config/*.kt` (`:core:foundation:config`) | the switches: `app.kt` (event box), `events.kt` (bypass rules), `logging.kt` (log tags), `firebase.kt` (Crashlytics, Remote Config) |
+| `config/*.kt` (`:config`) | the switches: `app.kt` (event box), `events.kt` (bypass rules), `logging.kt` (log tags), `firebase.kt` (Crashlytics, Remote Config) |
 | `events/FirebaseEvents.kt` | `firebaseEvent(...)` (top-level and `Context.`), for any thread. The event box part runs on Main through a coroutine. Debug builds warn about bad names |
-| `Analytics.kt` | `Analytics.init(app)`: Firebase, a Timber `DebugTree` for debug builds, Crashlytics collection, the [Event Box](https://github.com/JpOriginDev/event-box). Optional builder before `init` (wired into the Application by `make:firebase`): `setIcon(R.mipmap.ic_launcher)`, `setBubbleIconScaleType`, `setBubbleBackgroundColor`, `setBubbleBorderColor`, `setBubbleBorderWidthDp`, `setBubbleCornerRadiusDp` (-1 = round), `setDeltaTime(buttonVisible, shown)` (the clock, off by default), `setStartState(expanded, pinned)`, `setRemoteHolders(...)`. Needs Event Box 1.5.0+ (`setAvailability`, `setBubbleStyle`). Switches stay in `:core:foundation:config` |
+| `Analytics.kt` | `Analytics.init(app)`: Firebase, a Timber `DebugTree` for debug builds, Crashlytics collection, the [Event Box](https://github.com/JpOriginDev/event-box). Optional builder before `init` (wired into the Application by `make:firebase`): `setIcon(R.mipmap.ic_launcher)`, `setBubbleIconScaleType`, `setBubbleBackgroundColor`, `setBubbleBorderColor`, `setBubbleBorderWidthDp`, `setBubbleCornerRadiusDp` (-1 = round), `setDeltaTime(buttonVisible, shown)` (the clock, off by default), `setStartState(expanded, pinned)`, `setRemoteHolders(...)`. Needs Event Box 1.5.0+ (`setAvailability`, `setBubbleStyle`). Switches stay in `:config` |
 | `crash/`, `remote/`, `messaging/` | `Crash.log/record/setKey`, `RemoteConfig.fetch/bool/string/long`, `Messaging.token/subscribe` |
 | `log/Logging.kt` | `logging(...)` through Timber; caught errors become Crashlytics non-fatals in release |
 | `README.md` | how to use all of it |

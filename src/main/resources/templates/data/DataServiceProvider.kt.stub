@@ -1,0 +1,17 @@
+package {{APP}}.data
+
+import android.content.Context
+import {{APP}}.domain.ServiceProvider
+import {{APP}}.domain.singleton
+
+/**
+ * Binds the shared repositories (the interfaces live in :domain). Listed in Providers.kt (in :app), booted once from
+ * boot/AppBoot.kt with `Container.boot(Providers.all(app))`.
+ *
+ *     singleton<SettingsRepository> { SettingsRepositoryImpl(app) }
+ */
+class DataServiceProvider(private val app: Context) : ServiceProvider {
+    override fun register() {
+        // singleton<XRepository> { XRepositoryImpl(app, get()) }
+    }
+}

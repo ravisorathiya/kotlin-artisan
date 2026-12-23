@@ -1,0 +1,28 @@
+package {{APP}}.pipeline.pipes
+
+import androidx.activity.enableEdgeToEdge
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.Insets
+import {{APP}}.base.ScreenConfig
+import {{APP}}.base.screen.ScreenPipe
+import {{APP}}.common.ui.edgeToEdge
+import {{APP}}.pipeline.contentRoot
+import {{APP}}.pipeline.liftsContent
+import {{APP}}.pipeline.padsBottom
+import {{APP}}.pipeline.padsTop
+
+/** Edge-to-edge after each setContentView, the bars padding the content as ScreenConfig.insets says. */
+object InsetsPipe : ScreenPipe {
+
+    override fun handle(screen: BaseActivity, config: ScreenConfig) {
+        val content = screen.contentRoot ?: return
+        // no padding: the screen pads its own views
+        if (config.insets == Insets.NONE) screen.enableEdgeToEdge()
+        else screen.edgeToEdge(
+            content,
+            top = config.insets.padsTop,
+            bottom = config.insets.padsBottom,
+            keyboard = config.keyboard.liftsContent,
+        )
+    }
+}

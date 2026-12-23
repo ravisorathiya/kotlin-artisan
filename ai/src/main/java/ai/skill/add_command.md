@@ -37,3 +37,21 @@ translation` must keep `check:strings` in the top 2, so `make:lang` says "to tra
 
 - Heredocs in Bash break on Kotlin raw strings; write Kotlin files with the editor tools.
 - `sed` on Markdown tables with `\|` breaks rows; use exact edits.
+
+## Generated code: Studio's format, read aloud
+
+Code artisan writes, and every line it adds to a file, is in Android Studio's default format, so Ctrl+Alt+L changes
+nothing:
+
+- **No lined-up columns.** The formatter flattens them in data classes, `when` branches and infix lines. The words
+  carry the reading: `Routes.MAIN opens MainActivity::class`, `KeepScreenOnPipe runs onCreate`.
+- **Lines of 100 at most** (Studio's margin; this repo's own code may go to 120). Pick the wrap yourself, or the
+  formatter picks an ugly one.
+- **A why-comment goes on its own line**, above the code, not trailing it.
+- **Infix where it reads as a sentence**, not everywhere. No comment per field: the names say it, and a box header
+  at the top gives the idea.
+
+Check it: generate into a scratch app, commit, run `format.bat -allowDefaults <files>` from Android Studio's `bin/`
+(with Studio open, point `STUDIO_PROPERTIES` at an idea.properties with its own `idea.config.path` and
+`idea.system.path`), then `git diff --ignore-cr-at-eol` must be empty. In tests, `reformattedLines(text)` catches
+lined-up columns.

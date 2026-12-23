@@ -28,7 +28,7 @@ MainActivity --Edit a photo--> GalleryActivity --a photo--> EditorActivity --Exp
 
 ```tree
 PhotoCraft/
-├── app/                      the launcher: App.kt, Splash, Language, Settings, the update dialog
+├── app/                      the launcher: App.kt (one line), boot/, Splash, Language, Settings, the update dialog
 ├── feature/
 │   ├── main/                 the home screen, with "Edit a photo"
 │   ├── gallery/              make:feature gallery --layers
@@ -38,6 +38,7 @@ PhotoCraft/
 │   └── editor/               make:feature editor, then make:screen preview
 ├── domain/                   shared models and interfaces (empty at first)
 ├── data/                     shared implementations (empty at first)
+├── config/                   every switch: app.kt, ads.kt, splash.kt ...
 ├── core/                     the 11 core modules: theme, ads, Firebase, ...
 └── ai/                       the agent workspace: skills, plans, event.md
 ```

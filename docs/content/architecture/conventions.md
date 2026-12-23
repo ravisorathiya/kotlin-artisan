@@ -81,7 +81,7 @@ package com.demo.photocraft.ads
 Change anything below that line and artisan treats the file as yours to merge: the next version arrives as
 `Ads.kt.new`, next to it. Delete the marker line and the file is yours for good.
 
-Yours: `App.kt` and everything in `:app`, the `:feature:*`, `:domain` and `:data` modules, `Routes.kt`, `Bootstrap.kt`, the `config/` files, `AdsConstant.kt`, `AdPlacements.kt`,
+Yours: `App.kt`, `boot/` and everything in `:app`, the `:feature:*`, `:domain` and `:data` modules, `Routes.kt`, `Bootstrap.kt`, the `config/` files, `AdsConstant.kt`, `AdPlacements.kt`,
 `AppPrefs.kt`, `app_colors.xml`, `ExitSheetLook.kt`. Everything else in `core/` is artisan's library code. To change
 how an ad looks, copy its layout into the app instead of editing the module (see [Ads](#/integrations/ads#the-look)).
 

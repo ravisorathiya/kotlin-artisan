@@ -1,0 +1,50 @@
+# :core:foundation:database
+
+The app's Room database (artisan make:database). One entity and one DAO per table, `AppDatabase`, its migrations.
+
+## Use a table
+
+ONE `AppDatabase` for the app: `DatabaseServiceProvider` (in `:data`) binds it in the container as a singleton, and
+every DAO with it. A repository takes the DAO as a constructor parameter:
+
+```kotlin
+// data/.../PhotoServiceProvider.kt
+singleton<PhotoRepository> { PhotoRepositoryImpl(dao = get()) }
+
+// data/.../PhotoRepositoryImpl.kt
+class PhotoRepositoryImpl(private val dao: PhotoDao) : PhotoRepository {
+    override fun photos() = dao.all()
+    override suspend fun save(photo: Photo) = dao.save(photo)
+}
+```
+
+Never `AppDatabase.create(...)` anywhere else: two instances of one database file break Room's change tracking.
+
+## Add
+
+- **A table:** `artisan make:database` again (or `--tables album --columns "album=name,cover:string?"`). It writes
+  the entity and the DAO, adds them to `AppDatabase` and the provider, raises the version and writes the
+  `Migration` that creates the table.
+- **A column:** a field in the entity, the version + 1 in `AppDatabase`, and a `migration(n, n + 1, "ALTER TABLE ...")`
+  in `migrations/Migrations.kt`.
+- **A query:** a function in the DAO (`@Query("SELECT * FROM photo WHERE favourite = 1") fun favourites(): Flow<List<Photo>>`).
+
+Column types: `string`, `int`, `long`, `bool`, `float`, `double`, `date` (a `java.util.Date`, through `Converters`).
+A `?` makes it nullable: `note:string?`. Every table has `id` (auto) and `createdAt`.
+
+## Switches
+
+`config/database.kt` (`DatabaseConfig`): `NAME` (the file), `DESTRUCTIVE_IN_DEBUG` (a debug build with a schema
+change and no Migration starts empty instead of crashing; release builds never do).
+
+## Test
+
+```kotlin
+Container.fake<AppDatabase>(AppDatabase.inMemory(context))   // a fresh, empty database per test
+```
+
+`schemas/` holds each version's schema (Room writes it on build): commit it.
+
+## Remove
+
+`artisan purge database`.

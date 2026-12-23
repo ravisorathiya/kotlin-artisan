@@ -1,0 +1,25 @@
+package {{APP}}.config
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🚩 FEATURES · flags: ship a feature off, turn it on later    ║
+// ║ ➕ One line each: val NEW_EDITOR by flag(false)              ║
+// ║    its Remote Config key: new_editor (or flag(false, key=…)) ║
+// ║ 🔍 Read: if (FeaturesConfig.NEW_EDITOR.isOn) { ... }         ║
+// ║ 📱 Try it on the phone: artisan app:flag new_editor on       ║
+// ║ 📡 For everyone: Remote Config key new_editor = true         ║
+// ║ 👀 All of them: artisan config:show features                 ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ 🧹 Fully on for everyone? Delete the flag and its ifs        ║
+// ║ 📚 How flags decide → Flags.kt                               ║
+// ╚══════════════════════════════════════════════════════════════╝
+object FeaturesConfig {
+
+    // region 🚩 Flags
+    // ┌────────────────────────────┐
+    // │ 🚩 Flags                   │
+    // └────────────────────────────┘
+    // 🧪 e.g. val NEW_EDITOR by flag(false)          // off until Remote Config says new_editor = true
+    // 🧪 e.g. val SHARE_SHEET by flag(true)          // on; Remote Config can turn it off
+    // artisan: add your flags above this line
+    // endregion
+}

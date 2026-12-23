@@ -9,9 +9,14 @@ shape, the event names, the checklist and the traps. It isn't tied to one bug or
 | [workflow.md](workflow.md) | Work starts, changes stage or ends: a plan per feature, `plan:set`, bug lists, release folders |
 | [artisan.md](artisan.md) | Before you hand-write a screen, feature or module, before a commit, or to run the app on a phone: the artisan commands |
 | [app_map.md](app_map.md) | Read first in a `make:app` app: the layers, start-up order, adding a screen, where each kind of thing goes |
-| [feature.md](feature.md) | A new screen or feature (`make:screen`, `make:feature`), opening another module's screen (routes), a repository (`Locator`), the ViewModel's SavedStateHandle |
+| [feature.md](feature.md) | A new screen or feature (`make:screen`, `make:feature`), opening another module's screen (routes), a repository (the Container), the ViewModel's SavedStateHandle |
+| [navigation.md](navigation.md) | Open a screen or add one: read `app/navigation/routes.kt` first, `open(Routes.X, "id" to id)`, `needs`, `onlyWhen`, guards (`artisan make:guard`) |
+| [screen_pipeline.md](screen_pipeline.md) | A screen behaves differently (orientation, flags, bars, Back, PiP, privacy): `artisan list:pipes`, then `artisan make:pipe`; never an `if` in BaseActivity |
+| [flags.md](flags.md) | A feature ships off or rolls out: one line in `config/features.kt`, `.isOn`, Remote Config, `artisan app:flag` |
+| [container.md](container.md) | Code needs something another module makes (a repository, the database, the API): bind it in a `ServiceProvider`, take it in the constructor |
 | [firebase_module.md](firebase_module.md) | Anything Firebase: a remote key / ad unit / ad switch (`AdsConstant`), events, Crashlytics, push, a new Firebase product, versions |
 | [bootstrap.md](bootstrap.md) | Anything the core modules already do (`make:app`): an event, a log, a remote flag, an ad, share / rate, an in-app update or review, a small helper; the `Bootstrap` chain in `App.kt` |
+| [figma_screen.md](figma_screen.md) | A screen from a Figma design, pixel-perfect (XML or Compose): read every layer, map it onto the theme and ScreenConfig, run it on a phone, compare the screenshot (`scripts/figma_compare.py`) until it matches |
 | [theme.md](theme.md) | A colour in a layout, drawable or code, light / dark, a rebrand (`?attr/app*`, `app_colors.xml`) |
 | [wire_ad.md](wire_ad.md) | Placing an ad in a screen, step by step: keys, the `AdPlacements` line, the layout slot, the call |
 | [ads.md](ads.md) | An ad: a banner / native placement, the More Apps fallback, the interstitial, app open, splash (`core/integration/ads/`) |
@@ -23,6 +28,7 @@ shape, the event names, the checklist and the traps. It isn't tied to one bug or
 | [remote_keys.md](remote_keys.md) | You add or read an `AdsConstant` key: `.isOn`, clamped numbers, URLs, JSON, renames, so a console value can't break the app |
 | [dependency_update.md](dependency_update.md) | Updating libraries (Firebase BOM, AdMob, AndroidX...) one group at a time, without breaking the build |
 | [upgrade.md](upgrade.md) | Moving AGP, Gradle, Kotlin, KSP, the JDK, or raising compileSdk / targetSdk (the behaviour changes per level) |
+| [database.md](database.md) | Data on the phone (Room): a table with `artisan make:database`, a column and its Migration, a DAO in a repository, an in-memory test |
 | [network.md](network.md) | Data from a server: a Retrofit API, `@Keep` response classes, `safeCall`, `ApiResult` errors on screen |
 | [release_build.md](release_build.md) | A release APK / AAB: version, switches, live ids, signing in `release/`, `make:aab`, testing the build that ships |
 | [testing.md](testing.md) | Unit tests for a screen's ViewModel: fakes, SavedStateHandle, the Main dispatcher rule, the event Channel |

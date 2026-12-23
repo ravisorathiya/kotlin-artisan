@@ -4,8 +4,9 @@ The app's business logic, shared by every feature (artisan make:app). Yours from
 
 - **Models** (data classes), **repository interfaces**, **use cases**: what the app does, not how it's stored.
 - **Plain Kotlin only.** No Android types (Context, View, Bundle) and no SDKs here: that's what keeps it testable.
-- **Locator** gives each repository to the screens without a DI library: a data module calls `Locator.provide(...)`,
-  a ViewModel factory calls `Locator.get()`.
+- **Container** gives each repository to the screens without a DI library: a data module binds it in its
+  `ServiceProvider` (`singleton<X> { XImpl(get()) }`), a ViewModel factory asks `Container.get()`. Classes take what
+  they need as constructor parameters, so a test passes fakes.
 
 Who uses it: every `:feature:*` module and `:data`. It uses nothing.
 

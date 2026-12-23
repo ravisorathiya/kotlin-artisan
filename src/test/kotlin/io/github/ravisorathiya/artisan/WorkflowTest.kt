@@ -10,6 +10,7 @@ import io.github.ravisorathiya.artisan.commands.addEventRow
 import io.github.ravisorathiya.artisan.commands.addJitpack
 import io.github.ravisorathiya.artisan.commands.eventBoxDefinition
 import io.github.ravisorathiya.artisan.commands.eventSheetBytes
+import io.github.ravisorathiya.artisan.commands.sheetRowHeight
 import io.github.ravisorathiya.artisan.commands.findFirebaseEvent
 import io.github.ravisorathiya.artisan.commands.scaffoldAi
 import io.github.ravisorathiya.artisan.commands.sheetScreens
@@ -319,13 +320,20 @@ class WorkflowTest {
         assertTrue(listOf("[Content_Types].xml", "xl/workbook.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml").all { it in files }, files.keys.toString())
         assertTrue("xl/worksheets/sheet2.xml" !in files, "one tab only")
         val sheet = files.getValue("xl/worksheets/sheet1.xml")
-        // two columns: Event Name, Description; each screen a merged bold row above its events
-        assertTrue("""<c r="A1" s="1" t="inlineStr"><is><t xml:space="preserve">Event Name</t></is></c><c r="B1" s="1" t="inlineStr"><is><t xml:space="preserve">Description</t></is></c>""" in sheet)
+        // No., Event Name, Description; each screen a coloured band across them, its events tinted; numbers run on
+        assertTrue("""<row r="1" ht="28.0" customHeight="1"><c r="A1" s="2" t="inlineStr"><is><t xml:space="preserve">No.</t></is></c><c r="B1" s="1" t="inlineStr"><is><t xml:space="preserve">Event Name</t></is></c><c r="C1" s="1" t="inlineStr"><is><t xml:space="preserve">Description</t></is></c>""" in sheet, sheet)
         assertTrue("""<c r="A2" s="3" t="inlineStr"><is><t xml:space="preserve">MainActivity</t>""" in sheet)
-        assertTrue("""<c r="A3" s="2" t="inlineStr"><is><t xml:space="preserve">main_on_create</t></is></c><c r="B3" s="2" t="inlineStr"><is><t xml:space="preserve">Home opened &amp; ready</t>""" in sheet, sheet)
-        assertTrue("""<c r="A6" s="2" t="inlineStr"><is><t xml:space="preserve">OldAct_Open</t></is></c><c r="B6" s="2" t="inlineStr"><is><t xml:space="preserve">Old screen opened</t>""" in sheet)
-        assertTrue("""<mergeCell ref="A2:B2"/><mergeCell ref="A5:B5"/>""" in sheet, sheet)
-        assertTrue("splash_sample" !in sheet && "onCreate()" !in sheet && "C1" !in sheet)
+        assertTrue("""<c r="A3" s="6" t="inlineStr"><is><t xml:space="preserve">1</t></is></c><c r="B3" s="7" t="inlineStr"><is><t xml:space="preserve">main_on_create</t></is></c><c r="C3" s="8" t="inlineStr"><is><t xml:space="preserve">Home opened &amp; ready</t>""" in sheet, sheet)
+        // a screen's last row closes its box (styles 9..11); the next screen takes the next colour; numbers go on
+        assertTrue("""<c r="A4" s="9" t="inlineStr"><is><t xml:space="preserve">2</t></is></c><c r="B4" s="10" """ in sheet, sheet)
+        assertTrue("""<c r="A5" s="12" t="inlineStr"><is><t xml:space="preserve">OldActivity</t>""" in sheet, sheet)
+        assertTrue("""<c r="A6" s="15" t="inlineStr"><is><t xml:space="preserve">3</t></is></c><c r="B6" s="16" t="inlineStr"><is><t xml:space="preserve">OldAct_Open</t>""" in sheet, sheet)
+        assertTrue("""<mergeCell ref="A2:C2"/><mergeCell ref="A5:C5"/>""" in sheet, sheet)
+        val styles = files.getValue("xl/styles.xml")
+        assertTrue("Lexend" in styles && "FF1F4E79" in styles && "FF2E7D4F" in styles && "FFEAF6EE" in styles)
+        assertEquals(24.0, sheetRowHeight("short"))
+        assertEquals(42.0, sheetRowHeight("x".repeat(120)))
+        assertTrue("splash_sample" !in sheet && "onCreate()" !in sheet && "D1" !in sheet)
     }
 
     @Test
@@ -345,7 +353,7 @@ class WorkflowTest {
         val (added, kept) = upgradeAi(p, ws)
         assertEquals("mine", File(ws, "skill/permission.md").readText())
         assertTrue(File(ws, "skill/permission.md") in kept)
-        assertEquals(setOf("README.md", "recolor.py", "event_sheet.xlsx"), added.map { it.name }.toSet())
+        assertEquals(setOf("README.md", "recolor.py", "figma_compare.py", "event_sheet.xlsx"), added.map { it.name }.toSet())
         assertTrue(upgradeAi(p, ws).first.isEmpty(), "second run adds nothing")
     }
 

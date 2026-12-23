@@ -25,8 +25,8 @@ import {{APP}}.config.SplashConfig
 // ║    Ads ← app id, Firebase events, logging, Remote Config     ║
 // ║    PlayStore → Ads.noAppOpen() over the Play screens         ║
 // ║    Anim ← events, logging (its switches: config/anim.kt)     ║
-// ║ 🧭 setRoutes { route(Routes.X, XActivity) }: the screens     ║
-// ║    other modules open with open(Routes.X)                    ║
+// ║ 🧭 setRoutes(appRoutes): app/navigation/routes.kt, the       ║
+// ║    screens other modules open with open(Routes.X)            ║
 // ║ 🚀 Order: Theme → Analytics → Anim → Ads → PlayStore         ║
 // ╟──────────────────────────────────────────────────────────────╢
 // ║ ⛔ Glue only: no ad / analytics logic, no wrappers. Screens  ║
@@ -101,7 +101,7 @@ object Bootstrap {
     // │ 🧭 Routes                  │
     // └────────────────────────────┘
     // 📌 the app names each screen another module opens; a feature calls open(Routes.X), never the Activity
-    /** The screens behind [Routes]: `route(Routes.MAIN, MainActivity::class.java)`, one line each. */
+    /** The screens behind [Routes]: `appRoutes` from app/navigation/routes.kt (`Routes.MAIN opens MainActivity::class`). */
     fun setRoutes(setup: Navigator.() -> Unit): Bootstrap = apply { routes = setup }
     // endregion
 

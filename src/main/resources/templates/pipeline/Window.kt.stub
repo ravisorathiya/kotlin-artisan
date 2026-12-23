@@ -1,0 +1,103 @@
+package {{APP}}.pipeline
+
+import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_NOSENSOR
+import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+import android.os.Build
+import android.view.View
+import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager.LayoutParams
+import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
+import android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
+import android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+import {{APP}}.ads.Ads
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.Cutout
+import {{APP}}.base.Insets
+import {{APP}}.base.Keyboard
+import {{APP}}.base.Orientation
+import {{APP}}.base.ThemeLock
+
+/*
+ * The words the pipes are written in: what a screen can do to its window, each one a plain verb, so a pipe reads
+ * as a sentence and the flags and API levels live here, once.
+ */
+
+/** The screen never dims or locks while it is open. */
+fun BaseActivity.keepScreenOn() = window.addFlags(FLAG_KEEP_SCREEN_ON)
+
+/** No screenshots, no screen recording, a blank preview in Recents. */
+fun BaseActivity.blockScreenshots() = window.addFlags(FLAG_SECURE)
+
+/** Full brightness while the screen is open, whatever the phone's setting. */
+fun BaseActivity.shineAtFullBrightness() =
+    window.change { screenBrightness = BRIGHTNESS_OVERRIDE_FULL }
+
+/** Which way the screen turns. */
+fun BaseActivity.turn(orientation: Orientation) {
+    requestedOrientation = when (orientation) {
+        Orientation.NOSENSOR -> SCREEN_ORIENTATION_NOSENSOR
+        Orientation.SENSOR -> SCREEN_ORIENTATION_UNSPECIFIED
+        Orientation.PORTRAIT -> SCREEN_ORIENTATION_PORTRAIT
+        Orientation.LANDSCAPE -> SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
+}
+
+/** What the screen does when the keyboard opens. */
+fun BaseActivity.makeRoomForKeyboard(keyboard: Keyboard) = window.setSoftInputMode(
+    when (keyboard) {
+        Keyboard.RESIZE -> SOFT_INPUT_ADJUST_RESIZE
+        Keyboard.PAN -> SOFT_INPUT_ADJUST_PAN
+        Keyboard.SHOW_ON_OPEN -> SOFT_INPUT_ADJUST_RESIZE or SOFT_INPUT_STATE_VISIBLE
+    }
+)
+
+/** This screen in one mode, whatever the app's light / dark setting; FOLLOW_APP leaves it alone. */
+fun BaseActivity.lockTheme(lock: ThemeLock) {
+    delegate.localNightMode = when (lock) {
+        ThemeLock.FOLLOW_APP -> return
+        ThemeLock.ALWAYS_DARK -> MODE_NIGHT_YES
+        ThemeLock.ALWAYS_LIGHT -> MODE_NIGHT_NO
+    }
+}
+
+/** Into the display cutout, or never near it (Android 9+; older phones have none to speak of). */
+fun BaseActivity.fitCutout(cutout: Cutout) {
+    if (cutout == Cutout.DEFAULT || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+    window.change {
+        layoutInDisplayCutoutMode = when (cutout) {
+            Cutout.NEVER -> LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
+            else -> LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+    }
+}
+
+/** No app-open ad when the app comes back to this screen: the ads module checks the list each time. */
+fun BaseActivity.skipAppOpenAds() = Ads.setNoAppOpenOn(javaClass)
+
+/** The screen's own root view, once setContentView has run. */
+val BaseActivity.contentRoot: View?
+    get() = findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0)
+
+/** Whether the status bar pads the content. */
+val Insets.padsTop: Boolean get() = this != Insets.BOTTOM_ONLY
+
+/** Whether the navigation bar pads the content. */
+val Insets.padsBottom: Boolean get() = this != Insets.TOP_ONLY
+
+/** Whether the content moves up above the keyboard (PAN slides the whole window instead). */
+val Keyboard.liftsContent: Boolean get() = this != Keyboard.PAN
+
+/** The window's attributes, changed and handed back in one go (setting them is what applies them). */
+private inline fun Window.change(edit: LayoutParams.() -> Unit) {
+    attributes = attributes.apply(edit)
+}

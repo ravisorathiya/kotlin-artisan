@@ -1,0 +1,34 @@
+package {{APP}}.boot
+
+import android.app.Activity
+import android.app.Application
+import android.os.Bundle
+import {{APP}}.base.BaseActivity
+import {{APP}}.feature.update.UpdateDialog
+import {{APP}}.firebase.remote.RemoteConfig
+
+/**
+ * The force-update dialog (AdsConstant.updateNow = yes): on every screen as it comes to the front, and on the one in
+ * front as soon as a Remote Config apply turns the flag on.
+ */
+object UpdateBoot {
+    fun start(app: Application) {
+        app.registerActivityLifecycleCallbacks(object : SimpleActivityCallbacks {
+            override fun onActivityResumed(activity: Activity) {
+                if (activity is BaseActivity) UpdateDialog.onResumed(activity)
+            }
+        })
+        RemoteConfig.onApplied { UpdateDialog.showOnCurrent() }
+    }
+
+    /** Only the callbacks you need. */
+    private interface SimpleActivityCallbacks : Application.ActivityLifecycleCallbacks {
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+        override fun onActivityStarted(activity: Activity) = Unit
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    }
+}

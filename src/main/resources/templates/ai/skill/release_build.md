@@ -9,7 +9,7 @@ of the build that will actually ship.
 | What | Where |
 |---|---|
 | versionCode / versionName | `app/build.gradle(.kts)` → `defaultConfig` |
-| Release switches | `core/foundation/config/.../config/app.kt` and `ads.kt`: `AppConfig.LIVE_ADS = true`, `AppConfig.EVENT_BOX = false`, `AdsConfig.APP_ID_LIVE` |
+| Release switches | `config/.../config/app.kt` and `ads.kt`: `AppConfig.LIVE_ADS = true`, `AppConfig.EVENT_BOX = false`, `AdsConfig.APP_ID_LIVE` |
 | Live ad units, links | `remote/AdsConstant.kt`: `live = "..."` per unit (or set in the Firebase console); `PRIVACY_POLICY`, `FEEDBACK_EMAIL` |
 | Remote Config defaults to publish | `ai/src/main/java/ai/assets/remote_config.json`, written on every build |
 | Signing key + passwords | `ai/src/main/java/ai/release/` (`signing.properties`, the `.jks`), git-ignored, written by `artisan make:apk` / `make:aab` |
@@ -20,7 +20,8 @@ of the build that will actually ship.
 
 1. **Version**: `versionCode` + 1 (Play rejects a code it has seen), `versionName` as the user says.
 2. **Switches**: `AppConfig.LIVE_ADS = true`, `AppConfig.EVENT_BOX = false`, `AdsConfig.APP_ID_LIVE` filled in. A release
-   build warns about each one (`checkReleaseSwitches`), but it doesn't stop. Read the warning.
+   build warns about each one (`checkReleaseSwitches`), but it doesn't stop. Read the warning. Check first with
+   `artisan config:show app` (and `artisan about`'s Release line): it flags each switch that isn't ready.
 3. **Live ids**: every `remoteAdUnit(test = ..., live = "")` with an empty `live` uses the **test** id in release
    (listed in the debug log). Fill them in, or check they're set in the Firebase console. Ask the developer
    ("ASK DEV" in the comments); never invent an id.

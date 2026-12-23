@@ -8,6 +8,11 @@ import io.github.ravisorathiya.artisan.commands.registerEvents
 import io.github.ravisorathiya.artisan.commands.registerMake
 import io.github.ravisorathiya.artisan.commands.registerAppSetup
 import io.github.ravisorathiya.artisan.commands.registerFeatures
+import io.github.ravisorathiya.artisan.commands.registerPipes
+import io.github.ravisorathiya.artisan.commands.registerRouting
+import io.github.ravisorathiya.artisan.commands.registerInspect
+import io.github.ravisorathiya.artisan.commands.registerFlags
+import io.github.ravisorathiya.artisan.commands.registerDatabase
 import io.github.ravisorathiya.artisan.commands.registerApp
 import io.github.ravisorathiya.artisan.commands.registerCode
 import io.github.ravisorathiya.artisan.commands.registerCustom
@@ -52,6 +57,11 @@ fun registerBuiltIns() {
     registerMake()
     registerAppSetup()
     registerFeatures()
+    registerPipes()
+    registerRouting()
+    registerInspect()
+    registerFlags()
+    registerDatabase()
     registerEvents()
     registerBundle()
     registerTerminal()

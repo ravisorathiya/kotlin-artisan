@@ -141,13 +141,19 @@ Add its events to `event.md` (`artisan check:events` compares).
 
 ```kotlin
 start<EditorActivity>()                                        // common
-open(Routes.EDITOR)                                            // from another module: by its route (Navigator)
+open(Routes.EDITOR, "id" to id)                                // from another module: by its route (navigation/routes.kt)
 startWith<EditorActivity>(Screen.FADE) { putExtra("id", id) }   // anim: with a transition
 Ads.inter(this, "editor_export") { start<PreviewActivity>() }  // an interstitial first
 ```
+
+Which screen a route opens, and what it takes, is in [Navigation](#/architecture/navigation).
 :::
 
 ## `ScreenConfig`
+
+Both configs follow [The Override](#/architecture/override): defaults everywhere, one line where a screen differs.
+Each `ScreenConfig` setting is done by one pipe in the base module; a new behaviour is `artisan make:pipe <name>`
+([the Screen Pipeline](#/architecture/override)).
 
 A screen changes what `BaseActivity` does by overriding one property. Every default is what a plain screen wants:
 set only what this screen needs.
@@ -233,14 +239,14 @@ No factory class to write. The lambda builds the ViewModel, once (not on every r
 ```kotlin
 private val viewModel by screenViewModel { handle -> EditorViewModel(handle) }
 private val viewModel by screenViewModel { handle -> GalleryViewModel(application, handle) }    // BaseAndroidViewModel
-private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Locator.get()) }  // a repository
+private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Container.get()) }  // a repository
 ```
 
 - `handle` already holds the Intent's extras: `handle.get<String>("id")`. What you put in it survives process death:
   `handle["query"] = text`, `handle.getStateFlow("query", "")`.
 - A dependency is a constructor parameter, so a test builds the ViewModel with `SavedStateHandle()` and a fake.
-- `Locator` (in `:domain`) hands out the repositories a data module provided: see
-  [Modules and features](#/architecture/modules).
+- The `Container` (in `:domain`) hands out the repositories a data module bound: see
+  [The container](#/architecture/container).
 
 ## The language
 

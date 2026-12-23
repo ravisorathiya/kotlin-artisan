@@ -21,7 +21,7 @@ import java.util.zip.ZipOutputStream
 internal const val EVENT_SHEET = "event_sheet.xlsx"
 
 internal fun registerEventSheet() {
-    Registry.add("event:sheet", "event:sheet", "Rebuild event/event_sheet.xlsx from event.md (Event Name, Description)") { eventSheetCmd(it) }
+    Registry.add("event:sheet", "event:sheet", "Rebuild event/event_sheet.xlsx from event.md (No., Event Name, Description, one colour per screen)") { eventSheetCmd(it) }
 }
 
 internal class SheetRow(val screen: String, val name: String, val firedFrom: String, val whenText: String)
@@ -56,18 +56,77 @@ private fun plain(s: String): String = s
     .replace("<br>", "\n")
     .trim()
 
+/** Each screen's colours, in turn: the band (white bold text on it), and the light tint of its event rows. */
+internal val SHEET_PALETTE = listOf(
+    "1F6FB5" to "EAF3FB", // blue
+    "2E7D4F" to "EAF6EE", // green
+    "6A45A8" to "F1ECF9", // purple
+    "B8560F" to "FDF1E7", // orange
+    "0F7480" to "E6F5F6", // teal
+    "B0306A" to "FBEBF2", // pink
+)
+
+/** A row's height in points: 24 for one line, 18 more per line (about 88 characters a line in the Description column). */
+internal fun sheetRowHeight(text: String): Double {
+    val lines = text.split('\n').sumOf { maxOf(1, (it.length + 87) / 88) }
+    return 24.0 + 18.0 * (lines - 1)
+}
+
 /**
- * The .xlsx bytes for [doc]: one Events tab with two columns, Event Name and Description (the When text of event.md).
- * Each screen is a bold row across both columns, then its events. Header frozen.
+ * The .xlsx bytes for [doc]: one Events tab, columns No., Event Name, Description (the When text of event.md).
+ * Each screen is a coloured band across the three columns, then its events tinted in the same colour; the colours
+ * take turns (SHEET_PALETTE). Lexend 13, header frozen, numbers run through the whole sheet.
  */
 internal fun eventSheetBytes(doc: String, app: String): ByteArray {
-    val rows = mutableListOf<Pair<List<String>, Int>>(listOf("Event Name", "Description") to 1)
-    val merges = mutableListOf<String>()
-    for (s in sheetScreens(doc)) {
-        rows += listOf(s.name, "") to 3
-        merges += "A${rows.size}:B${rows.size}"
-        s.rows.forEach { rows += listOf(it.name, it.whenText) to 2 }
+    // styles, made as they're first used (the same event.md gives the same file): fonts 0 normal, 1 bold white, 2 grey
+    val side = { tag: String, style: String?, rgb: String -> if (style == null) "<$tag/>" else """<$tag style="$style"><color rgb="FF$rgb"/></$tag>""" }
+    val solid = { rgb: String -> """<fill><patternFill patternType="solid"><fgColor rgb="FF$rgb"/><bgColor indexed="64"/></patternFill></fill>""" }
+    val fills = mutableListOf("""<fill><patternFill patternType="none"/></fill>""", """<fill><patternFill patternType="gray125"/></fill>""")
+    val borders = mutableListOf("<border><left/><right/><top/><bottom/><diagonal/></border>")
+    val xfs = mutableListOf("""<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>""")
+    fun <T> MutableList<T>.id(x: T) = indexOf(x).takeIf { it >= 0 } ?: run { add(x); size - 1 }
+    /** A cell style: font, fill colour, its four sides (style to colour, null = none), alignment. */
+    fun style(font: Int, fill: String, l: Pair<String, String>?, r: Pair<String, String>?, t: Pair<String, String>?, b: Pair<String, String>?, align: String): Int {
+        val border = borders.id("<border>" + listOf("left" to l, "right" to r, "top" to t, "bottom" to b).joinToString("") { (tag, v) -> side(tag, v?.first, v?.second ?: "") } + "<diagonal/></border>")
+        return xfs.id("""<xf numFmtId="0" fontId="$font" fillId="${fills.id(solid(fill))}" borderId="$border" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment $align/></xf>""")
     }
+    val grid = "thin" to "D0D0D0"
+    val head = style(1, "1F4E79", grid, grid, grid, grid, """vertical="center"""")
+    val headNo = style(1, "1F4E79", grid, grid, grid, grid, """horizontal="center" vertical="center"""")
+
+    val rows = mutableListOf(SheetLine(listOf("No.", "Event Name", "Description"), listOf(headNo, head, head), 28.0))
+    val merges = mutableListOf<String>()
+    var n = 0
+    sheetScreens(doc).forEachIndexed { i, s ->
+        // each screen is a box in its colour: a band with a dark frame, then its tinted rows framed in the band's colour
+        val (strong, tint) = SHEET_PALETTE[i % SHEET_PALETTE.size]
+        val dark = "medium" to "1F2933"
+        val frame = "medium" to strong
+        val line = "thin" to "A9B2BD"
+        val bandAlign = """vertical="center" indent="1""""
+        rows += SheetLine(
+            listOf(s.name, "", ""),
+            listOf(style(1, strong, dark, null, dark, dark, bandAlign), style(1, strong, null, null, dark, dark, bandAlign), style(1, strong, null, dark, dark, dark, bandAlign)),
+            28.0,
+        )
+        merges += "A${rows.size}:C${rows.size}"
+        s.rows.forEachIndexed { j, e ->
+            val bottom = if (j == s.rows.lastIndex) frame else line
+            val text = """vertical="top" wrapText="1""""
+            rows += SheetLine(
+                listOf((++n).toString(), e.name, e.whenText),
+                listOf(
+                    style(2, tint, frame, line, line, bottom, """horizontal="center" vertical="top""""),
+                    style(0, tint, line, line, line, bottom, text),
+                    style(0, tint, line, frame, line, bottom, text),
+                ),
+                sheetRowHeight(e.whenText),
+            )
+        }
+    }
+    val font = { extra: String -> """<font>$extra<sz val="13"/><name val="Lexend"/></font>""" }
+    val styles = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3">${font("")}${font("""<b/><color rgb="FFFFFFFF"/>""")}${font("""<color rgb="FF6B7480"/>""")}</fonts><fills count="${fills.size}">${fills.joinToString("")}</fills><borders count="${borders.size}">${borders.joinToString("")}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.size}">${xfs.joinToString("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>"""
 
     val files = linkedMapOf(
         "[Content_Types].xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -80,10 +139,8 @@ internal fun eventSheetBytes(doc: String, app: String): ByteArray {
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Events" sheetId="1" r:id="rId1"/></sheets></workbook>""",
         "xl/_rels/workbook.xml.rels" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>""",
-        // styles: 0 normal, 1 header (bold, white on blue), 2 event row (wrapped, top-aligned), 3 screen row (bold, light fill)
-        "xl/styles.xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F4E79"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D0D0"/></left><right style="thin"><color rgb="FFD0D0D0"/></right><top style="thin"><color rgb="FFD0D0D0"/></top><bottom style="thin"><color rgb="FFD0D0D0"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>""",
-        "xl/worksheets/sheet1.xml" to sheetXml(rows, listOf(32.0, 90.0), merges),
+        "xl/styles.xml" to styles,
+        "xl/worksheets/sheet1.xml" to sheetXml(rows, listOf(9.0, 46.0, 120.0), merges),
     )
     val out = ByteArrayOutputStream()
     ZipOutputStream(out).use { zip ->
@@ -97,20 +154,24 @@ internal fun eventSheetBytes(doc: String, app: String): ByteArray {
     return out.toByteArray()
 }
 
-/** Rows of (cells, style) as worksheet XML. */
-private fun sheetXml(rows: List<Pair<List<String>, Int>>, widths: List<Double>, merges: List<String>): String {
+/** One sheet row: its cells, each cell's style, its height. */
+internal class SheetLine(val cells: List<String>, val styles: List<Int>, val height: Double)
+
+/** The rows as worksheet XML. */
+private fun sheetXml(rows: List<SheetLine>, widths: List<Double>, merges: List<String>): String {
     val cols = widths.mapIndexed { i, w -> """<col min="${i + 1}" max="${i + 1}" width="$w" customWidth="1"/>""" }.joinToString("")
-    val data = rows.mapIndexed { r, (row, style) ->
-        val cells = row.mapIndexed { c, v ->
+    val data = rows.mapIndexed { r, line ->
+        val cells = line.cells.mapIndexed { c, v ->
             val ref = "${'A' + c}${r + 1}"
+            val style = line.styles[c]
             if (v.isEmpty()) """<c r="$ref" s="$style"/>"""
             else """<c r="$ref" s="$style" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>"""
         }.joinToString("")
-        """<row r="${r + 1}">$cells</row>"""
+        """<row r="${r + 1}" ht="${line.height}" customHeight="1">$cells</row>"""
     }.joinToString("")
     val merge = if (merges.isEmpty()) "" else """<mergeCells count="${merges.size}">${merges.joinToString("") { """<mergeCell ref="$it"/>""" }}</mergeCells>"""
     return """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>$cols</cols><sheetData>$data</sheetData>$merge</worksheet>"""
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="24"/><cols>$cols</cols><sheetData>$data</sheetData>$merge</worksheet>"""
 }
 
 private fun xml(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

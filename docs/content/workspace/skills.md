@@ -122,6 +122,7 @@ artisan asks **Update first?** before a generator when a newer release is out.
 | `permission`, `crash-hardening`, `r8-keep` | runtime permissions, crash stack traces, reflection classes | always |
 | `dependency-update`, `upgrade`, `release-build` | libraries, AGP and SDK levels, the signed release | always |
 | `app-map`, `feature`, `bootstrap`, `theme`, `testing` | the layers, a new screen, the core modules, colours, ViewModel tests | the app |
+| `figma-screen` | a screen from a Figma design, checked on a phone against the export (`scripts/figma_compare.py`) | the app |
 | `firebase`, `analytics-events`, `logging`, `remote-keys` | Firebase, events, logs, Remote Config values | Firebase |
 | `ads`, `wire-ad` | a banner, native or interstitial, and placing one in a screen | ads |
 | `network` | a Retrofit API, a repository with `safeCall`, errors on screen | network |

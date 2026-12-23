@@ -40,10 +40,13 @@ updated in the same change (`DocsSyncTest` checks it).
 | 0.25.9 | a generated ViewModel loads in `onStart()`, the first time the screen shows; the Activity has no `savedInstanceState` check and no load call; a retry sends `Refresh`. Plus the agent skills, the convention page and the docs site (SEO, skills, philosophy). | [viewmodel_onstart.md](../../plan/viewmodel_onstart.md) | `[x]` |
 | 0.25.10 | `BaseViewModel` / `BaseAndroidViewModel` build `state` in the open (`_state.onStart { onStart() }.stateIn(...)`), shaped by a new `ViewModelConfig` (like `ScreenConfig`); `state` is open for a chain of your own; make:feature / make:screen refresh the base module first. Docs: animated architecture diagrams, a rebuilt philosophy page, code blocks with file titles and diffs. | [viewmodel_config.md](../../plan/viewmodel_config.md) | `[x]` |
 | 0.26.0 | `:core:foundation:config`, like Laravel's `config/`: `app.kt`, `ads.kt`, `splash.kt`, `language.kt`, `anim.kt`... one object each (`AppConfig.LIVE_ADS`, `LanguageConfig.LOADER`), replacing `AppSwitches.kt`; new switches (language loader and first launch, splash minimum, list style); older apps migrate with their values. Docs: "The config folder", with a playable demo. | [config_folder.md](../../plan/config_folder.md) | `[x]` |
-| 0.27.0 | `make:billing`: `:core:integration:billing`, Premium turns off ads | [make_billing.md](../../plan/make_billing.md) | `[ ]` |
-| 0.28.0 | `make:update`: in-app update + review in `:core:firebase` | [make_update.md](../../plan/make_update.md) | `[ ]` |
-| 0.29.0 | `make:notify`: push (FirebaseMessagingService) + Notifier in `:core:firebase` | [make_notify.md](../../plan/make_notify.md) | `[ ]` |
-| 0.30.0 | `make:worker`: a WorkManager worker + its schedule | [make_worker.md](../../plan/make_worker.md) | `[ ]` |
-| 0.31.0 | `check:release` + gate in `make:apk` / `make:aab --release` | [check_release.md](../../plan/check_release.md) | `[ ]` |
-| 0.32.0 | `deps:outdated` / `deps:update` | [deps.md](../../plan/deps.md) | `[ ]` |
+| 0.27.0 | A service container with providers, `config:show` / `about` / `route:list`, feature flags, `make:database`, a thin App.kt, skills to match (testing and `make:ci` / `make:lint` come later) | [laravel_magic.md](../../plan/laravel_magic.md) | `[x]` |
+| 0.27.0 | The app's map of screens in one file that reads like sentences, like Laravel's routes/web.php; make:guard | [navigation.md](../../plan/navigation.md) | `[x]` |
+| 0.27.0 | ScreenConfig's work moves out of BaseActivity into one pipe per setting; make:pipe adds one | [screen_pipeline.md](../../plan/screen_pipeline.md) | `[x]` |
+| 0.28.0 | `make:billing`: `:core:integration:billing`, Premium turns off ads | [make_billing.md](../../plan/make_billing.md) | `[ ]` |
+| 0.29.0 | `make:update`: in-app update + review in `:core:firebase` | [make_update.md](../../plan/make_update.md) | `[ ]` |
+| 0.30.0 | `make:notify`: push (FirebaseMessagingService) + Notifier in `:core:firebase` | [make_notify.md](../../plan/make_notify.md) | `[ ]` |
+| 0.31.0 | `make:worker`: a WorkManager worker + its schedule | [make_worker.md](../../plan/make_worker.md) | `[ ]` |
+| 0.32.0 | `check:release` + gate in `make:apk` / `make:aab --release` | [check_release.md](../../plan/check_release.md) | `[ ]` |
+| 0.33.0 | `deps:outdated` / `deps:update` | [deps.md](../../plan/deps.md) | `[ ]` |
 <!-- /artisan:plans -->

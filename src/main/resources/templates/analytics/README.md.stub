@@ -34,7 +34,7 @@ folder (subpackage) per feature:
 Next to the code: `consumer-rules.pro` (R8 strips logDebug / Timber from release builds) and
 `debug_config.gradle`
 (applied by the app: the AdMob app id from `config/ads.kt`, the release guards). The switches this module reads are
-in `:core:foundation:config` (`config/logging.kt`, `firebase.kt`, `events.kt`).
+in `:config` (`config/logging.kt`, `firebase.kt`, `events.kt`).
 See [Debug config and release](#debug-config-and-release).
 
 Imports (Android Studio adds them on its own):
@@ -110,7 +110,7 @@ class App : Application() {
   `sensitivity = Analytics.ShakeSensitivity.LIGHT / MEDIUM / HARD`. Off by default (Event Box 1.6.0).
 - `setRemoteHolders(AdsConstant, FeatureFlags)` does the same as
   `Analytics.init(this, AdsConstant, FeatureFlags)`.
-- The switches (event box on/off, session hours, Crashlytics in debug) stay in `:core:foundation:config`.
+- The switches (event box on/off, session hours, Crashlytics in debug) stay in `:config`.
 - After `artisan self:update`, run `artisan make:firebase` again: files you haven't changed move to
   the new version, an
   edited one gets the new version next to it as `.new`, and the config files / `AdsConstant` are never
@@ -359,7 +359,7 @@ Not for analytics: use `firebaseEvent` for events.
 
 ## Debug config and release
 
-The switches live in **`:core:foundation:config`**, one file per concern (`config/app.kt`, `logging.kt`,
+The switches live in **`:config`**, one file per concern (`config/app.kt`, `logging.kt`,
 `firebase.kt`, `events.kt`, `ads.kt` ...); its README lists every one. **Two are flipped for a release**, in
 `config/app.kt`:
 
@@ -381,7 +381,7 @@ split into `// region` blocks (Android Studio folds them: Ctrl+Shift+- / Ctrl+Sh
 `AdsConstant` add a key in the region it belongs to.
 
 `debug_config.gradle` (in this folder) is applied by the app's build file. It reads the config files
-(`:core:foundation:config`) as text, so keep each switch a one-line `const val`:
+(`:config`) as text, so keep each switch a one-line `const val`:
 
 - **The AdMob app id:** the manifest's `com.google.android.gms.ads.APPLICATION_ID` reads
   `${admobAppId}`, which

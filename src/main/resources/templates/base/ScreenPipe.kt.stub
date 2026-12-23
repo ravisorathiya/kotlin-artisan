@@ -1,0 +1,39 @@
+package {{APP}}.base.screen
+
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.ScreenConfig
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🚰 SCREEN PIPE · one screen behaviour, one object            ║
+// ║ The Override sets it (screenConfig.copy(...)),               ║
+// ║ a pipe handles it, in a line that reads aloud:               ║
+// ║    if (config.keepScreenOn) screen.keepScreenOn()            ║
+// ║ The pipes and their timetable: :core:platform:pipeline       ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ ➕ A new behaviour: artisan make:pipe <name>                 ║
+// ║ 🔎 What's there:    artisan list:pipes                       ║
+// ║ ➖ Not needed:      artisan purge pipe <name>                ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * One screen behaviour (orientation, keyboard, keep the screen on...): what it does, in [handle]. When it does it
+ * is the timetable's business (pipeline/pipeline.kt: `KeepScreenOnPipe runs onCreate`).
+ *
+ *     object KeepScreenOnPipe : ScreenPipe {
+ *
+ *         override fun handle(screen: BaseActivity, config: ScreenConfig) {
+ *             if (config.keepScreenOn) screen.keepScreenOn()
+ *         }
+ *     }
+ *
+ * Rules that keep it scaling:
+ * - Read `config` and `screen` only. Never `if (screen is SomeActivity)`: that's what the setting is for.
+ * - Do nothing when the setting is at its default, so a new pipe can't change other screens.
+ * - The how (window flags, API levels) goes in a named verb (pipeline/Window.kt, or a private fun in the pipe's file).
+ * - No state in the pipe: one object serves every screen. Keep per-screen state on the screen.
+ */
+interface ScreenPipe {
+
+    /** Does this behaviour on [screen], as its [config] says. */
+    fun handle(screen: BaseActivity, config: ScreenConfig)
+}

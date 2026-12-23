@@ -5,7 +5,7 @@ PhotoCraft logs `gallery_photo_click`, `editor_save_click` and `preview_export_c
 :::
 
 `:core:integration:firebase` is the app's single place for Firebase, and for the two files every other module reads
-its values from: the config files in `:core:foundation:config` (build-time switches) and `AdsConstant` (Remote Config keys). It holds:
+its values from: the config files in `:config` (build-time switches) and `AdsConstant` (Remote Config keys). It holds:
 
 - analytics events, through `firebaseEvent()` and the event box for testers;
 - Crashlytics, Performance Monitoring, Remote Config and Cloud Messaging;
@@ -18,7 +18,7 @@ make:app writes it. In an app you already have, `artisan make:firebase` creates 
 ## How it connects
 
 ```flow
-App.kt --setAnalytics { }--> Bootstrap.init --> Analytics.init(app) // first, before every other module
+boot/AnalyticsBoot.kt --setAnalytics(AnalyticsBoot.eventBox(app))--> Bootstrap.init --> Analytics.init(app) // first, before every other module
   ads | playstore | anim --firebaseEvent / logging--> Firebase Analytics | Crashlytics | logcat | "the event box"
   ads --RemoteConfig.awaitFetch / onApplied--> AdsConstant // every `by remote...` property, live
   app/build.gradle.kts --debug_config.gradle--> config/*.kt // the AdMob app id, the release guards
@@ -201,7 +201,7 @@ it. artisan keeps the three in sync:
 ```tree
 ai/src/main/java/ai/event/
 ├── event.md            one table per screen: event, fired from, when
-└── event_sheet.xlsx    Event Name, Description (generated, never edited by hand)
+└── event_sheet.xlsx    No., Event Name, Description, one colour per screen (generated, never edited by hand)
 ```
 
 ### Name rules
@@ -461,7 +461,7 @@ Not for analytics: use `firebaseEvent` for events.
 
 ## Debug config and release
 
-The switches live in `:core:foundation:config`, one file per concern ([Configuration](#/architecture/configuration)). **Two are flipped for a release**, in `config/app.kt`:
+The switches live in `:config`, one file per concern ([Configuration](#/architecture/configuration)). **Two are flipped for a release**, in `config/app.kt`:
 
 | | QA (the default) | Play Store |
 |---|---|---|

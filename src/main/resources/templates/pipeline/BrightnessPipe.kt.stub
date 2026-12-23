@@ -1,0 +1,15 @@
+package {{APP}}.pipeline.pipes
+
+import {{APP}}.base.BaseActivity
+import {{APP}}.base.Brightness
+import {{APP}}.base.ScreenConfig
+import {{APP}}.base.screen.ScreenPipe
+import {{APP}}.pipeline.shineAtFullBrightness
+
+/** Full brightness while this screen is open (ScreenConfig.brightness = MAX): a QR code, a ticket. */
+object BrightnessPipe : ScreenPipe {
+
+    override fun handle(screen: BaseActivity, config: ScreenConfig) {
+        if (config.brightness == Brightness.MAX) screen.shineAtFullBrightness()
+    }
+}

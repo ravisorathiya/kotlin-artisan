@@ -1,6 +1,9 @@
 package io.github.ravisorathiya.artisan
 
 import io.github.ravisorathiya.artisan.commands.APP_EVENTS
+import io.github.ravisorathiya.artisan.commands.KOTLIN_VERSION
+import io.github.ravisorathiya.artisan.commands.pipeMoments
+import io.github.ravisorathiya.artisan.commands.raiseKotlin
 import io.github.ravisorathiya.artisan.commands.CORE_ORDER
 import io.github.ravisorathiya.artisan.commands.THEME_PRESETS
 import io.github.ravisorathiya.artisan.commands.appColorsXml
@@ -189,9 +192,46 @@ class AppSetupTest {
             assertTrue(read("$src/$f").startsWith("package com.demo.fx"), f)
         }
         assertFalse(File(tmp, "$src/core").exists(), "base, prefs and the language code live in the core modules")
+        // App.kt is one line; the start is in boot/, one file per concern, each one AppBoot.kt names
         val appKt = read("$src/App.kt")
-        assertTrue("Bootstrap" in appKt && ".setTheme(ThemeR.style.AppTheme" in appKt && "import com.demo.fx.core.theme.R as ThemeR" in appKt, appKt)
+        assertTrue("Bootstrap.inject(this)" in appKt && "import com.demo.fx.boot.inject" in appKt && "setTheme" !in appKt && "route(" !in appKt, appKt)
+        val boot = read("$src/boot/AppBoot.kt")
+        assertTrue("fun Bootstrap.inject(app: Application)" in boot && ".setTheme(ThemeR.style.AppTheme" in boot && "import com.demo.fx.core.theme.R as ThemeR" in boot, boot)
+        val steps = Regex("""\b(\w+Boot)\.(?!kt\b)\w""").findAll(boot).map { it.groupValues[1] }.toSet()
+        assertEquals(setOf("AnalyticsBoot", "AdsBoot", "PlayStoreBoot", "UpdateBoot"), steps)
+        // the screens: navigation/routes.kt, written as sentences and lined up (like routes/web.php)
+        assertFalse(File(tmp, "$src/boot/RoutesBoot.kt").exists())
+        assertTrue(".setRoutes(appRoutes)" in boot && "import com.demo.fx.navigation.appRoutes" in boot, boot)
+        val routes = read("$src/navigation/routes.kt")
+        assertTrue("val appRoutes = routes {" in routes && "    Routes.MAIN opens MainActivity::class\n    Routes.SETTINGS opens SettingsActivity::class\n" in routes, routes)
+        assertEquals(emptyList(), reformattedLines(routes), "Ctrl+Alt+L changes nothing")
+        steps.forEach { assertTrue(read("$src/boot/$it.kt").startsWith("package com.demo.fx.boot"), it) }
         assertTrue("attachBaseContext" in read("core/platform/base/src/main/java/com/demo/fx/base/BaseActivity.kt"))
+        // the Screen Pipeline: BaseActivity applies no setting itself; the timetable lists each pipe, and each has its file
+        val baseActivity = read("core/platform/base/src/main/java/com/demo/fx/base/BaseActivity.kt")
+        assertFalse("when (config." in baseActivity || "if (config." in baseActivity || "if (!config." in baseActivity, baseActivity)
+        assertTrue("flow(Moment.CREATE)" in baseActivity && "flow(Moment.CONTENT)" in baseActivity, baseActivity)
+        // the pipes and their timetable live in :core:platform:pipeline; base keeps the engine only
+        val pipes = "core/platform/pipeline/src/main/java/com/demo/fx/pipeline"
+        val pipeline = read("$pipes/pipeline.kt")
+        assertTrue("val appPipeline = pipeline {" in pipeline, pipeline)
+        assertFalse(File(tmp, "core/platform/base/src/main/java/com/demo/fx/base/screen/pipes").exists())
+        assertFalse(File(tmp, "core/platform/base/src/main/java/com/demo/fx/base/screen/Window.kt").exists())
+        assertTrue("ScreenPipeline.install(appPipeline)" in read("$pipes/PipelineInitializer.kt"))
+        assertTrue("com.demo.fx.pipeline.PipelineInitializer" in read("core/platform/pipeline/src/main/AndroidManifest.xml"))
+        assertTrue("api(project(\":core:platform:pipeline\"))" in read("core/platform/bootstrap/build.gradle.kts"))
+        assertTrue("include(\":core:platform:pipeline\")" in read("settings.gradle.kts"))
+        assertFalse(pipeline.startsWith("// artisan:managed"), "the timetable is the app's, like routes.kt")
+        assertEquals(emptyList(), reformattedLines(pipeline), "Ctrl+Alt+L changes nothing")
+        assertEquals(emptyList(), reformattedLines(read("core/platform/base/src/main/java/com/demo/fx/base/ScreenConfig.kt")))
+        val listed = pipeMoments(pipeline).keys.toList()
+        assertEquals(11, listed.size, pipeline)
+        listed.forEach { name ->
+            val pipe = read("$pipes/pipes/$name.kt")
+            assertTrue("object $name : ScreenPipe {" in pipe && "    override fun handle(screen: BaseActivity, config: ScreenConfig) {" in pipe, pipe)
+            assertEquals(emptyList(), reformattedLines(pipe), name)
+        }
+        assertTrue("// artisan make:pipe adds a setting here" in read("core/platform/base/src/main/java/com/demo/fx/base/ScreenConfig.kt"))
         assertTrue("installSplashScreen()" in read("$src/feature/splash/SplashActivity.kt"))
         assertTrue("main_native" in read("app/src/main/res/layout/activity_main.xml") && "Hello World!" !in read("app/src/main/res/layout/activity_main.xml"))
         val mainUi = read("$src/feature/main/MainActivity.kt")
@@ -350,10 +390,41 @@ class AppSetupTest {
     }
 
     @Test
+    fun `make app raises Kotlin for the Firebase libraries, never lowers it`() {
+        // Studio's template: AGP's built-in Kotlin, no Kotlin line at all
+        val studioToml = "[versions]\nagp = \"9.5.3\"\n\n[libraries]\n\n[plugins]\nandroid-application = { id = \"com.android.application\", version.ref = \"agp\" }\n"
+        val studioRoot = "plugins {\n    alias(libs.plugins.android.application) apply false\n}\n"
+        val (root, toml, note) = raiseKotlin(studioRoot, studioToml, kts = true)
+        assertTrue("    alias(libs.plugins.kotlin.android) apply false\n" in root, root)
+        assertTrue("kotlin = \"$KOTLIN_VERSION\"" in toml!! && "kotlin-android = { id = \"org.jetbrains.kotlin.android\", version.ref = \"kotlin\" }" in toml, toml)
+        assertTrue(note != null && KOTLIN_VERSION in note)
+        assertEquals(Triple(root, toml, null), raiseKotlin(root, toml, kts = true), "a second run changes nothing")
+
+        // an older template: kotlin 2.0.21 by version.ref, raised in [versions] (compose's plugin shares it)
+        val old = studioToml.replace("agp = \"9.5.3\"\n", "agp = \"8.7.0\"\nkotlin = \"2.0.21\"\n") +
+            "kotlin-android = { id = \"org.jetbrains.kotlin.android\", version.ref = \"kotlin\" }\n"
+        val raised = raiseKotlin(studioRoot, old, kts = true)
+        assertTrue("kotlin = \"$KOTLIN_VERSION\"" in raised.second!! && "2.0.21" !in raised.second!!, raised.second)
+        assertEquals(studioRoot, raised.first)
+
+        // newer than ours: left alone
+        val newer = old.replace("2.0.21", "2.5.0")
+        assertEquals(Triple(studioRoot, newer, null), raiseKotlin(studioRoot, newer, kts = true))
+
+        // Groovy, no catalog: one plugins line, or its version raised
+        val groovy = "plugins {\n    id 'com.android.application' version '9.5.3' apply false\n}\n"
+        val g = raiseKotlin(groovy, null, kts = false).first
+        assertTrue("    id 'org.jetbrains.kotlin.android' version '$KOTLIN_VERSION' apply false\n" in g, g)
+        assertTrue("version '$KOTLIN_VERSION'" in raiseKotlin(g.replace(KOTLIN_VERSION, "2.1.0"), null, kts = false).first)
+    }
+
+    @Test
     fun `the core includes are grouped by layer`() {
         val s = "rootProject.name = \"Fx\"\ninclude(\":app\")\n" + CORE_ORDER.reversed().joinToString("") { "include(\"${it.defaultPath}\")\n" } + "include(\":ai\")\n"
         val g = groupCoreIncludes(s, kts = true)
-        assertTrue(g.startsWith("rootProject.name = \"Fx\"\ninclude(\":app\")\n\n// core, by layer."), g)
+        // :config sits at the root, right after :app; then the core modules by layer
+        assertTrue(g.startsWith("rootProject.name = \"Fx\"\ninclude(\":app\")\n\n// the switches:"), g)
+        assertTrue(g.indexOf("include(\":config\")") < g.indexOf("// core, by layer."), g)
         assertTrue(g.indexOf(":core:foundation:common") < g.indexOf(":core:integration:firebase") && g.indexOf(":core:integration:playstore") < g.indexOf(":core:platform:base"), g)
         assertTrue(g.trimEnd().endsWith("include(\":ai\")"), g)
         assertEquals(1, Regex("""include\(":core:platform:bootstrap"\)""").findAll(g).count())

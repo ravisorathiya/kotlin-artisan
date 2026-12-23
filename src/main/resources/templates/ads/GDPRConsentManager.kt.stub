@@ -6,6 +6,7 @@ import com.google.android.ump.ConsentInformation
 import com.google.android.ump.FormError
 import com.google.android.ump.UserMessagingPlatform
 import {{APP}}.ads.Ads
+import {{APP}}.config.AdsConfig
 import {{APP}}.firebase.log.logging
 import java.lang.ref.WeakReference
 
@@ -79,6 +80,8 @@ object GDPRConsentManager {
      * A second call while one runs just waits for it.
      */
     fun load(activity: Activity, onLoaded: (formReady: Boolean) -> Unit = {}) {
+        // AdsConfig.ADS_ENABLED = false: no ads, so no form to ask for them
+        if (!AdsConfig.ADS_ENABLED) return onLoaded(false)
         val callback = once(onLoaded)
         if (GDPRForm.isReady) return callback(true)
         waiting.add { callback(GDPRForm.isReady) }
@@ -115,6 +118,7 @@ object GDPRConsentManager {
      * is gone by then, the form is skipped.
      */
     fun show(activity: Activity, onDone: (canRequestAds: Boolean) -> Unit) {
+        if (!AdsConfig.ADS_ENABLED) return onDone(false)
         val done = once(onDone)
         if (!loading) return GDPRForm.show(activity) { done(canRequestAds) }
         val ref = WeakReference(activity)

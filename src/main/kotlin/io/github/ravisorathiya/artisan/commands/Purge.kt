@@ -23,6 +23,7 @@ internal val PURGE_KINDS = listOf(
     "ads" to "The :core:ads module (make:ads)",
     "firebase" to "The :core:firebase module (make:firebase) and the Analytics wiring in your Application",
     "network" to "The :core:foundation:network module (make:network): stops while your code or the ads module uses it",
+    "database" to "The :core:foundation:database module (make:database), config/database.kt, DatabaseServiceProvider: stops while your code uses it",
     "permission" to "PermissionFlow.kt (made by make:permission before 0.21.0)",
     "notes" to "The notes/ workspace (init notes): your own notes",
     "hooks" to "artisan's git hooks (yours come back)",
@@ -30,6 +31,8 @@ internal val PURGE_KINDS = listOf(
     "release" to "The signing and proguardFiles lines make:apk / make:aab added to the app's build file (the key in release/ stays)",
     "skills" to "The agent skills install:skills wrote (.claude/skills, .agents/skills + AGENTS.md block, .cursor/rules)",
     "feature" to "A feature make:feature wrote: purge feature <name> (its module or package, route, events)",
+    "pipe" to "A screen pipe: purge pipe <name> (its file, its line in ScreenPipeline, the setting make:pipe wrote)",
+    "guard" to "A route guard: purge guard <name> (its file in navigation/guards/, and every behind XGuard in routes.kt)",
 )
 
 /** What purging one thing does. */
@@ -146,7 +149,7 @@ private val FIREBASE_EVENT_CALL = Regex("""\bfirebaseEvent\s*\(""")
 /** A use of package [pkg]: `import pkg.X`, `pkg.X`. */
 internal fun usesPackage(pkg: String): Regex = Regex("""(^|[^\w.])${Regex.escape(pkg)}\.[A-Za-z_]""")
 
-private fun isInside(f: File, dir: File) =
+internal fun isInside(f: File, dir: File) =
     f.canonicalPath == dir.canonicalPath || f.canonicalPath.startsWith(dir.canonicalPath + File.separator)
 
 /** Every code line outside the [skip] folders that matches [what]: (file, line number, text). Comments don't count. */
@@ -182,6 +185,7 @@ private val FIREBASE_LIBS = listOf(
     "org.jetbrains.kotlinx:kotlinx-coroutines-android", "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", EVENT_BOX_GROUP,
 )
 private val NETWORK_LIBS = listOf("com.squareup.retrofit2:retrofit", "com.squareup.retrofit2:converter-gson", "com.squareup.okhttp3:okhttp", "com.squareup.okhttp3:logging-interceptor", "org.jetbrains.kotlinx:kotlinx-coroutines-android")
+private val DATABASE_LIBS = listOf("androidx.room:room-runtime", "androidx.room:room-ktx", "androidx.room:room-compiler")
 private val ADS_LIBS = listOf(ADS_SDK, "androidx.lifecycle:lifecycle-process", SHIMMER, "androidx.compose:compose-bom", "androidx.compose.ui:ui")
 
 private fun permissionFlowFiles(p: Project) = p.modules.flatMap { sourceFiles(it, listOf(Regex("""^PermissionFlow\.kt$"""))) }
@@ -198,6 +202,7 @@ internal fun purgeable(p: Project): List<Pair<String, String>> {
     adsModule(p)?.let { out += "ads" to "${it.first.name} (${it.second})" }
     firebaseModule(p)?.let { out += "firebase" to "${it.first.name} (${it.second})" }
     ModuleKind.NETWORK.pathIn(p)?.let { out += "network" to it }
+    databaseModule(p)?.let { out += "database" to "${it.name} (Room)" }
     permissionFlowFiles(p).takeIf { it.isNotEmpty() }?.let { fs -> out += "permission" to fs.joinToString(", ") { p.rel(it) } }
     plainNotes(p)?.let { out += "notes" to p.rel(it) + "/ (your notes)" }
     HOOKS.keys.filter { isOurs(File(hooksDir(p), it)) }.takeIf { it.isNotEmpty() }?.let { out += "hooks" to "git hooks: ${it.joinToString(", ")}" }
@@ -365,6 +370,7 @@ internal fun planPurge(run: PurgeRun, kind: String): PurgePlan {
             planAdsManifest(run, plan)
             plan.kept += "AdsConstant keeps its ad keys (it belongs to the Firebase module)"
         }
+        "database" -> planDatabasePurge(run, plan, { what, skip -> codeLines(p, what, skip) }) { m -> planModule(run, plan, m, DATABASE_LIBS, emptySet()) }
         "network" -> {
             val m = ModuleKind.NETWORK.pathIn(p)?.let { n -> p.modules.firstOrNull { it.name == n } } ?: throw CliError("No module made by make:network here.")
             val app = p.packageName ?: throw CliError("No app package found.")
@@ -453,7 +459,7 @@ internal fun applyPurge(run: PurgeRun) {
 
 fun registerPurge() {
     Registry.add(
-        "purge", "purge [ai|ads|firebase|permission|notes|hooks|config|release|skills|feature <name>|all|undo] [--dry-run]",
+        "purge", "purge [ai|ads|firebase|permission|notes|hooks|config|release|skills|feature <name>|pipe <name>|guard <name>|all|undo] [--dry-run]",
         "Remove what artisan generated (a module, the :ai workspace, hooks...): shows everything first, stops if your code still uses it",
         PURGE_KINDS,
     ) { purge(it) }
@@ -461,6 +467,8 @@ fun registerPurge() {
 
 private fun purge(ctx: Ctx) {
     if (ctx.arg(0)?.lowercase() == "feature") return purgeFeature(ctx)
+    if (ctx.arg(0)?.lowercase() == "pipe") return purgePipe(ctx)
+    if (ctx.arg(0)?.lowercase() == "guard") return purgeGuard(ctx)
     if (ctx.arg(0)?.lowercase() == "undo") return purgeUndo(ctx)
     val p = ctx.project
     val present = purgeable(p)
