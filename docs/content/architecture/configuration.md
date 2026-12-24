@@ -139,7 +139,7 @@ const val LOADER_HAPTIC = true        // ← yours: one line, read as LanguageCo
 
 - `const val NAME` in capitals, one per line, so Gradle can read it too.
 - A choice of more than two is an enum next to it (`LangLoader`, `ListStyle`): a new kind is one value and one
-  `when` branch.
+  `when` branch. The same line can pick a whole implementation: [Swap a driver](#/architecture/drivers).
 - A new concern gets a new file: `config/billing.kt` with `object BillingConfig`.
 
 The files are yours: artisan writes each one once and never changes a value. When a newer artisan adds a switch,

@@ -19,9 +19,13 @@
 
 # kotlin-artisan
 
-**The artisan for Android developers.** What `php artisan` is to Laravel, built the Android way, opinionated, on
-[convention over configuration](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/philosophy), learned from
-DHH and Taylor Otwell. Ideas and pull requests welcome. Made by [@ravi__sorathiya](https://x.com/ravi__sorathiya).
+**The artisan for Android developers.** Batteries included, opinionated, on
+[convention over configuration](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/philosophy). Laravel's
+ideas now run in PHP, Rust and Go; kotlin-artisan brings them to Kotlin and Android. Learned from DHH and Taylor
+Otwell. Ideas and pull requests welcome. Made by [@ravi__sorathiya](https://x.com/ravi__sorathiya).
+
+> **A library hugs you, then it squeezes. artisan hands you the keys.**
+> [Why it's not another library](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/not-a-library)
 
 **A code generator for Android apps, in your terminal.** One command writes a whole setup (a module and its
 wiring) into your project, the way you'd copy it from your last app, but without the copying.
@@ -31,6 +35,9 @@ wiring) into your project, the way you'd copy it from your last app, but without
 - `make:feature` / `make:screen`: a new feature module or screen, wired in with a route.
 - `make:firebase`, `make:ads`, `make:lang`: Firebase, every ad format, every language.
 - `install:skills`: teaches your coding agent (Claude Code, Codex, Cursor) how the generated app works.
+
+**artisan first.** Want to make, see, check, ship or remove something? Type `artisan` and say what you want, or
+`artisan find <words>`. Your agent gets the same rule from `install:skills`.
 
 Plus phone switches for QA (`app:dark`, `app:shot`, `app:logcat`...) and project checks (`check:strings`,
 `check:events`). Kotlin, Java 17+, Windows, macOS and Linux.
@@ -102,7 +109,8 @@ one line, build: `LanguageConfig.LOADER = LangLoader.NONE`, `SplashConfig.MIN_MI
 **Dependencies by hand, like Laravel's container.** No Hilt, no Koin. Each data module binds what it makes in its own
 `ServiceProvider` (`singleton<EditorRepository> { EditorRepositoryImpl(app, get()) }`), `Providers.kt` lists them
 (artisan adds the line), and `boot/AppBoot.kt` boots them once. A screen passes `Container.get()` to its ViewModel; a test passes
-a fake. Guide: [The container](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/container).
+a fake. Guide: [The container](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/container). To change what's
+behind an interface with one line: [Swap a driver](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/drivers).
 
 **4. Keep it current.** Run a generator again after an artisan update: it refreshes the files artisan owns and
 never touches the ones your app owns. `artisan purge <name>` takes a setup out again; `artisan purge undo` brings it

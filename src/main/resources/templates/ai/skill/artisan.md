@@ -1,20 +1,28 @@
 # Skill: Use artisan in this project
 
 This Android app was set up with **artisan**, a command-line tool that generates whole setups (a module and its
-wiring) and checks the project. Use this skill before you write a new screen, feature or module by hand, before a
-commit, and when you need the app running on a phone. A generator writes the files the same way every time and
+wiring) and checks the project. **artisan first:** when the task is to make, scaffold, show, check, manage or remove
+something, look for a command before you write it by hand. A generator writes the files the same way every time and
 wires them in; hand-written copies drift.
 
-Run `artisan list` for every command, and `artisan <command>` with a value left out to have it ask. When the output
+1. `artisan find <words>` (`artisan find database`) searches the commands; `artisan list` shows them all.
+2. A command fits: run it, then fill in what is special to this app.
+3. Nothing fits: write it by hand, in the shape the area's skill describes. Never invent a command.
+
+Run `artisan <command>` with a value left out to have it ask. When the output
 goes to an agent it prints compact tab-separated rows (`== Title ==`, a header line, the rows).
 
 ## 1. Generate, don't hand-write
 
 | You need | Run | Then |
 |---|---|---|
+| A whole app from a new Studio project | `artisan make:app --color <name> --multi` | build your screens on it |
 | A new screen (Activity, ViewModel, State, Action, Event, layout, manifest, texts, events) | `artisan make:screen <Name>` | fill in the ViewModel and layout (see the feature skill) |
 | A new feature module wired in with a route | `artisan make:feature <name>` | open it from another screen through its route |
 | A new screen behaviour (Back, PiP, privacy, a window flag) that screens turn on with `screenConfig.copy(...)` | `artisan make:pipe <name>` (`artisan list:pipes` first) | fill the branches in its pipe (see the screen-pipeline skill) |
+| A question asked before a screen opens (premium, signed in) | `artisan make:guard <name> --on <routes>` | write its answer in the guard |
+| Data kept on the phone (Room tables, DAOs, migrations) | `artisan make:database` | a repository takes the DAO (see the database skill) |
+| Calls to a server (Retrofit, retries, no-internet) | `artisan make:network` | a repository uses `safeCall { }` (see the network skill) |
 | The Firebase module (events, Crashlytics, Remote Config keys) | `artisan make:firebase` | keys go in `AdsConstant` |
 | The ads module (every format, More Apps fallback) | `artisan make:ads` | one line per placement in `AdPlacements.kt` |
 | Every language with every string | `artisan make:lang [codes]` | |

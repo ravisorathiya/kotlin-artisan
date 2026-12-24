@@ -54,6 +54,22 @@ class SkillsTest {
     }
 
     @Test
+    fun `artisan first - every agent is told to look for a command before writing by hand`() {
+        val p = project(":app")
+        installSkills(p, skillsFor(p), SkillAgent.entries)
+
+        val agents = File(tmp, "AGENTS.md").readText()
+        assertTrue(agents.indexOf("**artisan first.**") in 0 until agents.indexOf("artisan-artisan/SKILL.md"), agents)
+        for (agent in SkillAgent.entries) {
+            val text = agent.file(tmp, AGENT_SKILLS.first { it.name == "artisan" }).readText()
+            assertTrue("Use first, before writing files by hand" in text.substringBefore("artisan:managed"), "$agent")
+            for (c in listOf("app", "screen", "feature", "guard", "pipe", "firebase", "ads", "database", "network", "lang")) {
+                assertTrue("make:$c" in text, "$agent: the artisan skill doesn't list make:$c")
+            }
+        }
+    }
+
+    @Test
     fun `writes each agent's format, links between installed skills, and a second run changes nothing`() {
         val p = project(":app", ":core:integration:firebase", ":core:integration:ads")
         val first = installSkills(p, skillsFor(p), SkillAgent.entries)

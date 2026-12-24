@@ -1,8 +1,8 @@
 # Convention over configuration
 
 ::: tip The artisan for Android developers
-**kotlin-artisan** is what `php artisan` is to Laravel, built the Android way: one front door, generators that write
-whole setups, and defaults that work before you touch a setting.
+**kotlin-artisan** brings Laravel's ideas to Kotlin and Android, batteries included: one front door, generators that
+write whole setups, and defaults that work before you touch a setting.
 :::
 
 ## Why this exists
@@ -10,9 +10,51 @@ whole setups, and defaults that work before you touch a setting.
 I know Laravel. Its principles inspired me to build kotlin-artisan, for Kotlin and Android: the same front door, the
 same generators, and the same care for the developer's time.
 
+### Bigger than one language
+
+Laravel started in PHP. In December 2026 its team released [Laravel Rust](https://laravel.com/blog/introducing-laravel-for-rust)
+and [Laravel Go](https://laravel.com/blog/introducing-laravel-for-go), both in beta. The language changed and the ideas
+stayed. kotlin-artisan makes the same bet for Android.
+
+<div class="langs">
+<div class="langs-box"><span class="langs-title">Laravel</span><span class="langs-chips"><i>PHP<small>since 2011</small></i><i>Rust<small>beta</small></i><i>Go<small>beta</small></i></span></div>
+<span class="langs-link"><small>inspired</small></span>
+<div class="langs-box ours"><span class="langs-title">kotlin-artisan</span><span class="langs-chips"><i>Kotlin<small>for Android</small></i></span></div>
+</div>
+<p class="photo-note">kotlin-artisan is its own project. It isn't made or endorsed by Laravel.</p>
+
+### It's a mindset, not a stack
+
+Great minds solved hard problems beautifully in their own stack. You don't need their stack to learn from them. Look
+at how they did it, keep the idea, and build it the way your platform works. One front door, a default that works, a
+layer you can swap: they fit a mobile app as well as a web app, or any other software.
+
+AI has lowered the wall between programming languages. You can read how something works in PHP, Ruby, Rust or Go, and
+build it in Kotlin, without years in each one. So a proven idea no longer has to stay where it was born. This project
+brings the good ones to the Android ecosystem, for one reason: **developer happiness**.
+
+## Batteries included
+
+Laravel is a web framework, but you don't start with an empty box. Login, queues, mail, cache and file storage are
+ready on day one, made to work together. An Android app deserves the same start:
+
+| You need | It's in the box |
+|---|---|
+| Events, crash reports, Remote Config | [`make:firebase`](#/integrations/firebase) |
+| Ads and consent | [`make:ads`](#/integrations/ads) |
+| Network calls that don't crash | [`make:network`](#/basics/network) |
+| A database with migrations | [`make:database`](#/basics/database) |
+| Every language | [`make:lang`](#/basics/languages) |
+| Theme, animation, preferences, Play update and review, feature flags | [`make:app`](#/guide/first-app) |
+
+And a battery can be changed. In Laravel, moving the cache from the database to Redis is one line of config. An artisan
+app has one way to do that too, the same for payments, a database or anything else you put behind an interface:
+[Swap a driver](#/architecture/drivers).
+
 ## Not a library, on purpose
 
-artisan is a tool, not a library. It writes the setup into your project, then steps away. You stop rebuilding the same
+artisan is a tool, not a library, and it will never become one: the world has enough of those. It follows a convention,
+writes plain code into your project, then steps away. Need it different? Override that part, or edit the file. You stop rebuilding the same
 plumbing in every app, and spend your time on the code that is yours.
 
 <div class="versus">
@@ -42,6 +84,8 @@ plumbing in every app, and spend your time on the code that is yours.
 </ul>
 </div>
 </div>
+
+**A library hugs you, then it squeezes. artisan hands you the keys.** The whole case, and some banter: [Not another library](#/architecture/not-a-library).
 
 <p class="cmds-title">Every <code>make:</code> command works this way, and writes a whole feature, beyond UI:</p>
 <div class="cmds">
@@ -95,24 +139,24 @@ a thank-you to them, for Android, and a bet that the same proven ideas can make 
 <span class="rail right"><i></i><i></i><i></i></span>
 <span class="bridge-label">Thank you</span>
 </div>
-<div class="person"><img src="https://github.com/taylorotwell.png" alt="Taylor Otwell" width="72" height="72" loading="lazy"><span class="name">Taylor Otwell</span><span class="role">Creator of Laravel and php artisan</span><a class="follow" href="https://x.com/taylorotwell" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>Follow @taylorotwell</a></div>
+<div class="person"><img src="https://github.com/taylorotwell.png" alt="Taylor Otwell" width="72" height="72" loading="lazy"><span class="name">Taylor Otwell</span><span class="role">Creator of Laravel</span><a class="follow" href="https://x.com/taylorotwell" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>Follow @taylorotwell</a></div>
 </div>
 
 <p class="photo-note">Photos are their public GitHub avatars. artisan is not affiliated with or endorsed by them.</p>
 
 <div class="thanks"><span class="heart">♥</span><div class="thanks-title">Thank you, DHH and Taylor.</div><p>kotlin-artisan exists because you showed what a framework can feel like. This is our thank-you, for Android.</p></div>
 
-## Two command lines, one idea
+## Different command lines, one idea
 
-Laravel has `php artisan`. Rails has `rails` (`rails new`, `rails generate`). Both give the framework a command line,
-and the command line is where the convention lives: each one writes the files in the one expected place and shape, so
-a team's apps look alike. kotlin-artisan does the same for Android.
+Laravel has `php artisan` in PHP, and `laravel` in Rust and Go. Rails has `rails` (`rails new`,
+`rails generate`). Each gives its framework a command line, and the command line is where the convention lives: each
+one writes the files in the one expected place and shape, so a team's apps look alike. kotlin-artisan does the same for Android.
 
 ## The Laravel and Rails idea, for Android
 
 | Laravel | Rails | kotlin-artisan |
 |---|---|---|
-| `php artisan` is the front door | `rails` is the front door | `artisan` (`artisan list`) |
+| `php artisan` (PHP) or `laravel` (Rust, Go) is the front door | `rails` is the front door | `artisan` (`artisan list`) |
 | `laravel new`, a starter kit | `rails new` | [`make:app`](#/guide/first-app): nine layered modules, splash, language, settings |
 | `make:controller`, `make:model` | `rails generate controller`, `rails generate model` | `make:screen`, `make:feature` |
 | first-party packages | first-party gems | generated core modules: [Firebase](#/integrations/firebase), [Ads](#/integrations/ads), [Network](#/basics/network), [Languages](#/basics/languages), [Theme](#/basics/theme), Analytics |
@@ -281,11 +325,11 @@ kotlin-artisan is for the Android community, and it welcomes ideas and pull requ
 - **A command.** If you have a one-command solution for a job you repeat in every app (`artisan make:...`,
   `artisan install:...`, the way `make:apk` and `make:aab` do the release the standard way), open a pull request. The
   test: a whole setup, wired in, that removes a repeated, error-prone job. One item alone is not a command.
-- **A first-party package.** Laravel grew an ecosystem of first-party packages, each doing a big job well. We want the
-  same for Android: a package where one command does as much as it can to make an Android developer's life easier. We
-  welcome first-party packages with an **intuitive API** (one short call in the app, readable without the docs) and
-  **good docs** (a wiring-guide page). Make it in artisan's style: one generated module, defaults that work, files
-  marked `artisan:managed`, the wiring-guide page, a test. Then send a pull request.
+- **A first-party module.** Laravel grew an ecosystem of first-party packages, each doing a big job well. We want the
+  same care for Android, without a library to depend on: a command that generates one module into the app. We welcome
+  modules with an **intuitive API** (one short call in the app, readable without the docs) and **good docs** (a
+  wiring-guide page). Make it in artisan's style: defaults that work, files marked `artisan:managed`, a test. Then send
+  a pull request.
 
 Read [CONTRIBUTING.md](https://github.com/ravisorathiya/kotlin-artisan/blob/main/CONTRIBUTING.md) for where things live and how a command is written.
 :::
@@ -310,5 +354,8 @@ These survived years of real apps, real teams and real upgrades:
 - Decide only what is unusual. Everything else has a default.
 - A name, a folder or a file type should decide the rest.
 - artisan is opinionated on purpose. Follow it and the generators, checks and docs fit together.
+- Batteries included: the common setups are one command each, and [a driver can be swapped](#/architecture/drivers).
+- Learn from great work in any stack, then build it your platform's way.
 - Learned from DHH and Taylor Otwell; built for Android developers.
-- Ideas and pull requests are welcome: a command, or a first-party package with an intuitive API and good docs.
+- Ideas and pull requests are welcome: a command, or a first-party module (generated code, never a library) with an
+  intuitive API and good docs.

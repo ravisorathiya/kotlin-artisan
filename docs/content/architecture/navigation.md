@@ -8,7 +8,8 @@
 ## The Laravel map
 
 A Laravel app starts in `public/index.php`, is wired in `bootstrap/`, and shows its pages in `routes/web.php`. An
-artisan app has the same three places, in `:app`:
+artisan app has the same three places, in `:app`. (These are Laravel's PHP paths. The routes file is
+`src/routes/web.rs` in Laravel Rust and `routes/web.go` in Laravel Go.)
 
 | Laravel | artisan | What it holds |
 |---|---|---|

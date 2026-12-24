@@ -66,7 +66,7 @@ A reader should be able to wire the module by following the page from top to bot
 ## Convention over configuration (2026-12-14)
 
 artisan is opinionated on purpose, in the school of DHH (Rails) and Taylor Otwell (Laravel): the docs say so in
-`docs/content/architecture/philosophy.md`, and new work follows it. Before a new command or a first-party package:
+`docs/content/architecture/philosophy.md`, and new work follows it. Before a new command or a first-party module:
 
 - Can a name, a folder or a file type decide it? (`make:screen editor` decides five classes, a layout and the events.)
 - Is there a default that works with no flag? A missing value is asked (`Ui.ask`, `Ui.pick`).
@@ -74,5 +74,25 @@ artisan is opinionated on purpose, in the school of DHH (Rails) and Taylor Otwel
 - Does it write files the app owns (no `artisan:managed` marker) only when they are missing?
 - Is it an opinion the docs state, with its escape hatch? Say why in one line.
 
-Welcome: a command that sets up a whole job, or a first-party package with an intuitive API and a wiring-guide page,
+Welcome: a command that sets up a whole job, or a first-party module (generated, never a library) with an intuitive API and a wiring-guide page,
 sent as a pull request (CONTRIBUTING.md has the steps).
+
+## Batteries included, one way to swap (2026-12-24)
+
+The user's direction: kotlin-artisan works in Laravel's fashion. The common setups are in the box, and there is one
+specific way to wire, adjust or swap a thing (a database, a payment package...), the same for the tenth as for the first.
+
+- The mindset: learn from how great minds solved it in their stack, and apply it to any software (mobile, web, ...),
+  built the platform's own way. AI lowered the language barrier, so proven ideas can move to Android. The goal is
+  developer happiness.
+- **Never a library.** Improve artisan instead: convention first, plain generated code the app owns, an override where
+  it's needed. The app must never depend on an artisan runtime, and a new module adds an outside library only when the
+  job needs it (an ad SDK for ads). A library for its own sake doesn't last; a convention scales.
+- **artisan first.** The first thing a developer or an agent thinks of to make, scaffold, show, check or manage
+  something. A new command is easy to find (`artisan find`), and is listed in the `artisan` skill template.
+- The way: an interface in `:domain`, a class per driver in `:data`, a `DRIVER` line in `:config`, a binding in the
+  provider. The page: `docs/content/architecture/drivers.md`.
+- A new module around an outside SDK is planned with this in mind: the SDK's types stay inside its driver.
+- Docs only so far. No generator writes drivers, and ads and database are not swappable with one line; the docs say so.
+- Laravel is PHP, Rust and Go now (the last two in beta since December 2026). `php artisan` is Laravel PHP's command;
+  Rust and Go use `laravel`. Never imply that Laravel endorses us.

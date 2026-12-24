@@ -6,12 +6,14 @@ repository only. Then update this file for the one after it.
 **Read [direction.md](direction.md) first.** Since 2026-12-02 artisan generates whole setups (a module and its
 wiring), not single items, and every module docs page is a wiring guide.
 
-## Where things stand (2026-12-23)
+## Where things stand (2026-12-24)
 
 Every plan's stage: `artisan list:plans` (or the table in [MASTER_OVERVIEW.md](MASTER_OVERVIEW.md), written from the
 plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/workflow.md](../skill/workflow.md)).
 
-- **Published:** 0.27.0 on 2026-12-23 (`v0.27.0`): the service container and providers, `about` / `config:show` /
+- **Published:** 0.27.1 on 2026-12-24 (`v0.27.1`): "artisan first" in the agent skill and `AGENTS.md`, everyday words in
+  `artisan find`, the docs pages "Swap a driver" and "Not another library" ([direction.md](direction.md)). Before:
+  0.27.0 on 2026-12-23 (`v0.27.0`): the service container and providers, `about` / `config:show` /
   `route:list`, feature flags, `make:database`, a thin App.kt (`boot/`) ([laravel_magic.md](laravel_magic.md));
   `navigation/routes.kt` + `make:guard` ([navigation.md](navigation.md)); the Screen Pipeline, its own module
   `:core:platform:pipeline`, `make:pipe` / `list:pipes` / `purge pipe` ([screen_pipeline.md](screen_pipeline.md));

@@ -123,7 +123,7 @@ The team rule, in five lines:
 2. Name things by the pattern: `<screen>_<what>`, `<screen>_<thing>_<action>`.
 3. No new pattern in one place: change the convention for everyone, or don't.
 4. Let the checks decide: `check:strings`, `check:events`, `doctor`.
-5. When in doubt, generate it: `make:screen`, `make:feature`.
+5. artisan first: look for a command (`artisan find <words>`) before you write a setup by hand.
 
 ## You still drive
 

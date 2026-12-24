@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.27.1: artisan first
+
+- **artisan first, for agents.** The `artisan` skill now says when to reach for it: any task to make, scaffold, show,
+  check, manage or remove something. It starts with `artisan find <words>`, lists `make:database`, `make:network` and
+  `make:guard` too, and says what to do when no command fits. The `AGENTS.md` block opens with the same rule. Run
+  `artisan install:skills` to update a project.
+- **`artisan find` understands everyday words.** `find new screen`, `find create a feature`, `find show routes` and
+  `find remove ads` find the command now. Only when the words as typed match nothing, so other searches stay the same.
+- **New docs.** "Swap a driver": one way to change what's behind an interface. "Not another library": why artisan writes
+  code you own. The tagline follows Laravel beyond PHP, now that it runs in Rust and Go too.
+
 ## 0.27.0: a service container, routes.kt and the Screen Pipeline
 
 - **Kotlin for the newest Firebase.** The newest Firebase libraries are built with Kotlin 2.4, and the Kotlin a

@@ -106,6 +106,7 @@ size needs (one instance, wiring per module, fakes in tests), with no annotation
 
 - A new dependency is one `singleton<Interface> { Impl(get()) }` line in its module's ServiceProvider.
 - Classes take dependencies in the constructor. Only `screenViewModel { }` and `by inject()` ask the container.
+- One interface, two implementations, and a config line to choose: [Swap a driver](#/architecture/drivers).
 - `Providers.kt` lists every provider. artisan adds a line for each module it makes.
 - Bind with the Application (`app`), never an Activity or a View: a singleton outlives them.
 

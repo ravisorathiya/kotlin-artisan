@@ -59,8 +59,31 @@ object Fuzzy {
 
     /** Matching commands, best first; ties keep [commands]' order (the `list` order). */
     fun rank(query: String, commands: List<Command>): List<Command> =
-        commands.mapNotNull { c -> score(query, c.name, c.description)?.let { c to it } }
-            .sortedByDescending { it.second }.map { it.first }
+        rankBy(commands) { score(query, it.name, it.description) }
+            .ifEmpty { rankBy(commands) { c -> everydayScore(query, c) } }
+
+    private fun rankBy(commands: List<Command>, score: (Command) -> Int?): List<Command> =
+        commands.mapNotNull { c -> score(c)?.let { c to it } }.sortedByDescending { it.second }.map { it.first }
+
+    /** What people say -> the words artisan's commands use. */
+    private val EVERYDAY: Map<String, List<String>> = buildMap {
+        for (w in listOf("create", "new", "add", "scaffold", "scaffolding", "generate", "build", "setup")) put(w, listOf("make:"))
+        for (w in listOf("show", "see", "view", "display", "get")) put(w, listOf("list", "show", "about", "app:"))
+        for (w in listOf("remove", "delete", "uninstall")) put(w, listOf("purge", "del:"))
+        for (w in listOf("verify", "validate", "lint")) put(w, listOf("check:"))
+        for (w in listOf("manage", "settings", "switches")) put(w, listOf("config"))
+    }
+    private val FILLER = setOf("a", "an", "the", "my", "all", "some", "me", "to", "for", "of", "in")
+
+    /** Only when the words as typed match nothing: `new screen` finds make:screen, `show routes` finds route:list. */
+    private fun everydayScore(query: String, c: Command): Int? {
+        val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() && it !in FILLER }
+        if (words.isEmpty()) return null
+        return words.sumOf { w ->
+            val said = listOf(w, w.removeSuffix("s")).filter { it.length > 1 } + EVERYDAY[w].orEmpty()
+            said.mapNotNull { wordScore(it, c.name.lowercase(), "${c.description} ${c.usage}".lowercase()) }.maxOrNull() ?: return null
+        }
+    }
 
     /** Matching values of a command's argument, best first. */
     fun rankChoices(query: String, choices: List<Pair<String, String>>): List<Pair<String, String>> =

@@ -31,7 +31,7 @@ private fun hasWorkspace(p: Project) = File(p.root, Project.AI_WORKSPACE).isDire
 
 internal val AGENT_SKILLS = listOf(
     AgentSkill("artisan", "artisan",
-        "Use in this Android project before adding a screen, feature, module, ad, language or Firebase piece, before a commit, or to run the app on a phone: the artisan commands that generate and check it.") { true },
+        "Use first, before writing files by hand, whenever the task is to make, create, add, scaffold, generate, set up, show, list, check, manage, build, release or remove something in this Android project (a screen, feature, module, database, network, ads, Firebase, language, guard, APK), or to run the app on a phone: there is probably an artisan command for it.") { true },
     AgentSkill("app-map", "app_map",
         "Read first in this app: its layers and modules, the start-up order, adding a screen, and where each kind of code goes.", ::hasApp),
     AgentSkill("feature", "feature",
@@ -166,6 +166,8 @@ internal const val AGENTS_BLOCK_END = "<!-- /artisan:skills -->"
 internal fun agentsBlock(skills: List<AgentSkill>): String = buildString {
     append(AGENTS_BLOCK_START).append('\n')
     append("## Project skills (artisan)\n\n")
+    append("**artisan first.** To make, scaffold, show, check, manage or remove something, look for a command before you write\n")
+    append("it by hand: `artisan find <words>` or `artisan list`. No command for it? Write it the way the skills say.\n\n")
     append("This app was generated with artisan. Before a task, read the skill that matches it:\n\n")
     for (s in skills) append("- `.agents/skills/artisan-${s.name}/SKILL.md`: ${s.description}\n")
     append("\nRefresh them with `artisan install:skills`.\n")

@@ -1,6 +1,6 @@
 # Skill: review and merge a pull request, fast
 
-Use it when a pull request comes in (yours or a contributor's): a new command, a first-party package, a docs change, a
+Use it when a pull request comes in (yours or a contributor's): a new command, a first-party module, a docs change, a
 fix. The goal: an agent understands the feature in a few minutes, checks it the same way every time, and merges it
 without guessing. CONTRIBUTING.md has the contributor side; this is the reviewer side.
 

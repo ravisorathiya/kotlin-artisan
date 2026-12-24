@@ -12,3 +12,4 @@ Status: `[ ]`
   in the ads templates, so ads still builds without billing).
 - `billing_*`, `<screen>_buy_*` events; `skill/billing.md`.
 - Templates `templates/billing/*.kt.stub` with `// artisan:managed` (update in place like `refreshFirebaseModule`).
+- Plan it with drivers in mind (Play Billing first): [direction.md](direction.md) › Batteries included, one way to swap.

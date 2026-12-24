@@ -75,4 +75,19 @@ class FuzzyTest {
         assertEquals(listOf("on", "off", "toggle"), dark.getValue("choices").jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content })
         assertTrue(json.getValue("flags").jsonArray.any { it.jsonObject.getValue("name").jsonPrimitive.content == "--plain" })
     }
+
+    @Test
+    fun `everyday words find the command`() {
+        registerBuiltIns()
+        val all = io.github.ravisorathiya.artisan.core.Registry.all()
+        io.github.ravisorathiya.artisan.core.Registry.clear()
+        val first = mapOf(
+            "new screen" to "make:screen", "create a feature" to "make:feature", "scaffold database" to "make:database",
+            "show routes" to "route:list", "remove ads" to "purge", "dark" to "app:dark",
+        )
+        assertEquals(first, first.mapValues { (q, _) -> Fuzzy.rank(q, all).firstOrNull()?.name })
+        assertTrue(Fuzzy.rank("scaffold", all).all { it.name.startsWith("make:") })
+        assertTrue(Fuzzy.rank("scaffold", all).isNotEmpty())
+        assertEquals(emptyList(), Fuzzy.rank("zzqqx", all))
+    }
 }

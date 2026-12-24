@@ -1,8 +1,8 @@
 # Introduction
 
-**kotlin-artisan: the artisan for Android developers.** What `php artisan` is to Laravel, built the Android way,
-opinionated, on [convention over configuration](#/architecture/philosophy), learned from DHH and Taylor Otwell. Ideas
-and pull requests welcome.
+**kotlin-artisan: the artisan for Android developers.** Batteries included, opinionated, on
+[convention over configuration](#/architecture/philosophy). Laravel's ideas now run in PHP, Rust and Go; kotlin-artisan
+brings them to Kotlin and Android. Learned from DHH and Taylor Otwell. Ideas and pull requests welcome.
 
 ::: tip A steering wheel for your code
 Think of artisan as a steering wheel: you or your agent drive, and artisan keeps the code on one road.
@@ -23,6 +23,24 @@ artisan make:lang hi ar de        # every language at once
 ```
 
 It's written in Kotlin and runs anywhere a JDK runs: Windows, macOS and Linux.
+
+## Think it, then `artisan` it
+
+Before you create a file by hand, ask artisan. There's a verb for most of what you do in a day:
+
+| You want to | Type | For example |
+|---|---|---|
+| **Make** or scaffold something | `artisan make:` | `make:screen`, `make:feature`, `make:database`, `make:ads` |
+| **See** what the app has | `artisan about` | `route:list`, `config:show`, `list:pipes`, `list:todo` |
+| **Check** it before a commit | `artisan check:` | `check:strings`, `check:events`, `doctor` |
+| **Try** it on a phone | `artisan app:` | `app:install`, `app:dark`, `app:shot`, `app:logcat` |
+| **Ship** it | `artisan make:aab` | `bump`, `make:apk --release` |
+| **Take it out** again | `artisan purge` | `purge ads`, `purge undo` |
+
+Don't know the name? Type `artisan` and start typing what you want, or `artisan find dark`. Your agent works the same
+way: after `artisan install:skills` its first rule is [artisan first](#/workspace/skills).
+
+One string or one permission has no command, on purpose: that's a line of code, not a setup.
 
 ## What you get
 

@@ -5,6 +5,18 @@ Both come from the same artisan, so they never disagree. Update artisan, and the
 your agent the new way too.
 :::
 
+## artisan first
+
+Ask an agent for a new screen and it starts typing files. With the skills installed, its first rule is another one:
+**look for a command before writing by hand.** It applies whenever you ask it to make, scaffold, show, check, manage
+or remove something.
+
+```flow
+"you: add a database for photos" --> "artisan find database" --> "artisan make:database" --> "it writes only what is special to your app"
+```
+
+No command fits? The agent writes the code by hand, in the shape the area's skill describes.
+
 ## How the dots connect
 
 ::: steps

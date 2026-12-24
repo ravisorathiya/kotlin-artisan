@@ -844,3 +844,56 @@ details.custom-block[open] summary { margin-bottom: .5rem; }
 .dark .custom-block.demo { background: rgb(139 92 246 / .09); border-color: rgb(139 92 246 / .28); }
 .dark .custom-block.demo .custom-block-title { color: #c4b5fd; }
 .demo-ic { flex: none; fill: currentColor; }
+
+/* ---------- Laravel's languages, and ours next to them (philosophy) ---------- */
+.langs { display: grid; grid-template-columns: 1.6fr minmax(4.5rem, .5fr) 1fr; align-items: center; margin: 1.5rem 0 1.25rem; }
+.langs-box { display: flex; flex-direction: column; gap: .6rem; height: 100%; padding: 1rem; border-radius: 6px; border: 1px solid #d0d7de; background: #fff; }
+.langs-box.ours { border-color: #ff2d20; }
+.langs-title { font-size: .85rem; font-weight: 700; color: rgb(30 41 59); }
+.langs-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.langs-chips i { flex: 1; min-width: 4.5rem; padding: .5rem .6rem; border-radius: 6px; background: rgb(241 245 249); font-style: normal; font-weight: 700; text-align: center; color: rgb(15 23 42); }
+.langs-chips small { display: block; font-size: .72rem; font-weight: 500; color: rgb(100 116 139); }
+.langs-link { position: relative; border-top: 2px dashed rgb(255 45 32 / .5); text-align: center; }
+.langs-link small { position: absolute; left: 0; right: 0; top: -1.5rem; font-size: .72rem; color: rgb(100 116 139); }
+.dark .langs-box { background: #0d1117; border-color: #30363d; }
+.dark .langs-box.ours { border-color: #ff2d20; }
+.dark .langs-title, .dark .langs-chips i { color: #e2e8f0; }
+.dark .langs-chips i { background: rgb(255 255 255 / .06); }
+.dark .langs-chips small, .dark .langs-link small { color: rgb(148 163 184); }
+@media (max-width: 640px) {
+  .langs { grid-template-columns: 1fr; }
+  .langs-link { height: 2.5rem; border-top: 0; }
+  .langs-link::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px dashed rgb(255 45 32 / .5); }
+  .langs-link small { top: .65rem; left: calc(50% + .75rem); right: auto; }
+}
+
+/* ---------- swap a driver: the code stays, the line flips, the layer slides. Still: both, old then new ---------- */
+.swap-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; }
+@media (max-width: 760px) { .swap-row { grid-template-columns: 1fr; } }
+.swap { min-width: 0; padding: 1rem; border-radius: 6px; border: 1px solid #d0d7de; background: #fff; }
+.swap-name { margin: 0 0 .75rem !important; font-weight: 700; }
+.swap-part { padding: .6rem .75rem; border-radius: 6px; background: rgb(241 245 249); }
+.swap-part + .swap-part { margin-top: .5rem; }
+.swap-part small { display: block; margin-bottom: .3rem; font-size: .72rem; color: rgb(100 116 139); }
+.swap-part code { padding: 0 !important; border: 0 !important; background: none !important; font-size: .82rem; color: rgb(15 23 42) !important; }
+.swap-flip { display: grid; gap: .3rem; overflow: hidden; }
+.swap-flip .a { opacity: .55; text-decoration: line-through; }
+.swap-flip.layer b { padding: .45rem .6rem; border-radius: 6px; font-size: .85rem; text-align: center; }
+.swap-flip.layer .a { background: rgb(203 213 225); color: rgb(30 41 59); }
+.swap-flip.layer .b { background: #047857; color: #fff; }
+.dark .swap { background: #0d1117; border-color: #30363d; }
+.dark .swap-part { background: rgb(255 255 255 / .06); }
+.dark .swap-part small { color: rgb(148 163 184); }
+.dark .swap-part code { color: #e2e8f0 !important; }
+.dark .swap-flip.layer .a { background: rgb(71 85 105); color: #f1f5f9; }
+@media (prefers-reduced-motion: no-preference) {
+  .swap-flip > * { grid-area: 1 / 1; }
+  .swap-flip .a { opacity: 1; text-decoration: none; animation: swap-a 8s ease-in-out infinite; }
+  .swap-flip .b { animation: swap-b 8s ease-in-out infinite; }
+  .swap-flip.layer .a { animation-name: swap-layer-a; }
+  .swap-flip.layer .b { animation-name: swap-layer-b; }
+}
+@keyframes swap-a { 0%, 38% { opacity: 1; } 42%, 94% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes swap-b { 0%, 38% { opacity: 0; } 42%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes swap-layer-a { 0%, 44% { transform: none; } 52%, 94% { transform: translateX(-105%); } 100% { transform: none; } }
+@keyframes swap-layer-b { 0%, 44% { transform: translateX(105%); } 52%, 94% { transform: none; } 100% { transform: translateX(105%); } }
