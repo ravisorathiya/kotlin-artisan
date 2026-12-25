@@ -24,7 +24,7 @@ private val FIREBASE_PAGES = listOf(
 )
 
 fun registerOpen() {
-    Registry.add("open:firebase", "open:firebase [page]", "Firebase console: overview, crash, config, analytics", FIREBASE_PAGES.map { it.first to it.second }) { firebase(it) }
+    Registry.add("open:firebase", "open:firebase [overview|crash|config|analytics]", "Firebase console for this project", FIREBASE_PAGES.map { it.first to it.second }) { firebase(it) }
     Registry.add("open:play", "open:play", "Google Play Console") { openUrl("https://play.google.com/console/developers") }
     Registry.add("open:admob", "open:admob", "AdMob console") { openUrl("https://admob.google.com/") }
     Registry.add("open:app", "open:app", "App info screen on the phone") { ctx ->

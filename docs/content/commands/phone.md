@@ -1,12 +1,25 @@
 # Phone (`app:`)
 
-Every `app:*` command talks to the phone through adb. Connect a phone with USB debugging on, or start an emulator. With more than one device connected, artisan asks which one to use.
+Testing dark mode means Settings, Display, Dark theme, and back again. Times six settings, times ten screens. Every `app:*` command does one of those from your keyboard. It talks to the phone through adb. Connect a phone with USB debugging on, or start an emulator. With more than one device connected, artisan asks which one to use.
 
 ```sh
 artisan app          # numbered picker of every phone command
 ```
 
 ## See what each one does
+
+Try them here first. Pick one, and watch the phone:
+
+```live
+app:dark on
+app:font 1.5
+app:rotate land
+app:lang hi
+app:text "hello@example.com"
+app:demo on
+app:shot home
+app:install
+```
 
 | Run | What the phone does |
 |---|---|
@@ -23,6 +36,8 @@ Every one works on any connected phone or emulator; with several, artisan asks w
 
 ## Build and run
 
+From code to phone in one command, or back to a clean start:
+
 ```sh
 artisan app:install          # gradlew installDebug, then launch      (Ctrl+g i)
 artisan app:clean            # gradlew clean (asks first)
@@ -30,6 +45,8 @@ artisan app:clear            # wipe the app's data (asks), then launch it fresh
 ```
 
 ## Logcat
+
+Logcat shows every app on the phone. You usually want one app, one crash or one tag:
 
 ```sh
 artisan app:logcat                              # pick: this app / crashes only / your tags
@@ -39,6 +56,8 @@ artisan app:logcat GlobalFirebaseEventNameTag   # one tag: every analytics event
 Add your own tags to the picker with `logcat.tags` in [artisan.json](#/guide/configuration).
 
 ## Display
+
+These change a setting on the phone, and each has a way back:
 
 | Command | Values |
 |---|---|
@@ -51,6 +70,8 @@ Add your own tags to the picker with `logcat.tags` in [artisan.json](#/guide/con
 
 ## Capture
 
+A picture says what's wrong faster than a sentence:
+
 ```sh
 artisan app:shot                 # screenshot, named for you   (Ctrl+g s)
 artisan app:shot gallery_dark       # your name
@@ -62,6 +83,8 @@ Files go to the notes workspace's `assets/` folder (or the `:ai` workspace's). `
 
 ## Input
 
+Typing a long email on a phone, for the tenth time today, gets old:
+
 ```sh
 artisan app:text "hello@example.com"     # type into the focused field (no clipboard)
 artisan app:open https://example.com/p/1 # open a URL or deep link in the app
@@ -69,6 +92,8 @@ artisan app:open photocraft://settings
 ```
 
 ## Permissions
+
+What does the app do when the camera is denied? Take the permission away and see:
 
 ```sh
 artisan app:grant                # pick one of the permissions the manifest asks for
@@ -78,6 +103,8 @@ artisan app:reset-perms          # revoke all of them: the first-run flow again
 ```
 
 ## Feature flags
+
+A feature behind a flag can be on for your phone alone:
 
 ```sh
 artisan app:flag                     # every flag in config/features.kt: its key, default and the phone's override
@@ -90,6 +117,8 @@ It writes the override in the app's own storage through `run-as`, so it works on
 build ignores it. See [Feature flags](#/architecture/flags).
 
 ## Mirror
+
+In a call, nobody can see the phone in your hand. Put it on the screen:
 
 ```sh
 artisan app:mirror               # show and control the phone on this computer (scrcpy)

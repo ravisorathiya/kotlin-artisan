@@ -7,23 +7,23 @@
 
 ## The Laravel map
 
-A Laravel app starts in `public/index.php`, is wired in `bootstrap/`, and shows its pages in `routes/web.php`. An
+How many screens does the app have, and what does each need to open? Usually nobody knows without a search for `Intent(`. In a Laravel app you open one file. It starts in `public/index.php`, is wired in `bootstrap/`, and shows its pages in `routes/web.php`. An
 artisan app has the same three places, in `:app`. (These are Laravel's PHP paths. The routes file is
 `src/routes/web.rs` in Laravel Rust and `routes/web.go` in Laravel Go.)
 
 | Laravel | artisan | What it holds |
 |---|---|---|
-| `public/index.php` | `App.kt` | one line: `Bootstrap.inject(this)` |
-| `bootstrap/` | `boot/` | the start, one file per concern ([The lifecycle](#/architecture/lifecycle)) |
-| `routes/web.php` | `navigation/routes.kt` | every screen, and what it takes to open it |
-| middleware | `navigation/guards/` | a question asked before a screen opens |
+| `public/index.php` | `App.kt` | One line: `Bootstrap.inject(this)` |
+| `bootstrap/` | `boot/` | The start, one file per concern ([The lifecycle](#/architecture/lifecycle)) |
+| `routes/web.php` | `navigation/routes.kt` | Every screen, and what it takes to open it |
+| Middleware | `navigation/guards/` | A question asked before a screen opens |
 
 ```tree
 app/src/main/java/<pkg>/
 ├── App.kt                 Bootstrap.inject(this)
 ├── boot/                  AppBoot · AnalyticsBoot · AdsBoot · PlayStoreBoot · UpdateBoot · Providers
 └── navigation/
-    ├── routes.kt          every screen: Routes.X opens XActivity::class
+    ├── routes.kt          Every screen: Routes.X opens XActivity::class
     └── guards/            PremiumGuard.kt, one question each (artisan make:guard)
 ```
 
@@ -32,7 +32,7 @@ The routes file lives in `:app` because `:app` is the only module that sees ever
 
 ## The routes file
 
-PhotoCraft's, after a few features:
+This is PhotoCraft's, after a few features. Read it from top to bottom, and you've seen the whole app:
 
 ```kotlin title="app/src/main/java/<pkg>/navigation/routes.kt"
 val appRoutes = routes {
@@ -59,7 +59,7 @@ val appRoutes = routes {
 
 ## Opening a screen
 
-From any module:
+The names are in the file, so any module can use them:
 
 ```kotlin
 open(Routes.SETTINGS)
@@ -73,6 +73,8 @@ fix. Nothing crashes on a tap.
 
 ## needs
 
+The first of those rules is about extras. You write what a screen can't live without:
+
 ```kotlin
 Routes.EDITOR opens EditorActivity::class needs "id"
 Routes.COMPARE opens CompareActivity::class needs("left", "right")
@@ -82,6 +84,8 @@ A screen that needs an id and gets none would open half-empty. With `needs`, it 
 `"editor" didn't open: it needs "id"`. The screen reads it from its `SavedStateHandle` as before.
 
 ## onlyWhen
+
+Some screens shouldn't open yet, or not for everyone:
 
 ```kotlin
 Routes.FILTERS opens FiltersActivity::class onlyWhen FeaturesConfig.NEW_FILTERS
@@ -93,13 +97,15 @@ opens it, with no `if` at the call sites. Turn the flag on in Remote Config and 
 
 ## Guards
 
-A guard is asked on the tap, before a screen behind it opens. It answers one of three things:
+`onlyWhen` can only say no. But a user who taps a Pro feature shouldn't meet silence. They should meet the paywall. A guard is asked on the tap, before a screen behind it opens. It answers one of three things:
 
 | Answer | What happens |
 |---|---|
-| `letThrough()` | the screen opens |
-| `sendTo(Routes.PAYWALL)` | that screen opens instead (once: a guard can't bounce the user around) |
-| `stop("why")` | nothing opens, the reason goes to the log |
+| `letThrough()` | The screen opens |
+| `sendTo(Routes.PAYWALL)` | That screen opens instead (once: a guard can't bounce the user around) |
+| `stop("why")` | Nothing opens, the reason goes to the log |
+
+It's one small object with one question:
 
 ```kotlin title="app/src/main/java/<pkg>/navigation/guards/PremiumGuard.kt"
 /** Paid screens. Everyone else meets the paywall first. */
@@ -112,17 +118,21 @@ object PremiumGuard : Guard {
 Put it in front of a group, `behind(PremiumGuard) { ... }`, or one route, `... behind PremiumGuard`. Several guards
 are asked in order: `behind(SignedInGuard, PremiumGuard) { ... }`.
 
+One command writes the guard and puts it in front of the routes you name. Another takes both out again:
+
 ```sh
 artisan make:guard premium --on export_hd,batch   # the file, and behind PremiumGuard on those routes
 artisan purge guard premium                       # the file, and every behind PremiumGuard
 ```
 
 A guard runs on the main thread when the user taps: read a value, don't load one. For a check that changes how a
-screen behaves once it's open (brightness, screenshots), use a [screen pipe](#/architecture/override) instead.
+screen behaves once it's open (brightness, screenshots), use a [screen pipe](#/architecture/pipeline) instead.
 
 ## See it all
 
-```
+You don't even have to open the file. Ask for the map:
+
+```sh
 $ artisan route:list
  Route      Value      Screen              Module            Needs   Only when     Behind
  MAIN       main       MainActivity        :feature:main     -       -             -

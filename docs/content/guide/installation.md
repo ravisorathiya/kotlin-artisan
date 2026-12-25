@@ -1,6 +1,6 @@
 # Installation
 
-You need **Java 17+** (Android Studio's bundled JDK works) and, for the phone commands, **adb** on your PATH. The Windows installer sets both up for you.
+artisan is one command in your terminal. Getting it there takes a minute. You need **Java 17+** (Android Studio's bundled JDK works) and, for the phone commands, **adb** on your PATH. The Windows installer sets both up for you.
 
 ## Install
 
@@ -27,6 +27,8 @@ The PATH change only applies to new terminals.
 
 ### Check your tools
 
+Is everything artisan needs on this computer? Ask it:
+
 ```sh
 artisan doctor
 ```
@@ -34,6 +36,8 @@ artisan doctor
 It lists Java, the Android SDK, adb, a connected phone, git and the notes workspace, each with OK or what's missing.
 
 ### Fix what's missing
+
+Something missing? You don't have to look up how to install it:
 
 ```sh
 artisan setup
@@ -48,10 +52,12 @@ Set `$env:ARTISAN_YES = '1'` before running the installer and it accepts every o
 
 ## Java and adb by hand
 
+Prefer to do it yourself? These are the two things artisan needs:
+
 | What | Why | Check |
 |---|---|---|
 | **Java 17+** | artisan runs on the JVM, and Gradle needs it to build your app | `java -version` |
-| **adb** (platform-tools) | every `app:*` command talks to the phone through it | `adb version` |
+| **adb** (platform-tools) | Every [`app:*` command](#/commands/phone) talks to the phone through it | `adb version` |
 
 With Android Studio installed you already have both. They may just not be on your PATH.
 
@@ -64,6 +70,8 @@ sudo apt install openjdk-17-jdk adb                                             
 Or point `JAVA_HOME` at Studio's `jbr` folder, and add `$JAVA_HOME/bin` and `<sdk>/platform-tools` to your PATH.
 
 ## Updating
+
+artisan fetches itself, so there's no installer to run again:
 
 ```sh
 artisan self:update        # downloads and installs the latest release (asks first; -y skips the question)
@@ -91,7 +99,14 @@ Run `artisan make:firebase` again in a project that has the Firebase module. It 
 
 ## From source
 
+Want to read or change artisan itself? Build it from the repo:
+
 ```sh
 git clone https://github.com/ravisorathiya/kotlin-artisan && cd kotlin-artisan
 ./gradlew installDist        # -> build/install/kotlin-artisan/bin/{kotlin-artisan,artisan}
 ```
+
+## From here
+
+artisan is on your machine. Turn an empty Studio project into [your first app](#/guide/first-app), or make the
+[terminal](#/guide/terminal) finish the commands for you.

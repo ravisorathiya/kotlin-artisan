@@ -95,7 +95,7 @@ app, other modules open the feature with `open(Routes.EDITOR)`. Guide: [Modules 
 
 | Command | What it writes | Guide |
 |---|---|---|
-| `make:firebase` | `:core:integration:firebase`: events, Crashlytics, Performance, Remote Config from one-line keys, logging, the Event Box | [Firebase](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/firebase) |
+| `make:firebase` | `:core:integration:firebase`: events, Crashlytics, Performance, Remote Config from one-line keys, logging, the [Event Box](https://github.com/JpOriginDev/event-box) by Jaydeep Patel | [Firebase](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/firebase) |
 | `make:ads` | `:core:integration:ads`: banner, native, interstitial, app open, splash, exit sheet, GDPR, More Apps fallback. One line per placement | [Ads](https://ravisorathiya.github.io/kotlin-artisan/#/integrations/ads) |
 | `make:network` | `:core:foundation:network`: Retrofit, OkHttp, Gson, coroutines; `safeCall { }` never crashes, retries, knows "no internet". More Apps uses it | [Network](https://ravisorathiya.github.io/kotlin-artisan/#/basics/network) |
 | `make:database` | `:core:foundation:database` (Room): asks the name, the tables and their columns. One entity and DAO per table, ONE database for the app (a container singleton). Again: new tables, with their migration | [Database](https://ravisorathiya.github.io/kotlin-artisan/#/basics/database) |
@@ -169,21 +169,29 @@ More: [AI workspace](https://ravisorathiya.github.io/kotlin-artisan/#/workspace/
 
 ## Commands
 
-| Group | Commands |
+<!-- commands:all -->
+
+| To | Run `artisan ...` |
 |---|---|
-| — | `find [words]` `list` `version` `doctor` `setup` `completion [shell]` `hotkeys` `hooks` `bump` `init [notes]` `status` `stats` `about` `purge [what]` |
-| `self:` | `update` |
-| `install:` | `skills [--agent claude\|codex\|cursor] [--all]` |
-| `make:` | `app` `feature [name]` `screen [name]` `pipe [name]` `guard [name]` `firebase` `ads` `network` `database` `lang [codes]` `apk [--release\|--debug]` `aab [--release\|--debug]` `bundle` `plan` `version` `phase` `bug [--shot]` `ai` |
-| `event:` | `sheet` `box [version]` |
-| `del:` | `asset` |
-| `check:` | `strings [lang] [-v]` `events` `staged` `links` `assets` |
-| `list:` | `verify [-md]` `plans` `pipes` `todo [module] [-v]` |
-| `plan:` | `set [plan] [stage]` `sync` |
-| `config:` | `show [file]` |
-| `route:` | `list` |
-| `app:` | `install` `logcat [tag]` `clean` `shot [name]` `record [name] [sec]` `lang [code]` `dark [on\|off]` `light` `font [scale]` `rotate [land\|port\|auto]` `text` `open` `grant` `revoke` `reset-perms` `flag [name] [on\|off\|reset]` `clear` `demo` `mirror` |
-| `open:` | `firebase [overview\|crash\|config\|analytics]` `play` `admob` `app` `studio` `report` `folder` |
+| **Build the app** | `make:app` · `make:feature` · `make:screen` · `make:pipe` · `make:guard` |
+| **Add a service** | `make:firebase` · `make:ads` · `make:network` · `make:database` · `make:lang` |
+| **Ship it** | `make:apk` · `make:aab` · `bump` |
+| **Plan the work** | `make:ai` · `make:plan` · `make:version` · `make:phase` · `make:bug` · `make:bundle` |
+| **Run and watch** | `app:install` · `app:logcat` · `app:mirror` · `app:clean` |
+| **Capture** | `app:shot` · `app:record` · `app:demo` |
+| **Change how it looks** | `app:dark` · `app:light` · `app:font` · `app:rotate` · `app:lang` |
+| **Test a flow** | `app:open` · `app:text` · `app:flag` · `app:grant` · `app:revoke` · `app:reset-perms` · `app:clear` |
+| **Before you ship** | `check:strings` · `check:events` · `check:staged` · `config:show` · `list:verify` |
+| **See what's there** | `route:list` · `list:pipes` · `list:todo` · `list:plans` |
+| **Keep files in sync** | `plan:set` · `plan:sync` · `event:sheet` · `event:box` |
+| **Tidy the notes** | `check:links` · `check:assets` · `del:asset` |
+| **In the browser** | `open:firebase` · `open:play` · `open:admob` · `open:report` |
+| **On your computer and phone** | `open:studio` · `open:folder` · `open:app` |
+| **Find your way** | `find` · `list` · `about` · `status` · `stats` · `version` |
+| **Set up this computer** | `setup` · `doctor` · `completion` · `hotkeys` · `self:update` |
+| **Set up a project** | `init` · `hooks` · `install:skills` · `purge` |
+
+<!-- /commands -->
 
 `artisan list` shows them all; `artisan <command>` with a value left out asks for it; plain `artisan` searches as
 you type. Flags: `-y` answers yes, `-v` shows details. Every command with an example: [Commands](https://ravisorathiya.github.io/kotlin-artisan/#/commands/).

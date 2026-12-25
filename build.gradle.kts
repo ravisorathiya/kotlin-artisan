@@ -58,3 +58,18 @@ tasks.jar {
 tasks.test {
     useJUnitPlatform()
 }
+
+// The docs' generated parts and new pages (src/test/.../DocsTables.kt; not shipped).
+fun docsTask(name: String, about: String, vararg words: String) = tasks.register<JavaExec>(name) {
+    group = "documentation"
+    description = about
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "io.github.ravisorathiya.artisan.DocsTablesKt"
+    workingDir = projectDir
+    args(name, *words)
+}
+docsTask("docs", "Writes the command tables in README.md and docs/ from the Registry.")
+docsTask(
+    "newPage", "A new docs page: -Ppage=basics/camera -Ptitle=\"Camera\" [-Pkind=module|recipe|concept]",
+    findProperty("page")?.toString().orEmpty(), findProperty("title")?.toString().orEmpty(), findProperty("kind")?.toString() ?: "module",
+)

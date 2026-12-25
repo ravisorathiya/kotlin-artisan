@@ -26,8 +26,8 @@ translation` must keep `check:strings` in the top 2, so `make:lang` says "to tra
 1. Code + `register...()` in `registerBuiltIns()`.
 2. Tests: `src/test/kotlin/.../<Area>Test.kt`, temp folders (`Files.createTempDirectory`), cleaned in `@AfterTest`.
    Tests share the global `Registry`: call `Registry.clear()` if a test needs an exact command set.
-3. README: `## Commands` table (checked), feature row / tour line if it's a headline feature, config keys.
-4. `docs/content/commands/<group>.md` (checked) + `commands/index.md` row; a recipe if it's a workflow.
+3. A place in `DocsTables.SECTIONS`, then `./gradlew docs` (writes the README and `commands/index.md` tables; checked). README: feature row / tour line if it's a headline feature, config keys.
+4. `docs/content/commands/<group>.md` (checked); a recipe if it's a workflow. A visible result? A demo in `docs/live.js`.
 5. CHANGELOG `## x.y.z: ...` + `version` in `build.gradle.kts` (checked).
 6. This workspace: the plan's **Done**, the overview row, `MASTER_OVERVIEW.md`.
 7. `./gradlew test installDist`, then try `build/install/kotlin-artisan/bin/artisan <cmd>` on a **copy** of an

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- written by site/pages.js from content/basics/database.md dce4d548e311 -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Room database setup in Kotlin · kotlin-artisan</title>
+  <link rel="canonical" href="https://ravisorathiya.github.io/kotlin-artisan/basics/database/">
+  <meta name="robots" content="index, follow">
+  <meta name="description" id="seo-desc" content="Generate a Room database for Android: entities, DAOs with Flow, migrations, one shared instance, and an in-memory database for tests.">
+  <meta name="keywords" content="android, kotlin, code generator, cli, artisan, scaffolding, firebase, admob, jetpack, viewmodel, agent skills, claude code, codex, cursor, laravel, rails, shadcn">
+  <meta name="theme-color" content="#ff2d20">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="kotlin-artisan">
+  <meta property="og:url" id="og-url" content="https://ravisorathiya.github.io/kotlin-artisan/basics/database/">
+  <meta property="og:title" id="og-title" content="Room database setup in Kotlin · kotlin-artisan">
+  <meta property="og:description" id="og-desc" content="Generate a Room database for Android: entities, DAOs with Flow, migrations, one shared instance, and an in-memory database for tests.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" id="tw-title" content="Room database setup in Kotlin · kotlin-artisan">
+  <meta name="twitter:description" id="tw-desc" content="Generate a Room database for Android: entities, DAOs with Flow, migrations, one shared instance, and an in-memory database for tests.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <script type="application/ld+json">
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Database","description":"Generate a Room database for Android: entities, DAOs with Flow, migrations, one shared instance, and an in-memory database for tests.","url":"https://ravisorathiya.github.io/kotlin-artisan/basics/database/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"The basics"},{"@type":"ListItem","position":3,"name":"Database","item":"https://ravisorathiya.github.io/kotlin-artisan/basics/database/"}]}]
+  </script>
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+
+  <!-- dark mode before first paint: no flash -->
+  <script>
+    (function () {
+      var t = localStorage.getItem('theme');
+      if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <!-- the page's own colours before the stylesheets arrive: no white flash on reload -->
+  <style>
+    html { background: #fff; color-scheme: light; }
+    html.dark { background: #161615; color-scheme: dark; }
+    [v-cloak] { display: none; }
+  </style>
+
+  <!-- tailwind.css and vendor/ are built by site/ (npm run build). tailwind.css stays after style.css: its utilities win -->
+  <link rel="preload" href="../../vendor/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../vendor/fonts.css">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../assets/tailwind.css">
+</head>
+<body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
+<noscript>
+  <main class="doc prose"><h1 id="database">Database</h1><div class="custom-block demo"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">In PhotoCraft</p>
+
+<p>PhotoCraft keeps its edits on the phone: a <code>photo</code> table (the file, its size, a favourite flag) and an <code>album</code>
+table. One command writes both, and the editor&#39;s repository takes <code>PhotoDao</code> as a constructor parameter.</p>
+</div></div>
+
+
+<p>What the user makes should still be there tomorrow, with or without internet. On Android that means Room, and Room means a
+lot of typing before the first row is saved: an entity, a DAO, a database class, a singleton that&#39;s safe between threads,
+and a migration for every change.</p>
+<p><code>make:database</code> asks what you want to keep and writes all of it, as <code>:core:foundation:database</code>:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:database</code></pre></div></div><div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">Database name? [photo_craft.db] ›
+Tables? (comma separated, e.g. photo, album) › photos, albums
+Columns for photo? (name or name:type, types string/int/long/bool/float/double/date) › title, path, sizeBytes:long, favourite:bool
+Columns for album? › name, cover:string?</code></pre></div></div><p>Those four answers are the whole setup. If you&#39;d rather not be asked, for a script or an agent, give them up front:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:database --name photos --tables photo,album --columns &quot;photo=title,path,sizeBytes:long;album=name&quot;</code></pre></div></div><p>It needs the <a href="/kotlin-artisan/architecture/modules/">multi-module app</a>, because the database is handed out through <code>:domain</code> and <code>:data</code>.</p>
+<h2 id="what-it-writes">What it writes</h2><p>Each table gets a folder with its entity and its DAO. The rest is written once for the whole app:</p>
+<div class="tree-d"><div class="td-name td-root is-dir"><span>core/foundation/database/</span></div><div class="td-name"><span>build.gradle.kts</span></div><div class="td-note">Room + KSP, in your build's style (catalog or not, Kotlin or Groovy DSL)</div><div class="td-name is-dir"><span>schemas/</span></div><div class="td-note">Each version's schema, written by Room on build: commit it</div><div class="td-name is-dir"><span>src/main/java/&lt;app&gt;/database/</span></div><div class="td-note"></div><div class="td-name"><span>AppDatabase.kt</span></div><div class="td-note">The tables, the version, create() and inMemory()</div><div class="td-name"><span>Converters.kt</span></div><div class="td-note">Date ↔ Long (yours: add more)</div><div class="td-name"><span>migrations/Migrations.kt</span></div><div class="td-note">Every schema change, in order (yours)</div><div class="td-name"><span>photo/Photo.kt</span></div><div class="td-note">@Entity: id, your columns, createdAt</div><div class="td-name"><span>photo/PhotoDao.kt</span></div><div class="td-note">all(): Flow, byId, save (@Upsert), delete, clear</div><div class="td-name"><span>album/…</span></div><div class="td-note"></div><div class="td-name td-root is-dir"><span>config/…/database.kt</span><span class="td-note">DatabaseConfig: NAME, DESTRUCTIVE_IN_DEBUG</span></div><div class="td-name td-root is-dir"><span>data/…/DatabaseServiceProvider.kt</span><span class="td-note">ONE AppDatabase (singleton), a bind per DAO</span></div><div class="td-name td-root is-dir"><span>app/…/Providers.kt</span><span class="td-note">+ DatabaseServiceProvider(app),</span></div></div><h2 id="how-it-connects">How it connects</h2><ol class="story"><li class="st-step"><span class="st-dot">1</span><div class="st-words"><strong>The app starts</strong><p>The database is registered. Nothing opens yet, so the start stays fast.</p></div><code class="st-code">Container.boot(Providers.all(app))</code></li><li class="st-step"><span class="st-dot">2</span><div class="st-words"><strong>Something asks for photos</strong><p>Now the database is made, once, and kept.</p></div><code class="st-code">singleton&lt;AppDatabase&gt; { }</code></li><li class="st-step"><span class="st-dot">3</span><div class="st-words"><strong>The repository gets its DAO</strong><p>As a constructor parameter. It never sees the database.</p></div><code class="st-code">PhotoRepositoryImpl(dao = get())</code></li><li class="st-step"><span class="st-dot">4</span><div class="st-words"><strong>The ViewModel listens</strong><p><code>all()</code> is a Flow: it speaks up on every change.</p></div><code class="st-code">dao.all()</code></li><li class="st-step"><span class="st-dot">5</span><div class="st-words"><strong>The user saves, the list updates</strong><p>By itself. Nobody calls refresh.</p></div><code class="st-code">dao.save(photo)</code></li></ol><p>There&#39;s one database for the whole app, and this is the file that makes sure of it. <a href="/kotlin-artisan/architecture/container/">The container</a>
+runs the <code>singleton</code> line the first time something asks, and hands out the same database after that:</p>
+<div class="code-block"><div class="code-title" title="data/.../DatabaseServiceProvider.kt">data/.../DatabaseServiceProvider.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class DatabaseServiceProvider(private val app: Context) : ServiceProvider {
+    override fun register() {
+        singleton&lt;AppDatabase&gt; { AppDatabase.create(app) }
+
+        bind&lt;PhotoDao&gt; { get&lt;AppDatabase&gt;().photoDao() }
+        bind&lt;AlbumDao&gt; { get&lt;AppDatabase&gt;().albumDao() }
+        // artisan make:database adds a dao binding here
+    }
+}</code></pre></div></div><h2 id="use-a-table">Use a table</h2><p>The tables exist, and nothing uses them yet. A screen shouldn&#39;t talk to a DAO, so a repository goes in between. It takes
+the DAO as a constructor parameter:</p>
+<div class="code-block"><div class="code-title" title="data/.../PhotoRepositoryImpl.kt">data/.../PhotoRepositoryImpl.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class PhotoRepositoryImpl(private val dao: PhotoDao) : PhotoRepository {
+    override fun photos(): Flow&lt;List&lt;Photo&gt;&gt; = dao.all()
+    override suspend fun save(photo: Photo) { dao.save(photo) }
+}</code></pre></div></div><p>Bind it next to the other repositories, in the module&#39;s own provider. <code>get()</code> finds the <code>PhotoDao</code> that artisan bound for
+you:</p>
+<div class="code-block"><div class="code-title" title="data/.../DataServiceProvider.kt">data/.../DataServiceProvider.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">singleton&lt;PhotoRepository&gt; { PhotoRepositoryImpl(dao = get()) }</code></pre></div></div><p>Now the ViewModel can listen:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">override suspend fun onStart() {
+    repository.photos().collect { _state.value = State.Ready(it) }
+}</code></pre></div></div><p>Look at what&#39;s missing: nobody asks for the list again after a save. <code>all()</code> returns a <code>Flow</code>, so Room sends a new list each
+time the table changes, and the screen follows.</p>
+<p><code>all()</code> gives you everything. For anything more special, write a function in the DAO, and Room checks the SQL when you
+build:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">@Query(&quot;SELECT * FROM photo WHERE favourite = 1 ORDER BY createdAt DESC&quot;)
+fun favourites(): Flow&lt;List&lt;Photo&gt;&gt;</code></pre></div></div><h2 id="columns">Columns</h2><p>When <code>make:database</code> asks for the columns, a name alone is text. Add a type after a colon for the rest, and a <code>?</code> when the
+value may be missing:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>You write</th>
+<th>Kotlin</th>
+<th>SQLite</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>title</code> or <code>title:string</code></td>
+<td><code>String = &quot;&quot;</code></td>
+<td><code>TEXT NOT NULL</code></td>
+</tr>
+<tr>
+<td><code>count:int</code> / <code>sizeBytes:long</code></td>
+<td><code>Int = 0</code> / <code>Long = 0L</code></td>
+<td><code>INTEGER NOT NULL</code></td>
+</tr>
+<tr>
+<td><code>favourite:bool</code></td>
+<td><code>Boolean = false</code></td>
+<td><code>INTEGER NOT NULL</code></td>
+</tr>
+<tr>
+<td><code>ratio:float</code> / <code>price:double</code></td>
+<td><code>Float = 0f</code> / <code>Double = 0.<wbr>0</code></td>
+<td><code>REAL NOT NULL</code></td>
+</tr>
+<tr>
+<td><code>takenAt:date</code></td>
+<td><code>Date = Date(<wbr>)</code> (through <code>Converters</code>)</td>
+<td><code>INTEGER NOT NULL</code></td>
+</tr>
+<tr>
+<td><code>note:string?</code></td>
+<td><code>String? = null</code></td>
+<td><code>TEXT</code></td>
+</tr>
+</tbody></table>
+</div><p>Every table also has <code>id</code> (<code>@PrimaryKey(autoGenerate = true)</code>) and <code>createdAt</code>.</p>
+<h2 id="change-it-later">Change it later</h2><p>Your app is on people&#39;s phones, with their photos in it, and now you need a new table. The data must survive the update.
+That&#39;s what a migration is for, and for a new table artisan writes it.</p>
+<p><strong>A table:</strong> run <code>artisan make:database</code> again. It asks &quot;More tables?&quot;, writes the entity and the DAO, adds them to
+<code>AppDatabase</code> and the provider, raises the version, and adds the migration:</p>
+<div class="code-block"><div class="code-title" title="core/foundation/database/.../migrations/Migrations.kt">core/foundation/database/.../migrations/Migrations.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">val all: Array&lt;Migration&gt; = arrayOf(
+    // 1 → 2: tag (artisan make:database)
+    migration(
+        1, 2,
+        &quot;CREATE TABLE IF NOT EXISTS `tag` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `label` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)&quot;,
+    ),
+    // artisan make:database adds a migration here
+)</code></pre></div></div><p><strong>A column:</strong> this one is yours, in three places. Add the field to the entity, with a default. Raise <code>version</code> in
+<code>AppDatabase</code> by one. Then add the migration that takes the old version to the new one:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">migration(2, 3, &quot;ALTER TABLE `photo` ADD COLUMN `caption` TEXT NOT NULL DEFAULT &#x27;&#x27;&quot;),</code></pre></div></div><p>Not sure the SQL is right? Build once and open <code>schemas/3.json</code>. Its <code>createSql</code> is what Room expects.</p>
+<div class="custom-block warning"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">Debug builds forgive, release builds don't</p>
+
+<p>With <code>DatabaseConfig.DESTRUCTIVE_IN_DEBUG = true</code>, a debug build whose migration is missing starts with an empty
+database instead of crashing. A release build never does that: users would lose their data. Every schema change
+ships with its migration.</p>
+</div></div>
+
+
+<h2 id="test">Test</h2><p>To test a query, swap the real database for one that lives in memory. It&#39;s empty at the start and gone at the end:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">Container.fake&lt;AppDatabase&gt;(AppDatabase.inMemory(context))
+val dao = Container.get&lt;AppDatabase&gt;().photoDao()
+dao.save(Photo(title = &quot;sunset&quot;))
+dao.all().first().size shouldBe 1</code></pre></div></div><p>A repository test needs no database at all: pass a fake DAO as the constructor parameter.</p>
+<h2 id="rules">Rules</h2><ul>
+<li>Never call <code>Room.databaseBuilder</code> or <code>AppDatabase.create</code> outside the provider. Two instances of one file break Room&#39;s
+change tracking, and lists stop updating.</li>
+<li>The DAO goes into a repository, never straight into a screen or a ViewModel.</li>
+<li>Never edit a migration that shipped. Phones have already run it, so add the next one.</li>
+<li>Commit <code>schemas/</code>: it&#39;s how you compare one version with another.</li>
+<li>Working with an agent? The <code>database</code> skill teaches it these rules (<a class="term" href="/kotlin-artisan/workspace/skills/"><code>artisan install:skills</code></a>).</li>
+</ul>
+<h2 id="from-here">From here</h2><p>The data has a home. Show it on a <a href="/kotlin-artisan/basics/screens/">screen</a>, fill it from a server with <a href="/kotlin-artisan/basics/network/">Network</a>, or
+put it behind an interface so you can <a href="/kotlin-artisan/architecture/drivers/">swap it</a> later. One small setting doesn&#39;t need a table:
+<a href="/kotlin-artisan/basics/preferences/">Preferences</a>.</p>
+<h2 id="remove-it">Remove it</h2><p><a class="term" href="/kotlin-artisan/commands/tools/#remove-what-artisan-made"><code>artisan purge database</code></a> takes out the module, <code>config/database.kt</code>, the provider and its line in <code>Providers.kt</code>, and
+the Room and KSP plugins when nothing else uses them. It stops while your code still uses the database.</p>
+</main>
+  <nav aria-label="All pages">
+    <p>Getting started</p>
+    <ul>
+      <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+    </ul>
+    <p>Build PhotoCraft</p>
+    <ul>
+      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
+      <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+    </ul>
+    <p>Architecture</p>
+    <ul>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
+      <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+    </ul>
+    <p>The basics</p>
+    <ul>
+      <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
+      <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
+      <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
+      <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
+      <li><a href="/kotlin-artisan/basics/helpers/">Helpers</a></li>
+      <li><a href="/kotlin-artisan/basics/network/">Network</a></li>
+      <li><a href="/kotlin-artisan/basics/database/">Database</a></li>
+      <li><a href="/kotlin-artisan/basics/languages/">Languages</a></li>
+    </ul>
+    <p>Integrations</p>
+    <ul>
+      <li><a href="/kotlin-artisan/integrations/firebase/">Firebase</a></li>
+      <li><a href="/kotlin-artisan/integrations/events/">Events</a></li>
+      <li><a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a></li>
+      <li><a href="/kotlin-artisan/integrations/ads/">Ads</a></li>
+      <li><a href="/kotlin-artisan/integrations/playstore/">Play Store</a></li>
+    </ul>
+    <p>Recipes</p>
+    <ul>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+    </ul>
+    <p>Commands</p>
+    <ul>
+      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
+      <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+    </ul>
+    <p>Workspaces</p>
+    <ul>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+    </ul>
+    <p>Project</p>
+    <ul>
+      <li><a href="/kotlin-artisan/changelog/">Changelog</a></li>
+      <li><a href="/kotlin-artisan/contributing/">Contributing</a></li>
+    </ul>
+  </nav>
+</noscript>
+  <div id="app" v-cloak>
+    <div class="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-brand-500 transition-all duration-300" :style="{ transform: 'scaleX(' + progress + ')', opacity: progress > 0 && progress < 1 ? 1 : 0 }"></div>
+    <!-- ============ top bar ============ -->
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur dark:border-white/10 dark:bg-night/85">
+      <div class="mx-auto flex h-16 max-w-[90rem] items-center gap-4 px-4 sm:px-6">
+        <button class="-ml-1 rounded-md p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 lg:hidden" @click="menuOpen = !menuOpen" aria-label="Menu" v-if="!isHome">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a :href="href('/')" class="flex items-center gap-2.5 font-semibold text-slate-900 dark:text-white">
+          <img src="../../assets/logo.svg" alt="" class="h-7 w-7">
+          <span class="text-[17px] tracking-tight">kotlin-artisan</span>
+        </a>
+        <a :href="releaseUrl" target="_blank" rel="noopener" class="hidden rounded-full border border-slate-200 px-2 py-0.5 font-mono text-xs text-slate-600 hover:border-slate-400 dark:border-white/10 dark:text-slate-400 sm:inline">{{ version }}</a>
+
+        <button @click="openSearch" @pointerenter="warmSearch" @focus="warmSearch" aria-label="Search the docs" class="ml-auto flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 dark:text-slate-400 transition hover:border-brand-500 dark:border-white/10 dark:bg-white/5 md:ml-6 md:w-64">
+<!--          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>-->
+          <span class="hidden md:inline">Search docs</span>
+          <kbd class="ml-auto hidden rounded border border-slate-200 px-1.5 font-sans text-[11px] dark:border-white/10 md:inline">Ctrl K</kbd>
+        </button>
+
+        <nav class="ml-auto hidden items-center gap-6 text-sm font-medium lg:flex">
+          <a v-for="l in topNav" :key="l.path" :href="href(l.path)" class="transition hover:text-brand-600 dark:hover:text-brand-400" :class="section === l.section ? 'text-brand-700 dark:text-brand-400' : 'text-slate-600 dark:text-slate-300'">{{ l.text }}</a>
+        </nav>
+        <div class="flex items-center gap-1 lg:border-l lg:border-slate-200 lg:pl-4 dark:lg:border-white/10">
+          <button @click="toggleDark" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" :aria-label="dark ? 'Light mode' : 'Dark mode'">
+            <svg v-if="dark" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <svg v-else class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          </button>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" aria-label="GitHub">
+            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ home ============ -->
+    <transition name="view" mode="out-in">
+    <main v-if="isHome" key="home">
+      <section class="relative overflow-hidden">
+        <div class="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-16 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
+          <div>
+            <p class="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:text-slate-400">
+              <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span> Windows · macOS · Linux, Java 17+
+            </p>
+            <h1 class="text-5xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-6xl">
+              kotlin-artisan
+            </h1>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
+            <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+              One command turns a new Android Studio project into a whole app: eleven core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
+            </p>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+              <a :href="href('/guide/installation')" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 hover:text-brand-700 dark:border-white/15 dark:text-slate-200 dark:hover:text-brand-300">Install</a>
+              <a :href="href('/architecture/lifecycle')" class="rounded-full px-6 py-2.5 text-sm font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How it fits together →</a>
+            </div>
+          </div>
+          <!-- terminal -->
+          <div class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] shadow-2xl shadow-slate-900/20 dark:border-white/10">
+            <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
+              <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
+              <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+            </div>
+            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
+</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
+</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- install -->
+      <section class="mx-auto max-w-6xl px-6">
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-white/10 dark:bg-white/[0.03]">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="mr-2 text-sm font-semibold text-slate-900 dark:text-white">Install</span>
+            <button v-for="(cmd, os) in installs" :key="os" @click="installTab = os" class="rounded-full px-3 py-1 text-xs font-medium transition" :class="installTab === os ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-white/10'">{{ os }}</button>
+          </div>
+          <div class="mt-4 flex items-center gap-3 rounded-xl bg-[#191918] px-4 py-3 font-mono text-[13px] text-slate-200">
+            <span class="select-none text-slate-500">$</span>
+            <code class="flex-1 overflow-x-auto whitespace-nowrap">{{ installs[installTab] }}</code>
+            <button @click="copy(installs[installTab], 'install')" class="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs text-slate-400 transition hover:border-brand-400 hover:text-white">{{ copied === 'install' ? 'Copied' : 'Copy' }}</button>
+          </div>
+          <p class="mt-3 text-sm text-slate-500">Installs <code>kotlin-artisan</code> and the short alias <code>artisan</code>, then puts them on your PATH. Open a new terminal afterwards. <a :href="href('/guide/installation')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">More about installing</a></p>
+        </div>
+      </section>
+
+      <!-- layers -->
+      <section class="mx-auto max-w-6xl px-6 pt-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Every piece has one place</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">A module depends only on its own layer or the ones below it. The app depends on one module, and <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">App.kt</code> starts them all with one chain.</p>
+        <div class="mt-10 space-y-3">
+          <a v-for="(l, i) in layers" :key="l.name" :href="href('/architecture/structure')" class="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-400 dark:border-night-line dark:bg-night-card sm:flex-row sm:items-center">
+            <span class="w-32 shrink-0 font-mono text-sm font-semibold uppercase tracking-wider" :class="'text-slate-500'">{{ l.name }}</span>
+            <span class="flex flex-wrap gap-2">
+              <span v-for="m in l.modules" :key="m" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700 dark:border-night-line dark:bg-white/5 dark:text-slate-200">:{{ m }}</span>
+            </span>
+            <span class="text-sm text-slate-600 dark:text-slate-400 sm:ml-auto sm:max-w-sm sm:text-right">{{ l.text }}</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- features -->
+      <section class="mx-auto max-w-6xl px-6 py-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">What you'd copy from your last app, generated</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">The same setup in every app, written once, kept up to date by artisan. Your files stay yours.</p>
+        <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <a v-for="f in features" :key="f.title" :href="href(f.link)" class="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-0.5 hover:border-slate-400 dark:border-white/10 dark:bg-white/[0.02]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-xl dark:bg-white/5">{{ f.icon }}</div>
+            <h3 class="mt-4 font-semibold text-slate-900 dark:text-white">{{ f.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{{ f.text }}</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- screenshots -->
+      <section class="border-y border-slate-200 bg-slate-50/70 py-20 dark:border-white/10 dark:bg-white/[0.02]">
+        <div class="mx-auto max-w-6xl px-6">
+          <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Output that reads like a report</h2>
+          <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">Coloured boxed tables in a terminal. Compact tab-separated rows when the output goes to a script or an AI agent. This is real output from a production app.</p>
+          <div class="mt-10 grid gap-6 md:grid-cols-2">
+            <figure v-for="s in shots" :key="s.src" class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] dark:border-white/10">
+              <img :src="s.src" :alt="s.alt" class="w-full" loading="lazy">
+              <figcaption class="border-t border-white/5 px-4 py-2.5 font-mono text-xs text-slate-400">{{ s.cap }}</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-3xl px-6 py-20 text-center">
+        <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <div class="mt-8 flex justify-center gap-3">
+          <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
+        </div>
+      </section>
+
+      <footer class="border-t border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-white/10">
+        Released under the <a :href="repo + '/blob/main/LICENSE'" class="hover:text-brand-600">MIT License</a>. Copyright © 2026 ravisorathiya
+      </footer>
+    </main>
+
+    <!-- ============ docs ============ -->
+    <div v-else key="docs" class="mx-auto flex max-w-[90rem]">
+      <!-- sidebar -->
+      <div v-if="menuOpen" class="fixed inset-0 z-30 bg-black/30 backdrop-blur-sm lg:hidden" @click="menuOpen = false"></div>
+      <aside ref="sidebar" class="fixed bottom-0 top-16 z-30 w-72 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-6 pb-10 pt-6 transition-transform dark:border-white/10 dark:bg-night lg:sticky lg:block lg:h-[calc(100vh-4rem)] lg:translate-x-0 lg:bg-transparent dark:lg:bg-transparent"
+             :class="menuOpen ? 'translate-x-0' : '-translate-x-full'">
+        <nav>
+          <div v-for="g in sidebar" :key="g.text" class="mb-7">
+            <p class="mb-2 text-[13px] font-semibold uppercase tracking-wider text-slate-900 dark:text-white">{{ g.text }}</p>
+            <ul class="space-y-0.5 border-l border-slate-200 dark:border-white/10">
+              <li v-for="item in g.items" :key="item.path">
+                <a :href="href(item.path)" @click="menuOpen = false" :aria-current="item.path === path ? 'page' : null"
+                   class="-ml-px block border-l py-1.5 pl-4 text-[14px] transition"
+                   :class="item.path === path ? 'border-brand-500 font-medium text-brand-700 dark:text-brand-400' : 'border-transparent text-slate-600 hover:border-slate-400 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">{{ item.text }}</a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- content -->
+      <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
+        <div class="mx-auto max-w-3xl">
+          <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
+          <div v-if="loading" class="space-y-4">
+            <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 w-5/6 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+          </div>
+          <transition name="page" mode="out-in" appear @after-enter="buildToc">
+          <article v-show="!loading" :key="renderedPath" ref="article" @click="onArticleClick"
+                   class="doc prose prose-slate max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:tracking-tight prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0"
+                   v-html="html"></article>
+          </transition>
+
+          <!-- the latest release, and the one command that gets it: a small terminal -->
+          <div v-if="!loading && page" class="update-term mt-14">
+            <div class="update-term-bar"><i></i><i></i><i></i><span>update</span><button class="update-term-copy" @click="copy('artisan self:update', 'self-update')">{{ copied === 'self-update' ? 'Copied' : 'Copy' }}</button></div>
+            <code class="update-term-line"><span class="update-term-prompt">$</span> artisan self:update</code>
+            <span class="update-term-comment"># latest <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a><template v-if="releasedText"> · {{ releasedText }}</template> · <a :href="href('/changelog')">what's new →</a></span>
+            <span class="update-term-next" aria-hidden="true"><span class="update-term-prompt">$</span><i></i></span>
+          </div>
+
+          <div v-if="!loading && page" class="mt-8 border-t border-slate-200 pt-6 dark:border-white/10">
+            <a v-if="page.file" :href="editUrl" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:underline dark:text-slate-400">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>
+              Edit this page on GitHub
+            </a>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+              <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
+              </a>
+              <span v-else></span>
+              <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">Next</span>
+                <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- on this page -->
+      <aside class="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 overflow-y-auto py-10 pr-6 xl:block">
+        <div v-if="toc.length">
+          <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">On this page</p>
+          <ul class="space-y-1.5 border-l border-slate-200 text-[13px] dark:border-white/10">
+            <li v-for="h in toc" :key="h.id">
+              <a :href="href(path + '#' + h.id)" @click.prevent="scrollTo(h.id)"
+                 class="-ml-px block border-l transition"
+                 :class="[h.level === 3 ? 'pl-7' : 'pl-4', activeId === h.id ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white']">{{ h.text }}</a>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+    </transition>
+
+    <!-- ============ search ============ -->
+    <div v-if="searchOpen" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-[12vh] backdrop-blur-sm" @click.self="searchOpen = false">
+      <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
+        <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
+          <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+                 class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
+          <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
+        </div>
+        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
+          <li v-for="(r, i) in results" :key="r.key">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
+               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+              <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
+              <span class="block font-medium">{{ r.title }}</span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+            </a>
+          </li>
+        </ul>
+        <p v-else-if="query" class="px-4 py-10 text-center text-sm text-slate-500">No results for "{{ query }}"</p>
+        <p v-else class="px-4 py-8 text-center text-sm text-slate-500">Try <button class="text-brand-700 dark:text-brand-400" @click="query = 'dark'">dark</button>, <button class="text-brand-700 dark:text-brand-400" @click="query = 'remote config'">remote config</button> or <button class="text-brand-700 dark:text-brand-400" @click="query = 'permission'">permission</button></p>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="../../vendor/vue.js"></script>
+  <script defer src="../../vendor/marked.js"></script>
+  <script defer src="../../vendor/highlight.js"></script>
+  <script defer src="../../vendor/highlight-powershell.js"></script>
+  <script defer src="../../vendor/highlight-kotlin.js"></script>
+  <script defer src="../../vendor/highlight-groovy.js"></script>
+  <script defer src="../../live.js"></script>
+  <script defer src="../../app.js"></script>
+</body>
+</html>

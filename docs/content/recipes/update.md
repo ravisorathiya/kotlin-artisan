@@ -4,10 +4,13 @@
 When artisan updates, PhotoCraft's core modules update with one command. The gallery and editor code is yours, and artisan never touches it.
 :::
 
-New artisan releases bring fixes and features to the modules it generated, like the Firebase module's builder for the event box bubble. Here's how a project picks them up without losing your changes.
+The code artisan wrote is yours, so you changed it. Then a new artisan brings a fix for the same files. Do you lose your
+changes, or miss the fix? Neither: artisan can tell which files you touched, and leaves those alone.
 
 ::: steps
 ### Update artisan
+
+The project can only get what your artisan knows, so update that first:
 
 ```sh
 artisan self:update
@@ -20,7 +23,7 @@ artisan version            # kotlin-artisan and project versions
 artisan make:firebase
 ```
 
-On a project that already has the module, it doesn't stop. It brings the module to this version:
+It's the same command that created the module. On a project that already has it, it doesn't stop. It brings the module to this version:
 
 ```text
 :core:integration:firebase is already here: bringing it up to this artisan (your config and AdsConstant values stay as they are).
@@ -36,6 +39,8 @@ core/integration/firebase/build.gradle.kts  Performance Monitoring added (fireba
 app/build.gradle.kts                      Performance Monitoring added (firebase-perf)
 .../remote/RemoteValue.kt                 already current
 ```
+
+Every line in that list follows one of four rules:
 
 | Your file | What happens |
 |---|---|
@@ -100,9 +105,13 @@ What `make:firebase` and `make:ads` do on a project from 0.24.0 or older:
 
 ### Merge any .new files
 
+A `.new` file means you and artisan both changed the same thing, and only you know which one is right.
+
 Compare `FirebaseEvents.kt` with `FirebaseEvents.kt.new`, take what you need, then delete the `.new`.
 
 ### Update the agent workspace
+
+Your agent works from written skills, and those get better too:
 
 ```sh
 artisan make:ai                     # adds missing skills, scripts and the sheet
@@ -114,11 +123,13 @@ A skill you edited is kept, with the new version next to it as `.new`.
 
 ### Update libraries
 
+Last, the libraries underneath:
+
 ```sh
-artisan event:box                   # Event Box to the latest JitPack version (and Analytics.kt to its calls)
+artisan event:box
 ```
 
-Firebase follows its BOM. Change the version in one place and every Firebase library moves with it.
+That moves Event Box to its latest version, and `Analytics.kt` to its calls. Firebase follows its BOM. Change the version in one place and every Firebase library moves with it.
 :::
 
 ::: info How artisan knows you changed a file

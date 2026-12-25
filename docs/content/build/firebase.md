@@ -8,10 +8,11 @@ Tap a photo, Save, Export: each tap shows in the event box as it fires. Set `sho
 console and the editor's native is gone on its next show, with no new build.
 :::
 
-```flow
-"a tap" --firebaseEvent(...)--> "Firebase and the event box"
-event.md --check:events--> "the code" // both ways: nothing missing, nothing extra
-"Firebase console" --showEditorNativeAd--> AdsConstant --> AdPlacements.editor
+```story
+Someone taps Save | One line says so. | firebaseEvent("editor_save_click")
+You see it | In Firebase, and in the event box on the phone. | the event box
+The list stays true | The code and `event.md` are compared, both ways. | artisan check:events
+You turn an ad off, from your desk | No new version. | showEditorNativeAd = "no"
 ```
 
 ::: steps
@@ -26,9 +27,13 @@ is GalleryAction.Open -> {
 }
 ```
 
+Save is the same idea in the editor:
+
 ```kotlin title="EditorViewModel.kt"
 EditorAction.Save -> { firebaseEvent("editor_save_click"); _state.update { it.copy(saving = true) } }
 ```
+
+Export has no ViewModel work to do, so the Activity logs it where the button is:
 
 ```kotlin title="PreviewActivity.kt"
 binding.previewExport.onClick { firebaseEvent("preview_export_click"); export() }
@@ -45,6 +50,8 @@ Each event gets a row in `ai/src/main/java/ai/event/event.md`, under its screen'
 ```
 
 ### Check the two agree
+
+You just wrote every name twice, so a typo is likely. Let artisan compare:
 
 ```sh
 artisan check:events     # code vs event.md, both ways, and names that break the rules

@@ -14,7 +14,7 @@ a version, and the docs go out with it.
 
 ## 1. Finish the build
 
-1. `version` in `build.gradle.kts` = the top `## x.y.z: ...` in CHANGELOG.md (`DocsSyncTest`).
+1. `./gradlew docs` after the version changes (the site shows it). `version` in `build.gradle.kts` = the top `## x.y.z: ...` in CHANGELOG.md (`DocsSyncTest`).
 2. CHANGELOG entry: what the user gets, in the README's plain style; then what changed for contributors, if anything.
 3. `./gradlew test installDist` passes. Say what else was verified and what wasn't.
 

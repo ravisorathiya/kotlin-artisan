@@ -5,15 +5,21 @@ A flag is one line in `config/features.kt`. The code checks `.isOn`. Remote Conf
 share of users, with no new release. Your phone can try it first.
 :::
 
-Laravel has Pennant. An artisan app has `FeaturesConfig`, in the config folder next to every other switch:
+The new editor is half done, and a crash fix has to go out today. You could keep them on two branches and merge for a week.
+Or you ship both, with the editor switched off.
+
+Laravel has Pennant for this. An artisan app has `FeaturesConfig`, in the config folder next to every other switch:
 
 ```kotlin title="config/.../config/features.kt"
 object FeaturesConfig {
-    val NEW_EDITOR by flag(false)                          // Remote Config key: new_editor
-    val SHARE_SHEET by flag(true)                          // on; Remote Config can turn it off
-    val PAYWALL_V2 by flag(false, key = "paywall_two")     // a key of your own
+    val NEW_EDITOR by flag(false)
+    val SHARE_SHEET by flag(true)
+    val PAYWALL_V2 by flag(false, key = "paywall_two")
 }
 ```
+
+The value in the brackets is the default. The name is also the Remote Config key, in lowercase: `new_editor`. Give a `key` when
+the console already has another name. Anywhere in the app, ask the flag:
 
 ```kotlin title="Anywhere in the app"
 if (FeaturesConfig.NEW_EDITOR.isOn) openNewEditor() else openEditor()
@@ -30,19 +36,22 @@ No library and no setup: the config module has `flag()`, and `Analytics.init` co
 
 ## Who decides
 
-The first one that answers wins:
+So who says if the flag is on? Four places can. The first one that answers wins:
 
 | # | Source | Set with | Where it counts |
 |---|---|---|---|
-| 1 | A test | `Flags.fake(FeaturesConfig.NEW_EDITOR, true)`, then `Flags.reset()` | tests |
-| 2 | Your phone | `artisan app:flag new_editor on` | debug builds only |
-| 3 | Remote Config | the key `new_editor` = `true` in the Firebase console | every user |
-| 4 | The default | `flag(false)` in `features.kt` | when nobody else answers |
+| 1 | A test | `Flags.fake(FeaturesConfig.NEW_EDITOR, true)`, then `Flags.reset()` | Tests |
+| 2 | Your phone | `artisan app:flag new_editor on` | Debug builds only |
+| 3 | Remote Config | The key `new_editor` = `true` in the Firebase console | Every user |
+| 4 | The default | `flag(false)` in `features.kt` | When nobody else answers |
 
 Remote Config takes `true` / `false`, `yes` / `no`, `1` / `0` or `on` / `off`. A condition in the console (a country,
 an app version, a percentage of users) turns a flag on for some users only.
 
 ## Try it on your phone
+
+The feature is in the release and nobody sees it. You'd like to, though. `app:flag` lists the flags, and turns one on for your
+phone alone:
 
 ```sh
 $ artisan app:flag
@@ -59,10 +68,12 @@ build ignores the file even if it's there. `artisan app:flag new_editor reset` t
 
 ## Publish it
 
-Every flag goes into `ai/src/main/java/ai/assets/remote_config.json` with its default, next to the ad keys, on every
+It works on your phone, so let the users have it. Every flag goes into `ai/src/main/java/ai/assets/remote_config.json` with its default, next to the ad keys, on every
 build. Firebase console › Remote Config › Publish from a file, then change the value there. The `RemoteConfigAudit`
 table in logcat shows each flag: `MISSING` (only the default), `OVERRIDE` (Firebase changed it) or `MATCH`, and what
 the app reads now.
+
+Two commands show where the flags stand:
 
 ```sh
 artisan config:show features   # every flag, its default and its key
@@ -72,8 +83,14 @@ artisan about                  # the flags, in the artisan section
 ## Rules
 
 - Read a flag when you use it, never keep it in a field at start-up: Remote Config answers after the splash.
-- A flag guards a whole feature at its entry: the button, the route, the screen. Not a hundred `if`s inside it.
+- A flag guards a whole feature at its entry: the button, [the route](#/architecture/navigation), the screen. Not a hundred `if`s inside it.
 - Test both values: `Flags.fake(flag, true)` and `Flags.fake(flag, false)`.
 - When it's on for everyone and staying, delete the flag, its `if`s and its Remote Config key.
 - Ads have their own master switch, `AdsConfig.ADS_ENABLED` ([The config folder](#/architecture/configuration)):
   a flag is for a feature, not for ads.
+
+## From here
+
+A flag is for features that come and go. A value that stays and that the console tunes is a
+[Remote Config](#/integrations/remote-config) key. To know if the new feature was worth it, log
+[an event](#/integrations/events) on both sides of the flag.

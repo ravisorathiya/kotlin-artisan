@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- written by site/pages.js from content/basics/animation.md 71e075b3dbc3 -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Android view animations in Kotlin · kotlin-artisan</title>
+  <link rel="canonical" href="https://ravisorathiya.github.io/kotlin-artisan/basics/animation/">
+  <meta name="robots" content="index, follow">
+  <meta name="description" id="seo-desc" content="One-line animations for Android Views in Kotlin: fades, pops, shakes, counters, list entrances, screen transitions, loaders and a spotlight tour.">
+  <meta name="keywords" content="android, kotlin, code generator, cli, artisan, scaffolding, firebase, admob, jetpack, viewmodel, agent skills, claude code, codex, cursor, laravel, rails, shadcn">
+  <meta name="theme-color" content="#ff2d20">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="kotlin-artisan">
+  <meta property="og:url" id="og-url" content="https://ravisorathiya.github.io/kotlin-artisan/basics/animation/">
+  <meta property="og:title" id="og-title" content="Android view animations in Kotlin · kotlin-artisan">
+  <meta property="og:description" id="og-desc" content="One-line animations for Android Views in Kotlin: fades, pops, shakes, counters, list entrances, screen transitions, loaders and a spotlight tour.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" id="tw-title" content="Android view animations in Kotlin · kotlin-artisan">
+  <meta name="twitter:description" id="tw-desc" content="One-line animations for Android Views in Kotlin: fades, pops, shakes, counters, list entrances, screen transitions, loaders and a spotlight tour.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <script type="application/ld+json">
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Animation","description":"One-line animations for Android Views in Kotlin: fades, pops, shakes, counters, list entrances, screen transitions, loaders and a spotlight tour.","url":"https://ravisorathiya.github.io/kotlin-artisan/basics/animation/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"The basics"},{"@type":"ListItem","position":3,"name":"Animation","item":"https://ravisorathiya.github.io/kotlin-artisan/basics/animation/"}]}]
+  </script>
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+
+  <!-- dark mode before first paint: no flash -->
+  <script>
+    (function () {
+      var t = localStorage.getItem('theme');
+      if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <!-- the page's own colours before the stylesheets arrive: no white flash on reload -->
+  <style>
+    html { background: #fff; color-scheme: light; }
+    html.dark { background: #161615; color-scheme: dark; }
+    [v-cloak] { display: none; }
+  </style>
+
+  <!-- tailwind.css and vendor/ are built by site/ (npm run build). tailwind.css stays after style.css: its utilities win -->
+  <link rel="preload" href="../../vendor/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../vendor/fonts.css">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../assets/tailwind.css">
+</head>
+<body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
+<noscript>
+  <main class="doc prose"><h1 id="animation">Animation</h1><div class="custom-block demo"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">In PhotoCraft</p>
+
+<p>PhotoCraft&#39;s screens slide in and out with no code. The gallery grid can come in with <code>animateItems()</code>, and a one-time guide (<code>guide(&quot;gallery_v1&quot;)</code>) can point at the first photo.</p>
+</div></div>
+
+
+<p>A small movement tells the user what just happened: the badge arrived, the PIN was wrong, the total went up. It&#39;s also the
+code that gets copied from app to app, a little different every time.</p>
+<p><code>:core:foundation:anim</code> has those movements as one-line calls: <code>view.fadeIn()</code>, <code>pin.shake()</code>, <code>coins.countTo(1200)</code>,
+<code>list.animateItems()</code>. They work on plain Views, with no Compose and no Lottie. They follow the reading direction in Arabic,
+and they all obey one set of switches.</p>
+<h2 id="why-not-write-it-yourself">Why not write it yourself</h2><p>You can. Here&#39;s PhotoCraft&#39;s Saved badge popping in while the export counts up to 100%, the way most apps do it. By hand,
+that&#39;s about 25 lines, in every screen that wants it:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">savedBadge.alpha = 0f; savedBadge.scaleX = 0.6f; savedBadge.scaleY = 0.6f
+savedBadge.animate().alpha(1f).scaleX(1f).scaleY(1f)
+    .setDuration(350)
+    .setInterpolator(OvershootInterpolator(1.6f))
+    .withEndAction {
+        // heartbeat: three more animators…
+    }
+    .start()
+val counter = ValueAnimator.ofInt(0, 100).apply {
+    duration = 1000
+    addUpdateListener {
+        percent.text = &quot;${it.animatedValue}%&quot;
+    }
+}
+counter.start()
+// onDestroy: counter.cancel(), savedBadge.animate().cancel()…</code></pre></div></div><p>It works on your desk. Then a second tap starts a second animation on top of the first, and the badge jumps. Someone with
+&quot;Remove animations&quot; turned on waits for nothing. Someone leaves halfway, and the listener touches a screen that&#39;s gone.</p>
+<p>With artisan it&#39;s two lines:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">savedBadge.popIn { savedBadge.heartbeat() }
+percent.countTo(100) { &quot;$it%&quot; }</code></pre></div></div><p>All of that is handled inside. A new call on a view takes over from where the old one is, so nothing jumps. With animations
+off, the view lands on its end state at once, and <code>onEnd</code> still runs. Leaving the screen ends everything on it.</p>
+<h2 id="the-switches">The switches</h2><p>How do you turn them off, or slow one down to look at it? Every call obeys one file. <code>SPEED</code> scales every duration, so <code>2.0f</code>
+plays the whole app in slow motion:</p>
+<div class="code-block"><div class="code-title" title="config/src/main/java/&lt;app&gt;/config/anim.kt">config/src/main/java/&lt;app&gt;/config/anim.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">object AnimConfig {
+    const val ENABLED = true      // false: every animation lands on its end state at once
+    const val LIST = true         // list entrances
+    const val NAVIGATION = true   // screen transitions
+    const val GUIDE = true        // the spotlight tour
+    const val LOOPS = true        // spinners, rings, breathing buttons
+    const val SPEED = 1.0f        // 2.0f = slow motion
+    val LIST_STYLE = ListStyle.SLIDE_UP
+}</code></pre></div></div><h2 id="screen-transitions">Screen transitions</h2><p>You&#39;ve already seen this one without writing it: every screen slides in and out through the theme. Some screens deserve
+something else. A picker comes up from the bottom, a photo grows out of its thumbnail:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Style</th>
+<th>What it does, and where</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Screen.<wbr>SLIDE</code></td>
+<td>The default: in from the end edge, the old screen steps back. Most screens.</td>
+</tr>
+<tr>
+<td><code>Screen.<wbr>RISE</code></td>
+<td>Up from the bottom, like a sheet: pickers, editors, &quot;new item&quot;.</td>
+</tr>
+<tr>
+<td><code>Screen.<wbr>FADE</code></td>
+<td>A quiet change: splash to main, settings, after login.</td>
+</tr>
+<tr>
+<td><code>Screen.<wbr>ZOOM</code></td>
+<td>Grows in place: a photo, a full-screen player.</td>
+</tr>
+<tr>
+<td><code>Screen.<wbr>NONE</code></td>
+<td>No motion: a screen that replaces itself.</td>
+</tr>
+</tbody></table>
+</div><div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">startWith&lt;EditorActivity&gt;(Screen.RISE) { putExtra(EXTRA_ID, id) }   // open with a style
+startFrom&lt;PhotoActivity&gt;(rowView)                                  // grow out of the tapped view
+finishWith(Screen.FADE)                                            // close with a style</code></pre></div></div><p>Those choose the style where the screen is opened. If a screen should always arrive the same way, whoever opens it, let
+the screen say so:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    screenMotion(Screen.RISE)
+}</code></pre></div></div><h2 id="loaders-and-widgets">Loaders and widgets</h2><p>Sometimes there&#39;s nothing to move yet, because the data isn&#39;t there. <code>RadarLoader</code> is the full-screen wait. It sweeps,
+changes its caption as time passes, and its bar creeps toward 90 % until you say it&#39;s done. The Language screen uses it
+while its native ad loads.</p>
+<p>Put it last in the layout, so it covers everything:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-xml">&lt;com.demo.photocraft.anim.loader.RadarLoader
+    android:id=&quot;@+id/loader&quot;
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;match_parent&quot; /&gt;</code></pre></div></div><div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">binding.loader.show()
+// ... the data arrives
+binding.loader.hide(fast = true)</code></pre></div></div><h2 id="a-spotlight-tour">A spotlight tour</h2><p>A new user doesn&#39;t know that the round button adds a photo. A tour can point at it: the screen dims, a light falls on the
+real view, and a sentence says what it does. You list the stops, and the module does the careful part. It scrolls a target
+into view, and it never starts under a dialog, a sheet or an ad:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">guide(&quot;gallery_v1&quot;) {
+    step(binding.search) { title(R.string.tour_search_title); text(R.string.tour_search_text) }
+    step(binding.avatar) { circle(); title(R.string.tour_profile_title); text(R.string.tour_profile_text) }
+    step(binding.fab) { circle(); tapHint(); title(R.string.tour_fab_title); text(R.string.tour_fab_text) }
+    onFinish { }
+}.showOnce()</code></pre></div></div><p>Call it in every <code>onResume</code> if you like: a tour that was seen costs one read of a setting. When the tour changes, bump its
+key (<code>_v1</code> → <code>_v2</code>), and everyone sees it again.</p>
+<p>Step options: <code>circle()</code>, <code>rounded(cornerDp)</code>, <code>padding(dp)</code>, <code>tapHint()</code>. On the guide: <code>onStep { i -&gt; }</code>,
+<code>onSkip { i -&gt; }</code>, <code>onFinish { }</code>, <code>startDelay(ms)</code>, <code>show()</code> (always) and <code>dismiss()</code>. Its events (<code>guide_&lt;key&gt;_show</code>,
+<code>_step_&lt;n&gt;</code>, <code>_skip</code>, <code>_done</code>) go to Firebase: add them to <a class="term" href="/kotlin-artisan/integrations/events/"><code>event.md</code></a>.</p>
+<h2 id="timing-duration-and-ease">Timing: Duration and Ease</h2><p>Why does one app feel calm and another nervous? Often it&#39;s 350 ms here and 300 there. So the module has five durations and
+six curves, and every call uses them. Never write a raw <code>300</code> in a screen. Change a token, and the whole app follows.</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Duration</th>
+<th>ms</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>QUICK</code></td>
+<td>150</td>
+<td>A press, a tiny change</td>
+</tr>
+<tr>
+<td><code>SHORT</code></td>
+<td>250</td>
+<td>Fades, swaps, most small moves</td>
+</tr>
+<tr>
+<td><code>MEDIUM</code></td>
+<td>350</td>
+<td>Pops, reveals, a pulse</td>
+</tr>
+<tr>
+<td><code>LONG</code></td>
+<td>500</td>
+<td>Shakes, a count-up, bigger moves</td>
+</tr>
+<tr>
+<td><code>STAGGER</code></td>
+<td>40</td>
+<td>The gap between list items</td>
+</tr>
+</tbody></table>
+</div><div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Ease</th>
+<th>Feels like</th>
+<th>The module uses it for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>STANDARD</code></td>
+<td>Settles softly</td>
+<td>Most moves: slides, pulses, lists</td>
+</tr>
+<tr>
+<td><code>EMPHASIZED</code></td>
+<td>Slow start, decisive</td>
+<td>Reveals, the tour&#39;s spotlight</td>
+</tr>
+<tr>
+<td><code>DECELERATE</code></td>
+<td>Arrives and slows</td>
+<td>Things coming in: <code>fadeIn</code></td>
+</tr>
+<tr>
+<td><code>ACCELERATE</code></td>
+<td>Leaves and speeds up</td>
+<td>Things going out: every exit</td>
+</tr>
+<tr>
+<td><code>OVERSHOOT</code></td>
+<td>Goes past, springs back</td>
+<td><code>popIn</code>, <code>pressBounce</code>: playful and small</td>
+</tr>
+<tr>
+<td><code>LINEAR</code></td>
+<td>A machine</td>
+<td>Shakes, spins, the typewriter</td>
+</tr>
+</tbody></table>
+</div><h2 id="the-api-you-work-with">The API you work with</h2><p>Every call above is built from the same few pieces. Learn these four, and you can read, change or add any animation:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">// 1. Every call returns an AnimHandle
+val h: AnimHandle = icon.spin()
+h.isRunning      // moving, or waiting for its delay
+h.stop()         // = end(): jump to the end state now, run onEnd. The way to stop a loop
+h.cancel()       // freeze where it is: no end state, no onEnd
+h.bindTo(this)   // end() when this screen stops or is destroyed
+
+// 2. Every call takes the same three: duration, delay, onEnd
+title.fadeIn(duration = Duration.MEDIUM, delay = Duration.STAGGER * 2) {
+    subtitle.slideIn(Edge.BOTTOM)          // chain: start the next one in onEnd
+}
+
+// 3. Tokens, never numbers
+Duration.QUICK / SHORT / MEDIUM / LONG / STAGGER
+Ease.STANDARD / EMPHASIZED / DECELERATE / ACCELERATE / OVERSHOOT / LINEAR
+
+// 4. Switches: one Category per package, one AnimConfig line each
+Anim.setEnabled(false)                     // ENABLED
+Anim.setCategory(Category.LOOP, false)     // LOOPS
+Anim.setSpeed(2f)                          // SPEED: slow motion</code></pre></div></div><p>And the pieces to make your own, with the same switches, clean-up and off state for free:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>view.<wbr>play(<wbr>effect,<wbr> Spec(<wbr>...<wbr>),<wbr> onEnd)</code></td>
+<td>Runs any <code>Effect</code> on a view: replaces the one in its slot, settles when off, ends on detach</td>
+</tr>
+<tr>
+<td><code>effect(<wbr>Category.<wbr>VIEW,<wbr> start = { },<wbr> end = { }) { view,<wbr> spec -&gt; animator }</code></td>
+<td>An <code>Effect</code> from three lambdas: start values, the end state (also the &quot;off&quot; state), the motion</td>
+</tr>
+<tr>
+<td><code>view.<wbr>tween(<wbr>spec) { f -&gt; }</code></td>
+<td>Any value from 0 to 1 on the view&#39;s clock: a colour, a corner radius, a custom view&#39;s field</td>
+</tr>
+<tr>
+<td><code>Spec(<wbr>duration,<wbr> delay,<wbr> ease,<wbr> repeat,<wbr> reverse)</code></td>
+<td>How it runs; <code>spec.<wbr>on(<wbr>animator)</code> puts it on an <code>Animator</code></td>
+</tr>
+<tr>
+<td><code>effect.<wbr>under(<wbr>Category.<wbr>LIST)</code></td>
+<td>The same effect, obeying another switch</td>
+</tr>
+</tbody></table>
+</div><h2 id="pick-by-use-case">Pick by use case</h2><p>You rarely think &quot;I need an overshoot&quot;. You think &quot;the PIN was wrong&quot;. So start from the moment:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>The moment</th>
+<th>Reach for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A wrong PIN, an empty required field</td>
+<td><code>field.<wbr>shake(<wbr>haptic = true)</code> + <code>error.<wbr>fadeIn(<wbr>)</code></td>
+</tr>
+<tr>
+<td>&quot;Save&quot; → &quot;Saved&quot;</td>
+<td><code>button.<wbr>pressBounce(<wbr>)</code>, then <code>text.<wbr>swapText(<wbr>getString(<wbr>R.<wbr>string.<wbr>saved))</code></td>
+</tr>
+<tr>
+<td>A badge, a cart count</td>
+<td><code>badge.<wbr>popIn(<wbr>)</code>, then <code>count.<wbr>countTo(<wbr>n)</code> and <code>badge.<wbr>pulse(<wbr>)</code></td>
+</tr>
+<tr>
+<td>A like or a favourite</td>
+<td><code>heart.<wbr>heartbeat(<wbr>)</code> (or the jelly below)</td>
+</tr>
+<tr>
+<td>Loading, then a list or an empty state</td>
+<td><code>showState(<wbr>loading,<wbr> list,<wbr> empty,<wbr> state)</code> + <code>motion.<wbr>replay(<wbr>)</code></td>
+</tr>
+<tr>
+<td>A feed or a settings menu arriving</td>
+<td><code>list.<wbr>animateItems(<wbr>)</code> / <code>menu.<wbr>staggerIn(<wbr>)</code></td>
+</tr>
+<tr>
+<td>Working in the background</td>
+<td><code>icon.<wbr>spin(<wbr>)</code> … <code>h.<wbr>stop(<wbr>)</code></td>
+</tr>
+<tr>
+<td>An upgrade or claim button that should be noticed</td>
+<td><code>cta.<wbr>breathe(<wbr>).<wbr>bindTo(<wbr>this)</code></td>
+</tr>
+<tr>
+<td>A panel from the button that opened it</td>
+<td><code>panel.<wbr>reveal(<wbr>x,<wbr> y)</code></td>
+</tr>
+<tr>
+<td>A sheet-like screen</td>
+<td><code>startWith&lt;X&gt;(<wbr>Screen.<wbr>RISE)</code></td>
+</tr>
+<tr>
+<td>A photo from its thumbnail</td>
+<td><code>startFrom&lt;PhotoActivity&gt;(<wbr>thumb)</code></td>
+</tr>
+<tr>
+<td>A long first load</td>
+<td><code>RadarLoader.<wbr>show(<wbr>)</code> … <code>hide(<wbr>)</code></td>
+</tr>
+<tr>
+<td>A new feature nobody has found</td>
+<td><code>guide(<wbr>&quot;x_v1&quot;) { step(<wbr>...<wbr>) }.<wbr>showOnce(<wbr>)</code></td>
+</tr>
+<tr>
+<td>Progress, a level, a score</td>
+<td><code>bar.<wbr>animateTo(<wbr>p)</code>, <code>score.<wbr>countTo(<wbr>n)</code></td>
+</tr>
+</tbody></table>
+</div><h2 id="grow-the-package">Grow the package</h2><p>The module is a starting set, not a fence. Sooner or later an app wants a jelly like-button, a stamp or a countdown. Add it
+the module&#39;s way, and it gets the switches, the off state and the clean-up like everything else. How far you go depends on
+how many screens need it:</p>
+<ol>
+<li><strong>One screen needs it.</strong> Write it where it&#39;s used, with <code>effect { }</code> or <code>tween { }</code>. The module doesn&#39;t change.</li>
+<li><strong>Two screens or more.</strong> Make it part of the module: an <code>Effect</code> and one extension in its package, with <code>Duration</code> and
+<code>Ease</code> defaults, and a row in the module&#39;s README.</li>
+<li><strong>A new kind of motion.</strong> Add a <code>Category</code>, a package and a line in <code>AnimConfig</code>. Or use an extension point: <code>LoopView</code> for
+a drawn loop, a <code>Screen</code> entry with 4 <code>res/anim</code> files for a transition, an <code>Entrance</code> entry for lists.</li>
+</ol>
+<h3 id="ideas">Ideas</h3><details class="custom-block details"><summary>The list</summary>
+
+<p>All built from the public pieces above.</p>
+<p><strong>Jelly</strong>: two scales against each other. One file, level 2, next to <code>pulse</code> in the <code>attention</code> package:</p>
+<div class="code-block"><div class="code-title" title="core/foundation/anim/src/main/java/&lt;app&gt;/anim/attention/Attention.kt">core/foundation/anim/src/main/java/&lt;app&gt;/anim/attention/Attention.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">/** Squash and stretch: a like, a tap on a mascot. */
+fun View.jelly(duration: Long = Duration.LONG): AnimHandle = play(Jelly, Spec(duration, ease = Ease.LINEAR))
+
+// region 🧩 Effects
+internal object Jelly : Effect {
+    override val category = Category.ATTENTION
+    override fun animator(view: View, spec: Spec): Animator = spec.on(
+        ObjectAnimator.ofPropertyValuesHolder(
+            view,
+            PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.25f, 0.85f, 1.1f, 0.95f, 1f),
+            PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 0.75f, 1.15f, 0.9f, 1.05f, 1f),
+        ),
+    )
+    override fun settle(view: View) { view.scaleX = 1f; view.scaleY = 1f }   // rest, and the &quot;off&quot; state
+}</code></pre></div></div><p><strong>Stamp</strong>: in from big and tilted, overshoot, then a small shake. Level 1, in the screen:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">private val Stamp = effect(
+    Category.ATTENTION,
+    start = { it.alpha = 0f; it.scaleX = 2.2f; it.scaleY = 2.2f },
+    end = { it.alpha = 1f; it.scaleX = 1f; it.scaleY = 1f },
+) { v, spec -&gt;
+    spec.on(ObjectAnimator.ofPropertyValuesHolder(v,
+        PropertyValuesHolder.ofFloat(View.ALPHA, 0f, 1f),
+        PropertyValuesHolder.ofFloat(View.SCALE_X, 2.2f, 1f),
+        PropertyValuesHolder.ofFloat(View.SCALE_Y, 2.2f, 1f)))
+}
+
+binding.paid.play(Stamp, Spec(Duration.MEDIUM, ease = Ease.OVERSHOOT)) { binding.paid.shake(distanceDp = 3f) }</code></pre></div></div><p><strong>Selected chip</strong> and <strong>rubber band</strong>: <code>tween</code> from where the view is now, so a second tap or a new drag never jumps:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">fun View.scaleTo(target: Float, ease: TimeInterpolator = Ease.OVERSHOOT): AnimHandle {
+    val from = scaleX
+    return tween(spec = Spec(Duration.MEDIUM, ease = ease), slot = &quot;scaleTo&quot;) { f -&gt;
+        val s = from + (target - from) * f
+        scaleX = s; scaleY = s
+    }
+}
+chips.forEach { it.scaleTo(if (it == selected) 1.12f else 1f) }
+
+// rubber band: on ACTION_UP after a drag past the edge
+val pulled = card.translationX
+card.tween(spec = Spec(Duration.LONG, ease = Ease.OVERSHOOT), slot = &quot;rubber&quot;) { f -&gt; card.translationX = pulled * (1 - f) }</code></pre></div></div><p><strong>Countdown</strong> and <strong>breathe when idle</strong>: chains of calls the module already has:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">fun TextView.countdown(from: Int, onDone: () -&gt; Unit) {
+    if (from == 0) return onDone()
+    text = from.toString()
+    popIn(fromScale = 1.8f) { postDelayed({ countdown(from - 1, onDone) }, Duration.LONG) }
+}
+
+binding.trial.postDelayed({ binding.trial.breathe(scale = 1.04f).bindTo(this) }, 1_200)</code></pre></div></div></details>
+
+
+<h3 id="let-your-agent-add-it">Let your agent add it</h3><p>The module ships its own instructions (<code>core/foundation/anim/README.md</code> › &quot;Add an animation&quot;), and the <a class="term" href="/kotlin-artisan/workspace/ai/"><code>:ai</code></a>
+workspace&#39;s bootstrap skill points agents at it. So plain words are enough:</p>
+<blockquote>
+<p>Add a <strong>jelly()</strong> attention animation to :core:foundation:anim: squash and stretch on scaleX / scaleY, Duration.LONG, Ease.LINEAR. Follow the module README&#39;s &quot;Add an animation&quot;, add its row, and use it on the like button in FeedActivity.</p>
+</blockquote>
+<p>It lands as an <code>Effect</code> + one extension in <code>attention/</code>, under <code>Category.ATTENTION</code> (off with <code>ENABLE_ANIMATIONS</code>), with a README row: the same shape as every animation above.</p>
+<h2 id="every-call-with-its-defaults">Every call, with its defaults</h2><details class="custom-block details"><summary>Every call</summary>
+
+<p>Every one also takes <code>duration</code>, <code>delay</code> (where it makes sense) and <code>onEnd</code>, and returns an <code>AnimHandle</code>.</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Defaults</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>fadeIn(<wbr>)</code> / <code>fadeOut(<wbr>gone = true)</code></td>
+<td><code>Duration.<wbr>SHORT</code>; decelerate in, accelerate out</td>
+<td>Anything that appears or goes</td>
+</tr>
+<tr>
+<td><code>slideIn(<wbr>Edge.<wbr>BOTTOM,<wbr> distanceDp = 24f)</code> / <code>slideOut(<wbr>...<wbr>)</code></td>
+<td><code>SHORT</code>, <code>Ease.<wbr>STANDARD</code></td>
+<td>Bars, snackbars, a panel from its side (START / END follow RTL)</td>
+</tr>
+<tr>
+<td><code>popIn(<wbr>fromScale = 0.<wbr>6f)</code> / <code>popOut(<wbr>)</code></td>
+<td><code>MEDIUM</code>, <code>Ease.<wbr>OVERSHOOT</code></td>
+<td>Badges, a FAB, a check mark</td>
+</tr>
+<tr>
+<td><code>reveal(<wbr>x,<wbr> y)</code> / <code>conceal(<wbr>x,<wbr> y)</code></td>
+<td><code>MEDIUM</code>, <code>Ease.<wbr>EMPHASIZED</code>; the centre when null</td>
+<td>A panel from the button that opened it</td>
+</tr>
+<tr>
+<td><code>showAnimated(<wbr>visible)</code></td>
+<td>A fade, <code>SHORT</code></td>
+<td>One line for <code>if (<wbr>x) show else hide</code></td>
+</tr>
+<tr>
+<td><code>enter(<wbr>Entrance.<wbr>POP)</code></td>
+<td><code>SHORT</code></td>
+<td>The motion a list uses, on one view</td>
+</tr>
+<tr>
+<td><code>swapText(<wbr>text)</code>, <code>swapImage(<wbr>res)</code>, <code>crossfade(<wbr>a,<wbr> b)</code></td>
+<td><code>SHORT</code></td>
+<td>Content that changes in place</td>
+</tr>
+<tr>
+<td><code>showState(<wbr>loading,<wbr> content,<wbr> empty,<wbr> state,<wbr> error)</code></td>
+<td><code>SHORT</code></td>
+<td>A screen with four faces</td>
+</tr>
+<tr>
+<td><code>pulse(<wbr>scale = 1.<wbr>08f,<wbr> times = 1)</code></td>
+<td><code>MEDIUM</code></td>
+<td>A count that changed</td>
+</tr>
+<tr>
+<td><code>shake(<wbr>distanceDp = 8f,<wbr> haptic = false)</code></td>
+<td><code>LONG</code></td>
+<td>Wrong input</td>
+</tr>
+<tr>
+<td><code>wiggle(<wbr>degrees = 6f)</code>, <code>bounce(<wbr>heightDp = 10f)</code></td>
+<td><code>LONG</code></td>
+<td>A bell with news, &quot;scroll down&quot;</td>
+</tr>
+<tr>
+<td><code>heartbeat(<wbr>times = 1)</code></td>
+<td><code>LONG + QUICK</code></td>
+<td>A like, a reward</td>
+</tr>
+<tr>
+<td><code>nudge(<wbr>Edge.<wbr>END,<wbr> distanceDp = 10f,<wbr> times = 2)</code></td>
+<td><code>MEDIUM + QUICK</code></td>
+<td>&quot;swipe me&quot;</td>
+</tr>
+<tr>
+<td><code>spin(<wbr>periodMs = 1000)</code>, <code>breathe(<wbr>scale = 1.<wbr>06f)</code>, <code>float(<wbr>heightDp = 6f)</code>, <code>blink(<wbr>minAlpha = 0.<wbr>3f)</code></td>
+<td>Loops until <code>stop(<wbr>)</code></td>
+<td>Working, &quot;notice me&quot;, alive, live</td>
+</tr>
+<tr>
+<td><code>pressScale(<wbr>0.<wbr>95f)</code>, <code>pressBounce(<wbr>0.<wbr>92f)</code>, <code>pressFeedback(<wbr>a,<wbr> b,<wbr> c)</code></td>
+<td>Installed once</td>
+<td>Every touch after</td>
+</tr>
+<tr>
+<td><code>countTo(<wbr>to,<wbr> from,<wbr> format)</code>, <code>typewriter(<wbr>text,<wbr> perCharMs = 35)</code>, <code>ProgressBar.<wbr>animateTo(<wbr>p)</code></td>
+<td><code>LONG * 2</code>, 35 ms a letter, <code>MEDIUM</code></td>
+<td>Numbers, a message, progress</td>
+</tr>
+<tr>
+<td><code>animateItems(<wbr>Entrance.<wbr>SLIDE_UP)</code> + <code>replay(<wbr>)</code>, <code>staggerIn(<wbr>maxItems = 12)</code>, <code>smoothItemChanges(<wbr>)</code></td>
+<td>40 ms apart, up to 14</td>
+<td>Lists and groups</td>
+</tr>
+</tbody></table>
+</div></details>
+
+
+<h2 id="how-it-connects">How it connects</h2><ol class="story"><li class="st-step"><span class="st-dot">1</span><div class="st-words"><strong>One file decides</strong><p>What moves, how fast, or nothing at all.</p></div><code class="st-code">config/anim.kt</code></li><li class="st-step"><span class="st-dot">2</span><div class="st-words"><strong>A screen asks for motion</strong><p>One call each.</p></div><code class="st-code">view.fadeIn()</code></li><li class="st-step"><span class="st-dot">3</span><div class="st-words"><strong>Screens slide in by themselves</strong><p>The theme does that one.</p></div><code class="st-code">@style/Animation.Anim.Screen</code></li><li class="st-step"><span class="st-dot">4</span><div class="st-words"><strong>Animations off?</strong><p>Everything jumps to its end, and your code stays the same.</p></div><code class="st-code">AnimConfig.ENABLED = false</code></li></ol><p>There&#39;s nothing to wire by hand: <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> adds the module, and <code>Anim</code> reads <code>config/anim.kt</code> itself. To find where a call
+lives, look for its kind:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Package</th>
+<th>What&#39;s in it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>anim</code></td>
+<td><code>Anim</code> (the switches), <code>Duration</code>, <code>Ease</code>, <code>Category</code></td>
+</tr>
+<tr>
+<td><code>anim.<wbr>view</code></td>
+<td>Enter / exit, <code>reveal</code>, <code>showAnimated</code>, <code>enter(<wbr>Entrance)</code>, <code>swapText</code>, <code>swapImage</code>, <code>crossfade</code>, <code>showState</code></td>
+</tr>
+<tr>
+<td><code>anim.<wbr>attention</code></td>
+<td><code>pulse</code>, <code>shake</code>, <code>wiggle</code>, <code>bounce</code>, <code>heartbeat</code>, <code>nudge</code></td>
+</tr>
+<tr>
+<td><code>anim.<wbr>loop</code></td>
+<td><code>spin</code>, <code>breathe</code>, <code>float</code>, <code>blink</code></td>
+</tr>
+<tr>
+<td><code>anim.<wbr>touch</code></td>
+<td><code>pressScale</code>, <code>pressBounce</code>, <code>pressFeedback</code>, <code>clearPress</code></td>
+</tr>
+<tr>
+<td><code>anim.<wbr>value</code></td>
+<td><code>countTo</code>, <code>typewriter</code>, <code>ProgressBar.<wbr>animateTo</code></td>
+</tr>
+<tr>
+<td><code>anim.<wbr>list</code></td>
+<td><code>animateItems</code> (+ <code>replay</code>), <code>smoothItemChanges</code>, <code>staggerIn</code></td>
+</tr>
+<tr>
+<td><code>anim.<wbr>nav</code></td>
+<td><code>Screen</code>, <code>startWith</code>, <code>startFrom</code>, <code>screenMotion</code>, <code>finishWith</code></td>
+</tr>
+<tr>
+<td><code>anim.<wbr>loader</code> / <code>anim.<wbr>widget</code></td>
+<td><code>RadarLoader</code>, <code>RadarView</code>, <code>PulseRingView</code>, <code>LoopView</code></td>
+</tr>
+<tr>
+<td><code>anim.<wbr>guide</code></td>
+<td><code>guide { step(<wbr>...<wbr>) }</code>, <code>GuideStyle</code></td>
+</tr>
+<tr>
+<td><code>anim.<wbr>engine</code></td>
+<td><code>play</code>, <code>tween</code>, <code>effect</code>, <code>Effect</code>, <code>Spec</code>, <code>AnimHandle</code></td>
+</tr>
+</tbody></table>
+</div><h2 id="configure">Configure</h2><p>Turning a switch off never breaks a screen. This is what each one leaves you with:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>AnimConfig</code></th>
+<th>Off means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AnimConfig.<wbr>ENABLED</code></td>
+<td>No motion anywhere</td>
+</tr>
+<tr>
+<td><code>AnimConfig.<wbr>LIST</code></td>
+<td>Lists and groups just appear</td>
+</tr>
+<tr>
+<td><code>AnimConfig.<wbr>NAVIGATION</code></td>
+<td><code>startWith</code> / <code>screenMotion</code> / <code>finishWith</code> use the system default</td>
+</tr>
+<tr>
+<td><code>AnimConfig.<wbr>GUIDE</code></td>
+<td>The tour still shows, without motion</td>
+</tr>
+<tr>
+<td><code>AnimConfig.<wbr>LOOPS</code></td>
+<td>Loops and widgets stand still</td>
+</tr>
+<tr>
+<td><code>AnimConfig.<wbr>SPEED</code></td>
+<td><code>1.<wbr>0f</code> as designed, <code>2.<wbr>0f</code> slow motion (to check one), <code>0.<wbr>5f</code> twice as fast</td>
+</tr>
+</tbody></table>
+</div><p>Developer options › &quot;Remove animations&quot; always wins. The guide&#39;s look: <code>Bootstrap.setAnim { setGuideStyle { ctx -&gt; GuideStyle(...) } }</code>
+in <code>boot/AppBoot.kt</code>. The module&#39;s colours, guide texts (12 languages) and <code>res/anim</code> transitions are defaults: redefine an
+<code>anim_*</code> name in the app to change one.</p>
+<h2 id="rules">Rules</h2><ul>
+<li><strong>Off always lands on the end state.</strong> A switched-off call sets the final values at once and still runs <code>onEnd</code>.</li>
+<li><strong>No stacking.</strong> A new animation on a view replaces the running one from where it is: no jump.</li>
+<li><strong>Nothing outlives its view.</strong> Leaving the window ends every animation on it; <code>bindTo(this)</code> stops a loop with the screen.</li>
+<li>Never <code>view.animate()</code> or <code>ObjectAnimator</code> in a screen: build it inside an <code>effect { }</code> so the switches and the
+clean-up apply.</li>
+<li><code>animateItems()</code> once per list. After a reload, call <code>replay()</code>.</li>
+<li>Durations and curves come from <code>Duration</code> and <code>Ease</code>, never a number.</li>
+</ul>
+<h2 id="from-here">From here</h2><p>Every duration and switch here lives in <code>config/anim.kt</code>, one file of <a href="/kotlin-artisan/architecture/configuration/">the config folder</a>.
+The transition between two screens is a line of <a href="/kotlin-artisan/architecture/override/">the Override</a>, and the colours that move come
+from the <a href="/kotlin-artisan/basics/theme/">Theme</a>.</p>
+</main>
+  <nav aria-label="All pages">
+    <p>Getting started</p>
+    <ul>
+      <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+    </ul>
+    <p>Build PhotoCraft</p>
+    <ul>
+      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
+      <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+    </ul>
+    <p>Architecture</p>
+    <ul>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
+      <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+    </ul>
+    <p>The basics</p>
+    <ul>
+      <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
+      <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
+      <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
+      <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
+      <li><a href="/kotlin-artisan/basics/helpers/">Helpers</a></li>
+      <li><a href="/kotlin-artisan/basics/network/">Network</a></li>
+      <li><a href="/kotlin-artisan/basics/database/">Database</a></li>
+      <li><a href="/kotlin-artisan/basics/languages/">Languages</a></li>
+    </ul>
+    <p>Integrations</p>
+    <ul>
+      <li><a href="/kotlin-artisan/integrations/firebase/">Firebase</a></li>
+      <li><a href="/kotlin-artisan/integrations/events/">Events</a></li>
+      <li><a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a></li>
+      <li><a href="/kotlin-artisan/integrations/ads/">Ads</a></li>
+      <li><a href="/kotlin-artisan/integrations/playstore/">Play Store</a></li>
+    </ul>
+    <p>Recipes</p>
+    <ul>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+    </ul>
+    <p>Commands</p>
+    <ul>
+      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
+      <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+    </ul>
+    <p>Workspaces</p>
+    <ul>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+    </ul>
+    <p>Project</p>
+    <ul>
+      <li><a href="/kotlin-artisan/changelog/">Changelog</a></li>
+      <li><a href="/kotlin-artisan/contributing/">Contributing</a></li>
+    </ul>
+  </nav>
+</noscript>
+  <div id="app" v-cloak>
+    <div class="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-brand-500 transition-all duration-300" :style="{ transform: 'scaleX(' + progress + ')', opacity: progress > 0 && progress < 1 ? 1 : 0 }"></div>
+    <!-- ============ top bar ============ -->
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur dark:border-white/10 dark:bg-night/85">
+      <div class="mx-auto flex h-16 max-w-[90rem] items-center gap-4 px-4 sm:px-6">
+        <button class="-ml-1 rounded-md p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 lg:hidden" @click="menuOpen = !menuOpen" aria-label="Menu" v-if="!isHome">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a :href="href('/')" class="flex items-center gap-2.5 font-semibold text-slate-900 dark:text-white">
+          <img src="../../assets/logo.svg" alt="" class="h-7 w-7">
+          <span class="text-[17px] tracking-tight">kotlin-artisan</span>
+        </a>
+        <a :href="releaseUrl" target="_blank" rel="noopener" class="hidden rounded-full border border-slate-200 px-2 py-0.5 font-mono text-xs text-slate-600 hover:border-slate-400 dark:border-white/10 dark:text-slate-400 sm:inline">{{ version }}</a>
+
+        <button @click="openSearch" @pointerenter="warmSearch" @focus="warmSearch" aria-label="Search the docs" class="ml-auto flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 dark:text-slate-400 transition hover:border-brand-500 dark:border-white/10 dark:bg-white/5 md:ml-6 md:w-64">
+<!--          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>-->
+          <span class="hidden md:inline">Search docs</span>
+          <kbd class="ml-auto hidden rounded border border-slate-200 px-1.5 font-sans text-[11px] dark:border-white/10 md:inline">Ctrl K</kbd>
+        </button>
+
+        <nav class="ml-auto hidden items-center gap-6 text-sm font-medium lg:flex">
+          <a v-for="l in topNav" :key="l.path" :href="href(l.path)" class="transition hover:text-brand-600 dark:hover:text-brand-400" :class="section === l.section ? 'text-brand-700 dark:text-brand-400' : 'text-slate-600 dark:text-slate-300'">{{ l.text }}</a>
+        </nav>
+        <div class="flex items-center gap-1 lg:border-l lg:border-slate-200 lg:pl-4 dark:lg:border-white/10">
+          <button @click="toggleDark" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" :aria-label="dark ? 'Light mode' : 'Dark mode'">
+            <svg v-if="dark" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <svg v-else class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          </button>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" aria-label="GitHub">
+            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ home ============ -->
+    <transition name="view" mode="out-in">
+    <main v-if="isHome" key="home">
+      <section class="relative overflow-hidden">
+        <div class="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-16 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
+          <div>
+            <p class="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:text-slate-400">
+              <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span> Windows · macOS · Linux, Java 17+
+            </p>
+            <h1 class="text-5xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-6xl">
+              kotlin-artisan
+            </h1>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
+            <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+              One command turns a new Android Studio project into a whole app: eleven core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
+            </p>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+              <a :href="href('/guide/installation')" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 hover:text-brand-700 dark:border-white/15 dark:text-slate-200 dark:hover:text-brand-300">Install</a>
+              <a :href="href('/architecture/lifecycle')" class="rounded-full px-6 py-2.5 text-sm font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How it fits together →</a>
+            </div>
+          </div>
+          <!-- terminal -->
+          <div class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] shadow-2xl shadow-slate-900/20 dark:border-white/10">
+            <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
+              <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
+              <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+            </div>
+            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
+</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
+</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- install -->
+      <section class="mx-auto max-w-6xl px-6">
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-white/10 dark:bg-white/[0.03]">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="mr-2 text-sm font-semibold text-slate-900 dark:text-white">Install</span>
+            <button v-for="(cmd, os) in installs" :key="os" @click="installTab = os" class="rounded-full px-3 py-1 text-xs font-medium transition" :class="installTab === os ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-white/10'">{{ os }}</button>
+          </div>
+          <div class="mt-4 flex items-center gap-3 rounded-xl bg-[#191918] px-4 py-3 font-mono text-[13px] text-slate-200">
+            <span class="select-none text-slate-500">$</span>
+            <code class="flex-1 overflow-x-auto whitespace-nowrap">{{ installs[installTab] }}</code>
+            <button @click="copy(installs[installTab], 'install')" class="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs text-slate-400 transition hover:border-brand-400 hover:text-white">{{ copied === 'install' ? 'Copied' : 'Copy' }}</button>
+          </div>
+          <p class="mt-3 text-sm text-slate-500">Installs <code>kotlin-artisan</code> and the short alias <code>artisan</code>, then puts them on your PATH. Open a new terminal afterwards. <a :href="href('/guide/installation')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">More about installing</a></p>
+        </div>
+      </section>
+
+      <!-- layers -->
+      <section class="mx-auto max-w-6xl px-6 pt-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Every piece has one place</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">A module depends only on its own layer or the ones below it. The app depends on one module, and <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">App.kt</code> starts them all with one chain.</p>
+        <div class="mt-10 space-y-3">
+          <a v-for="(l, i) in layers" :key="l.name" :href="href('/architecture/structure')" class="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-400 dark:border-night-line dark:bg-night-card sm:flex-row sm:items-center">
+            <span class="w-32 shrink-0 font-mono text-sm font-semibold uppercase tracking-wider" :class="'text-slate-500'">{{ l.name }}</span>
+            <span class="flex flex-wrap gap-2">
+              <span v-for="m in l.modules" :key="m" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700 dark:border-night-line dark:bg-white/5 dark:text-slate-200">:{{ m }}</span>
+            </span>
+            <span class="text-sm text-slate-600 dark:text-slate-400 sm:ml-auto sm:max-w-sm sm:text-right">{{ l.text }}</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- features -->
+      <section class="mx-auto max-w-6xl px-6 py-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">What you'd copy from your last app, generated</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">The same setup in every app, written once, kept up to date by artisan. Your files stay yours.</p>
+        <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <a v-for="f in features" :key="f.title" :href="href(f.link)" class="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-0.5 hover:border-slate-400 dark:border-white/10 dark:bg-white/[0.02]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-xl dark:bg-white/5">{{ f.icon }}</div>
+            <h3 class="mt-4 font-semibold text-slate-900 dark:text-white">{{ f.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{{ f.text }}</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- screenshots -->
+      <section class="border-y border-slate-200 bg-slate-50/70 py-20 dark:border-white/10 dark:bg-white/[0.02]">
+        <div class="mx-auto max-w-6xl px-6">
+          <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Output that reads like a report</h2>
+          <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">Coloured boxed tables in a terminal. Compact tab-separated rows when the output goes to a script or an AI agent. This is real output from a production app.</p>
+          <div class="mt-10 grid gap-6 md:grid-cols-2">
+            <figure v-for="s in shots" :key="s.src" class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] dark:border-white/10">
+              <img :src="s.src" :alt="s.alt" class="w-full" loading="lazy">
+              <figcaption class="border-t border-white/5 px-4 py-2.5 font-mono text-xs text-slate-400">{{ s.cap }}</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-3xl px-6 py-20 text-center">
+        <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <div class="mt-8 flex justify-center gap-3">
+          <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
+        </div>
+      </section>
+
+      <footer class="border-t border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-white/10">
+        Released under the <a :href="repo + '/blob/main/LICENSE'" class="hover:text-brand-600">MIT License</a>. Copyright © 2026 ravisorathiya
+      </footer>
+    </main>
+
+    <!-- ============ docs ============ -->
+    <div v-else key="docs" class="mx-auto flex max-w-[90rem]">
+      <!-- sidebar -->
+      <div v-if="menuOpen" class="fixed inset-0 z-30 bg-black/30 backdrop-blur-sm lg:hidden" @click="menuOpen = false"></div>
+      <aside ref="sidebar" class="fixed bottom-0 top-16 z-30 w-72 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-6 pb-10 pt-6 transition-transform dark:border-white/10 dark:bg-night lg:sticky lg:block lg:h-[calc(100vh-4rem)] lg:translate-x-0 lg:bg-transparent dark:lg:bg-transparent"
+             :class="menuOpen ? 'translate-x-0' : '-translate-x-full'">
+        <nav>
+          <div v-for="g in sidebar" :key="g.text" class="mb-7">
+            <p class="mb-2 text-[13px] font-semibold uppercase tracking-wider text-slate-900 dark:text-white">{{ g.text }}</p>
+            <ul class="space-y-0.5 border-l border-slate-200 dark:border-white/10">
+              <li v-for="item in g.items" :key="item.path">
+                <a :href="href(item.path)" @click="menuOpen = false" :aria-current="item.path === path ? 'page' : null"
+                   class="-ml-px block border-l py-1.5 pl-4 text-[14px] transition"
+                   :class="item.path === path ? 'border-brand-500 font-medium text-brand-700 dark:text-brand-400' : 'border-transparent text-slate-600 hover:border-slate-400 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">{{ item.text }}</a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- content -->
+      <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
+        <div class="mx-auto max-w-3xl">
+          <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
+          <div v-if="loading" class="space-y-4">
+            <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 w-5/6 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+          </div>
+          <transition name="page" mode="out-in" appear @after-enter="buildToc">
+          <article v-show="!loading" :key="renderedPath" ref="article" @click="onArticleClick"
+                   class="doc prose prose-slate max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:tracking-tight prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0"
+                   v-html="html"></article>
+          </transition>
+
+          <!-- the latest release, and the one command that gets it: a small terminal -->
+          <div v-if="!loading && page" class="update-term mt-14">
+            <div class="update-term-bar"><i></i><i></i><i></i><span>update</span><button class="update-term-copy" @click="copy('artisan self:update', 'self-update')">{{ copied === 'self-update' ? 'Copied' : 'Copy' }}</button></div>
+            <code class="update-term-line"><span class="update-term-prompt">$</span> artisan self:update</code>
+            <span class="update-term-comment"># latest <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a><template v-if="releasedText"> · {{ releasedText }}</template> · <a :href="href('/changelog')">what's new →</a></span>
+            <span class="update-term-next" aria-hidden="true"><span class="update-term-prompt">$</span><i></i></span>
+          </div>
+
+          <div v-if="!loading && page" class="mt-8 border-t border-slate-200 pt-6 dark:border-white/10">
+            <a v-if="page.file" :href="editUrl" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:underline dark:text-slate-400">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>
+              Edit this page on GitHub
+            </a>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+              <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
+              </a>
+              <span v-else></span>
+              <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">Next</span>
+                <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- on this page -->
+      <aside class="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 overflow-y-auto py-10 pr-6 xl:block">
+        <div v-if="toc.length">
+          <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">On this page</p>
+          <ul class="space-y-1.5 border-l border-slate-200 text-[13px] dark:border-white/10">
+            <li v-for="h in toc" :key="h.id">
+              <a :href="href(path + '#' + h.id)" @click.prevent="scrollTo(h.id)"
+                 class="-ml-px block border-l transition"
+                 :class="[h.level === 3 ? 'pl-7' : 'pl-4', activeId === h.id ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white']">{{ h.text }}</a>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+    </transition>
+
+    <!-- ============ search ============ -->
+    <div v-if="searchOpen" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-[12vh] backdrop-blur-sm" @click.self="searchOpen = false">
+      <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
+        <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
+          <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+                 class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
+          <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
+        </div>
+        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
+          <li v-for="(r, i) in results" :key="r.key">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
+               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+              <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
+              <span class="block font-medium">{{ r.title }}</span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+            </a>
+          </li>
+        </ul>
+        <p v-else-if="query" class="px-4 py-10 text-center text-sm text-slate-500">No results for "{{ query }}"</p>
+        <p v-else class="px-4 py-8 text-center text-sm text-slate-500">Try <button class="text-brand-700 dark:text-brand-400" @click="query = 'dark'">dark</button>, <button class="text-brand-700 dark:text-brand-400" @click="query = 'remote config'">remote config</button> or <button class="text-brand-700 dark:text-brand-400" @click="query = 'permission'">permission</button></p>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="../../vendor/vue.js"></script>
+  <script defer src="../../vendor/marked.js"></script>
+  <script defer src="../../vendor/highlight.js"></script>
+  <script defer src="../../vendor/highlight-powershell.js"></script>
+  <script defer src="../../vendor/highlight-kotlin.js"></script>
+  <script defer src="../../vendor/highlight-groovy.js"></script>
+  <script defer src="../../live.js"></script>
+  <script defer src="../../app.js"></script>
+</body>
+</html>

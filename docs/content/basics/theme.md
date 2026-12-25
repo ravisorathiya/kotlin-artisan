@@ -4,43 +4,49 @@
 PhotoCraft is Purple: one brand colour, the same in light and dark, with only the surfaces changing. The editor's toolbar, the Save button and the ad cards all read `?attr/app*`. Picked in [step 1](#/guide/first-app).
 :::
 
-Every colour in a make:app project comes from one scheme of theme attributes, `?attr/app*`, that resolves per mode.
-The same layout is right in light and in dark, with no `values-night` copy. One file holds the colours.
+Dark mode usually costs a second copy of every colour, and one day somebody writes `#FFFFFF` in a layout. It looks right
+on their phone, in light. At night, a white card shines out of a black screen.
 
-`artisan make:app` writes it as `:core:foundation:theme`, from the colour you pick (12 presets or your own
-`#RRGGBB`). `make:ads` adds it to an older project, since the ads read their colours from it.
+In an artisan app a layout never names a colour. It names a role: this is a card, this is body text. The role finds the
+right colour for the mode the phone is in, so one layout is right in both. One file holds the colours behind the roles.
+
+`artisan make:app` writes all of this as `:core:foundation:theme`, from the colour you pick. `make:ads` adds it to an
+older project, because the ads read their colours from it too.
 
 ```tree
 core/foundation/theme/src/main/
-├── res/values/attrs.xml          the scheme: appPrimary, appCard, appTextPrimary, ... (17 roles)
-├── res/values/app_colors.xml     the palette: the brand once, light_* / dark_* surfaces. Rebrand here (yours)
+├── res/values/attrs.xml          The scheme: appPrimary, appCard, appTextPrimary, ... (17 roles)
+├── res/values/app_colors.xml     The palette: the brand once, light_* / dark_* surfaces. Rebrand here (yours)
 ├── res/values/themes.xml         Base.AppTheme (Material mapped onto the scheme, once) and AppTheme (light)
 ├── res/values-night/themes.xml   AppTheme with the dark values
 └── java/<pkg>/theme/
     ├── AppTheme.kt               color(ctx, attr), isDark, light / dark / current(ctx), switchTo(activity, mode)
-    └── ThemeSwap.kt              the crossfade when the mode changes
+    └── ThemeSwap.kt              The crossfade when the mode changes
 ```
 
 ## The scheme
 
+A role is a theme attribute that starts with `app`. There are 17, and most screens use five or six of them:
+
 | Attr | For |
 |---|---|
-| `appPrimary` / `appOnPrimary` | the brand colour (buttons, selected rows, titles) and text / icons on it |
-| `appPrimaryContainer` / `appOnPrimaryContainer` | a soft brand fill (chips, badges) and what sits on it |
-| `appAccent` / `appOnAccent` | a second highlight (progress, stars) and what sits on it |
-| `appBackground` | the screen background |
-| `appCard` / `appCardHigh` / `appCardHighest` | surfaces, from flat to raised |
-| `appAdCard` | the ad card: a step off the background so ads stand out |
-| `appTextPrimary` / `appTextSecondary` | body text, then hints and subtitles |
-| `appIconTint` | plain icons (toolbar, chevrons) |
-| `appOutline` / `appDivider` | strokes and unselected marks, then thin lines between rows |
-| `appOnImage` / `appScrim` | text over a picture, the dim behind a dialog (the same in both modes) |
+| `appPrimary` / `appOnPrimary` | The brand colour (buttons, selected rows, titles) and text / icons on it |
+| `appPrimaryContainer` / `appOnPrimaryContainer` | A soft brand fill (chips, badges) and what sits on it |
+| `appAccent` / `appOnAccent` | A second highlight (progress, stars) and what sits on it |
+| `appBackground` | The screen background |
+| `appCard` / `appCardHigh` / `appCardHighest` | Surfaces, from flat to raised |
+| `appAdCard` | The ad card: a step off the background so ads stand out |
+| `appTextPrimary` / `appTextSecondary` | Body text, then hints and subtitles |
+| `appIconTint` | Plain icons (toolbar, chevrons) |
+| `appOutline` / `appDivider` | Strokes and unselected marks, then thin lines between rows |
+| `appOnImage` / `appScrim` | Text over a picture, the dim behind a dialog (the same in both modes) |
 
 ## The palette from one colour
 
-**The brand is one colour in both modes.** `primary` and `accent` (and the text on them) are the same in light and
-dark, so the app looks like itself either way. Only the primary *containers*, the backgrounds, the cards and the text
-change per mode.
+Where do the colours behind those roles come from? You pick one, and `make:app` works out the rest.
+
+**The brand is that one colour, in both modes.** `primary`, `accent` and the text on them never change, so the app looks
+like itself day and night. The containers, backgrounds, cards and text do change, so each has a light and a dark value:
 
 ```xml title="core/foundation/theme/src/main/res/values/app_colors.xml"
 <!-- the Blue preset. brand: both modes -->
@@ -60,7 +66,7 @@ change per mode.
 ...
 ```
 
-make:app builds it from the colour you pick:
+What `make:app` decides for you:
 
 - **The 12 presets** are vibrant and still readable on both `#FAFAFA` and `#09090B`. Each has an accent that suits it:
   Red / amber, Pink / amber, Purple / yellow, Indigo / amber, Blue / amber, Sky / yellow, Teal / coral,
@@ -70,36 +76,69 @@ make:app builds it from the colour you pick:
 - The containers keep the hue: a light tint in light mode, a deep tone in dark mode.
 - The neutrals (background, cards, `ad_card`, text, lines) are the same zinc scale in every app.
 
-To rebrand later, change `primary` (and `accent`) once. Nothing else names a colour.
+A new brand colour next year is one edit: change `primary` (and `accent`) in this file. Nothing else in the project names
+a colour, so nothing else has to change.
 
 ## Use it
 
+In a layout, a drawable or a style, write `?attr/` and the role:
+
 ```xml
-<!-- layouts, drawables, styles: always ?attr/app*, never a hex, @color/... or ?attr/colorPrimary -->
 android:textColor="?attr/appTextPrimary"
 app:tint="?attr/appIconTint"
 <solid android:color="?attr/appCard" />
 ```
 
+You'll never write a hex value, `@color/...` or `?attr/colorPrimary` in a layout again. If a colour seems to be missing, look
+for its role in the table above.
+
+Sometimes a colour is needed in Kotlin, for a chart or a custom view. The roles work there too:
+
 ```kotlin
 import com.demo.photocraft.core.theme.R as ThemeR
 
-val primary = AppTheme.color(context, ThemeR.attr.appPrimary)   // the mode in use, from any context
-val card = activity.themeColor(ThemeR.attr.appCard)              // a themed context (an Activity)
-val dark = AppTheme.dark(context).themeColor(ThemeR.attr.appCard)
+val primary = AppTheme.color(context, ThemeR.attr.appPrimary)
+val card = activity.themeColor(ThemeR.attr.appCard)
+```
+
+The first works from any context, even the `Application`, which has no theme of its own. The second is shorter, and needs
+an Activity. To ask for a mode the phone isn't in, say which one:
+
+```kotlin
+val darkCard = AppTheme.dark(context).themeColor(ThemeR.attr.appCard)
 ```
 
 ## Wire it
 
-- `boot/AppBoot.kt` sets it first in the chain: `Bootstrap.setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme)`. The saved
-  light / dark / system mode applies before any screen opens.
-- The ads take their colours from it: `setAds { setColors { AdColors(background = themeColor(ThemeR.attr.appCard), ...) } }`.
-  The block runs once in light and once in dark.
-- Settings › Theme is a bottom sheet with an OK button. It saves the mode (`AppPrefs.theme`) and calls
-  `AppTheme.switchTo(activity, mode)`: the open screens restart in the new mode, the visible one crossfading. Never
-  call `AppCompatDelegate.setDefaultNightMode` yourself.
+`make:app` has wired it already, so this is what to look at when something seems off.
+
+The saved mode is applied before any screen opens, so the app never starts light and then turns dark. That's why the theme
+comes first in the chain in `boot/AppBoot.kt`:
+
+```kotlin title="app/.../boot/AppBoot.kt"
+Bootstrap.setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme)
+```
+
+The [ads](#/integrations/ads#the-look) come after it and take their colours from the same roles. Their `setColors { }`
+block runs once in light and once in dark, so an ad card always matches the screen around it.
+
+And when the user picks a mode? Settings › Theme is a bottom sheet with an OK button. It ends in one call:
+
+```kotlin
+AppTheme.switchTo(activity, mode)
+```
+
+That saves nothing by itself, so the sheet also sets `AppPrefs.theme`. The open screens restart in the new mode, and the
+one you're looking at crossfades.
+
+::: warning Don't switch the mode yourself
+`AppCompatDelegate.setDefaultNightMode` skips the crossfade. Always go through `AppTheme.switchTo`.
+:::
 
 ## A new colour role
+
+The 17 roles cover a normal app. When yours needs one more, say a warning colour, it takes four small steps, from the name
+to the first use:
 
 1. `attrs.xml`: `<attr name="appWarning" format="color" />`.
 2. `app_colors.xml`: `light_warning` and `dark_warning` (or one `warning` when it's the same in both modes).
@@ -112,6 +151,11 @@ val dark = AppTheme.dark(context).themeColor(ThemeR.attr.appCard)
 - The launch splash (`AppTheme.Splash`, in the app) is drawn before `AppTheme` exists: it uses
   `@color/light_background` / `@color/dark_background`.
 - A `Context` that isn't themed (the `Application`) has no `?attr` values: use `AppTheme.color(context, attr)`.
+
+## From here
+
+The colours are right in both modes. Make them move with [Animation](#/basics/animation), and look at the result in
+dark mode with a big font: [QA on a phone](#/recipes/qa).
 
 ## Takeaways
 

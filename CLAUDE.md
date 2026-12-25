@@ -40,10 +40,12 @@ copy in the scratch folder.
 `DocsSyncTest` fails the build on items marked ✔. The others are on you.
 
 1. ✔ `Registry.add(...)` in `commands/<Area>.kt`, registered from `registerBuiltIns()` in `Main.kt`.
-2. ✔ README `## Commands` table.
+2. ✔ Its place in `DocsTables.SECTIONS` (`src/test/.../DocsTables.kt`), then `./gradlew docs`: it writes the README and
+   "All commands" tables. Never edit those by hand.
 3. README feature section, if it's a headline feature.
 4. ✔ `docs/content/commands/<group>.md`: a `## <name>` section with an example.
-5. New module or recipe page: the `.md` in `docs/content/` + ✔ its `SIDEBAR` entry in `docs/app.js`.
+5. New module or recipe page: the `.md` in `docs/content/` + ✔ its `SIDEBAR` and `SEO` entries in `docs/app.js`.
+   ✔ Any page's text changed: `cd site && npm run pages`.
 6. It touches the `:ai` workspace: `src/main/resources/templates/ai/` (✔ a new skill is listed in `skill/README.md`
    and the workspace `README.md`).
 7. ✔ `CHANGELOG.md` entry `## x.y.z: ...` = `version` in `build.gradle.kts` (one version per feature).

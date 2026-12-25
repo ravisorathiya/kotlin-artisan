@@ -1,6 +1,7 @@
 # Skill: the docs site
 
-Use it for any page in `docs/`: the GitHub Pages site, Vue 3 + Tailwind from a CDN, no build step.
+Use it for any page in `docs/`: the GitHub Pages site, Vue 3 + Tailwind, both served from `docs/`. The site draws a page
+from its Markdown. Search engines read `docs/<section>/<page>/index.html`, which `cd site && npm run pages` writes from it.
 
 ## Shape
 
@@ -8,7 +9,8 @@ Use it for any page in `docs/`: the GitHub Pages site, Vue 3 + Tailwind from a C
   (`{ text, path, file }`); `DocsSyncTest` fails when a page and the sidebar disagree.
 - Sections: `guide/` (install, config, terminal), `recipes/` (a task end to end), `commands/` (one page per group,
   `## <command>` per command), `modules/` (what a generated module contains), `workspace/`.
-- Blocks: `::: tip Title` / `warning` / `danger` / `info` / `details`, closed by `:::`. `::: steps` turns its `###`
+- Blocks: `::: tip Title` / `important` / `warning` / `danger` / `info` / `details`, closed by `:::`. Colours: green for a
+  tip or something important, blue for info, yellow for a warning, red for danger or an error. `::: steps` turns its `###`
   headings into numbered steps. Links between pages: `#/guide/installation`.
 - **One example app: PhotoCraft** (`com.demo.photocraft`, Gallery → Editor → Preview, `make:app --multi --color
   purple`). Every example uses its names: `:feature:gallery` (`--layers`), `:feature:editor`, `editor_save_click`,
@@ -16,7 +18,35 @@ Use it for any page in `docs/`: the GitHub Pages site, Vue 3 + Tailwind from a C
 - A module or recipe page opens with `::: demo` (titled "In PhotoCraft"): what it does in PhotoCraft, and the tutorial
   step that builds it.
 - Focus: the result first; one job per page; lookup tables in `::: details` (keep the heading, so anchors work).
-- Diagrams, never ASCII art: a ```flow block draws a flow, one row per line (`A --label--> B | C // note`, `<-->` both
+- **Read it like a story.** Plain words first, the code beside them. Pick the block by what you're explaining:
+  - ```story: things that happen in order. `Title | one sentence | code` per line. The default for "how it works".
+  - ```screens: screens and the taps between them. `Main:main --a tap--> Gallery:grid`. What to draw: splash, list, main,
+    settings, grid, editor, photo, dialog.
+  - ```layers: what stands on what. `# Name // what for`, then `module | what it gives`.
+  - ```live: a terminal the reader can type in, one demo per line, from `DEMOS` in `docs/live.js`. Output lines are
+    what artisan really prints: check the command's code.
+- **Connect the dots, like Laravel's docs.** `architecture/container.md` and `basics/preferences.md` are the models:
+  1. Open with the problem the reader already has, then the piece that solves it.
+  2. A sentence before every code block, ending in a colon: why, and in which file.
+  3. A sentence after it: what to notice, or what artisan did behind it. Name something from the code.
+  4. End a section on the question the next one answers ("But what if the module isn't yours?").
+  5. The smallest example first, then one new thing per example. Split a block that shows three ways.
+  6. Reasons go in sentences. Bullets and tables are for looking up.
+  7. At most one callout per section, only for what would bite the reader. Never invent a reason: check the template.
+- **Code blocks:** `title="path/File.kt"` says where it goes. `{3,5-6}` after the language shades the lines the sentence is
+  about. `diff` shows a change. Comments in the code only when the sentence can't say it.
+- **Colour:** warm greys from the variables at the top of `docs/style.css`; never a hard-coded grey. Red (`--accent`) is for
+  the heading's `#`, a warning's icon, the active page, and one thing per diagram. No glow, no red fill.
+- **Search:** every page has a line in `SEO` (`docs/app.js`): a title and a description in the words people type into Google.
+  Never edit a generated `docs/<section>/<page>/index.html`. Write links as `#/basics/theme`: they become real addresses.
+- **Capitals:** a table cell, a bullet and a tree note start with a capital, unless they start with code or a name that is
+  written small (`artisan`, `adb`, `dp`).
+- **Join the pages.** Link where the question comes up, and end a page with a short "From here". A known term in
+  `code` links by itself the first time (`TERMS` in `docs/app.js`): add a new concept there. A heading that moves to
+  another page gets a line in `MOVED`. `DocsLinksTest` checks every link.
+- A new concept that solves a problem gets a section on `architecture/building-blocks.md`: the problem, the messy code
+  and its one line, where it goes, the command that shows it.
+- For what's left, a small technical flow, never ASCII art: a ```flow block draws a flow, one row per line (`A --label--> B | C // note`, `<-->` both
   ways, `"prose"` for a plain-words node, `# Group // subtitle` for a titled box, leading spaces for a branch). A
   ```tree block draws a folder listing from the usual `├──` text (two spaces before a comment). Both render in
   `renderFlow` / `renderTree` (`docs/app.js`).
@@ -24,10 +54,12 @@ Use it for any page in `docs/`: the GitHub Pages site, Vue 3 + Tailwind from a C
 
 ## Checklist
 
-1. Write the page; add it to `SIDEBAR`.
+1. `./gradlew newPage -Ppage=<section>/<name> -Ptitle="..." -Pkind=module|recipe|concept` (templates in
+   [docs_templates/](docs_templates/)), then write it.
 2. A command: a `## <name>` section with a `sh` example block, then what it changes and what it leaves alone.
 3. Preview: `python -m http.server 8000 -d docs`, open http://localhost:8000.
-4. `./gradlew test` (DocsSyncTest).
+4. A new Tailwind class or library version: `cd site && npm ci && npm run build`, and commit what it writes.
+5. `./gradlew docs`, `cd site && npm run pages`, then `./gradlew test` (DocsSyncTest, DocsLinksTest).
 
 ## Gotchas
 

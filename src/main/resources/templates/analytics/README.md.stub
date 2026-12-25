@@ -66,7 +66,7 @@ depends on this one gets the same versions:
 | `firebase-perf`                                 | Performance Monitoring (app start, screens, network)   |
 | `timber`                                        | logging (`api`, so every module can call `Timber` too) |
 | `kotlinx-coroutines-android` + `-play-services` | background work, `await()` on Firebase tasks           |
-| `com.github.JpOriginDev:event-box`              | the floating event box (JitPack)                       |
+| `com.github.JpOriginDev:event-box`              | the floating event box, [Event Box](https://github.com/JpOriginDev/event-box) by Jaydeep Patel (JitPack) |
 
 - **Update Firebase:** change the BOM version in one place. Every Firebase library follows.
 - **Update Event Box:** `artisan event:box` moves it to the latest version.

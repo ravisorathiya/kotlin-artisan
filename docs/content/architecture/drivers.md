@@ -31,12 +31,14 @@ An artisan app has the same two parts, [the config folder](#/architecture/config
 
 ## The one way to do it
 
-Say PhotoCraft sells a Pro version. artisan doesn't generate payments, so this code is yours. The places it goes are
+Say PhotoCraft sells a Pro version. Today Google Play takes the money, but next year it may be RevenueCat. artisan doesn't generate payments, so this code is yours. The places it goes are
 the ones every artisan app has. It needs the multi-module app (`:domain` and `:data`, from `make:app --multi`).
 
 ::: steps
 
 ### Say what you need: an interface in `:domain`
+
+Start with what the app wants, before you look at any SDK:
 
 ```kotlin title="domain/.../payments/Payments.kt"
 interface Payments {
@@ -50,6 +52,8 @@ Use your app's words, never the SDK's. No `BillingClient`, no `Activity`: if an 
 next driver can't implement it.
 
 ### Write one class per driver in `:data`
+
+Now the real work, one class for each store:
 
 ```kotlin title="data/.../payments/PlayPayments.kt"
 class PlayPayments(private val app: Context) : Payments {
@@ -67,6 +71,8 @@ A store's payment sheet needs the Activity on screen. Finding it is the driver's
 
 ### Name the choice: one line in `:config`
 
+Two classes can do the job, so somewhere the app has to say which. That's a switch, and switches live in the config folder:
+
 ```kotlin title="config/.../billing.kt"
 object BillingConfig {
     val DRIVER = PaymentDriver.PLAY
@@ -79,7 +85,9 @@ object BillingConfig {
 
 ### Let the provider pick
 
-```kotlin title="data/.../DataServiceProvider.kt"
+The last piece joins the choice to the class. The provider reads the switch once, when something first asks for `Payments`:
+
+```kotlin title="data/.../DataServiceProvider.kt" {6-9}
 import com.demo.photocraft.config.BillingConfig
 import com.demo.photocraft.config.BillingConfig.PaymentDriver
 
@@ -109,10 +117,10 @@ The code is one line. What sits behind it may need more, so plan for it:
 
 | You swap | In the code | Outside the code |
 |---|---|---|
-| The language loader, the list motion, test or live ads | one line in `:config`, ready today | your own ad units, for live ads |
-| Payments | one line, once both drivers are written | products set up with the new service, and past purchases still recognised |
-| The database | one binding, and a new repository class | users' saved data moved from the old database to the new one |
-| The ad network | not a one-line swap | the generated ads module is built on Google's SDK |
+| The language loader, the list motion, test or live ads | One line in `:config`, ready today | Your own ad units, for live ads |
+| Payments | One line, once both drivers are written | Products set up with the new service, and past purchases still recognised |
+| The database | One binding, and a new repository class | Users' saved data moved from the old database to the new one |
+| The ad network | Not a one-line swap | The generated ads module is built on Google's SDK |
 
 ::: warning Keep Room behind the repository
 `make:database` writes Room entities, and a repository may return them as they are. That's fine while you stay on Room.

@@ -1,6 +1,5 @@
 package io.github.ravisorathiya.artisan
 
-import io.github.ravisorathiya.artisan.core.Registry
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,37 +17,20 @@ class DocsSyncTest {
     private val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "build.gradle.kts").isFile && File(it, "README.md").isFile }
     private fun read(path: String) = File(root, path).readText().replace("\r\n", "\n")
 
-    private fun commands(): List<String> {
-        registerBuiltIns()
-        val names = Registry.all().filter { !it.custom }.map { it.name }.filter { it !in undocumented }
-        Registry.clear() // the registry is global: don't leak every group into other tests
-        return names
-    }
-
-    /** README `## Commands` table: `make:` + `string` → make:string; the `—` row holds full names. */
-    private fun readmeCommands(): Set<String> {
-        val section = read("README.md").substringAfter("\n## Commands\n").substringBefore("\n## ")
-        val names = mutableSetOf<String>()
-        for (line in section.lines().filter { it.startsWith("| ") && !it.startsWith("| Group") }) {
-            val cells = line.split(Regex("""(?<!\\)\|""")).map { it.trim() }.filter { it.isNotEmpty() }
-            if (cells.size < 2) continue
-            val group = cells[0].trim('`').takeUnless { it == "—" }.orEmpty()
-            Regex("`([^`]+)`").findAll(cells[1]).forEach { names += group + it.groupValues[1].substringBefore(' ') }
-        }
-        return names
-    }
+    private fun commands(): List<String> = DocsTables.commands().map { it.name }.filter { it !in undocumented }
 
     @Test
-    fun `every command is in the README commands table`() {
-        val missing = commands() - readmeCommands()
-        assertTrue(missing.isEmpty(), "Add to README.md `## Commands`: $missing")
+    fun `the generated parts of the docs are up to date`() {
+        val stale = DocsTables.generated(root).filter { (path, text) -> read(path) != text }.keys
+        assertTrue(stale.isEmpty(), "Run ./gradlew docs: $stale differ from the Registry or the version")
     }
 
+    /** The index page is generated, so it doesn't count: a command needs words of its own on its group's page. */
     @Test
-    fun `every command is on a docs commands page`() {
-        val pages = File(root, "docs/content/commands").listFiles { f -> f.extension == "md" }!!.joinToString("\n") { it.readText() }
+    fun `every command is described on a docs commands page`() {
+        val pages = File(root, "docs/content/commands").listFiles { f -> f.extension == "md" && f.name != "index.md" }!!.joinToString("\n") { it.readText() }
         val missing = commands().filter { !Regex("""(?<![\w:-])${Regex.escape(it)}(?![\w-])""").containsMatchIn(pages) }
-        assertTrue(missing.isEmpty(), "Describe in docs/content/commands/*.md: $missing")
+        assertTrue(missing.isEmpty(), "Describe in docs/content/commands/<group>.md: $missing")
     }
 
     @Test

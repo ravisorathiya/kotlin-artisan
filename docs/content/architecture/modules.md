@@ -6,6 +6,9 @@ PhotoCraft has two features: `:feature:gallery` (with its own domain and data) a
 
 ## What it sets up
 
+One module is fine for a small app. Then the build gets slow, the gallery reaches into the editor's classes, and nobody can
+change one without opening the other. Splitting the app helps, but the wiring between the parts is a week of work.
+
 `make:app` can write the app as one module (the default) or as **many modules**: `:app` is the launcher, each feature
 is its own module, and the shared business logic is in `:domain` and `:data`. `make:feature` adds a feature, and
 `make:screen` adds one screen to a module you pick. No module depends on another feature or on the app: screens
@@ -13,7 +16,7 @@ open each other **by route**, and repositories come from the **[Container](#/arc
 
 ```tree
 PhotoCraft/
-├── app/                      the launcher: App.kt (one line), boot/, Splash, Language, Settings, the update dialog
+├── app/                      The launcher: App.kt (one line), boot/, Splash, Language, Settings, the update dialog
 ├── feature/
 │   ├── main/                 MainActivity (make:app)
 │   ├── editor/               make:feature editor: one module, its screens
@@ -21,10 +24,10 @@ PhotoCraft/
 │       ├── presentation/     GalleryActivity, ViewModel, State, Action, Event, layout, strings
 │       ├── domain/           GalleryRepository, GalleryItem (plain Kotlin)
 │       └── data/             GalleryRepositoryImpl, GalleryServiceProvider
-├── domain/                   shared: models, repository interfaces, the Container (plain Kotlin)
-├── data/                     shared: the repository implementations, DataServiceProvider
-├── config/                   every switch, one file per concern (app.kt, ads.kt ...)
-└── core/                     the 11 core modules (the same in every app)
+├── domain/                   Shared: models, repository interfaces, the Container (plain Kotlin)
+├── data/                     Shared: the repository implementations, DataServiceProvider
+├── config/                   Every switch, one file per concern (app.kt, ads.kt ...)
+└── core/                     The 11 core modules (the same in every app)
 ```
 
 <figure class="mods">
@@ -52,18 +55,28 @@ PhotoCraft/
 </figure>
 
 ::: details The same, as text
-```flow
-:app --> :feature:main | :feature:editor | :feature:gallery:presentation | :data | :feature:gallery:data
-:feature:* --> :core:platform:bootstrap | :domain | its own :domain // bootstrap brings every core module
-"a feature's :data" --> its :domain | :domain
-:data --> :domain
+```layers
+# :app // the launcher. It knows every feature, and binds what they need
+:feature:main | the first screen
+:feature:editor | one feature, one module
+:feature:gallery | presentation, domain and data side by side (`--layers`)
+# :domain and :data // what features share, without knowing each other
+:domain | the interfaces and the container
+:data | the classes behind them
+# :core // comes whole, through `bootstrap`
+:core:platform:bootstrap | every core module, in one line
 ```
+
+A feature never depends on another feature. It opens one [by its route](#/architecture/navigation), and shares through
+`:domain`.
 :::
 
 Why `:domain` and `:data` aren't under `core/`: core is infrastructure that's the same in every app (theme, ads,
 Firebase). `domain` and `data` are this app's own logic.
 
 ## Run it
+
+You decide once, when you create the app. After that, each feature is one command:
 
 ```sh
 artisan make:app                          # asks the colour, then "Multi-module?" (Enter = no)
@@ -80,12 +93,14 @@ With no name, `make:feature` and `make:screen` ask for one. Every form of a name
 
 ## What it changed in your project
 
+A new module touches more files than you'd like to remember. These are all of them:
+
 | File | Change |
 |---|---|
 | `settings.gradle(.kts)` | `// feature:` and `// data:` groups of includes, after the core block |
 | `app/build.gradle(.kts)` | `implementation(project(":feature:<name>"))` (with `--layers`: `:feature:<name>:presentation` and `:feature:<name>:data`), `implementation(project(":data"))` |
-| `feature/<name>/build.gradle(.kts)` (with `--layers`: `feature/<name>/presentation/`, `domain/`, `data/`) | a library module in the app's style (plugins, compileSdk, minSdk, JVM target, catalog), `viewBinding = true` |
-| `feature/<name>/src/main/AndroidManifest.xml` | the feature's activity (`nosensor`, like every screen) |
+| `feature/<name>/build.gradle(.kts)` (with `--layers`: `feature/<name>/presentation/`, `domain/`, `data/`) | A library module in the app's style (plugins, compileSdk, minSdk, JVM target, catalog), `viewBinding = true` |
+| `feature/<name>/src/main/AndroidManifest.xml` | The feature's activity (`nosensor`, like every screen) |
 | `core/platform/base/.../nav/Routes.kt` | `const val EDITOR = "editor"` (yours: never overwritten) |
 | `app/.../navigation/routes.kt` | `Routes.EDITOR opens EditorActivity::class`; with `--layers`, `EditorServiceProvider(app)` in `boot/Providers.kt` |
 | `values*/strings.xml` | `editor_title`, `editor_back`, in English in every language folder: translate them there |
@@ -95,6 +110,8 @@ With no name, `make:feature` and `make:screen` ask for one. Every form of a name
 
 ::: steps
 ### Open the feature from another module
+
+Main can't import the gallery's Activity, because it doesn't know that module. So it asks for the screen by name:
 
 ```kotlin
 binding.mainEdit.onClick { open(Routes.GALLERY) }                   // Main → Gallery
@@ -106,19 +123,23 @@ Ads.inter(this, "main_open_gallery") { open(Routes.GALLERY) }        // an inter
 
 ### Read what it was opened with
 
+The editor now has an id to look up. It doesn't have to dig in the Intent: the extras are in the ViewModel's handle:
+
 ```kotlin
 class EditorViewModel(
     private val handle: SavedStateHandle,
 ) : BaseViewModel<EditorState, EditorAction, EditorEvent>(EditorState()) {
-    private val id: Long = handle["id"] ?: 0L                 // the Intent's extras are in the handle
-    val query = handle.getStateFlow("query", "")              // kept through process death
+    private val id: Long = handle["id"] ?: 0L
+    val query = handle.getStateFlow("query", "")
     fun search(text: String) { handle["query"] = text }
 }
 ```
 
+`query` goes in the same handle, so what the user typed is still there after Android kills the app in the background.
+
 ### Give it a repository
 
-In `:domain` (or the feature's own `domain`), the interface. In `:data`, the implementation, bound once:
+An id is not a photo. Something has to load it, and that's a repository. The interface goes in `:domain` (or the feature's own `domain`), the implementation in `:data`, bound once:
 
 ```kotlin
 // :domain
@@ -133,6 +154,8 @@ private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Con
 
 ### A ViewModel that needs a Context
 
+Most ViewModels don't need one. When yours does, to read a file or a system service, take the Application:
+
 ```kotlin
 class GalleryViewModel(app: Application, private val handle: SavedStateHandle) :
     BaseAndroidViewModel<GalleryState, GalleryAction, GalleryEvent>(app, GalleryState())
@@ -143,6 +166,8 @@ private val viewModel by screenViewModel { handle -> GalleryViewModel(applicatio
 `context` in it is the Application: safe to keep, unlike an Activity.
 
 ### Sync Gradle
+
+New modules only exist for Android Studio after a sync, so do it once, then run the app.
 :::
 
 ## How it works

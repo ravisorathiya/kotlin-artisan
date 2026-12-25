@@ -7,15 +7,18 @@ your agent the new way too.
 
 ## artisan first
 
-Ask an agent for a new screen and it starts typing files. With the skills installed, its first rule is another one:
+Ask an agent for a new [screen](#/basics/screens) and it starts typing files. With the skills installed, its first rule is another one:
 **look for a command before writing by hand.** It applies whenever you ask it to make, scaffold, show, check, manage
 or remove something.
 
-```flow
-"you: add a database for photos" --> "artisan find database" --> "artisan make:database" --> "it writes only what is special to your app"
+```story
+You ask, in your own words | "Add a database for photos." |
+The agent looks before it writes | Is there a command for that? | artisan find database
+The command does the setup | The same way as in every app. | artisan make:database
+The agent writes the rest | Only what is special to your app. |
 ```
 
-No command fits? The agent writes the code by hand, in the shape the area's skill describes.
+No command fits? The agent writes the code by hand, in the shape the area's skill describes, and in the place its [building block](#/architecture/building-blocks) gives it.
 
 ## How the dots connect
 
@@ -117,6 +120,8 @@ Step 5 loops back to 4: every update teaches your agent the new rule.
 
 ## Run it
 
+You can also install them yourself, for one agent or for all:
+
 ```sh
 artisan install:skills                  # every agent, the skills for what this project has
 artisan install:skills --agent claude   # Claude Code only
@@ -128,24 +133,28 @@ artisan asks **Update first?** before a generator when a newer release is out.
 
 ## Which skill when
 
+You don't pick a skill: the agent does, from the task. But it's good to know what it has:
+
 | Skill | Use it for | Comes with |
 |---|---|---|
-| `artisan` | the commands that generate and check the app | always |
-| `permission`, `crash-hardening`, `r8-keep` | runtime permissions, crash stack traces, reflection classes | always |
-| `dependency-update`, `upgrade`, `release-build` | libraries, AGP and SDK levels, the signed release | always |
-| `app-map`, `feature`, `bootstrap`, `theme`, `testing` | the layers, a new screen, the core modules, colours, ViewModel tests | the app |
-| `figma-screen` | a screen from a Figma design, checked on a phone against the export (`scripts/figma_compare.py`) | the app |
+| `artisan` | The commands that generate and check the app | Always |
+| `permission`, `crash-hardening`, `r8-keep` | Runtime permissions, crash stack traces, reflection classes | Always |
+| `dependency-update`, `upgrade`, `release-build` | Libraries, AGP and SDK levels, the signed release | Always |
+| `app-map`, `feature`, `bootstrap`, `theme`, `testing` | The layers, a new screen, the core modules, colours, ViewModel tests | The app |
+| `figma-screen` | A screen from a Figma design, checked on a phone against the export (`scripts/figma_compare.py`) | The app |
 | `firebase`, `analytics-events`, `logging`, `remote-keys` | Firebase, events, logs, Remote Config values | Firebase |
-| `ads`, `wire-ad` | a banner, native or interstitial, and placing one in a screen | ads |
-| `network` | a Retrofit API, a repository with `safeCall`, errors on screen | network |
-| `workflow` | plans, stages, bug lists, the release folder | the `:ai` workspace |
+| `ads`, `wire-ad` | A banner, native or interstitial, and placing one in a screen | Ads |
+| `network` | A Retrofit API, a repository with `safeCall`, errors on screen | Network |
+| `workflow` | Plans, stages, bug lists, the release folder | The `:ai` workspace |
 
 ## Where they land
+
+Each agent looks in its own folder, so the same skill is written in each:
 
 | Agent | Folder | Also |
 |---|---|---|
 | Claude Code | `.claude/skills/artisan-<name>/SKILL.md` | |
-| Codex and other `AGENTS.md` agents | `.agents/skills/artisan-<name>/SKILL.md` | a list in `AGENTS.md`, between `<!-- artisan:skills -->` markers |
+| Codex and other `AGENTS.md` agents | `.agents/skills/artisan-<name>/SKILL.md` | A list in `AGENTS.md`, between `<!-- artisan:skills -->` markers |
 | Cursor | `.cursor/rules/artisan-<name>.mdc` | |
 
 ## How a skill stays current
@@ -166,9 +175,14 @@ run, artisan keeps your edit and shows the new artisan text as `.new`, so nothin
 `artisan purge skills` removes what `install:skills` wrote and leaves the rest of `AGENTS.md` alone.
 :::
 
+## From here
+
+Skills teach an agent *how*. The [`:ai` workspace](#/workspace/ai) tells it *what*: the plans, the events, what's done
+and what's next. You and your agent then drive on the same road: [The steering wheel](#/guide/steering-wheel).
+
 ## Takeaways
 
 - The skills are the same conventions as the generators, written for an agent.
 - Update artisan, run one command, and your agent knows the new way.
 - Edit a skill freely: artisan never overwrites an edit, it shows the new version next to it.
-- One skill per module, installed only for what your project has.
+- One skill per [module](#/architecture/structure), installed only for what your project has.

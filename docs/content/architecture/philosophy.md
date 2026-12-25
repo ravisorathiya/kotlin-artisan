@@ -5,6 +5,9 @@
 write whole setups, and defaults that work before you touch a setting.
 :::
 
+Every Android project starts with the same hundred small decisions. Where do the ads go, what is an event called, who loads the
+data? None of them makes your app better, and every team argues about them again. This page is about making them once.
+
 ## Why this exists
 
 I know Laravel. Its principles inspired me to build kotlin-artisan, for Kotlin and Android: the same front door, the
@@ -53,69 +56,9 @@ app has one way to do that too, the same for payments, a database or anything el
 
 ## Not a library, on purpose
 
-artisan is a tool, not a library, and it will never become one: the world has enough of those. It follows a convention,
-writes plain code into your project, then steps away. Need it different? Override that part, or edit the file. You stop rebuilding the same
-plumbing in every app, and spend your time on the code that is yours.
-
-<div class="versus">
-<div class="vs lib">
-<p class="vs-title"><span>✕</span> A library</p>
-<div class="vs-visual" aria-hidden="true">
-<span class="vs-app">your app</span>
-<span class="vs-wire"><i></i></span>
-<span class="blackbox">🔒 some-sdk:2.3.1<small>compiled, closed</small></span>
-</div>
-<ul>
-<li>You depend on its version for as long as you use it.</li>
-<li>You can't change what happens inside; a fix waits for its next release.</li>
-<li>It decides your structure.</li>
-</ul>
-</div>
-<div class="vs tool">
-<p class="vs-title"><span>✓</span> artisan</p>
-<div class="vs-visual term" aria-hidden="true">
-<code class="term-line">$ artisan make:ads</code>
-<span class="tree"><i style="--k:0">core/integration/ads/</i><i class="in" style="--k:1">Ads.kt</i><i class="in" style="--k:2">AdPlacements.kt</i><i class="in" style="--k:3">NativeAd.kt</i><i class="in" style="--k:4">README.md</i></span>
-</div>
-<ul>
-<li>The code lands in your project. Read it, change it, delete it.</li>
-<li>No dependency: remove artisan and the app still builds.</li>
-<li>An update is a diff: a <code>.new</code> sits next to any file you changed.</li>
-</ul>
-</div>
-</div>
-
-**A library hugs you, then it squeezes. artisan hands you the keys.** The whole case, and some banter: [Not another library](#/architecture/not-a-library).
-
-<p class="cmds-title">Every <code>make:</code> command works this way, and writes a whole feature, beyond UI:</p>
-<div class="cmds">
-<div class="cmd" style="--n:0"><code>make:screen</code><span class="chips"><i>Activity</i><i>ViewModel</i><i>State</i><i>Action</i><i>Event</i></span><span class="cap">five files, layout, strings, events</span></div>
-<div class="cmd" style="--n:1"><code>make:firebase</code><span class="chips"><i>Crashlytics</i><i>Remote Config</i><i>events</i></span><span class="cap">one module, wired into every module</span></div>
-<div class="cmd" style="--n:2"><code>make:ads</code><span class="chips"><i>banner</i><i>native</i><i>interstitial</i><i>app open</i></span><span class="cap">every format, with a More Apps fallback</span></div>
-<div class="cmd" style="--n:3"><code>make:network</code><span class="chips"><i>Retrofit</i><i>OkHttp</i><i>safeCall</i></span><span class="cap">one client, retries, a no-internet check</span></div>
-<div class="cmd" style="--n:4"><code>make:lang</code><span class="chips"><i>12 languages</i><i>strings</i><i>locale config</i></span><span class="cap">every string, in every language</span></div>
-</div>
-
-<div class="shad">
-<p class="shad-head">Same idea as <a href="https://ui.shadcn.com" target="_blank" rel="noopener noreferrer">shadcn/ui</a>, taken <strong>beyond UI</strong>.</p>
-<div class="shad-pair">
-<div class="win"><div class="win-bar"><i></i><i></i><i></i><span>shadcn/ui</span></div><code class="win-cmd"><b>$</b> npx shadcn add button</code><span class="win-out"><i style="--k:1">components/ui/button.tsx</i></span><span class="win-cap"><span class="scope" style="--w:22%"></span>one component</span></div>
-<div class="win big"><div class="win-bar"><i></i><i></i><i></i><span>kotlin-artisan</span></div><code class="win-cmd"><b>$</b> artisan make:ads</code><span class="win-out"><i style="--k:1">core/integration/ads/</i><i style="--k:2">Ads.kt, AdPlacements.kt</i><i style="--k:3">wired at start, Gradle</i><i style="--k:4">events in event.md</i><i style="--k:5">README.md, an agent skill</i></span><span class="win-cap"><span class="scope" style="--w:100%"></span>a whole feature</span></div>
-</div>
-<div class="shad-facts"><span>✓ You own the code</span><span>✓ No runtime dependency</span><span>✓ Copied in, not installed</span></div>
-</div>
-
-::: details Side by side, as a table
-| | shadcn/ui | kotlin-artisan |
-|---|---|---|
-| Copies | a component | a whole feature: module, wiring, routes, events, docs page |
-| Command | `npx shadcn add button` | `artisan make:ads` |
-| You own the code | yes | yes |
-| Runtime dependency | none | none |
-:::
-
-Rails and Laravel work the same way: their generators write code you keep. The same conventions teach your agent too:
-[Agent skills](#/workspace/skills).
+artisan writes plain code into your project, then steps away. Need it different? Override that part, or edit the file:
+it's yours. Rails and Laravel generators work the same way, and so does shadcn/ui. Why that beats one more dependency:
+[Not another library](#/architecture/not-a-library).
 
 ## Who we learn from
 
@@ -157,18 +100,18 @@ one writes the files in the one expected place and shape, so a team's apps look 
 | Laravel | Rails | kotlin-artisan |
 |---|---|---|
 | `php artisan` (PHP) or `laravel` (Rust, Go) is the front door | `rails` is the front door | `artisan` (`artisan list`) |
-| `laravel new`, a starter kit | `rails new` | [`make:app`](#/guide/first-app): nine layered modules, splash, language, settings |
+| `laravel new`, a starter kit | `rails new` | [`make:app`](#/guide/first-app): eleven layered modules, splash, language, settings |
 | `make:controller`, `make:model` | `rails generate controller`, `rails generate model` | `make:screen`, `make:feature` |
-| first-party packages | first-party gems | generated core modules: [Firebase](#/integrations/firebase), [Ads](#/integrations/ads), [Network](#/basics/network), [Languages](#/basics/languages), [Theme](#/basics/theme), Analytics |
+| First-party packages | First-party gems | Generated core modules: [Firebase](#/integrations/firebase), [Ads](#/integrations/ads), [Network](#/basics/network), [Languages](#/basics/languages), [Theme](#/basics/theme), Analytics |
 | `config/` and `.env` | `config/` | `:config` (`app.kt`, `ads.kt`, `splash.kt`, ...), `AdsConstant.kt` (Remote Config) |
+| `routes/web.php` | `config/routes.rb` | [`navigation/routes.kt`](#/architecture/navigation) |
 
 Two rows are shared by all three:
 
 - **The docs are part of the product.** Each module page is a wiring guide you can follow from top to bottom.
 - **An opinion you can override.** A file without the `artisan:managed` marker is yours, and artisan never overwrites it.
 
-Some things Laravel and Rails do are not in artisan (no ORM, no queues, no routing layer), and this page does not pretend
-they are.
+Some things Laravel and Rails do are not in artisan: there are no queues and no mail. This page does not pretend there are.
 
 ## Opinionated, on purpose
 
@@ -176,16 +119,16 @@ artisan tells you how to do certain things, and it says so. It is not neutral.
 
 | The way we do it | Why | Escape hatch |
 |---|---|---|
-| A screen is five files: Activity, ViewModel, State, Action, Event | every screen reads the same | write the extra files you need next to them |
-| State is a data class, and the ViewModel loads it in `onStart()` | no `savedInstanceState` checks in the Activity | one line of `viewModelConfig`, or override `state` |
-| A screen that differs overrides one setting: [The Override](#/architecture/override) | base classes never check `this is SomeScreen` | override the member itself (`state`, `onCreate`) |
-| A new screen behaviour is a pipe: `artisan make:pipe` ([the Screen Pipeline](#/architecture/override)) | `BaseActivity` never grows; one file per behaviour | a one-off for one screen goes in its `onCreate` |
-| One-time things (a toast, a navigation) are events | they fire once, not on every rotation | none needed |
-| Logs go through `logDebug`, never `Log.d` | release builds stay clean | none needed |
-| Colours are `?attr/app*` only | light and dark stay one system | copy the layout into the app |
-| Every string is in all 12 languages | no language is missing a text | `artisan check:strings` lists what's missing |
-| Keys live in `AdsConstant` | one place for Remote Config | add a key there, one line |
-| Releases go through `make:apk` / `make:aab` | the signing key and the names stay right | build with Gradle by hand |
+| A screen is five files: Activity, ViewModel, State, Action, Event | Every screen reads the same | Write the extra files you need next to them |
+| State is a data class, and the ViewModel loads it in `onStart()` | No `savedInstanceState` checks in the Activity | One line of `viewModelConfig`, or override `state` |
+| A screen that differs overrides one setting: [The Override](#/architecture/override) | Base classes never check `this is SomeScreen` | Override the member itself (`state`, `onCreate`) |
+| A new screen behaviour is a pipe: `artisan make:pipe` ([the Screen Pipeline](#/architecture/pipeline)) | `BaseActivity` never grows; one file per behaviour | A one-off for one screen goes in its `onCreate` |
+| One-time things (a toast, a navigation) are events | They fire once, not on every rotation | None needed |
+| Logs go through `logDebug`, never `Log.d` | Release builds stay clean | None needed |
+| Colours are `?attr/app*` only | Light and dark stay one system | Copy the layout into the app |
+| Every string is in all 12 languages | No language is missing a text | `artisan check:strings` lists what's missing |
+| Keys live in `AdsConstant` | One place for Remote Config | Add a key there, one line |
+| Releases go through `make:apk` / `make:aab` | The signing key and the names stay right | Build with Gradle by hand |
 
 If you follow it, the generators, the checks and the docs all fit. If you don't, nothing breaks, but you are on your own.
 
@@ -314,10 +257,10 @@ Ask first: **can a convention decide this?**
 
 | Instead of a setting | The convention |
 |---|---|
-| "which layout does this screen use?" | the screen's name picks `activity_<name>.xml` |
-| "which Remote Config key?" | the property name is the key |
-| "load on open or on a button?" | load in `onStart()`, a button sends `Refresh` |
-| "which module does Firebase go in?" | the generator wires it into every module that needs it |
+| "which layout does this screen use?" | The screen's name picks `activity_<name>.xml` |
+| "which Remote Config key?" | The property name is the key |
+| "load on open or on a button?" | Load in `onStart()`, a button sends `Refresh` |
+| "which module does Firebase go in?" | The generator wires it into every module that needs it |
 
 ::: tip Build with us
 kotlin-artisan is for the Android community, and it welcomes ideas and pull requests.

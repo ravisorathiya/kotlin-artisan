@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- written by site/pages.js from content/integrations/firebase.md f3429815ae65 -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Firebase in a Kotlin Android app · kotlin-artisan</title>
+  <link rel="canonical" href="https://ravisorathiya.github.io/kotlin-artisan/integrations/firebase/">
+  <meta name="robots" content="index, follow">
+  <meta name="description" id="seo-desc" content="Set up Firebase for Android in one module: Analytics, Crashlytics, Performance, Remote Config, Cloud Messaging and safe logging, wired by one command.">
+  <meta name="keywords" content="android, kotlin, code generator, cli, artisan, scaffolding, firebase, admob, jetpack, viewmodel, agent skills, claude code, codex, cursor, laravel, rails, shadcn">
+  <meta name="theme-color" content="#ff2d20">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="kotlin-artisan">
+  <meta property="og:url" id="og-url" content="https://ravisorathiya.github.io/kotlin-artisan/integrations/firebase/">
+  <meta property="og:title" id="og-title" content="Firebase in a Kotlin Android app · kotlin-artisan">
+  <meta property="og:description" id="og-desc" content="Set up Firebase for Android in one module: Analytics, Crashlytics, Performance, Remote Config, Cloud Messaging and safe logging, wired by one command.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" id="tw-title" content="Firebase in a Kotlin Android app · kotlin-artisan">
+  <meta name="twitter:description" id="tw-desc" content="Set up Firebase for Android in one module: Analytics, Crashlytics, Performance, Remote Config, Cloud Messaging and safe logging, wired by one command.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <script type="application/ld+json">
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Firebase","description":"Set up Firebase for Android in one module: Analytics, Crashlytics, Performance, Remote Config, Cloud Messaging and safe logging, wired by one command.","url":"https://ravisorathiya.github.io/kotlin-artisan/integrations/firebase/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Integrations"},{"@type":"ListItem","position":3,"name":"Firebase","item":"https://ravisorathiya.github.io/kotlin-artisan/integrations/firebase/"}]}]
+  </script>
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+
+  <!-- dark mode before first paint: no flash -->
+  <script>
+    (function () {
+      var t = localStorage.getItem('theme');
+      if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <!-- the page's own colours before the stylesheets arrive: no white flash on reload -->
+  <style>
+    html { background: #fff; color-scheme: light; }
+    html.dark { background: #161615; color-scheme: dark; }
+    [v-cloak] { display: none; }
+  </style>
+
+  <!-- tailwind.css and vendor/ are built by site/ (npm run build). tailwind.css stays after style.css: its utilities win -->
+  <link rel="preload" href="../../vendor/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../vendor/fonts.css">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../assets/tailwind.css">
+</head>
+<body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
+<noscript>
+  <main class="doc prose"><h1 id="firebase">Firebase</h1><div class="custom-block demo"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">In PhotoCraft</p>
+
+<p>PhotoCraft logs <code>gallery_photo_click</code>, <code>editor_save_click</code> and <code>preview_export_click</code>, and the console switches the editor&#39;s native with <code>showEditorNativeAd</code>. Built in <a href="/kotlin-artisan/build/firebase/">step 4</a>.</p>
+</div></div>
+
+
+<p>The app is out, and it&#39;s quiet. Is anyone using the new button? Did it crash for somebody in Brazil? Firebase can tell you,
+once you&#39;ve wired in its libraries, its plugins and its start-up code, in every module that has something to say.</p>
+<p><code>:core:integration:firebase</code> is that wiring, in one place. It gives every module:</p>
+<ul>
+<li><strong>Events</strong>, through <a class="term" href="/kotlin-artisan/integrations/events/"><code>firebaseEvent()</code></a>, and an event box for testers.</li>
+<li><strong>Crashlytics, Performance Monitoring, Remote Config and Cloud Messaging.</strong></li>
+<li><strong>Logging</strong> that&#39;s loud while you work and silent in a release.</li>
+<li><strong>The switches.</strong> <a class="term" href="/kotlin-artisan/architecture/configuration/"><code>:config</code></a> holds what you decide when you build, and <a class="term" href="/kotlin-artisan/integrations/remote-config/"><code>AdsConstant</code></a> holds what the console can change.</li>
+</ul>
+<p><a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> writes it. In an app you already have, one command creates it and wires it into every module:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:firebase</code></pre></div></div><p>Two parts are big enough for a page of their own: <a href="/kotlin-artisan/integrations/events/">Events</a>, what users do, and
+<a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a>, what you can change without a release.</p>
+<h2 id="how-it-connects">How it connects</h2><ol class="story"><li class="st-step"><span class="st-dot">1</span><div class="st-words"><strong>It starts before everyone else</strong><p>So the others can log from their first line.</p></div><code class="st-code">Analytics.init(app)</code></li><li class="st-step"><span class="st-dot">2</span><div class="st-words"><strong>Any module says what happened</strong><p>Events, logs and crashes, from anywhere.</p></div><code class="st-code">firebaseEvent · logging · Crash</code></li><li class="st-step"><span class="st-dot">3</span><div class="st-words"><strong>You see it right away</strong><p>In the event box on the phone, in logcat, and later in the console.</p></div><code class="st-code">the event box</code></li><li class="st-step"><span class="st-dot">4</span><div class="st-words"><strong>The console answers back</strong><p>Change a value there, and the open app follows.</p></div><code class="st-code">AdsConstant</code></li><li class="st-step"><span class="st-dot">5</span><div class="st-words"><strong>A release checks itself</strong><p>Test ads or the event box still on? The build says so.</p></div><code class="st-code">debug_config.gradle</code></li></ol><p>Knowing where a thing lives saves a search. The code is in <code>com.demo.photocraft.firebase</code>, one folder per feature:</p>
+<div class="tree-d"><div class="td-name td-root is-dir"><span>com.demo.photocraft.firebase</span></div><div class="td-name"><span>Analytics.kt</span></div><div class="td-note">Analytics.init(app), setIcon, setRemoteHolders, setUserId, setUserProperty</div><div class="td-name is-dir"><span>events/</span></div><div class="td-note"></div><div class="td-name"><span>FirebaseEvents.kt</span></div><div class="td-note">firebaseEvent(name, bundle)</div><div class="td-name is-dir"><span>remote/</span></div><div class="td-note"></div><div class="td-name"><span>AdsConstant.kt</span></div><div class="td-note">Ad units and remote switches: one line per key</div><div class="td-name"><span>RemoteValue.kt</span></div><div class="td-note">remoteString / remoteAdUnit / remoteInt / remoteLong / remoteDouble / remoteBoolean</div><div class="td-name"><span>RemoteConfig.kt</span></div><div class="td-note">Fetch + live updates of every <code>by remote...</code> property, awaitFetch, onApplied, the audit</div><div class="td-name is-dir"><span>crash/</span></div><div class="td-note"></div><div class="td-name"><span>Crash.kt</span></div><div class="td-note">Crash.log, Crash.record, Crash.setKey</div><div class="td-name is-dir"><span>messaging/</span></div><div class="td-note"></div><div class="td-name"><span>Messaging.kt</span></div><div class="td-note">Messaging.token, subscribe, unsubscribe, setAutoInit</div><div class="td-name is-dir"><span>log/</span></div><div class="td-note"></div><div class="td-name"><span>Logging.kt</span></div><div class="td-note">logging(message), logging(tag, throwable): breadcrumbs and non-fatals in release</div><div class="td-name"><span>AppLogger.kt</span></div><div class="td-note">logDebug / logInfo / logWarn / logError, with the caller's class and File.kt:line</div><div class="td-name"><span>AppLog.kt</span></div><div class="td-note">AppLog.d(...) / AppLog.tag(T).e(...): Timber calls</div><div class="td-name"><span>LogFlow.kt</span></div><div class="td-note">logFlow(&quot;Name&quot;).step() / .fail() / .end(), maskNumber()</div></div><p>Next to the code sit two files you rarely open. <code>consumer-rules.pro</code> strips logDebug and Timber from release builds, and
+<code>debug_config.gradle</code> sets the AdMob app id and <a href="#debug-config-and-release">checks a release</a>.</p>
+<p>Android Studio adds the imports on its own. If you need one by hand:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">import com.demo.photocraft.firebase.Analytics
+import com.demo.photocraft.firebase.events.firebaseEvent
+import com.demo.photocraft.firebase.remote.AdsConstant
+import com.demo.photocraft.firebase.remote.RemoteConfig
+import com.demo.photocraft.firebase.crash.Crash
+import com.demo.photocraft.firebase.messaging.Messaging
+import com.demo.photocraft.firebase.log.logging
+import com.demo.photocraft.firebase.log.logDebug</code></pre></div></div><p>A new feature goes in its own folder (e.g. <code>ads/</code>, <code>billing/</code>) with a matching package.</p>
+<h2 id="dependencies">Dependencies</h2><details class="custom-block details"><summary>The dependencies</summary>
+
+<p>Everything Firebase comes from <strong>one BOM</strong> (<code>firebase-bom</code> (latest)), declared here as <code>api</code>. Every module that
+depends on this one gets the same versions:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Library</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>firebase-analytics</code></td>
+<td>Events</td>
+</tr>
+<tr>
+<td><code>firebase-crashlytics</code></td>
+<td>Crash and non-fatal reports</td>
+</tr>
+<tr>
+<td><code>firebase-messaging</code></td>
+<td>Push</td>
+</tr>
+<tr>
+<td><code>firebase-config</code></td>
+<td>Remote Config</td>
+</tr>
+<tr>
+<td><code>firebase-perf</code></td>
+<td>Performance Monitoring (app start, screens, network)</td>
+</tr>
+<tr>
+<td><code>timber</code></td>
+<td>Logging (<code>api</code>, so every module can call <code>Timber</code> too)</td>
+</tr>
+<tr>
+<td><code>kotlinx-coroutines-android</code> + <code>-play-services</code></td>
+<td>Background work, <code>await(<wbr>)</code> on Firebase tasks</td>
+</tr>
+<tr>
+<td><code>com.<wbr>github.<wbr>JpOriginDev:event-box</code></td>
+<td>The floating event box, <a href="https://github.com/JpOriginDev/event-box" target="_blank" rel="noopener">Event Box</a> by <a href="https://github.com/JpOriginDev" target="_blank" rel="noopener">Jaydeep Patel</a> (JitPack)</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li><p><strong>Update Firebase:</strong> change the BOM version in one place. Every Firebase library follows.</p>
+</li>
+<li><p><strong>Update Event Box:</strong> <code>artisan event:box</code> moves it to the latest version. On 1.5.0 or later it also moves
+<code>Analytics.kt</code> to the new calls (<code>setAvailability</code>, <code>setBubbleStyle</code>). <code>Analytics.kt</code> needs 1.5.0 or later.</p>
+</li>
+<li><p><strong>Gradle plugins in the app module:</strong></p>
+<ul>
+<li><code>com.google.gms.google-services</code> and <code>google-services.json</code> are required;</li>
+<li><code>com.google.firebase.crashlytics</code> is needed for crash reports with readable stack traces;</li>
+<li><code>com.google.firebase.firebase-perf</code> adds the automatic network traces at build time.</li>
+</ul>
+<p>artisan adds each one at the latest version (Google Maven) in the root build (<code>apply false</code>) and the app.</p>
+</li>
+<li><p><strong>Feature modules:</strong> one line, <code>implementation(project(&quot;:core:platform:bootstrap&quot;))</code> (or this module). The libraries
+come with it (<code>api</code>); the plugins stay in the app module only.</p>
+</li>
+</ul>
+</details>
+
+
+<h2 id="what-it-changed-in-your-project">What it changed in your project</h2><details class="custom-block details"><summary>Every file it changed</summary>
+
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>settings.<wbr>gradle(<wbr>.<wbr>kts)</code></td>
+<td><code>include(<wbr>&quot;:core:integration:firebase&quot;)</code>, and JitPack for the Event Box</td>
+</tr>
+<tr>
+<td><code>gradle/<wbr>libs.<wbr>versions.<wbr>toml</code> (if you use one)</td>
+<td>The Firebase BOM, Timber, Event Box, the Google Services / Crashlytics / Performance plugins</td>
+</tr>
+<tr>
+<td>The app and each Android library&#39;s build file</td>
+<td><code>implementation(<wbr>project(<wbr>&quot;:core:integration:firebase&quot;))</code></td>
+</tr>
+<tr>
+<td>The app&#39;s build file</td>
+<td><code>apply(<wbr>from = rootProject.<wbr>file(<wbr>&quot;core/<wbr>integration/<wbr>firebase/<wbr>debug_config.<wbr>gradle&quot;))</code>, the plugins when <code>google-services.<wbr>json</code> is there</td>
+</tr>
+<tr>
+<td><code>AndroidManifest.<wbr>xml</code></td>
+<td>The AdMob app id reads <code>${admobAppId}</code></td>
+</tr>
+<tr>
+<td>Your <code>Application</code> (or a new <code>App.<wbr>kt</code>)</td>
+<td><code>Analytics...<wbr>init(<wbr>this)</code> in <code>onCreate(<wbr>)</code></td>
+</tr>
+</tbody></table>
+</div></details>
+
+
+<h2 id="wire-it-step-by-step">Wire it, step by step</h2><p>The module is already in every module and starts with your Application. Five steps are left to you, in this order. The
+sections after this one explain each part.</p>
+<div class="steps">
+
+<h3 id="sync-and-run-a-debug-build">Sync and run a debug build</h3><p>Sync Gradle, then run the app. An event box bubble shows on every screen, and logcat prints the mode in one line:
+<code>QA build · ads TEST · logging FULL · event box ON</code>. That line means Firebase is up.</p>
+<h3 id="log-your-first-event">Log your first event</h3><p>Call it where the user acts, then add its row to event.md under the screen&#39;s table:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">binding.editorSave.setOnClickListener { firebaseEvent(&quot;editor_save_click&quot;) }</code></pre></div></div><p>Tap the button, and the event shows in the box. <a class="term" href="/kotlin-artisan/integrations/events/#keep-them-in-sync"><code>artisan check:events</code></a> tells you if you forgot the row.</p>
+<h3 id="add-a-remote-config-key">Add a Remote Config key</h3><p>One line in <code>remote/AdsConstant.kt</code>, in the region it belongs to. Read it like a normal property:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">var showRateDialog by remoteBoolean(true)      // AdsConstant
+if (AdsConstant.showRateDialog) showRate()     // anywhere</code></pre></div></div><p>Add the same key in the Firebase console when you want to change it remotely, or publish them all from
+<code>ai/src/main/java/ai/assets/remote_config.json</code> (see <a href="/kotlin-artisan/integrations/remote-config/#publish-the-keys">Publish the keys</a>). The <code>RemoteConfigAudit</code> logcat table
+shows what each key is using.</p>
+<h3 id="log-through-the-module">Log through the module</h3><p>Replace <code>Log.d</code> / <code>printStackTrace()</code> with <code>logDebug(&quot;...&quot;)</code> / <code>logging(&quot;Tag&quot;, e)</code>. <code>./gradlew checkLogging</code> lists
+what&#39;s left; a release build fails until it&#39;s clean.</p>
+<h3 id="get-ready-for-the-play-store">Get ready for the Play Store</h3><p>Your id in <code>AdsConfig.APP_ID_LIVE</code> (<code>config/ads.kt</code>), then <code>EVENT_BOX = false</code> and <code>LIVE_ADS = true</code> (<code>config/app.kt</code>).
+The build&#39;s <code>Release guard:</code> line says when it&#39;s ready.</p>
+</div>
+
+
+<h2 id="set-up">Set up</h2><p>You didn&#39;t write this part: <code>artisan make:firebase</code> puts it in your Application, or creates <a class="term" href="/kotlin-artisan/architecture/lifecycle/"><code>App.kt</code></a> and names it in the
+manifest. It&#39;s worth a look, because everything else depends on it:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Analytics
+            .setIcon(R.mipmap.ic_launcher)
+            .setBubbleIconScaleType(ImageView.ScaleType.CENTER_CROP)
+            .setBubbleBackgroundColor(Color.parseColor(&quot;#0D9379&quot;))
+            .setBubbleBorderColor(Color.parseColor(&quot;#CCE6E1&quot;))
+            .setBubbleBorderWidthDp(1.5f)
+            .setBubbleCornerRadiusDp(-1f) // -1 = fully round
+            .init(this)
+    }
+}</code></pre></div></div><p>That one <code>init</code> starts Firebase, Timber (in debug builds), Crashlytics, the event box, and Remote Config for every key in
+<code>AdsConstant</code>. The lines above it are only the bubble&#39;s looks:</p>
+<ul>
+<li>The builder calls go before <code>init</code>. Each one is optional: one left out keeps the default shown above (the icon:
+the library&#39;s own).</li>
+<li><code>setDeltaTime(buttonVisible = true, shown = true)</code>: the clock button and the <code>+1.2s</code> times between events (off by
+default since Event Box 1.5.0). <code>setStartState(expanded = true, pinned = true)</code>: how the box opens.</li>
+<li><code>setShake(enabled = true, canShakeDisabled = true)</code>: shake the phone to bring the box back (a shake button in its
+header); <code>canShakeDisabled</code> also hides it on a shake, <code>canShakeEndSession</code> ends the session and clears the log.
+<code>sensitivity = Analytics.ShakeSensitivity.LIGHT / MEDIUM / HARD</code>. Off by default (Event Box 1.6.0).</li>
+<li><code>setRemoteHolders(AdsConstant, FeatureFlags)</code> does the same as <code>Analytics.init(this, AdsConstant, FeatureFlags)</code>.</li>
+<li>The switches (event box on/off, session hours, Crashlytics in debug) stay in the config files (<code>config/events.kt</code>, <code>config/firebase.kt</code>).</li>
+<li>After <a class="term" href="/kotlin-artisan/recipes/update/"><code>artisan self:update</code></a>, run <code>artisan make:firebase</code> again: files you haven&#39;t changed move to the new version, an
+edited one gets the new version next to it as <code>.new</code>, and the config files / <code>AdsConstant</code> are never touched (a switch the new code needs is added, values kept).<ul>
+<li>An edited <code>Analytics.kt</code> on the old Event Box calls is moved to <code>setAvailability</code> / <code>setBubbleStyle</code> in place,
+and Event Box goes up to 1.5.0 or later.</li>
+</ul>
+</li>
+</ul>
+<p>A new module that should log events or use Firebase: <code>implementation(project(&quot;:core:integration:firebase&quot;))</code>.</p>
+<h2 id="events">Events</h2><div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">firebaseEvent(&quot;editor_save_click&quot;)</code></pre></div></div><p>One line where the user acts, and you know if anyone did. How to name them, the sheet your product team reads, and the box
+testers watch are in
+<a href="/kotlin-artisan/integrations/events/">Events</a>.</p>
+<h2 id="crashlytics">Crashlytics</h2><p>Uncaught crashes are reported without you. What a report often lacks is the story: what was the user doing? Leave
+breadcrumbs, and the next report carries them:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">Crash.log(&quot;opened settings&quot;)
+Crash.setKey(&quot;screen&quot;, &quot;editor&quot;)
+Analytics.setUserId(user.id)</code></pre></div></div><p>Use your own id there, never an email or a phone number. An error you caught doesn&#39;t crash the app, so you&#39;d never hear of
+it. Record it, and it shows up next to the real crashes:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">try { load() } catch (e: IOException) { Crash.record(e, &quot;PlayerActivity.load&quot;) }</code></pre></div></div><ul>
+<li>Debug builds don&#39;t send reports (<code>FirebaseConfig.CRASHLYTICS_IN_DEBUG</code>).</li>
+<li><code>logging(tag, throwable)</code> also records a non-fatal in release builds (<code>FirebaseConfig.RECORD_CAUGHT_ERRORS</code>).</li>
+</ul>
+<h2 id="performance">Performance</h2><p>App start, screen rendering and network requests are measured without a line of code: the plugin adds that when the app
+builds. To time something of your own, put a trace around it, in any module:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">val trace = Firebase.performance.newTrace(&quot;load_feed&quot;)
+trace.start(); loadFeed(); trace.stop()</code></pre></div></div><p>Results are in the Firebase console › Performance, a few hours after the first runs.</p>
+<h2 id="remote-config">Remote Config</h2><p>Events tell you what&#39;s happening. Remote Config lets you change it, without a release:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">var showEditorNativeAd by remoteString(&quot;yes&quot;)</code></pre></div></div><p>One line in <code>AdsConstant</code>, and the console can change it while the app is open. How that works, and how to publish
+every key at once: <a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a>.</p>
+<h2 id="cloud-messaging">Cloud Messaging</h2><p>To send a push to one phone, your server needs its token. To send one to everybody who cares about a topic, let the app
+subscribe:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">lifecycleScope.launch {
+    val token = Messaging.token()
+    Messaging.subscribe(&quot;news&quot;)
+}</code></pre></div></div><p>With the app closed, Android shows the push for you. With the app open, it&#39;s up to you. Add a service to the app module and
+declare it in its manifest:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">class PushService : FirebaseMessagingService() {
+    override fun onMessageReceived(message: RemoteMessage) { /* build a notification */ }
+    override fun onNewToken(token: String) { /* send to your server */ }
+}</code></pre></div></div><div class="code-block"><div class="code-body"><pre><code class="hljs language-xml">&lt;service android:name=&quot;.PushService&quot; android:exported=&quot;false&quot;&gt;
+    &lt;intent-filter&gt;&lt;action android:name=&quot;com.google.firebase.MESSAGING_EVENT&quot; /&gt;&lt;/intent-filter&gt;
+&lt;/service&gt;</code></pre></div></div><p>Android 13+ needs <code>POST_NOTIFICATIONS</code>: ask for it first (the <a class="term" href="/kotlin-artisan/workspace/ai/"><code>:ai</code></a> workspace&#39;s <code>skill/permission.md</code> has the flow).</p>
+<h2 id="logging">Logging</h2><p><code>Log.d</code> works until you ship it: the line, and whatever it printed, is then in every user&#39;s logcat. These calls look as
+simple, and know the difference between your desk and the Play Store:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">logDebug(&quot;banner loaded&quot;)                    // D/GlobTag HomeActivity: banner loaded  ·  onLoaded(HomeActivity.kt:88)
+logWarn(&quot;cache empty, using defaults&quot;)       // also logVerbose / logInfo / logError / logWtf
+logging(&quot;Checkout_PaymentStarted&quot;)           // in release: a Crashlytics breadcrumb
+logging(&quot;SyncWorker.run&quot;, e)                 // a caught error: a Crashlytics non-fatal in release
+AppLog.tag(&quot;Player&quot;).d(&quot;seek %d&quot;, ms)        // Timber-style calls, without depending on Timber</code></pre></div></div><p>When a job has several steps and two run at once, their lines mix. <code>logFlow</code> puts one id on every line of a job, so you can
+filter logcat by <code>Upload#3fa1</code>:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">val flow = logFlow(&quot;Upload&quot;)
+flow.step(&quot;picked 3 files&quot;)
+flow.end(&quot;ok&quot;)                               // or flow.fail(&quot;api&quot;, e)</code></pre></div></div><ul>
+<li>Debug builds print, release builds don&#39;t. R8 strips <code>logDebug</code> and Timber there (<code>consumer-rules.pro</code>). Only
+<code>logging(...)</code> and <code>logFlow</code> reach release, as Crashlytics breadcrumbs and non-fatals (at most
+<code>CRASH_RECORD_MAX_PER_TAG</code> per tag).</li>
+<li>How much prints: <code>LoggingConfig.VOLUME</code>, which is <code>FULL</code>, <code>MEDIUM</code> (info and up, no lifecycle events), <code>LOW</code> (full
+until <code>LOW_FULL_UNTIL_SCREEN</code> opens, then warnings and errors) or <code>NONE</code>.</li>
+<li>Logcat tags: <code>GlobTag &lt;Class&gt;</code> (logDebug ...), <code>GlobalAppDebugLogger</code> (logging), <code>Flow</code>, <code>GlobalFirebaseEventNameTag</code>
+(events), <code>RemoteConfigAudit</code>. <code>artisan app:logcat &lt;tag&gt;</code>.</li>
+<li>Never in a log: phone numbers, emails, names, tokens. Use ids, counts, <code>maskNumber(n)</code>.</li>
+</ul>
+<p>Logs are for you. For what users do, use <code>firebaseEvent</code>. Working with an agent? <code>ai/.../skill/logging.md</code> teaches it these
+rules (<code>make:ai</code> and <code>make:firebase</code> add it).</p>
+<h2 id="debug-config-and-release">Debug config and release</h2><p>While you build, you want test ads and the event box. In the Play Store, you want neither. The switches live in <code>:config</code>,
+one file per concern (<a href="/kotlin-artisan/architecture/configuration/">Configuration</a>), and <strong>only two are flipped for a release</strong>, in
+<code>config/app.kt</code>:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th></th>
+<th>QA (the default)</th>
+<th>Play Store</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AppConfig.<wbr>EVENT_BOX</code></td>
+<td><code>true</code>: the event box on every screen</td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>AppConfig.<wbr>LIVE_ADS</code></td>
+<td><code>false</code>: Google&#39;s test units and app id; the console can&#39;t change them</td>
+<td><code>true</code>: the <code>live =</code> units and <code>AdsConfig.<wbr>APP_ID_LIVE</code>; the console can</td>
+</tr>
+</tbody></table>
+</div><p><strong>Which test units:</strong> <code>AdsConfig.TEST_IDS</code> (in <code>config/ads.kt</code>) picks Google&#39;s sample set for a test build.
+<code>NEXT_GEN</code> (the default) uses <code>/21775744923/example/…</code>: <code>adaptive-banner</code>, <code>fixed-size-banner</code>, <code>native</code>,
+<code>interstitial</code>, <code>app-open</code>, <code>rewarded</code>. <code>ADMOB</code> uses the classic <code>ca-app-pub-3940256099942544/…</code> ids. <code>AdsConstant</code> reads
+them through <code>TestAdIds</code> (<code>test = TestAdIds.native</code>). With <code>LIVE_ADS = true</code> they&#39;re not used.
+<code>make:firebase</code> adds a switch a config file lacks, and splits an older <code>AppSwitches.kt</code> into the files.</p>
+<p>Values marked <code>🔗 auto</code> follow those two (<code>LoggingConfig.TIMBER</code>, <code>LoggingConfig.VOLUME</code>, <code>AdsConfig.APP_ID</code>): give one its own value to
+break away. At start-up a debug build logs its mode in one line (<code>PRINT_CONFIG_ON_START</code>), e.g.
+<code>QA build · ads TEST · logging FULL · event box ON</code>.</p>
+<p>Every file of this module opens with a box saying what it is, how to use it and where to look in logcat, and is
+split into <code>// region</code> blocks (Android Studio folds them: Ctrl+Shift+- / Ctrl+Shift++). In the config files and
+<code>AdsConstant</code> add a key in the region it belongs to.</p>
+<p><code>debug_config.gradle</code> (in this folder) is applied by the app&#39;s build file. It reads the config files as text, so keep
+each switch a one-line <code>const val</code>:</p>
+<ul>
+<li><strong>The AdMob app id:</strong> the manifest&#39;s <code>com.google.android.gms.ads.APPLICATION_ID</code> reads <code>${admobAppId}</code>, which
+is the test or live id from <code>config/ads.kt</code>. Don&#39;t put a literal id back in the manifest.</li>
+<li><strong><code>checkReleaseSwitches</code></strong> runs before every release build and warns when the config isn&#39;t ready: the event
+box on, test ads, an empty <code>AdsConfig.APP_ID_LIVE</code>, or the audit on in release. It never fails the build.</li>
+<li><strong><code>checkLogging</code></strong> finds app code that logs around this module: <code>android.util.Log</code>, <code>printStackTrace()</code>,
+<code>println()</code>, or <code>stackTraceToString()</code> in a log call. Release builds fail on it, debug builds warn.
+<code>LoggingConfig.FAIL_RELEASE_ON_RAW_LOGS = false</code> makes it a warning everywhere. Run it any time: <code>./gradlew checkLogging</code>.</li>
+</ul>
+<p>Before a release: your ids in <code>AdsConfig.APP_ID_LIVE</code> and each <code>live = &quot;&quot;</code> in <code>AdsConstant</code> (or the console), then
+<code>EVENT_BOX = false</code> and <code>LIVE_ADS = true</code>, then build. The <code>Release guard:</code> line says when it&#39;s ready.</p>
+<h2 id="takeaways">Takeaways</h2><ul>
+<li>An event is <code>firebaseEvent(&quot;&lt;screen&gt;_&lt;thing&gt;_&lt;action&gt;&quot;)</code> plus its row in event.md.</li>
+<li>A remote value is one line in <code>AdsConstant</code>. Nothing else reads Remote Config.</li>
+<li>The config folder holds every switch, one file per concern; two of them (<code>AppConfig.EVENT_BOX</code>, <code>AppConfig.LIVE_ADS</code>) flip for a release.</li>
+<li>Logs go through <code>logDebug</code> / <code>logging</code>, never <code>android.util.Log</code>.</li>
+<li>Running <code>artisan make:firebase</code> again updates the module and never changes a value in the config files or <code>AdsConstant</code>.</li>
+</ul>
+<h2 id="rules">Rules</h2><ul>
+<li>Keep app logic out of this module: it&#39;s Firebase and logging only.</li>
+<li>Only one place calls <code>Analytics.init</code>: <code>Application.onCreate()</code>.</li>
+<li><code>AppConfig.EVENT_BOX = false</code> and <code>LIVE_ADS = true</code> in every Play Store build.</li>
+<li>App code logs through this module only (<code>checkLogging</code>).</li>
+</ul>
+<h2 id="remove-it">Remove it</h2><div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan purge firebase --dry-run</code></pre></div></div><p>It removes the module, its include and dependency lines, the catalog entries nothing else uses and its events in event.md (and the Analytics call it added to your Application). Calls you added (<code>firebaseEvent(...)</code>) stop it, with each <code>file:line</code> listed. See <a href="/kotlin-artisan/commands/tools/">purge</a>.</p>
+</main>
+  <nav aria-label="All pages">
+    <p>Getting started</p>
+    <ul>
+      <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+    </ul>
+    <p>Build PhotoCraft</p>
+    <ul>
+      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
+      <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+    </ul>
+    <p>Architecture</p>
+    <ul>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
+      <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+    </ul>
+    <p>The basics</p>
+    <ul>
+      <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
+      <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
+      <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
+      <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
+      <li><a href="/kotlin-artisan/basics/helpers/">Helpers</a></li>
+      <li><a href="/kotlin-artisan/basics/network/">Network</a></li>
+      <li><a href="/kotlin-artisan/basics/database/">Database</a></li>
+      <li><a href="/kotlin-artisan/basics/languages/">Languages</a></li>
+    </ul>
+    <p>Integrations</p>
+    <ul>
+      <li><a href="/kotlin-artisan/integrations/firebase/">Firebase</a></li>
+      <li><a href="/kotlin-artisan/integrations/events/">Events</a></li>
+      <li><a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a></li>
+      <li><a href="/kotlin-artisan/integrations/ads/">Ads</a></li>
+      <li><a href="/kotlin-artisan/integrations/playstore/">Play Store</a></li>
+    </ul>
+    <p>Recipes</p>
+    <ul>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+    </ul>
+    <p>Commands</p>
+    <ul>
+      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
+      <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+    </ul>
+    <p>Workspaces</p>
+    <ul>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+    </ul>
+    <p>Project</p>
+    <ul>
+      <li><a href="/kotlin-artisan/changelog/">Changelog</a></li>
+      <li><a href="/kotlin-artisan/contributing/">Contributing</a></li>
+    </ul>
+  </nav>
+</noscript>
+  <div id="app" v-cloak>
+    <div class="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-brand-500 transition-all duration-300" :style="{ transform: 'scaleX(' + progress + ')', opacity: progress > 0 && progress < 1 ? 1 : 0 }"></div>
+    <!-- ============ top bar ============ -->
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur dark:border-white/10 dark:bg-night/85">
+      <div class="mx-auto flex h-16 max-w-[90rem] items-center gap-4 px-4 sm:px-6">
+        <button class="-ml-1 rounded-md p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 lg:hidden" @click="menuOpen = !menuOpen" aria-label="Menu" v-if="!isHome">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a :href="href('/')" class="flex items-center gap-2.5 font-semibold text-slate-900 dark:text-white">
+          <img src="../../assets/logo.svg" alt="" class="h-7 w-7">
+          <span class="text-[17px] tracking-tight">kotlin-artisan</span>
+        </a>
+        <a :href="releaseUrl" target="_blank" rel="noopener" class="hidden rounded-full border border-slate-200 px-2 py-0.5 font-mono text-xs text-slate-600 hover:border-slate-400 dark:border-white/10 dark:text-slate-400 sm:inline">{{ version }}</a>
+
+        <button @click="openSearch" @pointerenter="warmSearch" @focus="warmSearch" aria-label="Search the docs" class="ml-auto flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 dark:text-slate-400 transition hover:border-brand-500 dark:border-white/10 dark:bg-white/5 md:ml-6 md:w-64">
+<!--          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>-->
+          <span class="hidden md:inline">Search docs</span>
+          <kbd class="ml-auto hidden rounded border border-slate-200 px-1.5 font-sans text-[11px] dark:border-white/10 md:inline">Ctrl K</kbd>
+        </button>
+
+        <nav class="ml-auto hidden items-center gap-6 text-sm font-medium lg:flex">
+          <a v-for="l in topNav" :key="l.path" :href="href(l.path)" class="transition hover:text-brand-600 dark:hover:text-brand-400" :class="section === l.section ? 'text-brand-700 dark:text-brand-400' : 'text-slate-600 dark:text-slate-300'">{{ l.text }}</a>
+        </nav>
+        <div class="flex items-center gap-1 lg:border-l lg:border-slate-200 lg:pl-4 dark:lg:border-white/10">
+          <button @click="toggleDark" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" :aria-label="dark ? 'Light mode' : 'Dark mode'">
+            <svg v-if="dark" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <svg v-else class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          </button>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" aria-label="GitHub">
+            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ home ============ -->
+    <transition name="view" mode="out-in">
+    <main v-if="isHome" key="home">
+      <section class="relative overflow-hidden">
+        <div class="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-16 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
+          <div>
+            <p class="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:text-slate-400">
+              <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span> Windows · macOS · Linux, Java 17+
+            </p>
+            <h1 class="text-5xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-6xl">
+              kotlin-artisan
+            </h1>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
+            <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+              One command turns a new Android Studio project into a whole app: eleven core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
+            </p>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+              <a :href="href('/guide/installation')" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 hover:text-brand-700 dark:border-white/15 dark:text-slate-200 dark:hover:text-brand-300">Install</a>
+              <a :href="href('/architecture/lifecycle')" class="rounded-full px-6 py-2.5 text-sm font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How it fits together →</a>
+            </div>
+          </div>
+          <!-- terminal -->
+          <div class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] shadow-2xl shadow-slate-900/20 dark:border-white/10">
+            <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
+              <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
+              <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+            </div>
+            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
+</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
+</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- install -->
+      <section class="mx-auto max-w-6xl px-6">
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-white/10 dark:bg-white/[0.03]">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="mr-2 text-sm font-semibold text-slate-900 dark:text-white">Install</span>
+            <button v-for="(cmd, os) in installs" :key="os" @click="installTab = os" class="rounded-full px-3 py-1 text-xs font-medium transition" :class="installTab === os ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-white/10'">{{ os }}</button>
+          </div>
+          <div class="mt-4 flex items-center gap-3 rounded-xl bg-[#191918] px-4 py-3 font-mono text-[13px] text-slate-200">
+            <span class="select-none text-slate-500">$</span>
+            <code class="flex-1 overflow-x-auto whitespace-nowrap">{{ installs[installTab] }}</code>
+            <button @click="copy(installs[installTab], 'install')" class="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs text-slate-400 transition hover:border-brand-400 hover:text-white">{{ copied === 'install' ? 'Copied' : 'Copy' }}</button>
+          </div>
+          <p class="mt-3 text-sm text-slate-500">Installs <code>kotlin-artisan</code> and the short alias <code>artisan</code>, then puts them on your PATH. Open a new terminal afterwards. <a :href="href('/guide/installation')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">More about installing</a></p>
+        </div>
+      </section>
+
+      <!-- layers -->
+      <section class="mx-auto max-w-6xl px-6 pt-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Every piece has one place</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">A module depends only on its own layer or the ones below it. The app depends on one module, and <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">App.kt</code> starts them all with one chain.</p>
+        <div class="mt-10 space-y-3">
+          <a v-for="(l, i) in layers" :key="l.name" :href="href('/architecture/structure')" class="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-400 dark:border-night-line dark:bg-night-card sm:flex-row sm:items-center">
+            <span class="w-32 shrink-0 font-mono text-sm font-semibold uppercase tracking-wider" :class="'text-slate-500'">{{ l.name }}</span>
+            <span class="flex flex-wrap gap-2">
+              <span v-for="m in l.modules" :key="m" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700 dark:border-night-line dark:bg-white/5 dark:text-slate-200">:{{ m }}</span>
+            </span>
+            <span class="text-sm text-slate-600 dark:text-slate-400 sm:ml-auto sm:max-w-sm sm:text-right">{{ l.text }}</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- features -->
+      <section class="mx-auto max-w-6xl px-6 py-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">What you'd copy from your last app, generated</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">The same setup in every app, written once, kept up to date by artisan. Your files stay yours.</p>
+        <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <a v-for="f in features" :key="f.title" :href="href(f.link)" class="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-0.5 hover:border-slate-400 dark:border-white/10 dark:bg-white/[0.02]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-xl dark:bg-white/5">{{ f.icon }}</div>
+            <h3 class="mt-4 font-semibold text-slate-900 dark:text-white">{{ f.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{{ f.text }}</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- screenshots -->
+      <section class="border-y border-slate-200 bg-slate-50/70 py-20 dark:border-white/10 dark:bg-white/[0.02]">
+        <div class="mx-auto max-w-6xl px-6">
+          <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Output that reads like a report</h2>
+          <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">Coloured boxed tables in a terminal. Compact tab-separated rows when the output goes to a script or an AI agent. This is real output from a production app.</p>
+          <div class="mt-10 grid gap-6 md:grid-cols-2">
+            <figure v-for="s in shots" :key="s.src" class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] dark:border-white/10">
+              <img :src="s.src" :alt="s.alt" class="w-full" loading="lazy">
+              <figcaption class="border-t border-white/5 px-4 py-2.5 font-mono text-xs text-slate-400">{{ s.cap }}</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-3xl px-6 py-20 text-center">
+        <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <div class="mt-8 flex justify-center gap-3">
+          <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
+        </div>
+      </section>
+
+      <footer class="border-t border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-white/10">
+        Released under the <a :href="repo + '/blob/main/LICENSE'" class="hover:text-brand-600">MIT License</a>. Copyright © 2026 ravisorathiya
+      </footer>
+    </main>
+
+    <!-- ============ docs ============ -->
+    <div v-else key="docs" class="mx-auto flex max-w-[90rem]">
+      <!-- sidebar -->
+      <div v-if="menuOpen" class="fixed inset-0 z-30 bg-black/30 backdrop-blur-sm lg:hidden" @click="menuOpen = false"></div>
+      <aside ref="sidebar" class="fixed bottom-0 top-16 z-30 w-72 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-6 pb-10 pt-6 transition-transform dark:border-white/10 dark:bg-night lg:sticky lg:block lg:h-[calc(100vh-4rem)] lg:translate-x-0 lg:bg-transparent dark:lg:bg-transparent"
+             :class="menuOpen ? 'translate-x-0' : '-translate-x-full'">
+        <nav>
+          <div v-for="g in sidebar" :key="g.text" class="mb-7">
+            <p class="mb-2 text-[13px] font-semibold uppercase tracking-wider text-slate-900 dark:text-white">{{ g.text }}</p>
+            <ul class="space-y-0.5 border-l border-slate-200 dark:border-white/10">
+              <li v-for="item in g.items" :key="item.path">
+                <a :href="href(item.path)" @click="menuOpen = false" :aria-current="item.path === path ? 'page' : null"
+                   class="-ml-px block border-l py-1.5 pl-4 text-[14px] transition"
+                   :class="item.path === path ? 'border-brand-500 font-medium text-brand-700 dark:text-brand-400' : 'border-transparent text-slate-600 hover:border-slate-400 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">{{ item.text }}</a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- content -->
+      <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
+        <div class="mx-auto max-w-3xl">
+          <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
+          <div v-if="loading" class="space-y-4">
+            <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 w-5/6 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+          </div>
+          <transition name="page" mode="out-in" appear @after-enter="buildToc">
+          <article v-show="!loading" :key="renderedPath" ref="article" @click="onArticleClick"
+                   class="doc prose prose-slate max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:tracking-tight prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0"
+                   v-html="html"></article>
+          </transition>
+
+          <!-- the latest release, and the one command that gets it: a small terminal -->
+          <div v-if="!loading && page" class="update-term mt-14">
+            <div class="update-term-bar"><i></i><i></i><i></i><span>update</span><button class="update-term-copy" @click="copy('artisan self:update', 'self-update')">{{ copied === 'self-update' ? 'Copied' : 'Copy' }}</button></div>
+            <code class="update-term-line"><span class="update-term-prompt">$</span> artisan self:update</code>
+            <span class="update-term-comment"># latest <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a><template v-if="releasedText"> · {{ releasedText }}</template> · <a :href="href('/changelog')">what's new →</a></span>
+            <span class="update-term-next" aria-hidden="true"><span class="update-term-prompt">$</span><i></i></span>
+          </div>
+
+          <div v-if="!loading && page" class="mt-8 border-t border-slate-200 pt-6 dark:border-white/10">
+            <a v-if="page.file" :href="editUrl" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:underline dark:text-slate-400">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>
+              Edit this page on GitHub
+            </a>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+              <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
+              </a>
+              <span v-else></span>
+              <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">Next</span>
+                <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- on this page -->
+      <aside class="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 overflow-y-auto py-10 pr-6 xl:block">
+        <div v-if="toc.length">
+          <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">On this page</p>
+          <ul class="space-y-1.5 border-l border-slate-200 text-[13px] dark:border-white/10">
+            <li v-for="h in toc" :key="h.id">
+              <a :href="href(path + '#' + h.id)" @click.prevent="scrollTo(h.id)"
+                 class="-ml-px block border-l transition"
+                 :class="[h.level === 3 ? 'pl-7' : 'pl-4', activeId === h.id ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white']">{{ h.text }}</a>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+    </transition>
+
+    <!-- ============ search ============ -->
+    <div v-if="searchOpen" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-[12vh] backdrop-blur-sm" @click.self="searchOpen = false">
+      <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
+        <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
+          <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+                 class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
+          <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
+        </div>
+        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
+          <li v-for="(r, i) in results" :key="r.key">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
+               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+              <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
+              <span class="block font-medium">{{ r.title }}</span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+            </a>
+          </li>
+        </ul>
+        <p v-else-if="query" class="px-4 py-10 text-center text-sm text-slate-500">No results for "{{ query }}"</p>
+        <p v-else class="px-4 py-8 text-center text-sm text-slate-500">Try <button class="text-brand-700 dark:text-brand-400" @click="query = 'dark'">dark</button>, <button class="text-brand-700 dark:text-brand-400" @click="query = 'remote config'">remote config</button> or <button class="text-brand-700 dark:text-brand-400" @click="query = 'permission'">permission</button></p>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="../../vendor/vue.js"></script>
+  <script defer src="../../vendor/marked.js"></script>
+  <script defer src="../../vendor/highlight.js"></script>
+  <script defer src="../../vendor/highlight-powershell.js"></script>
+  <script defer src="../../vendor/highlight-kotlin.js"></script>
+  <script defer src="../../vendor/highlight-groovy.js"></script>
+  <script defer src="../../live.js"></script>
+  <script defer src="../../app.js"></script>
+</body>
+</html>

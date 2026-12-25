@@ -4,12 +4,14 @@
 PhotoCraft ships in 12 languages. The gallery and editor titles arrive in English in every folder, and `check:strings` lists them until they're translated. See [step 5](#/build/ship).
 :::
 
-`artisan make:lang` adds languages to an app in one go. Each language gets every string, in English, marked for
-translation. The Android 13 locale config is added too, so users can pick the app's language in Settings. Then
-`check:strings` tells you, per module and language, what's left.
+Adding German to an app is easy to start and hard to finish. You make a folder, copy the strings, and a month later nobody
+knows which ones were translated, which are still English, and which were added since.
 
-A make:app project already has 12 languages. This page shows how the language is applied, then adds languages to an
-app. The sample is **NotesDemo**, with this `app/src/main/res/values/strings.xml`:
+`artisan make:lang` does the copying, and marks every line it copies. So at any moment `check:strings` can tell you what's
+left, per module and per language.
+
+A `make:app` project already has 12 languages. This page first shows how the language reaches a screen, then adds
+languages to an app that has none. Its `app/src/main/res/values/strings.xml` looks like this:
 
 ```xml
 <resources>
@@ -25,22 +27,23 @@ app. The sample is **NotesDemo**, with this `app/src/main/res/values/strings.xml
 </resources>
 ```
 
-Every output below is real.
+Keep an eye on `api_url`: it isn't text, and it shouldn't be translated. Every output below is real.
 
 ## How it connects
 
-```flow
-LanguageActivity (Done) | AppLocale.adoptSystemPick --> AppPrefs.language // adoptSystemPick: the Android 13+ system pick
-AppPrefs.language --> BaseActivity.attachBaseContext --AppLocale.wrap--> "every screen opens in it (no restart, no flash)"
-AppLanguage.kt <--> res/xml/locales_config.xml <--> res/values-xx/strings.xml // the list and flags, kept in step
+```story
+The user picks a language | On the first launch, in Settings, or in Android's own settings (13+). | LanguageActivity
+It's remembered | One saved value. | AppPrefs.language
+Every screen opens in it | Before its first frame: no restart, no flash. | AppLocale.wrap
 ```
 
-A new language needs all three: a row in `AppLanguage.all`, a `<locale>` in `locales_config.xml`, and its
-`values-xx/strings.xml`. `make:lang` writes the last two; add the row yourself.
-
+So a new language is three things: its texts (`values-xx/strings.xml`), its `<locale>` in `locales_config.xml`, and its row
+in `AppLanguage.all`, which is what the Language screen lists. `make:lang` writes the first two. The row is yours to add.
 
 ::: steps
 ### Add the languages
+
+Run it with no names, and you get 11 at once:
 
 ```sh
 artisan make:lang
@@ -67,18 +70,21 @@ Translations still to do: artisan check:strings
   Try one on the phone: artisan app:lang ar
 ```
 
-Your own set instead of the 11:
+Each language got 5 entries, not 6. `api_url` stayed behind, because it's marked `translatable="false"`.
+
+You can also name the languages yourself, or pick one module:
 
 ```sh
-artisan make:lang de fr pt-BR          # pt-BR, pt_BR and pt-rBR all mean values-pt-rBR
-artisan make:lang --module :core:ui    # one module (default: every module with values/strings.xml)
+artisan make:lang de fr pt-BR
+artisan make:lang --module :core:ui
 ```
 
-Or for every run in this project, in `artisan.json`: `"languages": ["de", "fr", "pt-BR"]`.
+`pt-BR`, `pt_BR` and `pt-rBR` all mean the same folder, `values-pt-rBR`. To use your own set every time, put it in
+`artisan.json`: `"languages": ["de", "fr", "pt-BR"]`.
 
 ### See what it wrote
 
-`values-de/strings.xml`: every translatable string, in English, each marked:
+Open `values-de/strings.xml`. Every string is there, in English, and each one says it's waiting:
 
 ```xml
 <resources>
@@ -93,11 +99,10 @@ Or for every run in this project, in `artisan.json`: `"languages": ["de", "fr", 
 </resources>
 ```
 
-- `api_url` isn't there: `translatable="false"` strings stay in `values/` only.
-- Escapes, placeholders (`%1$d`), plurals and string arrays are copied exactly as written, so the app builds and
-  runs in every language from the first minute, in English.
+Escapes, placeholders (`%1$d`), plurals and arrays are copied exactly as written. So the app builds and runs in every
+language from the first minute. It just speaks English in all of them for now.
 
-`res/xml/locales_config.xml`, and one attribute in the manifest:
+It also wrote the file that lets users pick the language in Android's own settings:
 
 ```xml
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
@@ -109,14 +114,17 @@ Or for every run in this project, in `artisan.json`: `"languages": ["de", "fr", 
 ```
 
 ```xml
+<!-- AndroidManifest.xml -->
 <application
     android:localeConfig="@xml/locales_config"
     android:name=".App"
 ```
 
-An existing locale config is extended. A module with `generateLocaleConfig = true` is left to the Gradle plugin.
+If you already have a locale config, it's extended. A module with `generateLocaleConfig = true` is left to the Gradle plugin.
 
 ### See what's left to translate
+
+So how do you know when you're done? Ask:
 
 ```sh
 artisan check:strings
@@ -135,14 +143,16 @@ Module  Lang  Keys
 ...
 ```
 
-Two different things:
+Two tables, and they mean different things:
 
 - **Missing**: a key in `values/` that a language doesn't have at all. That's a bug: users see English on a screen
   that's otherwise translated. `artisan make:lang` fills it in.
 - **Waiting for translation**: the key is there, still in English, with the `<!-- artisan: translate -->` marker.
 
+To get the exact lines for one language, ask for its keys:
+
 ```sh
-artisan check:strings de -v        # the keys for German, one per line
+artisan check:strings de -v
 ```
 
 ### Translate
@@ -160,7 +170,7 @@ translator or an agent can work file by file: every line to do carries the marke
 
 ### Add a string later
 
-Add it to `values/strings.xml` as usual:
+Next week you add a button. Its text goes in `values/strings.xml`, as usual:
 
 ```xml
 <string name="delete_note">Delete note</string>
@@ -180,23 +190,30 @@ Module  Lang  Status  Strings added
 
 ### Try it on the phone
 
+Translating is half of it. Long German words and right-to-left Arabic are what break layouts, so look at those first, with a
+large font on top ([QA on a phone](#/recipes/qa)):
+
 ```sh
-artisan app:lang de              # this app only, in German (Android 13+)
-artisan app:font 1.3             # long words and a large font: the layouts that break
-artisan app:shot de_home         # a screenshot into the notes
-artisan app:lang reset           # back to the phone's language
+artisan app:lang de
+artisan app:font 1.3
+artisan app:shot de_home
+artisan app:lang reset
 ```
 
-Users choose the language in Settings → Apps → PhotoCraft → Language (Android 13+), thanks to the locale config.
+`app:lang` changes this app only, not the phone, on Android 13 and up. `app:font` is the phone's setting, so put it back with
+`artisan app:font reset`. `app:shot` saves a screenshot into the notes, and `app:lang reset` goes back to the
+phone's language. Your users do the same thing in Settings → Apps → PhotoCraft → Language.
 
 ### Keep it that way
+
+It's done today. What stops the next string from slipping through? A check that runs when you commit:
 
 ```sh
 artisan hooks install
 ```
 
-A commit that adds a string to `values/` but not to a translated `values-xx/` stops, and lists the strings. Run
-`artisan make:lang` to add them in English, then commit.
+With the [git hook](#/guide/terminal#git-hooks) on, a commit that adds a string to `values/` but not to a translated
+`values-xx/` stops and lists the strings. Run `artisan make:lang` to add them in English, then commit.
 :::
 
 ## How it works
@@ -205,6 +222,11 @@ A commit that adds a string to `values/` but not to a translated `values-xx/` st
 - A language folder is `values-<code>` (`values-de`, `values-pt-rBR`). The locale config uses the BCP 47 tag
   (`pt-BR`).
 - Running it again only adds what a language is missing, so it's safe to run after every change to `values/`.
+
+## From here
+
+Every text now exists in every language, and [the hook](#/guide/terminal#git-hooks) keeps it so. When nothing is left to
+translate, you're close to [shipping](#/recipes/release).
 
 ## Takeaways
 

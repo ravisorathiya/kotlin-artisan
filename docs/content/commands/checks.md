@@ -1,6 +1,6 @@
 # Checks and lists
 
-What's out of sync, missing or left to do: in one table each.
+Is the app ready? Usually you find out by opening ten files. These commands open them for you, and answer in one table each.
 
 ## The app at a glance
 
@@ -13,7 +13,9 @@ artisan config:show ads        # one file: ads, ads.kt or AdsConfig
 artisan route:list             # every route, the Activity it opens and its module
 ```
 
-```
+Before a release, this is the one to look at. It says what still has to change:
+
+```sh
 $ artisan config:show app
  config/app.kt  AppConfig
  Switch      Value   Note
@@ -27,7 +29,9 @@ $ artisan config:show app
 `FirebaseConfig.REMOTE_AUDIT_IN_RELEASE = false`. A switch that follows another one says so (`TIMBER = AppConfig.EVENT_BOX`).
 `about` sums it up in its Release section, next to whether the signing key is there yet.
 
-```
+And this one is the map of the app, one row for each screen:
+
+```sh
 $ artisan route:list
  Route      Value      Screen              Module            Needs   Only when     Behind
  MAIN       main       MainActivity        :feature:main     -       -             -
@@ -44,6 +48,8 @@ A name in `Routes.kt` with no line there shows "no route line" (open() logs and 
 
 ## Translations
 
+A string you added last week is still English in eleven languages. Which one was it?
+
 ```sh
 artisan check:strings          # one row per module, one column per language
 artisan check:strings hi       # one language
@@ -54,13 +60,19 @@ It counts both missing strings and extra ones (a key left in `values-xx/` after 
 
 ## Analytics events
 
+Does the list of events still match the code?
+
 ```sh
 artisan check:events
+artisan event:sheet            # rebuild event/event_sheet.xlsx from event.md
+artisan event:box              # the Event Box library to its latest version
 ```
 
-It compares `firebaseEvent(...)` calls in the code with `event.md`, both ways, and lists names that break the rules (snake_case, under 30 characters). See [Firebase › Events](#/integrations/firebase#events).
+`check:events` compares `firebaseEvent(...)` calls in the code with `event.md`, both ways, and lists names that break the rules (snake_case, under 30 characters). See [Events](#/integrations/events).
 
 ## Before a commit
+
+Both checks can run on just the files you're about to commit:
 
 ```sh
 artisan check:staged           # what the pre-commit hook checks: staged firebaseEvent / string changes
@@ -68,6 +80,8 @@ artisan hooks install          # run it on every commit
 ```
 
 ## Code
+
+What did you mean to come back to, and how big has this become?
 
 ```sh
 artisan list:todo              # TODO / FIXME / HACK, per module
@@ -78,6 +92,8 @@ artisan stats                  # Kotlin and Java lines per module, biggest files
 Skip modules with `ignoreModules`, and count more file types with `extraSources`, in [artisan.json](#/guide/configuration).
 
 ## Notes and workspace
+
+These read your [notes](#/workspace/notes) instead of the code:
 
 ```sh
 artisan status                 # version, phase table and every open item
@@ -93,6 +109,8 @@ artisan del:asset              # delete asset files (pick one, or all)
 ```
 
 ## Tools
+
+And when a command itself doesn't work, check the computer:
 
 ```sh
 artisan doctor                 # Java, SDK, adb, phone, git, notes

@@ -1,8 +1,10 @@
 # Configuration
 
-artisan works without any configuration. When it guesses wrong, or you want your own commands, add an `artisan.json` at the project root.
+artisan works without any configuration: it reads your Gradle files and finds the rest. When it guesses wrong, or you want your own commands, add an `artisan.json` at the project root. This is about the tool; the switches of your *app* are in [the config folder](#/architecture/configuration).
 
 ## artisan.json
+
+Don't start from an empty file. artisan writes one with what it found, and you change what's wrong:
 
 ```sh
 artisan init               # writes artisan.json with what it detected
@@ -40,7 +42,7 @@ Every key is optional:
 
 ## Your own commands
 
-Anything you run often becomes an artisan command, with search, pickers and hotkeys:
+Anything you run often becomes an artisan command, with search, pickers and [hotkeys](#/guide/terminal#hotkeys):
 
 ```json
 {
@@ -53,12 +55,16 @@ Anything you run often becomes an artisan command, with search, pickers and hotk
 }
 ```
 
+They now behave like the built-in ones. `deploy` had no group before, so your two commands create it:
+
 ```sh
 artisan deploy          # picker: deploy:beta, deploy:store
 artisan app             # app:lint now shows next to the built-in phone commands
 ```
 
 ## Environment variables
+
+Some choices belong to your computer, not to the project. Those are environment variables:
 
 | Variable | Effect |
 |---|---|
@@ -81,3 +87,8 @@ artisan app             # app:lint now shows next to the built-in phone commands
 | `-v` | Show details |
 | `-md` | Print markdown (`list:verify`) |
 | `--plain` / `--table` | Force tab-separated rows / boxed tables |
+
+## From here
+
+Most projects never need this file. If yours doesn't either, go on: [in your terminal](#/guide/terminal) makes artisan
+quicker to type, and [Build PhotoCraft](#/build/) puts it to work.

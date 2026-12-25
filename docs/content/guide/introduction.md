@@ -9,7 +9,10 @@ Think of artisan as a steering wheel: you or your agent drive, and artisan keeps
 [The steering wheel](#/guide/steering-wheel).
 :::
 
-**kotlin-artisan** is a code generator for Android, run from the terminal. One command turns a new Android Studio
+Think of your last Android app. How many days went by before you wrote the first line that made it *that* app? Firebase, ads, a
+splash, languages, dark mode: you've built them before, and you'll build them again.
+
+**kotlin-artisan** does that part. It's a code generator for Android, run from the terminal. One command turns a new Android Studio
 project into a whole app: a config module and eleven core modules in three layers, a theme from one colour, four connected screens, and one
 chain, in `boot/`, that starts everything (`App.kt` is one line). Each module is the same in every app you make, so you set it up once and
 then build your own screens.
@@ -44,13 +47,15 @@ One string or one permission has no command, on purpose: that's a line of code, 
 
 ## What you get
 
+Here's what you no longer build yourself:
+
 | | |
 |---|---|
 | 🏗️ **A whole app** | Splash, Language, Main and Settings, wired to Firebase, every ad format, in-app update and review, saved settings, light and dark, 12 languages. |
-| 🧱 **Modules in layers** | foundation (helpers, prefs, theme, animation) → integration (Firebase, ads, Play) → platform (screen bases, the one init chain). The app depends on one of them. |
+| 🧱 **Modules in layers** | Foundation (helpers, prefs, theme, animation) → integration (Firebase, ads, Play) → platform (screen bases, the one init chain). The app depends on one of them. |
 | 🧩 **Features and screens** | One app module or many. `make:feature` writes a feature module (or package) wired in with a route; `make:screen` writes one screen: Activity, ViewModel, State, Action, Event, layout, texts, events. |
 | 🎨 **One colour, both modes** | Pick a brand colour. It stays the same in light and dark; only the surfaces change. |
-| 🔁 **Kept up to date** | artisan's files carry a marker. Running a generator again updates the ones you didn't change and leaves a `.new` next to the ones you did. |
+| 🔁 **Kept up to date** | Artisan's files carry a marker. Running a generator again updates the ones you didn't change and leaves a `.new` next to the ones you did. |
 | 📱 **Phone switches for QA** | Dark mode, font scale, per-app language, screenshots, recordings, logcat, permissions: `artisan app:*`. |
 | 🩺 **Checks** | Missing translations, events in code vs in `event.md`, release switches left on. |
 | 🤖 **Made for AI agents too** | `install:skills` gives Claude Code, Codex and Cursor a skill for each module the app has, and updating artisan updates them. [How the skills connect](#/workspace/skills). The `:ai` workspace adds plans and event docs. |
@@ -66,7 +71,8 @@ One string or one permission has no command, on purpose: that's a line of code, 
 page uses the same app, so its examples are code you've already written.
 
 ### Architecture
-How the pieces connect: [the lifecycle](#/architecture/lifecycle) (what runs when the app starts),
+Start with [the building blocks](#/architecture/building-blocks): the problem each piece solves, and where your code
+goes. Then how they connect: [the lifecycle](#/architecture/lifecycle) (what runs when the app starts),
 [the structure](#/architecture/structure) (the layers and what each module owns), and [the conventions](#/architecture/conventions)
 (a screen's five files, which files are yours).
 

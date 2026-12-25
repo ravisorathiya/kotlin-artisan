@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- written by site/pages.js from content/basics/screens.md 6e4f2a8477ca -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Android screens with ViewModel and state · kotlin-artisan</title>
+  <link rel="canonical" href="https://ravisorathiya.github.io/kotlin-artisan/basics/screens/">
+  <meta name="robots" content="index, follow">
+  <meta name="description" id="seo-desc" content="Build an Android screen in Kotlin: BaseActivity, a ViewModel with state, actions and events, loading, saved state, and one-line screen settings.">
+  <meta name="keywords" content="android, kotlin, code generator, cli, artisan, scaffolding, firebase, admob, jetpack, viewmodel, agent skills, claude code, codex, cursor, laravel, rails, shadcn">
+  <meta name="theme-color" content="#ff2d20">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="kotlin-artisan">
+  <meta property="og:url" id="og-url" content="https://ravisorathiya.github.io/kotlin-artisan/basics/screens/">
+  <meta property="og:title" id="og-title" content="Android screens with ViewModel and state · kotlin-artisan">
+  <meta property="og:description" id="og-desc" content="Build an Android screen in Kotlin: BaseActivity, a ViewModel with state, actions and events, loading, saved state, and one-line screen settings.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" id="tw-title" content="Android screens with ViewModel and state · kotlin-artisan">
+  <meta name="twitter:description" id="tw-desc" content="Build an Android screen in Kotlin: BaseActivity, a ViewModel with state, actions and events, loading, saved state, and one-line screen settings.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <script type="application/ld+json">
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Screens","description":"Build an Android screen in Kotlin: BaseActivity, a ViewModel with state, actions and events, loading, saved state, and one-line screen settings.","url":"https://ravisorathiya.github.io/kotlin-artisan/basics/screens/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"The basics"},{"@type":"ListItem","position":3,"name":"Screens","item":"https://ravisorathiya.github.io/kotlin-artisan/basics/screens/"}]}]
+  </script>
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+
+  <!-- dark mode before first paint: no flash -->
+  <script>
+    (function () {
+      var t = localStorage.getItem('theme');
+      if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <!-- the page's own colours before the stylesheets arrive: no white flash on reload -->
+  <style>
+    html { background: #fff; color-scheme: light; }
+    html.dark { background: #161615; color-scheme: dark; }
+    [v-cloak] { display: none; }
+  </style>
+
+  <!-- tailwind.css and vendor/ are built by site/ (npm run build). tailwind.css stays after style.css: its utilities win -->
+  <link rel="preload" href="../../vendor/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../vendor/fonts.css">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../assets/tailwind.css">
+</head>
+<body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
+<noscript>
+  <main class="doc prose"><h1 id="screens">Screens</h1><div class="custom-block demo"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">In PhotoCraft</p>
+
+<p>Gallery, Editor and Preview are three screens of five files each. The editor&#39;s slider sends <code>EditorAction.Brightness</code>, <code>EditorViewModel</code> updates <code>EditorState</code>, and the screen draws it. Built in <a href="/kotlin-artisan/build/screens/">step 2</a>.</p>
+</div></div>
+
+
+<p>A screen starts small: one Activity that loads something and shows it. Then the phone is rotated and it loads again. The
+user leaves halfway through a save. A second person adds a third way to do the same thing. Soon every screen in the app
+works a little differently.</p>
+<p>In an artisan app they all work the same way. The Activity draws, the ViewModel decides, and what&#39;s on screen is one
+data class between them. <code>BaseActivity</code> and <code>BaseViewModel</code> (in <code>:core:platform:base</code>) do the parts that never change,
+so your files hold only what makes this screen different.</p>
+<h2 id="how-it-connects">How it connects</h2><ol class="story"><li class="st-step"><span class="st-dot">1</span><div class="st-words"><strong>The screen opens</strong><p>Already in the user's language, before the first frame.</p></div><code class="st-code">attachBaseContext</code></li><li class="st-step"><span class="st-dot">2</span><div class="st-words"><strong>It says how it's different</strong><p>Most screens say nothing.</p></div><code class="st-code">screenConfig</code></li><li class="st-step"><span class="st-dot">3</span><div class="st-words"><strong>The ViewModel loads</strong><p>Once, the first time somebody is looking.</p></div><code class="st-code">onStart()</code></li><li class="st-step"><span class="st-dot">4</span><div class="st-words"><strong>The user taps</strong><p>The screen doesn't decide. It passes the wish on.</p></div><code class="st-code">onAction(EditorAction.Save)</code></li><li class="st-step"><span class="st-dot">5</span><div class="st-words"><strong>The state changes</strong><p>One data class, one place.</p></div><code class="st-code">_state.update { it.copy(saving = true) }</code></li><li class="st-step"><span class="st-dot">6</span><div class="st-words"><strong>The screen draws it</strong><p>And only while it's visible.</p></div><code class="st-code">flowWithLifecycle</code></li></ol><h2 id="add-a-screen">Add a screen</h2><p>You don&#39;t start from an empty file. One command writes the Activity, the ViewModel, the State, the Action, the Event
+and the layout. It also adds the manifest entry, the title in every language folder and the events in <a class="term" href="/kotlin-artisan/integrations/events/"><code>event.md</code></a>:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:screen preview</code></pre></div></div><p>A whole <a href="/kotlin-artisan/architecture/modules/">feature</a>, with a module of its own in a multi-module app, is <a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature</code></a>:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:feature editor</code></pre></div></div><p>The screen runs as it is. The rest of this section walks through what you just got, in the order you&#39;d fill it in, with
+PhotoCraft&#39;s editor as the example.</p>
+<div class="steps">
+
+<h3 id="the-state-and-the-action">The State and the Action</h3><p>Start with two questions. What can this screen show? What can the user do on it? The answers are the first two files:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">data class EditorState(val title: String = &quot;&quot;, val saving: Boolean = false)
+
+sealed interface EditorAction {
+    data class Rename(val title: String) : EditorAction
+    data object Save : EditorAction
+}</code></pre></div></div><p>Every field has a default, so the screen has something to draw before anything is loaded. And reading <code>EditorAction</code>
+tells you everything a user can do here, without opening the layout.</p>
+<h3 id="the-viewmodel">The ViewModel</h3><p>Now something has to turn an Action into a new State. That&#39;s the ViewModel&#39;s whole job:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">class EditorViewModel(
+    private val handle: SavedStateHandle,
+) : BaseViewModel&lt;EditorState, EditorAction, Nothing&gt;(EditorState(title = handle[&quot;title&quot;] ?: &quot;&quot;)) {
+
+    override fun onAction(action: EditorAction) {
+        when (action) {
+            is EditorAction.Rename -&gt; _state.update { it.copy(title = action.title) }
+            EditorAction.Save -&gt; firebaseEvent(&quot;editor_save_click&quot;)
+        }
+    }
+}</code></pre></div></div><p>The ViewModel never touches a view. It copies the state with one thing changed, and the screen follows. <code>handle</code> already
+holds the Intent&#39;s extras, which is why the title can come from the screen that opened this one. <code>Nothing</code> says this
+screen has no one-time events, like a toast.</p>
+<p>What about data that has to be loaded first? Take a repository in the constructor, and override <code>onStart()</code>:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">class EditorViewModel(
+    private val handle: SavedStateHandle,
+    private val repository: EditorRepository,
+) : BaseViewModel&lt;EditorState, EditorAction, Nothing&gt;(EditorState()) {
+
+    override suspend fun onStart() {
+        _state.update { it.copy(title = repository.loadTitle()) }
+    }</code></pre></div></div><p>Nobody calls <code>onStart()</code>. It runs when the screen starts watching the state, so the Activity has no load call to forget.</p>
+<h3 id="how-state-and-onstart-run">How <code>state</code> and <code>onStart()</code> run</h3><p>That raises a fair question: if it runs when the screen starts watching, does it run again each time Android rebuilds
+the Activity? No. The state stays alive for 5 seconds after the screen stops watching, and a rebuild is over long before
+that:</p>
+<ol class="story"><li class="st-step"><span class="st-dot">1</span><div class="st-words"><strong>The screen opens</strong><p>It starts watching the state, and <code>onStart()</code> runs.</p></div><code class="st-code">onStart()</code></li><li class="st-step"><span class="st-dot">2</span><div class="st-words"><strong>The screen is rebuilt</strong><p>A rotation, a new theme or language. It's back within 5 seconds, so nothing loads again.</p></div></li><li class="st-step"><span class="st-dot">3</span><div class="st-words"><strong>The user is away for longer</strong><p>The state stops. A load that's still running is cancelled.</p></div></li><li class="st-step"><span class="st-dot">4</span><div class="st-words"><strong>The user comes back</strong><p><code>onStart()</code> runs again, so the data is fresh.</p></div><code class="st-code">onStart()</code></li><li class="st-step"><span class="st-dot">5</span><div class="st-words"><strong>The screen is closed</strong><p>The ViewModel is cleared, and everything stops.</p></div></li></ol><p>There&#39;s no trick behind it. <code>BaseViewModel</code> puts <code>onStart()</code> in front of <code>_state</code> and shares the result with <code>stateIn</code>:</p>
+<div class="code-block"><div class="code-title" title="core/platform/base/.../BaseViewModel.kt">core/platform/base/.../BaseViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">protected val _state = MutableStateFlow(initial)
+
+open val state: StateFlow&lt;S&gt; by lazy {
+    val config = viewModelConfig
+    (if (config.loadOnStart) _state.onStart { onStart() } else _state)
+        .stateIn(viewModelScope, config.sharing.started(config.stopTimeoutMs), initial)
+}</code></pre></div></div><p>So there are two of them: <code>_state</code> is the one your ViewModel changes, and <code>state</code> is the one the screen draws.</p>
+<h3 id="take-control-when-a-screen-needs-it">Take control when a screen needs it</h3><p>Loading again after 5 seconds suits most screens. A heavy download that never changes is different, and one line in that
+ViewModel says so:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">override val viewModelConfig get() = super.viewModelConfig.copy(sharing = StateSharing.ONCE)</code></pre></div></div><p>The other switches are under <a href="#viewmodelconfig"><code>ViewModelConfig</code></a> below. When a switch isn&#39;t enough, <code>state</code> is open,
+and you can write the whole chain. Here the gallery sorts again whenever the setting changes:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">override val state: StateFlow&lt;GalleryState&gt; =
+    combine(_state, settings.sortOrder) { s, order -&gt; s.copy(items = s.items.sortedBy(order)) }
+        .onStart { load() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), _state.value)</code></pre></div></div><p>Either way, the Activity doesn&#39;t change. It watches <code>viewModel.state</code> and can&#39;t tell the difference.</p>
+<h3 id="the-activity">The Activity</h3><p>With the deciding done elsewhere, two things are left for the Activity: send what the user did, and draw what comes back:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">class EditorActivity : BaseActivity() {
+    private lateinit var binding: ActivityEditorBinding
+    private val viewModel by screenViewModel { handle -&gt; EditorViewModel(handle) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityEditorBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        binding.save.onClick { viewModel.onAction(EditorAction.Save) }
+
+        viewModel.state.flowWithLifecycle(lifecycle).onEach { state -&gt;
+            binding.title.text = state.title
+        }.launchIn(lifecycleScope)
+    }
+}</code></pre></div></div><p>Line 10 is the way in, and lines 12 to 14 are the way out. A new button is one more line like the first, and a new field
+is one more line inside the second. You also won&#39;t find any code for the status bar here: <code>BaseActivity</code> pads the content
+after <code>setContentView</code>.</p>
+<h3 id="the-manifest-the-strings-the-events">The manifest, the strings, the events</h3><p><code>make:screen</code> did these three for you. If you add a screen by hand, Android needs to know the Activity exists:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-xml">&lt;activity android:name=&quot;.feature.editor.EditorActivity&quot; /&gt;</code></pre></div></div><p>Its texts go in <code>values/strings.xml</code> and the 11 <code>values-xx</code> folders, and its events go in <code>event.md</code>. You don&#39;t have to
+keep track of what&#39;s missing, because two commands do:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan check:stringsartisan check:events</code></pre></div></div><h3 id="open-it">Open it</h3><p>The screen is ready, so open it from another one:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">start&lt;EditorActivity&gt;()</code></pre></div></div><p>With a transition and an extra, which arrives in the ViewModel&#39;s <code>handle</code>:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">startWith&lt;EditorActivity&gt;(Screen.FADE) { putExtra(&quot;id&quot;, id) }</code></pre></div></div><p>After an interstitial ad:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">Ads.inter(this, &quot;editor_export&quot;) { start&lt;PreviewActivity&gt;() }</code></pre></div></div><p>These lines name the Activity, so they only work when you can see it. A screen in another feature module can&#39;t, so it
+asks for a route:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">open(Routes.EDITOR, &quot;id&quot; to id)</code></pre></div></div><p>Which screen a route opens, and what it takes, is in <a href="/kotlin-artisan/architecture/navigation/">Navigation</a>.</p>
+</div>
+
+
+<h2 id="screenconfig"><code>ScreenConfig</code></h2><p>So far the editor behaves like every other screen. What if it shouldn&#39;t? Say an app-open ad must not cover a photo that&#39;s
+being edited. The screen says how it&#39;s different, and nothing else:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">override val screenConfig get() = super.screenConfig.copy(showAppOpenAd = false)</code></pre></div></div><p>A screen that&#39;s different in more ways lists them. A video player could look like this:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">override val screenConfig get() = super.screenConfig.copy(
+    orientation = Orientation.LANDSCAPE,
+    systemBars = SystemBars.IMMERSIVE,
+    themeLock = ThemeLock.ALWAYS_DARK,
+    keepScreenOn = true,
+)</code></pre></div></div><p>There&#39;s nothing to undo when the screen closes, because each setting belongs to this screen only. This idea, a default
+everywhere and one line where a screen differs, is <a href="/kotlin-artisan/architecture/override/">The Override</a>.</p>
+<details class="custom-block details"><summary>Every field</summary>
+
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>showAppOpenAd</code></td>
+<td><code>true</code></td>
+<td><code>false</code>: no app-open ad when the app comes back to this screen</td>
+</tr>
+<tr>
+<td><code>orientation</code></td>
+<td><code>NOSENSOR</code></td>
+<td><code>NOSENSOR</code> never turns · <code>SENSOR</code> follows the device (auto-rotate setting) · <code>PORTRAIT</code> · <code>LANDSCAPE</code> (either way up)</td>
+</tr>
+<tr>
+<td><code>systemBars</code></td>
+<td><code>SHOWN</code></td>
+<td><code>SHOWN</code> · <code>HIDE_NAVIGATION</code> · <code>HIDE_STATUS</code> · <code>IMMERSIVE</code> (both hidden; a swipe shows them for a moment)</td>
+</tr>
+<tr>
+<td><code>barIcons</code></td>
+<td><code>AUTO</code></td>
+<td><code>AUTO</code> follows the theme · <code>LIGHT</code> (a dark picture behind the bars) · <code>DARK</code> (a light picture)</td>
+</tr>
+<tr>
+<td><code>insets</code></td>
+<td><code>ALL</code></td>
+<td>Which bars pad the content: <code>ALL</code> · <code>TOP_ONLY</code> · <code>BOTTOM_ONLY</code> · <code>NONE</code> (the screen draws under the bars, or calls <code>edgeToEdge(<wbr>view)</code> for one view)</td>
+</tr>
+<tr>
+<td><code>transition</code></td>
+<td><code>null</code></td>
+<td>How the screen comes in and goes out, an anim <code>Screen</code>: <code>SLIDE</code> · <code>RISE</code> · <code>FADE</code> · <code>ZOOM</code> · <code>NONE</code>. <code>null</code>: the app-wide default</td>
+</tr>
+<tr>
+<td><code>themeLock</code></td>
+<td><code>FOLLOW_APP</code></td>
+<td><code>FOLLOW_APP</code> · <code>ALWAYS_DARK</code> (camera, video) · <code>ALWAYS_LIGHT</code>. The app&#39;s own mode doesn&#39;t change</td>
+</tr>
+<tr>
+<td><code>cutout</code></td>
+<td><code>DEFAULT</code></td>
+<td>The notch: <code>DEFAULT</code> the window runs under it · <code>SHORT_EDGES</code> only in portrait · <code>NEVER</code> a black band. Matters with <code>insets = NONE</code> or hidden bars</td>
+</tr>
+<tr>
+<td><code>keyboard</code></td>
+<td><code>RESIZE</code></td>
+<td><code>RESIZE</code> the content shrinks above the keyboard · <code>PAN</code> the screen slides up · <code>SHOW_ON_OPEN</code> resize, and the keyboard opens with the screen</td>
+</tr>
+<tr>
+<td><code>brightness</code></td>
+<td><code>SYSTEM</code></td>
+<td><code>SYSTEM</code> · <code>MAX</code> while the screen is open (a QR code, a ticket)</td>
+</tr>
+<tr>
+<td><code>keepScreenOn</code></td>
+<td><code>false</code></td>
+<td><code>true</code>: the screen never dims or locks while this screen is open (a player, a reader)</td>
+</tr>
+<tr>
+<td><code>blockScreenshots</code></td>
+<td><code>false</code></td>
+<td><code>true</code>: no screenshots or screen recording, and a blank preview in Recents</td>
+</tr>
+<tr>
+<td><code>screenName</code></td>
+<td><code>null</code></td>
+<td>The name in front of this screen&#39;s ad events (<code>editor_inter_show</code>). <code>null</code>: the class name, snake_case, without <code>Activity</code></td>
+</tr>
+</tbody></table>
+</div></details>
+
+
+<p>Splash, Language and Settings already set <code>showAppOpenAd = false</code>. Language also sets <code>insets = Insets.NONE</code> and pads its
+content itself, so the radar loader covers the bars too. That&#39;s the only case where a screen calls <code>edgeToEdge</code>:
+everywhere else, <code>BaseActivity</code> has done it.</p>
+<div class="custom-block info"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">No screen rotates</p>
+
+<p><a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> writes <code>android:screenOrientation=&quot;nosensor&quot;</code> for each activity, and <code>BaseActivity</code> sets it again unless the
+screen picks another <code>orientation</code>. A phone stays in portrait. On Android 16 and up, large screens (600dp and wider)
+ignore this: that&#39;s a platform rule.</p>
+</div></div>
+
+
+<p>And if the setting you need isn&#39;t in the list? Each one is done by a single pipe, and <a class="term" href="/kotlin-artisan/architecture/pipeline/"><code>artisan make:pipe &lt;name&gt;</code></a> adds
+yours. See <a href="/kotlin-artisan/architecture/pipeline/">the Screen Pipeline</a>.</p>
+<h2 id="viewmodelconfig"><code>ViewModelConfig</code></h2><p>What <code>ScreenConfig</code> is to the Activity, <code>ViewModelConfig</code> is to the ViewModel. You&#39;ve seen <code>sharing</code>. This one keeps the
+state for 30 seconds, for a user who takes a call and comes back:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">override val viewModelConfig get() = super.viewModelConfig.copy(stopTimeoutMs = 30_000)</code></pre></div></div><p>And this one waits for a button instead of loading by itself:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">override val viewModelConfig get() = super.viewModelConfig.copy(loadOnStart = false)</code></pre></div></div><p>Write both configs with <code>get()</code>, as above.</p>
+<details class="custom-block details"><summary>Every field</summary>
+
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sharing</code></td>
+<td><code>WHILE_VISIBLE</code></td>
+<td><code>WHILE_VISIBLE</code> (<code>WhileSubscribed</code>): loads when the screen shows, again after <code>stopTimeoutMs</code> out of sight · <code>ONCE</code> (<code>Lazily</code>): loads at the first show, never again · <code>EAGER</code> (<code>Eagerly</code>): loads when the ViewModel is made, before the screen shows</td>
+</tr>
+<tr>
+<td><code>stopTimeoutMs</code></td>
+<td><code>5_000</code></td>
+<td><code>WHILE_VISIBLE</code> only: how long the state outlives the screen. 5 s covers a rotation</td>
+</tr>
+<tr>
+<td><code>loadOnStart</code></td>
+<td><code>true</code></td>
+<td><code>false</code>: <code>onStart(<wbr>)</code> doesn&#39;t run by itself; the screen starts with the initial state and a <code>Refresh</code> loads</td>
+</tr>
+</tbody></table>
+</div></details>
+
+
+<h2 id="baseviewmodel-and-baseandroidviewmodel"><code>BaseViewModel</code> and <code>BaseAndroidViewModel</code></h2><p>Most ViewModels extend <code>BaseViewModel</code>. One that reads files or resources needs a Context, and an Activity&#39;s would leak.
+<code>BaseAndroidViewModel</code> gives it the Application&#39;s instead, and the rest is the same. Ask for it when you make the screen:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:screen gallery --context</code></pre></div></div><details class="custom-block details"><summary>Every member</summary>
+
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>state</code></td>
+<td>A <code>StateFlow&lt;S&gt;</code> the screen draws, kept through rotation, theme and language changes. Open: override it for a chain of your own</td>
+</tr>
+<tr>
+<td><code>_state</code></td>
+<td>The ViewModel&#39;s writable copy: <code>_state.<wbr>update { it.<wbr>copy(<wbr>...<wbr>) }</code></td>
+</tr>
+<tr>
+<td><code>viewModelConfig</code></td>
+<td>The state&#39;s switches (above)</td>
+</tr>
+<tr>
+<td><code>onStart(<wbr>)</code></td>
+<td>Loads the screen&#39;s data. It runs by itself when the screen starts collecting the state, so there is no <code>savedInstanceState</code> check and no load call in the Activity. With the default it runs again after the screen has been gone for 5 s</td>
+</tr>
+<tr>
+<td><code>onAction(<wbr>action)</code></td>
+<td>What the user did (a retry button sends <code>Refresh</code>, which calls the same load)</td>
+</tr>
+<tr>
+<td><code>event</code></td>
+<td>One-time things the screen handles once (a toast, a navigation), as a <code>Flow&lt;E&gt;</code></td>
+</tr>
+<tr>
+<td><code>context</code></td>
+<td><code>BaseAndroidViewModel</code> only: the Application (files, resources, a content resolver). Never an Activity, so nothing leaks</td>
+</tr>
+</tbody></table>
+</div><p>A ViewModel that needs a Context extends <code>BaseAndroidViewModel&lt;S, A, E&gt;(app, initial)</code>; the rest is the same.</p>
+</details>
+
+
+<h2 id="screenviewmodel-the-savedstatehandle-and-the-dependencies"><code>screenViewModel { }</code>: the SavedStateHandle and the dependencies</h2><p>A ViewModel with constructor parameters normally needs a factory class. Here the lambda is the factory. It runs once, not
+on every rotation:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">private val viewModel by screenViewModel { handle -&gt; EditorViewModel(handle) }</code></pre></div></div><p>When the ViewModel takes a repository, <a href="/kotlin-artisan/architecture/container/">the container</a> hands it over:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">private val viewModel by screenViewModel { handle -&gt; EditorViewModel(handle, Container.get()) }</code></pre></div></div><p>And a <code>BaseAndroidViewModel</code> takes the Application first:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">private val viewModel by screenViewModel { handle -&gt; GalleryViewModel(application, handle) }</code></pre></div></div><p>In all three, <code>handle</code> does more than carry the extras. What you put in it survives even when Android kills the app in the
+background, so a half-typed search is still there when the user comes back:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">handle[&quot;query&quot;] = text
+val query = handle.getStateFlow(&quot;query&quot;, &quot;&quot;)</code></pre></div></div><p>Because everything arrives through the constructor, a test builds the same ViewModel with <code>SavedStateHandle()</code> and a fake.</p>
+<h2 id="the-language">The language</h2><p>Every screen opens in the user&#39;s language, and none of them has code for it. <code>AppLocale</code> keeps the choice in
+<code>AppPrefs.language</code> and applies it in <code>attachBaseContext</code>, before the first frame, so there&#39;s no restart and no flash. On
+Android 13 and up, a language picked in the phone&#39;s own settings is taken over too.</p>
+<p>The 12 languages and their flags are in <code>AppLanguage</code>, in the app. To add one, see <a href="/kotlin-artisan/basics/languages/">Languages</a>.</p>
+<h2 id="the-screens-make-app-writes">The screens make:app writes</h2><div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Package</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Splash</td>
+<td><code>feature/<wbr>splash</code></td>
+<td>The splash ad, then Language or Main (<a href="/kotlin-artisan/architecture/lifecycle/#3-splash">lifecycle</a>)</td>
+</tr>
+<tr>
+<td>Language</td>
+<td><code>feature/<wbr>language</code></td>
+<td>12 languages, a native, the radar loader on first launch</td>
+</tr>
+<tr>
+<td>Main</td>
+<td><code>feature/<wbr>main</code></td>
+<td>The empty shell: toolbar, banner, exit sheet, update check</td>
+</tr>
+<tr>
+<td>Settings</td>
+<td><code>feature/<wbr>settings</code></td>
+<td>Language, theme sheet, share, rate, privacy, GDPR options. No ad</td>
+</tr>
+<tr>
+<td>Update dialog</td>
+<td><code>feature/<wbr>update</code></td>
+<td>The force update, on any screen, when <code>updateNow = yes</code></td>
+</tr>
+</tbody></table>
+</div><h2 id="from-here">From here</h2><p>The editor opens, draws and saves, but its data has to come from somewhere: a server (<a href="/kotlin-artisan/basics/network/">Network</a>) or the
+phone itself (<a href="/kotlin-artisan/basics/database/">Database</a>). Once you have a few screens, <a href="/kotlin-artisan/architecture/navigation/">Navigation</a> shows
+how they open each other without knowing each other.</p>
+</main>
+  <nav aria-label="All pages">
+    <p>Getting started</p>
+    <ul>
+      <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+    </ul>
+    <p>Build PhotoCraft</p>
+    <ul>
+      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
+      <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+    </ul>
+    <p>Architecture</p>
+    <ul>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
+      <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+    </ul>
+    <p>The basics</p>
+    <ul>
+      <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
+      <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
+      <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
+      <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
+      <li><a href="/kotlin-artisan/basics/helpers/">Helpers</a></li>
+      <li><a href="/kotlin-artisan/basics/network/">Network</a></li>
+      <li><a href="/kotlin-artisan/basics/database/">Database</a></li>
+      <li><a href="/kotlin-artisan/basics/languages/">Languages</a></li>
+    </ul>
+    <p>Integrations</p>
+    <ul>
+      <li><a href="/kotlin-artisan/integrations/firebase/">Firebase</a></li>
+      <li><a href="/kotlin-artisan/integrations/events/">Events</a></li>
+      <li><a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a></li>
+      <li><a href="/kotlin-artisan/integrations/ads/">Ads</a></li>
+      <li><a href="/kotlin-artisan/integrations/playstore/">Play Store</a></li>
+    </ul>
+    <p>Recipes</p>
+    <ul>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+    </ul>
+    <p>Commands</p>
+    <ul>
+      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
+      <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+    </ul>
+    <p>Workspaces</p>
+    <ul>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+    </ul>
+    <p>Project</p>
+    <ul>
+      <li><a href="/kotlin-artisan/changelog/">Changelog</a></li>
+      <li><a href="/kotlin-artisan/contributing/">Contributing</a></li>
+    </ul>
+  </nav>
+</noscript>
+  <div id="app" v-cloak>
+    <div class="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-brand-500 transition-all duration-300" :style="{ transform: 'scaleX(' + progress + ')', opacity: progress > 0 && progress < 1 ? 1 : 0 }"></div>
+    <!-- ============ top bar ============ -->
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur dark:border-white/10 dark:bg-night/85">
+      <div class="mx-auto flex h-16 max-w-[90rem] items-center gap-4 px-4 sm:px-6">
+        <button class="-ml-1 rounded-md p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 lg:hidden" @click="menuOpen = !menuOpen" aria-label="Menu" v-if="!isHome">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a :href="href('/')" class="flex items-center gap-2.5 font-semibold text-slate-900 dark:text-white">
+          <img src="../../assets/logo.svg" alt="" class="h-7 w-7">
+          <span class="text-[17px] tracking-tight">kotlin-artisan</span>
+        </a>
+        <a :href="releaseUrl" target="_blank" rel="noopener" class="hidden rounded-full border border-slate-200 px-2 py-0.5 font-mono text-xs text-slate-600 hover:border-slate-400 dark:border-white/10 dark:text-slate-400 sm:inline">{{ version }}</a>
+
+        <button @click="openSearch" @pointerenter="warmSearch" @focus="warmSearch" aria-label="Search the docs" class="ml-auto flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 dark:text-slate-400 transition hover:border-brand-500 dark:border-white/10 dark:bg-white/5 md:ml-6 md:w-64">
+<!--          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>-->
+          <span class="hidden md:inline">Search docs</span>
+          <kbd class="ml-auto hidden rounded border border-slate-200 px-1.5 font-sans text-[11px] dark:border-white/10 md:inline">Ctrl K</kbd>
+        </button>
+
+        <nav class="ml-auto hidden items-center gap-6 text-sm font-medium lg:flex">
+          <a v-for="l in topNav" :key="l.path" :href="href(l.path)" class="transition hover:text-brand-600 dark:hover:text-brand-400" :class="section === l.section ? 'text-brand-700 dark:text-brand-400' : 'text-slate-600 dark:text-slate-300'">{{ l.text }}</a>
+        </nav>
+        <div class="flex items-center gap-1 lg:border-l lg:border-slate-200 lg:pl-4 dark:lg:border-white/10">
+          <button @click="toggleDark" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" :aria-label="dark ? 'Light mode' : 'Dark mode'">
+            <svg v-if="dark" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <svg v-else class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          </button>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" aria-label="GitHub">
+            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ home ============ -->
+    <transition name="view" mode="out-in">
+    <main v-if="isHome" key="home">
+      <section class="relative overflow-hidden">
+        <div class="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-16 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
+          <div>
+            <p class="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:text-slate-400">
+              <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span> Windows · macOS · Linux, Java 17+
+            </p>
+            <h1 class="text-5xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-6xl">
+              kotlin-artisan
+            </h1>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
+            <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+              One command turns a new Android Studio project into a whole app: eleven core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
+            </p>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+              <a :href="href('/guide/installation')" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 hover:text-brand-700 dark:border-white/15 dark:text-slate-200 dark:hover:text-brand-300">Install</a>
+              <a :href="href('/architecture/lifecycle')" class="rounded-full px-6 py-2.5 text-sm font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How it fits together →</a>
+            </div>
+          </div>
+          <!-- terminal -->
+          <div class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] shadow-2xl shadow-slate-900/20 dark:border-white/10">
+            <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
+              <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
+              <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+            </div>
+            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
+</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
+</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- install -->
+      <section class="mx-auto max-w-6xl px-6">
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-white/10 dark:bg-white/[0.03]">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="mr-2 text-sm font-semibold text-slate-900 dark:text-white">Install</span>
+            <button v-for="(cmd, os) in installs" :key="os" @click="installTab = os" class="rounded-full px-3 py-1 text-xs font-medium transition" :class="installTab === os ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-white/10'">{{ os }}</button>
+          </div>
+          <div class="mt-4 flex items-center gap-3 rounded-xl bg-[#191918] px-4 py-3 font-mono text-[13px] text-slate-200">
+            <span class="select-none text-slate-500">$</span>
+            <code class="flex-1 overflow-x-auto whitespace-nowrap">{{ installs[installTab] }}</code>
+            <button @click="copy(installs[installTab], 'install')" class="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs text-slate-400 transition hover:border-brand-400 hover:text-white">{{ copied === 'install' ? 'Copied' : 'Copy' }}</button>
+          </div>
+          <p class="mt-3 text-sm text-slate-500">Installs <code>kotlin-artisan</code> and the short alias <code>artisan</code>, then puts them on your PATH. Open a new terminal afterwards. <a :href="href('/guide/installation')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">More about installing</a></p>
+        </div>
+      </section>
+
+      <!-- layers -->
+      <section class="mx-auto max-w-6xl px-6 pt-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Every piece has one place</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">A module depends only on its own layer or the ones below it. The app depends on one module, and <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">App.kt</code> starts them all with one chain.</p>
+        <div class="mt-10 space-y-3">
+          <a v-for="(l, i) in layers" :key="l.name" :href="href('/architecture/structure')" class="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-400 dark:border-night-line dark:bg-night-card sm:flex-row sm:items-center">
+            <span class="w-32 shrink-0 font-mono text-sm font-semibold uppercase tracking-wider" :class="'text-slate-500'">{{ l.name }}</span>
+            <span class="flex flex-wrap gap-2">
+              <span v-for="m in l.modules" :key="m" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700 dark:border-night-line dark:bg-white/5 dark:text-slate-200">:{{ m }}</span>
+            </span>
+            <span class="text-sm text-slate-600 dark:text-slate-400 sm:ml-auto sm:max-w-sm sm:text-right">{{ l.text }}</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- features -->
+      <section class="mx-auto max-w-6xl px-6 py-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">What you'd copy from your last app, generated</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">The same setup in every app, written once, kept up to date by artisan. Your files stay yours.</p>
+        <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <a v-for="f in features" :key="f.title" :href="href(f.link)" class="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-0.5 hover:border-slate-400 dark:border-white/10 dark:bg-white/[0.02]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-xl dark:bg-white/5">{{ f.icon }}</div>
+            <h3 class="mt-4 font-semibold text-slate-900 dark:text-white">{{ f.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{{ f.text }}</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- screenshots -->
+      <section class="border-y border-slate-200 bg-slate-50/70 py-20 dark:border-white/10 dark:bg-white/[0.02]">
+        <div class="mx-auto max-w-6xl px-6">
+          <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Output that reads like a report</h2>
+          <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">Coloured boxed tables in a terminal. Compact tab-separated rows when the output goes to a script or an AI agent. This is real output from a production app.</p>
+          <div class="mt-10 grid gap-6 md:grid-cols-2">
+            <figure v-for="s in shots" :key="s.src" class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] dark:border-white/10">
+              <img :src="s.src" :alt="s.alt" class="w-full" loading="lazy">
+              <figcaption class="border-t border-white/5 px-4 py-2.5 font-mono text-xs text-slate-400">{{ s.cap }}</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-3xl px-6 py-20 text-center">
+        <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <div class="mt-8 flex justify-center gap-3">
+          <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
+        </div>
+      </section>
+
+      <footer class="border-t border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-white/10">
+        Released under the <a :href="repo + '/blob/main/LICENSE'" class="hover:text-brand-600">MIT License</a>. Copyright © 2026 ravisorathiya
+      </footer>
+    </main>
+
+    <!-- ============ docs ============ -->
+    <div v-else key="docs" class="mx-auto flex max-w-[90rem]">
+      <!-- sidebar -->
+      <div v-if="menuOpen" class="fixed inset-0 z-30 bg-black/30 backdrop-blur-sm lg:hidden" @click="menuOpen = false"></div>
+      <aside ref="sidebar" class="fixed bottom-0 top-16 z-30 w-72 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-6 pb-10 pt-6 transition-transform dark:border-white/10 dark:bg-night lg:sticky lg:block lg:h-[calc(100vh-4rem)] lg:translate-x-0 lg:bg-transparent dark:lg:bg-transparent"
+             :class="menuOpen ? 'translate-x-0' : '-translate-x-full'">
+        <nav>
+          <div v-for="g in sidebar" :key="g.text" class="mb-7">
+            <p class="mb-2 text-[13px] font-semibold uppercase tracking-wider text-slate-900 dark:text-white">{{ g.text }}</p>
+            <ul class="space-y-0.5 border-l border-slate-200 dark:border-white/10">
+              <li v-for="item in g.items" :key="item.path">
+                <a :href="href(item.path)" @click="menuOpen = false" :aria-current="item.path === path ? 'page' : null"
+                   class="-ml-px block border-l py-1.5 pl-4 text-[14px] transition"
+                   :class="item.path === path ? 'border-brand-500 font-medium text-brand-700 dark:text-brand-400' : 'border-transparent text-slate-600 hover:border-slate-400 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">{{ item.text }}</a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- content -->
+      <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
+        <div class="mx-auto max-w-3xl">
+          <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
+          <div v-if="loading" class="space-y-4">
+            <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 w-5/6 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+          </div>
+          <transition name="page" mode="out-in" appear @after-enter="buildToc">
+          <article v-show="!loading" :key="renderedPath" ref="article" @click="onArticleClick"
+                   class="doc prose prose-slate max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:tracking-tight prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0"
+                   v-html="html"></article>
+          </transition>
+
+          <!-- the latest release, and the one command that gets it: a small terminal -->
+          <div v-if="!loading && page" class="update-term mt-14">
+            <div class="update-term-bar"><i></i><i></i><i></i><span>update</span><button class="update-term-copy" @click="copy('artisan self:update', 'self-update')">{{ copied === 'self-update' ? 'Copied' : 'Copy' }}</button></div>
+            <code class="update-term-line"><span class="update-term-prompt">$</span> artisan self:update</code>
+            <span class="update-term-comment"># latest <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a><template v-if="releasedText"> · {{ releasedText }}</template> · <a :href="href('/changelog')">what's new →</a></span>
+            <span class="update-term-next" aria-hidden="true"><span class="update-term-prompt">$</span><i></i></span>
+          </div>
+
+          <div v-if="!loading && page" class="mt-8 border-t border-slate-200 pt-6 dark:border-white/10">
+            <a v-if="page.file" :href="editUrl" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:underline dark:text-slate-400">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>
+              Edit this page on GitHub
+            </a>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+              <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
+              </a>
+              <span v-else></span>
+              <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">Next</span>
+                <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- on this page -->
+      <aside class="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 overflow-y-auto py-10 pr-6 xl:block">
+        <div v-if="toc.length">
+          <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">On this page</p>
+          <ul class="space-y-1.5 border-l border-slate-200 text-[13px] dark:border-white/10">
+            <li v-for="h in toc" :key="h.id">
+              <a :href="href(path + '#' + h.id)" @click.prevent="scrollTo(h.id)"
+                 class="-ml-px block border-l transition"
+                 :class="[h.level === 3 ? 'pl-7' : 'pl-4', activeId === h.id ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white']">{{ h.text }}</a>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+    </transition>
+
+    <!-- ============ search ============ -->
+    <div v-if="searchOpen" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-[12vh] backdrop-blur-sm" @click.self="searchOpen = false">
+      <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
+        <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
+          <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+                 class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
+          <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
+        </div>
+        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
+          <li v-for="(r, i) in results" :key="r.key">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
+               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+              <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
+              <span class="block font-medium">{{ r.title }}</span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+            </a>
+          </li>
+        </ul>
+        <p v-else-if="query" class="px-4 py-10 text-center text-sm text-slate-500">No results for "{{ query }}"</p>
+        <p v-else class="px-4 py-8 text-center text-sm text-slate-500">Try <button class="text-brand-700 dark:text-brand-400" @click="query = 'dark'">dark</button>, <button class="text-brand-700 dark:text-brand-400" @click="query = 'remote config'">remote config</button> or <button class="text-brand-700 dark:text-brand-400" @click="query = 'permission'">permission</button></p>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="../../vendor/vue.js"></script>
+  <script defer src="../../vendor/marked.js"></script>
+  <script defer src="../../vendor/highlight.js"></script>
+  <script defer src="../../vendor/highlight-powershell.js"></script>
+  <script defer src="../../vendor/highlight-kotlin.js"></script>
+  <script defer src="../../vendor/highlight-groovy.js"></script>
+  <script defer src="../../live.js"></script>
+  <script defer src="../../app.js"></script>
+</body>
+</html>

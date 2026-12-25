@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- written by site/pages.js from content/architecture/not-a-library.md b26b421f2f34 -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Generated code or an Android library? · kotlin-artisan</title>
+  <link rel="canonical" href="https://ravisorathiya.github.io/kotlin-artisan/architecture/not-a-library/">
+  <meta name="robots" content="index, follow">
+  <meta name="description" id="seo-desc" content="Why kotlin-artisan writes code into your Android project instead of shipping a library: you own it, can change it, and depend on nothing.">
+  <meta name="keywords" content="android, kotlin, code generator, cli, artisan, scaffolding, firebase, admob, jetpack, viewmodel, agent skills, claude code, codex, cursor, laravel, rails, shadcn">
+  <meta name="theme-color" content="#ff2d20">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="kotlin-artisan">
+  <meta property="og:url" id="og-url" content="https://ravisorathiya.github.io/kotlin-artisan/architecture/not-a-library/">
+  <meta property="og:title" id="og-title" content="Generated code or an Android library? · kotlin-artisan">
+  <meta property="og:description" id="og-desc" content="Why kotlin-artisan writes code into your Android project instead of shipping a library: you own it, can change it, and depend on nothing.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" id="tw-title" content="Generated code or an Android library? · kotlin-artisan">
+  <meta name="twitter:description" id="tw-desc" content="Why kotlin-artisan writes code into your Android project instead of shipping a library: you own it, can change it, and depend on nothing.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <script type="application/ld+json">
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Not another library","description":"Why kotlin-artisan writes code into your Android project instead of shipping a library: you own it, can change it, and depend on nothing.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/not-a-library/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"Not another library","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/not-a-library/"}]}]
+  </script>
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+
+  <!-- dark mode before first paint: no flash -->
+  <script>
+    (function () {
+      var t = localStorage.getItem('theme');
+      if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <!-- the page's own colours before the stylesheets arrive: no white flash on reload -->
+  <style>
+    html { background: #fff; color-scheme: light; }
+    html.dark { background: #161615; color-scheme: dark; }
+    [v-cloak] { display: none; }
+  </style>
+
+  <!-- tailwind.css and vendor/ are built by site/ (npm run build). tailwind.css stays after style.css: its utilities win -->
+  <link rel="preload" href="../../vendor/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../vendor/fonts.css">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../assets/tailwind.css">
+</head>
+<body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
+<noscript>
+  <main class="doc prose"><h1 id="not-another-library">Not another library</h1><div class="custom-block tip"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">A library hugs you, then it squeezes. artisan hands you the keys.</p>
+
+<p>Android moves fast, and your code has to move with it, today.
+A library makes you wait for its author. artisan writes the code into your app, by a strict convention, and then it&#39;s
+yours to change. Strict where it helps, flexible where you need it.</p>
+</div></div>
+
+
+<blockquote>
+<p><strong>A library is a leash with a version number.</strong> artisan is a head start.</p>
+<p><strong>A library says &quot;wait for the next release&quot;.</strong> artisan says &quot;open the file&quot;.</p>
+<p><strong>With a library you rent the code.</strong> With artisan you own the house.</p>
+<p><strong>Strict on the shape, free on the inside.</strong></p>
+</blockquote>
+<h2 id="side-by-side">Side by side</h2><div class="versus">
+<div class="vs lib">
+<p class="vs-title"><span>✕</span> A library</p>
+<div class="vs-visual" aria-hidden="true">
+<span class="vs-app">your app</span>
+<span class="vs-wire"><i></i></span>
+<span class="blackbox">🔒 some-sdk:2.3.1<small>compiled, closed</small></span>
+</div>
+<ul>
+<li>You depend on its version for as long as you use it.</li>
+<li>You can't change what happens inside; a fix waits for its next release.</li>
+<li>It decides your structure.</li>
+</ul>
+</div>
+<div class="vs tool">
+<p class="vs-title"><span>✓</span> artisan</p>
+<div class="vs-visual term" aria-hidden="true">
+<code class="term-line">$ artisan make:ads</code>
+<span class="tree"><i>core/integration/ads/</i><i class="in">Ads.kt</i><i class="in">AdPlacements.kt</i><i class="in">NativeAd.kt</i><i class="in">README.md</i></span>
+</div>
+<ul>
+<li>The code lands in your project. Read it, change it, delete it.</li>
+<li>No dependency: remove artisan and the app still builds.</li>
+<li>An update is a diff: a <code>.new</code> sits next to any file you changed.</li>
+</ul>
+</div>
+</div>
+
+<p class="cmds-title">Every <code>make:</code> command works this way, and writes a whole feature, beyond UI:</p>
+<div class="cmds">
+<div class="cmd"><code>make:screen</code><span class="chips"><i>Activity</i><i>ViewModel</i><i>State</i><i>Action</i><i>Event</i></span><span class="cap">five files, layout, strings, events</span></div>
+<div class="cmd"><code>make:firebase</code><span class="chips"><i>Crashlytics</i><i>Remote Config</i><i>events</i></span><span class="cap">one module, wired into every module</span></div>
+<div class="cmd"><code>make:ads</code><span class="chips"><i>banner</i><i>native</i><i>interstitial</i><i>app open</i></span><span class="cap">every format, with a More Apps fallback</span></div>
+<div class="cmd"><code>make:network</code><span class="chips"><i>Retrofit</i><i>OkHttp</i><i>safeCall</i></span><span class="cap">one client, retries, a no-internet check</span></div>
+<div class="cmd"><code>make:lang</code><span class="chips"><i>12 languages</i><i>strings</i><i>locale config</i></span><span class="cap">every string, in every language</span></div>
+</div>
+
+<div class="shad">
+<p class="shad-head">Same idea as <a href="https://ui.shadcn.com" target="_blank" rel="noopener noreferrer">shadcn/ui</a>, taken <strong>beyond UI</strong>.</p>
+<div class="shad-pair">
+<div class="win"><div class="win-bar"><i></i><i></i><i></i><span>shadcn/ui</span></div><code class="win-cmd"><b>$</b> npx shadcn add button</code><span class="win-out"><i>components/ui/button.tsx</i></span><span class="win-cap"><span class="scope"></span>one component</span></div>
+<div class="win big"><div class="win-bar"><i></i><i></i><i></i><span>kotlin-artisan</span></div><code class="win-cmd"><b>$</b> artisan make:ads</code><span class="win-out"><i>core/integration/ads/</i><i>Ads.kt, AdPlacements.kt</i><i>wired at start, Gradle</i><i>events in event.md</i><i>README.md, an agent skill</i></span><span class="win-cap"><span class="scope"></span>a whole feature</span></div>
+</div>
+<div class="shad-facts"><span>✓ You own the code</span><span>✓ No runtime dependency</span><span>✓ Copied in, not installed</span></div>
+</div>
+
+
+<details class="custom-block details"><summary>Side by side, as a table</summary>
+
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th></th>
+<th>shadcn/ui</th>
+<th>kotlin-artisan</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Copies</td>
+<td>A component</td>
+<td>A whole feature: module, wiring, routes, events, docs page</td>
+</tr>
+<tr>
+<td>Command</td>
+<td><code>npx shadcn add button</code></td>
+<td><code>artisan make:ads</code></td>
+</tr>
+<tr>
+<td>You own the code</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Runtime dependency</td>
+<td>None</td>
+<td>None</td>
+</tr>
+</tbody></table>
+</div></details>
+
+
+<h2 id="making-your-own-sdk-looks-cool">Making your own SDK looks cool</h2><p>Every developer has the idea once: &quot;I use this in three apps, I&#39;ll make it an SDK.&quot; It feels like a big step. It has a
+name, a version and a logo. Then ask the honest question: <strong>what does the app get that a folder of code wouldn&#39;t give
+it?</strong> Very often, nothing. What you get is a second product to look after: releases, versions, docs, bug reports, and
+breaking changes in every app that uses it.</p>
+<p>The code was never the hard part. Doing it the same way in every app was. That needs a convention, not an SDK.</p>
+<h2 id="what-happens-when-android-changes">What happens when Android changes</h2><p>And it does, every year. Android 14 asked for a type on every foreground service. Android 15 draws apps edge to edge
+once they target it. Google Play raises the target SDK it accepts each year. Your deadline doesn&#39;t wait for anyone.</p>
+<p><strong>With a library in the way:</strong></p>
+<div class="flow-d"><div class="fd-row"><span class="fd-node is-prose">Android changes</span><span class="fd-step"><span class="fd-arrow right"><span class="fd-line"></span></span><span class="fd-node is-prose">you open an issue</span></span><span class="fd-step"><span class="fd-arrow right"><span class="fd-line"></span></span><span class="fd-node is-prose">you wait for the author</span></span><span class="fd-step"><span class="fd-arrow right"><span class="fd-line"></span></span><span class="fd-node is-prose">a new version, with other breaking changes</span></span><span class="fd-step"><span class="fd-arrow right"><span class="fd-line"></span></span><span class="fd-node is-prose">you migrate</span></span><span class="fd-step"><span class="fd-arrow right"><span class="fd-line"></span></span><span class="fd-node is-prose">you ship</span></span></div></div><p><strong>With code you own:</strong></p>
+<div class="flow-d"><div class="fd-row"><span class="fd-node is-prose">Android changes</span><span class="fd-step"><span class="fd-arrow right"><span class="fd-line"></span></span><span class="fd-node is-prose">you or your agent edit the file, or artisan updates it</span></span><span class="fd-step"><span class="fd-arrow right"><span class="fd-line"></span></span><span class="fd-node is-prose">you ship</span></span></div></div><h2 id="and-if-nobody-maintains-it">And if nobody maintains it?</h2><p>This is how most small libraries end. Not with a goodbye, just with silence: the author changed jobs, lost interest, or
+built the next one. Your app is still inside it.</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Then this happens</th>
+<th>You&#39;re left with</th>
+<th>With code you own</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A new Android version breaks it</td>
+<td>Fork it, and learn someone else&#39;s code under a deadline</td>
+<td>A normal bug in a normal file</td>
+</tr>
+<tr>
+<td>It blocks your upgrade of Kotlin, AGP or the target SDK</td>
+<td>Staying behind, with every other library</td>
+<td>Change the lines that don&#39;t compile</td>
+</tr>
+<tr>
+<td>A security hole is found</td>
+<td>Nobody to send the fix</td>
+<td>You fix it and ship</td>
+</tr>
+<tr>
+<td>Its repository goes away</td>
+<td>A build that can&#39;t download it</td>
+<td>Nothing to download</td>
+</tr>
+</tbody></table>
+</div><p>And artisan? One day it could stop too, like any project. That&#39;s the point of writing the code into your app: <strong>if
+artisan stopped tomorrow, your app would still build, and you could still change every line it wrote.</strong> You would lose
+the next update, not your app.</p>
+<h2 id="even-a-maintained-one-makes-you-hack">Even a maintained one makes you hack</h2><p>Say the author is great and answers in an hour. You still work around the library, because it was built for every app,
+and yours is one of them. Take something as small as a text on its screen:</p>
+<div class="steps">
+
+
+<h3 id="you-want-save-photo-the-library-says-save">You want &quot;Save photo&quot;, the library says &quot;Save&quot;</h3><p>There&#39;s no option for it. So you read its source to find the name of its string, <code>lib_btn_save</code>, and declare the same
+name in your app. Yours wins when Android merges the two. It works, and nothing in your code says why it&#39;s there.</p>
+<h3 id="now-in-12-languages">Now in 12 languages</h3><p>You override it again in every <code>values-xx/strings.xml</code>. The texts you didn&#39;t override stay as the library has them, so
+a Hindi screen shows two lines in Hindi and one in English. And its own extra languages can end up in your app too.</p>
+<h3 id="then-they-rename-it">Then they rename it</h3><p>The next version calls it <code>lib_action_save</code>. The build is green, no warning. Your override now changes nothing, and
+&quot;Save&quot; is back, in production.</p>
+</div>
+
+
+<p>Strings are only the first example. The same trick is waiting everywhere else:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>You want</th>
+<th>The hack</th>
+<th>With code you own</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Another text</td>
+<td>Redeclare its string by name, in every language</td>
+<td>Edit the string; <code>artisan check:strings</code> lists a missing language</td>
+</tr>
+<tr>
+<td>Another colour or margin</td>
+<td>Copy its whole layout under the same file name, and hope the ids stay</td>
+<td>Edit the layout</td>
+</tr>
+<tr>
+<td>Dark mode that matches your app</td>
+<td>Override its colours one by one, in <code>values</code> and <code>values-night</code></td>
+<td>The module uses your <a href="/kotlin-artisan/basics/theme/">theme</a>: one brand colour, both modes</td>
+</tr>
+<tr>
+<td>Its screen to do one thing differently</td>
+<td>Extend its Activity, and override a method that was never meant for it</td>
+<td><a href="/kotlin-artisan/architecture/override/">one line of <code>screenConfig</code></a>, or your own pipe</td>
+</tr>
+<tr>
+<td>It not to start by itself</td>
+<td>Find its <code>ContentProvider</code> in the merged manifest and remove it</td>
+<td>The start is in <code>boot/<wbr></code>, in the order you read it</td>
+</tr>
+<tr>
+<td>Your event names, not its own</td>
+<td>Wrap every call, or rename them later in the console</td>
+<td>The event is a line in the screen; <code>artisan check:events</code> keeps the list true</td>
+</tr>
+<tr>
+<td>Fewer lines in Logcat</td>
+<td>Search for a flag, find there isn&#39;t one</td>
+<td><code>config/<wbr>logging.<wbr>kt</code></td>
+</tr>
+<tr>
+<td>Another manifest value</td>
+<td><code>tools:replace</code>, <code>tools:node=&quot;remove&quot;</code></td>
+<td>Edit the manifest</td>
+</tr>
+<tr>
+<td>A lower <code>minSdk</code> than it allows</td>
+<td><code>tools:overrideLibrary</code>, and crossed fingers</td>
+<td>Your module, your <code>minSdk</code></td>
+</tr>
+<tr>
+<td>Something private</td>
+<td>Reflection, until R8 or an update breaks it</td>
+<td>It&#39;s your class: call it</td>
+</tr>
+</tbody></table>
+</div><p>None of this is your app&#39;s logic. It&#39;s code to fight other code, and every new teammate asks what it&#39;s for. If you
+need a trick to change a word, the word isn&#39;t yours.</p>
+<h2 id="the-problem-and-what-artisan-does-instead">The problem, and what artisan does instead</h2><div class="table-wrap"><table>
+<thead>
+<tr>
+<th>The problem with one more library</th>
+<th>With artisan</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>You wait.</strong> A fix comes when the author has time</td>
+<td>The file is in your project. Fix it now</td>
+</tr>
+<tr>
+<td><strong>It goes out of date.</strong> Android moves on, the last release doesn&#39;t</td>
+<td>Update artisan and run the generator again, or change the code yourself</td>
+</tr>
+<tr>
+<td><strong>It&#39;s closed.</strong> You need one thing different, and there&#39;s no option for it</td>
+<td>Change one switch, override one part, or edit the file</td>
+</tr>
+<tr>
+<td><strong>It grows options.</strong> Every app asks for one more, and all of them carry the rest</td>
+<td>Your copy has only what your app needs</td>
+</tr>
+<tr>
+<td><strong>It brings friends.</strong> Its own dependencies clash with yours, or raise your <code>compileSdk</code></td>
+<td>No artisan code to clash with: nothing of artisan&#39;s is on your classpath</td>
+</tr>
+<tr>
+<td><strong>It breaks many apps at once.</strong> One bad release reaches everyone who updates</td>
+<td>A change reaches an app when you run the command, and you read it as a diff</td>
+</tr>
+<tr>
+<td><strong>It&#39;s hard to debug.</strong> The crash is in a class you can&#39;t edit</td>
+<td>The stack trace points at a file you can open</td>
+</tr>
+<tr>
+<td><strong>It&#39;s hard to leave.</strong> Its types are all over your screens</td>
+<td>Delete artisan, and the app still builds</td>
+</tr>
+<tr>
+<td><strong>Your agent guesses.</strong> It can&#39;t see inside, so it invents an API</td>
+<td>It reads the code, and the <a href="/kotlin-artisan/workspace/skills/">skill</a> that explains it</td>
+</tr>
+</tbody></table>
+</div><h2 id="strict-and-flexible-both">Strict and flexible, both</h2><p>A library gives you one of the two: strict, because you can&#39;t change it, or flexible, because it has a hundred options.
+A convention gives you both:</p>
+<ul>
+<li><strong>Strict about the shape.</strong> Every screen is the same five files. Every key has one place. Every app looks like the
+last one, so anyone can work on it.</li>
+<li><strong>Flexible about the inside.</strong> Three steps, take the one you need: do nothing, change one switch, or write that part
+yourself (<a href="/kotlin-artisan/architecture/philosophy/">Three steps of control</a>).</li>
+</ul>
+<p>The rule says <strong>where</strong> the code goes and what it&#39;s called. What it does is up to your app.</p>
+<h2 id="update-without-the-fear">Update without the fear</h2><p>Owning the code doesn&#39;t mean you&#39;re on your own:</p>
+<ol>
+<li><a class="term" href="/kotlin-artisan/recipes/update/"><code>artisan self:update</code></a> brings the new way of doing things.</li>
+<li>Run the generator again. Files you never touched are refreshed.</li>
+<li>A file you changed is never overwritten. The new version sits next to it as <code>.new</code>: take what you want.</li>
+</ol>
+<p>You choose the day, you see every line, and git can undo it.</p>
+<h2 id="when-a-library-is-the-right-call">When a library is the right call</h2><p>artisan is strict about this, not blind. Use a library when it does hard work that you shouldn&#39;t own:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Take the library</th>
+<th>Own the code</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Hard to get right: a database engine, HTTP, video, encryption</td>
+<td>Easy to read in one sitting: a wrapper, a helper, a base class</td>
+</tr>
+<tr>
+<td>You can&#39;t talk to the service without its SDK: ads, Firebase, payments</td>
+<td>Your own style: how a screen loads, how an event is named</td>
+</tr>
+<tr>
+<td>A team is paid to keep it alive</td>
+<td>One person keeps it alive, at night</td>
+</tr>
+</tbody></table>
+</div><p>That&#39;s why the generated modules use Room, Retrofit, Firebase, Google&#39;s ad SDK and
+<a href="https://github.com/JpOriginDev/event-box" target="_blank" rel="noopener">Event Box</a>. artisan&#39;s part is the
+wiring around them, and the wiring is yours. Think you might change one later? Put it behind an interface:
+<a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a>.</p>
+<h2 id="before-you-make-an-sdk-ask">Before you make an SDK, ask</h2><ol>
+<li>Is it more than a few files that anyone could read?</li>
+<li>Will I still fix it in three years, on the week Android changes?</li>
+<li>Would a stranger&#39;s app be better with my release schedule in it?</li>
+<li>Does it have to be compiled and closed, or do I only want the same code in every app?</li>
+</ol>
+<p>Three times yes, and a real reason to be closed? Make the SDK. Otherwise you want a command.</p>
+<h2 id="ill-just-make-a-library-for-it">&quot;I&#39;ll just make a library for it&quot;</h2><p>Famous last words. We&#39;ve all said them. Here&#39;s how it goes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Version</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>0.<wbr>0.<wbr>1</code></td>
+<td>&quot;It&#39;s only 40 lines!&quot; The README has a logo, six badges and no example.</td>
+</tr>
+<tr>
+<td><code>1.<wbr>0.<wbr>0</code></td>
+<td>It wraps another library, which wraps the Android API you were avoiding.</td>
+</tr>
+<tr>
+<td><code>2.<wbr>0.<wbr>0</code></td>
+<td>Everything is renamed. The migration guide says &quot;it&#39;s straightforward&quot;.</td>
+</tr>
+<tr>
+<td><code>2.<wbr>0.<wbr>1</code></td>
+<td>Sorry about <code>2.<wbr>0.<wbr>0</code>.</td>
+</tr>
+<tr>
+<td><code>3.<wbr>0.<wbr>0-alpha01</code></td>
+<td>A full rewrite. It has been alpha for two years.</td>
+</tr>
+<tr>
+<td>The last commit</td>
+<td>&quot;Update README.md&quot;. 214 open issues. The author keeps goats now, and is happy.</td>
+</tr>
+</tbody></table>
+</div><p>Your app still depends on it, of course. It can&#39;t leave.</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th></th>
+<th>Yet another library</th>
+<th>artisan</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>You find a bug</td>
+<td>Open an issue, add a 👍, wait for spring</td>
+<td>Open the file, fix it, have lunch</td>
+</tr>
+<tr>
+<td>You want it different</td>
+<td>&quot;PRs welcome&quot;</td>
+<td>It&#39;s your code, you&#39;re welcome</td>
+</tr>
+<tr>
+<td>The author disappears</td>
+<td>So does your weekend</td>
+<td>Your app doesn&#39;t notice</td>
+</tr>
+<tr>
+<td>You remove it</td>
+<td>Archaeology</td>
+<td>The app still builds</td>
+</tr>
+</tbody></table>
+</div><p>So if you feel a library coming on, sit down, drink some water, and <a href="/kotlin-artisan/contributing/">improve artisan</a> instead. One
+good command helps every app, and nobody has to depend on you. You can keep the goats.</p>
+<h2 id="have-a-good-idea-make-it-a-command">Have a good idea? Make it a command</h2><p>A library puts your code between other developers and their app. A command hands it over. If you solved something well,
+<a href="/kotlin-artisan/contributing/">send it to artisan</a>: one command, a convention that holds, and every app owns its copy.</p>
+<h2 id="takeaways">Takeaways</h2><ul>
+<li>Most home-made SDKs solve &quot;the same code in every app&quot;. A convention does that without a dependency.</li>
+<li>Even a healthy library makes you hack around it. In your own code, a change is just an edit.</li>
+<li>An abandoned library takes your app with it. An abandoned generator leaves you the code.</li>
+<li>When Android changes, code you own changes the same day.</li>
+<li>Strict about the shape, flexible about the inside.</li>
+<li>Take a library for hard work you shouldn&#39;t own. Never for forty lines you could.</li>
+</ul>
+</main>
+  <nav aria-label="All pages">
+    <p>Getting started</p>
+    <ul>
+      <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+    </ul>
+    <p>Build PhotoCraft</p>
+    <ul>
+      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
+      <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+    </ul>
+    <p>Architecture</p>
+    <ul>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
+      <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+    </ul>
+    <p>The basics</p>
+    <ul>
+      <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
+      <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
+      <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
+      <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
+      <li><a href="/kotlin-artisan/basics/helpers/">Helpers</a></li>
+      <li><a href="/kotlin-artisan/basics/network/">Network</a></li>
+      <li><a href="/kotlin-artisan/basics/database/">Database</a></li>
+      <li><a href="/kotlin-artisan/basics/languages/">Languages</a></li>
+    </ul>
+    <p>Integrations</p>
+    <ul>
+      <li><a href="/kotlin-artisan/integrations/firebase/">Firebase</a></li>
+      <li><a href="/kotlin-artisan/integrations/events/">Events</a></li>
+      <li><a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a></li>
+      <li><a href="/kotlin-artisan/integrations/ads/">Ads</a></li>
+      <li><a href="/kotlin-artisan/integrations/playstore/">Play Store</a></li>
+    </ul>
+    <p>Recipes</p>
+    <ul>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+    </ul>
+    <p>Commands</p>
+    <ul>
+      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
+      <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+    </ul>
+    <p>Workspaces</p>
+    <ul>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+    </ul>
+    <p>Project</p>
+    <ul>
+      <li><a href="/kotlin-artisan/changelog/">Changelog</a></li>
+      <li><a href="/kotlin-artisan/contributing/">Contributing</a></li>
+    </ul>
+  </nav>
+</noscript>
+  <div id="app" v-cloak>
+    <div class="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-brand-500 transition-all duration-300" :style="{ transform: 'scaleX(' + progress + ')', opacity: progress > 0 && progress < 1 ? 1 : 0 }"></div>
+    <!-- ============ top bar ============ -->
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur dark:border-white/10 dark:bg-night/85">
+      <div class="mx-auto flex h-16 max-w-[90rem] items-center gap-4 px-4 sm:px-6">
+        <button class="-ml-1 rounded-md p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 lg:hidden" @click="menuOpen = !menuOpen" aria-label="Menu" v-if="!isHome">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a :href="href('/')" class="flex items-center gap-2.5 font-semibold text-slate-900 dark:text-white">
+          <img src="../../assets/logo.svg" alt="" class="h-7 w-7">
+          <span class="text-[17px] tracking-tight">kotlin-artisan</span>
+        </a>
+        <a :href="releaseUrl" target="_blank" rel="noopener" class="hidden rounded-full border border-slate-200 px-2 py-0.5 font-mono text-xs text-slate-600 hover:border-slate-400 dark:border-white/10 dark:text-slate-400 sm:inline">{{ version }}</a>
+
+        <button @click="openSearch" @pointerenter="warmSearch" @focus="warmSearch" aria-label="Search the docs" class="ml-auto flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 dark:text-slate-400 transition hover:border-brand-500 dark:border-white/10 dark:bg-white/5 md:ml-6 md:w-64">
+<!--          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>-->
+          <span class="hidden md:inline">Search docs</span>
+          <kbd class="ml-auto hidden rounded border border-slate-200 px-1.5 font-sans text-[11px] dark:border-white/10 md:inline">Ctrl K</kbd>
+        </button>
+
+        <nav class="ml-auto hidden items-center gap-6 text-sm font-medium lg:flex">
+          <a v-for="l in topNav" :key="l.path" :href="href(l.path)" class="transition hover:text-brand-600 dark:hover:text-brand-400" :class="section === l.section ? 'text-brand-700 dark:text-brand-400' : 'text-slate-600 dark:text-slate-300'">{{ l.text }}</a>
+        </nav>
+        <div class="flex items-center gap-1 lg:border-l lg:border-slate-200 lg:pl-4 dark:lg:border-white/10">
+          <button @click="toggleDark" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" :aria-label="dark ? 'Light mode' : 'Dark mode'">
+            <svg v-if="dark" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <svg v-else class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          </button>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" aria-label="GitHub">
+            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ home ============ -->
+    <transition name="view" mode="out-in">
+    <main v-if="isHome" key="home">
+      <section class="relative overflow-hidden">
+        <div class="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-16 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
+          <div>
+            <p class="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:text-slate-400">
+              <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span> Windows · macOS · Linux, Java 17+
+            </p>
+            <h1 class="text-5xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-6xl">
+              kotlin-artisan
+            </h1>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
+            <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+              One command turns a new Android Studio project into a whole app: eleven core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
+            </p>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+              <a :href="href('/guide/installation')" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 hover:text-brand-700 dark:border-white/15 dark:text-slate-200 dark:hover:text-brand-300">Install</a>
+              <a :href="href('/architecture/lifecycle')" class="rounded-full px-6 py-2.5 text-sm font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How it fits together →</a>
+            </div>
+          </div>
+          <!-- terminal -->
+          <div class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] shadow-2xl shadow-slate-900/20 dark:border-white/10">
+            <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
+              <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
+              <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+            </div>
+            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
+</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
+</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- install -->
+      <section class="mx-auto max-w-6xl px-6">
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-white/10 dark:bg-white/[0.03]">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="mr-2 text-sm font-semibold text-slate-900 dark:text-white">Install</span>
+            <button v-for="(cmd, os) in installs" :key="os" @click="installTab = os" class="rounded-full px-3 py-1 text-xs font-medium transition" :class="installTab === os ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-white/10'">{{ os }}</button>
+          </div>
+          <div class="mt-4 flex items-center gap-3 rounded-xl bg-[#191918] px-4 py-3 font-mono text-[13px] text-slate-200">
+            <span class="select-none text-slate-500">$</span>
+            <code class="flex-1 overflow-x-auto whitespace-nowrap">{{ installs[installTab] }}</code>
+            <button @click="copy(installs[installTab], 'install')" class="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs text-slate-400 transition hover:border-brand-400 hover:text-white">{{ copied === 'install' ? 'Copied' : 'Copy' }}</button>
+          </div>
+          <p class="mt-3 text-sm text-slate-500">Installs <code>kotlin-artisan</code> and the short alias <code>artisan</code>, then puts them on your PATH. Open a new terminal afterwards. <a :href="href('/guide/installation')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">More about installing</a></p>
+        </div>
+      </section>
+
+      <!-- layers -->
+      <section class="mx-auto max-w-6xl px-6 pt-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Every piece has one place</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">A module depends only on its own layer or the ones below it. The app depends on one module, and <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">App.kt</code> starts them all with one chain.</p>
+        <div class="mt-10 space-y-3">
+          <a v-for="(l, i) in layers" :key="l.name" :href="href('/architecture/structure')" class="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-400 dark:border-night-line dark:bg-night-card sm:flex-row sm:items-center">
+            <span class="w-32 shrink-0 font-mono text-sm font-semibold uppercase tracking-wider" :class="'text-slate-500'">{{ l.name }}</span>
+            <span class="flex flex-wrap gap-2">
+              <span v-for="m in l.modules" :key="m" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700 dark:border-night-line dark:bg-white/5 dark:text-slate-200">:{{ m }}</span>
+            </span>
+            <span class="text-sm text-slate-600 dark:text-slate-400 sm:ml-auto sm:max-w-sm sm:text-right">{{ l.text }}</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- features -->
+      <section class="mx-auto max-w-6xl px-6 py-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">What you'd copy from your last app, generated</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">The same setup in every app, written once, kept up to date by artisan. Your files stay yours.</p>
+        <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <a v-for="f in features" :key="f.title" :href="href(f.link)" class="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-0.5 hover:border-slate-400 dark:border-white/10 dark:bg-white/[0.02]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-xl dark:bg-white/5">{{ f.icon }}</div>
+            <h3 class="mt-4 font-semibold text-slate-900 dark:text-white">{{ f.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{{ f.text }}</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- screenshots -->
+      <section class="border-y border-slate-200 bg-slate-50/70 py-20 dark:border-white/10 dark:bg-white/[0.02]">
+        <div class="mx-auto max-w-6xl px-6">
+          <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Output that reads like a report</h2>
+          <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">Coloured boxed tables in a terminal. Compact tab-separated rows when the output goes to a script or an AI agent. This is real output from a production app.</p>
+          <div class="mt-10 grid gap-6 md:grid-cols-2">
+            <figure v-for="s in shots" :key="s.src" class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] dark:border-white/10">
+              <img :src="s.src" :alt="s.alt" class="w-full" loading="lazy">
+              <figcaption class="border-t border-white/5 px-4 py-2.5 font-mono text-xs text-slate-400">{{ s.cap }}</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-3xl px-6 py-20 text-center">
+        <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <div class="mt-8 flex justify-center gap-3">
+          <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
+        </div>
+      </section>
+
+      <footer class="border-t border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-white/10">
+        Released under the <a :href="repo + '/blob/main/LICENSE'" class="hover:text-brand-600">MIT License</a>. Copyright © 2026 ravisorathiya
+      </footer>
+    </main>
+
+    <!-- ============ docs ============ -->
+    <div v-else key="docs" class="mx-auto flex max-w-[90rem]">
+      <!-- sidebar -->
+      <div v-if="menuOpen" class="fixed inset-0 z-30 bg-black/30 backdrop-blur-sm lg:hidden" @click="menuOpen = false"></div>
+      <aside ref="sidebar" class="fixed bottom-0 top-16 z-30 w-72 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-6 pb-10 pt-6 transition-transform dark:border-white/10 dark:bg-night lg:sticky lg:block lg:h-[calc(100vh-4rem)] lg:translate-x-0 lg:bg-transparent dark:lg:bg-transparent"
+             :class="menuOpen ? 'translate-x-0' : '-translate-x-full'">
+        <nav>
+          <div v-for="g in sidebar" :key="g.text" class="mb-7">
+            <p class="mb-2 text-[13px] font-semibold uppercase tracking-wider text-slate-900 dark:text-white">{{ g.text }}</p>
+            <ul class="space-y-0.5 border-l border-slate-200 dark:border-white/10">
+              <li v-for="item in g.items" :key="item.path">
+                <a :href="href(item.path)" @click="menuOpen = false" :aria-current="item.path === path ? 'page' : null"
+                   class="-ml-px block border-l py-1.5 pl-4 text-[14px] transition"
+                   :class="item.path === path ? 'border-brand-500 font-medium text-brand-700 dark:text-brand-400' : 'border-transparent text-slate-600 hover:border-slate-400 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">{{ item.text }}</a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- content -->
+      <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
+        <div class="mx-auto max-w-3xl">
+          <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
+          <div v-if="loading" class="space-y-4">
+            <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 w-5/6 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+          </div>
+          <transition name="page" mode="out-in" appear @after-enter="buildToc">
+          <article v-show="!loading" :key="renderedPath" ref="article" @click="onArticleClick"
+                   class="doc prose prose-slate max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:tracking-tight prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0"
+                   v-html="html"></article>
+          </transition>
+
+          <!-- the latest release, and the one command that gets it: a small terminal -->
+          <div v-if="!loading && page" class="update-term mt-14">
+            <div class="update-term-bar"><i></i><i></i><i></i><span>update</span><button class="update-term-copy" @click="copy('artisan self:update', 'self-update')">{{ copied === 'self-update' ? 'Copied' : 'Copy' }}</button></div>
+            <code class="update-term-line"><span class="update-term-prompt">$</span> artisan self:update</code>
+            <span class="update-term-comment"># latest <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a><template v-if="releasedText"> · {{ releasedText }}</template> · <a :href="href('/changelog')">what's new →</a></span>
+            <span class="update-term-next" aria-hidden="true"><span class="update-term-prompt">$</span><i></i></span>
+          </div>
+
+          <div v-if="!loading && page" class="mt-8 border-t border-slate-200 pt-6 dark:border-white/10">
+            <a v-if="page.file" :href="editUrl" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:underline dark:text-slate-400">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>
+              Edit this page on GitHub
+            </a>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+              <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
+              </a>
+              <span v-else></span>
+              <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">Next</span>
+                <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- on this page -->
+      <aside class="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 overflow-y-auto py-10 pr-6 xl:block">
+        <div v-if="toc.length">
+          <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">On this page</p>
+          <ul class="space-y-1.5 border-l border-slate-200 text-[13px] dark:border-white/10">
+            <li v-for="h in toc" :key="h.id">
+              <a :href="href(path + '#' + h.id)" @click.prevent="scrollTo(h.id)"
+                 class="-ml-px block border-l transition"
+                 :class="[h.level === 3 ? 'pl-7' : 'pl-4', activeId === h.id ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white']">{{ h.text }}</a>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+    </transition>
+
+    <!-- ============ search ============ -->
+    <div v-if="searchOpen" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-[12vh] backdrop-blur-sm" @click.self="searchOpen = false">
+      <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
+        <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
+          <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+                 class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
+          <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
+        </div>
+        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
+          <li v-for="(r, i) in results" :key="r.key">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
+               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+              <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
+              <span class="block font-medium">{{ r.title }}</span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+            </a>
+          </li>
+        </ul>
+        <p v-else-if="query" class="px-4 py-10 text-center text-sm text-slate-500">No results for "{{ query }}"</p>
+        <p v-else class="px-4 py-8 text-center text-sm text-slate-500">Try <button class="text-brand-700 dark:text-brand-400" @click="query = 'dark'">dark</button>, <button class="text-brand-700 dark:text-brand-400" @click="query = 'remote config'">remote config</button> or <button class="text-brand-700 dark:text-brand-400" @click="query = 'permission'">permission</button></p>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="../../vendor/vue.js"></script>
+  <script defer src="../../vendor/marked.js"></script>
+  <script defer src="../../vendor/highlight.js"></script>
+  <script defer src="../../vendor/highlight-powershell.js"></script>
+  <script defer src="../../vendor/highlight-kotlin.js"></script>
+  <script defer src="../../vendor/highlight-groovy.js"></script>
+  <script defer src="../../live.js"></script>
+  <script defer src="../../app.js"></script>
+</body>
+</html>

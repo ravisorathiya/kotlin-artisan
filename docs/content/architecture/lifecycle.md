@@ -1,18 +1,26 @@
 # The lifecycle
 
-What runs, in order, from the moment the app starts until the user is on Main. Once you know this you know where to
-look for anything: a setting goes into the chain, a screen decision into its ViewModel, and shared wiring into
-`Bootstrap`.
+You tap the icon, and a second later there's a screen. A lot happened in that second: a theme, a language, crash reports, a
+consent form, the first ad. When something there goes wrong, it helps to know the order.
 
+This page follows it from the tap until the user is on Main. After that you know where to look for anything: a setting is in
+the chain, a screen's decision in its ViewModel, and shared wiring in `Bootstrap`.
 
-```flow
-# The app starts
-Application.onCreate --> App.kt: Bootstrap.inject(this) --> boot/AppBoot.kt --> Bootstrap.setTheme().setRoutes().setAnalytics().setAds().setPlayStore().init(app)
-  init --> Theme --> Analytics --> Anim --> Ads --> PlayStore
-# The screens
-SplashActivity --first launch--> LanguageActivity --Done--> MainActivity <--> SettingsActivity
-SplashActivity --later launches--> MainActivity
-UpdateDialog // over any screen while Remote Config says updateNow = yes
+```story
+You tap the icon | Android calls `App.kt`. It has one line, and it keeps one line. | Bootstrap.inject(this)
+The app says what it wants | Its colours, its screens, its ads: one small file each in `boot/`. | boot/AppBoot.kt
+Colours come first | So no screen ever flashes in the wrong theme. | AppTheme.init
+Then the lights go on | Events, crash reports and Remote Config. From here, everything can be seen. | Analytics.init
+Things may move | Every animation reads its switches. | config/anim.kt
+Ads and Play get ready | Only the ones the app named. A module left out never starts. | Ads.init · PlayStore.init
+The first screen opens | The user sees the splash, and the story below begins. | SplashActivity
+```
+
+**The first time**, the user picks a language on the way in. **Every time after**, the splash goes straight to Main:
+
+```screens
+Splash:splash --first launch--> Language:list --Done--> Main:main <--> Settings:settings
+// A must-have update covers any of them, until the user updates (`updateNow = yes` in Remote Config).
 ```
 
 ## 1. `App.kt` and `boot/`: the app's part
@@ -28,21 +36,23 @@ class App : Application() {
 }
 ```
 
-`Bootstrap.inject` is in `boot/AppBoot.kt`, next to one file per concern. Like `config/`, each thing you change at
+How can one line start everything? `Bootstrap.inject` is in `boot/AppBoot.kt`, next to one file per concern. Like `config/`, each thing you change at
 start has its own small file, so a new route, provider or SDK never means editing the App class:
 
 ```tree
 app/src/main/java/<pkg>/boot/
 ├── AppBoot.kt         Bootstrap.inject(app): the steps, in order
-├── AnalyticsBoot.kt   the event box testers see
-├── AdsBoot.kt         how ads look, their texts, when they show (setEnabled { })
-├── PlayStoreBoot.kt   in-app update and review texts
-├── UpdateBoot.kt      the force-update dialog on every screen
-└── Providers.kt       every module's ServiceProvider (multi-module apps)
+├── AnalyticsBoot.kt   The event box testers see
+├── AdsBoot.kt         How ads look, their texts, when they show (setEnabled { })
+├── PlayStoreBoot.kt   In-app update and review texts
+├── UpdateBoot.kt      The force-update dialog on every screen
+└── Providers.kt       Every module's ServiceProvider (multi-module apps)
 ```
 
 The screens have a file of their own, the one to read first: [`navigation/routes.kt`](#/architecture/navigation),
 like Laravel's `routes/web.php`.
+
+`AppBoot.kt` itself reads as the list of steps:
 
 ```kotlin title="app/src/main/java/<pkg>/boot/AppBoot.kt"
 fun Bootstrap.inject(app: Application) {
@@ -74,32 +84,33 @@ starts. Without `setAds`, `Ads.banner(...)` does nothing.
 
 ## 2. `Bootstrap.init`: the shared wiring
 
-`core/platform/bootstrap/.../Bootstrap.kt` connects the modules. They don't know each other's setup: the ads module
+The app said what it wants. Now somebody has to start the modules, in the right order, and introduce them to each other. That's `core/platform/bootstrap/.../Bootstrap.kt`. They don't know each other's setup: the ads module
 doesn't start Firebase, and the Play Store module doesn't know about ads. Bootstrap starts them in this order:
 
-1. **Theme**: `AppTheme.init(app, style, mode)`, the saved light / dark / system mode before any screen.
-2. **Analytics**: your block, then `Analytics.init(app)`. Firebase, Crashlytics, Timber, the event box and Remote
+1. **[Theme](#/basics/theme)**: `AppTheme.init(app, style, mode)`, the saved light / dark / system mode before any screen.
+2. **[Analytics](#/integrations/firebase)**: your block, then `Analytics.init(app)`. Firebase, Crashlytics, Timber, the event box and Remote
    Config's first fetch start here, because everything after this logs and reads remote values through it.
-3. **Anim**: reads `config/anim.kt` itself (`AnimConfig.ENABLED`, `AnimConfig.*`). The guide's events go to Firebase.
-4. **Ads**, only when `setAds` is in the chain: your block, then the shared wiring, then `Ads.init(app)`.
-5. **PlayStore**, only when `setPlayStore` is in the chain.
+3. **[Anim](#/basics/animation)**: reads `config/anim.kt` itself (`AnimConfig.ENABLED`, `AnimConfig.*`). The guide's events go to Firebase.
+4. **[Ads](#/integrations/ads)**, only when `setAds` is in the chain: your block, then the shared wiring, then `Ads.init(app)`.
+5. **[PlayStore](#/integrations/playstore)**, only when `setPlayStore` is in the chain.
 
 What Bootstrap passes for you, the same in every app:
 
 | Into | Bootstrap passes | So that |
 |---|---|---|
-| Ads | `setAppId(AdsConstant.APP_ID)` | the test id in a QA build, the live one with `LIVE_ADS = true` |
-| Ads | `setEvents { firebaseEvent(name, params) }` | every ad load, show, fail and click reaches Firebase |
-| Ads | `setLogger { tag, e -> logging(tag, e) }` | ad errors reach logcat and Crashlytics |
-| Ads | `setConfigReady { RemoteConfig.awaitFetch() }` | the splash ad waits for the console's unit and switch |
-| Ads | `setOnConfigChanged { RemoteConfig.onApplied(it) }` | a change in the console applies while the app is open |
-| Ads | `setSplashTimeout { SplashConfig.AD_WAIT_MILLIS }` | how long the splash waits for its ad |
-| Anim | nothing: `Anim` reads `AnimConfig` (`config/anim.kt`) | motion switched from one file |
-| PlayStore | `onExternalFlow = { Ads.noAppOpen() }` | no app-open ad over Play's update and review screens |
+| Ads | `setAppId(AdsConstant.APP_ID)` | The test id in a QA build, the live one with `LIVE_ADS = true` |
+| Ads | `setEvents { firebaseEvent(name, params) }` | Every ad load, show, fail and click reaches Firebase |
+| Ads | `setLogger { tag, e -> logging(tag, e) }` | Ad errors reach logcat and Crashlytics |
+| Ads | `setConfigReady { RemoteConfig.awaitFetch() }` | The splash ad waits for the console's unit and switch |
+| Ads | `setOnConfigChanged { RemoteConfig.onApplied(it) }` | A change in the console applies while the app is open |
+| Ads | `setSplashTimeout { SplashConfig.AD_WAIT_MILLIS }` | How long the splash waits for its ad |
+| Anim | Nothing: `Anim` reads `AnimConfig` (`config/anim.kt`) | Motion switched from one file |
+| PlayStore | `onExternalFlow = { Ads.noAppOpen() }` | No app-open ad over Play's update and review screens |
 
 ### Add a module of your own
 
-Say `:core:integration:billing`. Four small edits, and every screen can call it:
+Sooner or later you'll wrap an SDK of your own. Say `:core:integration:billing`. Four small edits, and every screen can call it.
+First the project learns that the module exists:
 
 ```kotlin title="settings.gradle.kts" diff
   // integration: one third-party SDK each, wrapped
@@ -109,12 +120,16 @@ Say `:core:integration:billing`. Four small edits, and every screen can call it:
 + include(":core:integration:billing")
 ```
 
+Then `bootstrap` passes it on. With `api`, every module that uses bootstrap sees it:
+
 ```kotlin title="core/platform/bootstrap/build.gradle.kts" diff
   dependencies {
       api(project(":core:integration:playstore"))
 +     api(project(":core:integration:billing"))   // api: every module that uses bootstrap sees it
   }
 ```
+
+`Bootstrap` gets a setter, and starts the module only when the app called it:
 
 ```kotlin title="core/platform/bootstrap/.../Bootstrap.kt" diff
   object Bootstrap {
@@ -131,6 +146,8 @@ Say `:core:integration:billing`. Four small edits, and every screen can call it:
   }
 ```
 
+And the app asks for it, with its own part in `boot/BillingBoot.kt`:
+
 ```kotlin title="app/src/main/java/<pkg>/boot/AppBoot.kt" diff
   Bootstrap
       .setTheme(ThemeR.style.AppTheme, mode = AppPrefs.theme)
@@ -141,7 +158,8 @@ Say `:core:integration:billing`. Four small edits, and every screen can call it:
 
 ## 3. Splash
 
-The launcher. No app-open ad here.
+Everything is started, and the user sees the first screen. The splash has two jobs: decide where to go, and give the first ad a
+moment to arrive. No app-open ad on resume here.
 
 - `SplashViewModel` decides where to go: **Language** until the user has finished it once
   (`AppPrefs.languageDone`), then **Main**.
@@ -164,7 +182,7 @@ The launcher. No app-open ad here.
 
 ## 5. Main
 
-The empty shell you build on: a toolbar with Settings, the native banner at the bottom (SMALL), the exit sheet on
+The empty shell you [build on](#/build/screens): a toolbar with Settings, the native banner at the bottom (SMALL), the exit sheet on
 back, the resume app-open ad's first load (`Ads.loadAppOpen()`), the Play
 in-app update check, and the notification permission (asked once, Android 13+). Your content replaces the
 `main_content` frame.
@@ -176,5 +194,10 @@ privacy options where they apply; the version at the bottom. **No ad, ever**, an
 
 ## 7. The force-update dialog
 
-When Remote Config `updateNow` is `yes`, `UpdateDialog` shows on every screen as it comes to the front. It can't be
+When [Remote Config](#/integrations/remote-config) `updateNow` is `yes`, `UpdateDialog` shows on every screen as it comes to the front. It can't be
 closed: its button opens the Play Store page. A Remote Config change while the app is open shows it at once.
+
+## From here
+
+You know *when* things run. [The structure](#/architecture/structure) shows *where* they live, and
+[Screens](#/basics/screens) what happens inside one of them.

@@ -153,7 +153,7 @@ fun registerApp() {
     Registry.add("app:dark", "app:dark [on|off]", "Dark / light theme", THEMES) { dark(it) }
     Registry.add("app:light", "app:light", "Light theme") { ctx -> ctx.args = listOf("off"); dark(ctx) }
     Registry.add("app:font", "app:font [scale]", "Font size, e.g. 1.3", FONT_SCALES + ("reset" to "Back to the default size")) { font(it) }
-    Registry.add("app:rotate", "app:rotate [mode]", "Lock landscape / portrait, or auto", ROTATIONS) { rotate(it) }
+    Registry.add("app:rotate", "app:rotate [land|port|auto]", "Lock landscape / portrait, or auto", ROTATIONS) { rotate(it) }
     Registry.add("app:text", "app:text [text]", "Type text into the focused field on the phone (no clipboard)") { typeText(it) }
     Registry.add("app:open", "app:open [url|deeplink]", "Open a deep link / URL in the app", choicesFrom = ::projectDeepLinks) { openLink(it) }
     Registry.add("app:grant", "app:grant [permission]", "Grant one runtime permission", choicesFrom = ::projectPermissions) { permission(it, grant = true) }

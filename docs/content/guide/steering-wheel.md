@@ -4,6 +4,9 @@
 You, your team or your AI agent write the code. artisan keeps it on one road, so every app comes out the same way.
 :::
 
+Three developers build three screens, and you get three ways to load data. Add an AI agent, and there's a fourth by lunch. All of
+them work. None of them look alike, and next month somebody has to change all four.
+
 ## The car and the wheel
 
 Think of your favourite car. The engine gives it power, the driver decides where to go, and the steering wheel keeps it
@@ -12,11 +15,11 @@ in the lane. artisan is that wheel for an Android project.
 | In the car | In artisan |
 |---|---|
 | The engine | Kotlin, Gradle and the Android SDK |
-| The driver | you, a teammate, or an agent (Claude Code, Codex, Cursor) |
-| The steering wheel | the generators (`make:*`): the shape and the place of every file |
-| The lane markings | the [conventions](#/architecture/conventions): five files per screen, `logDebug`, `?attr/app*` colours |
-| The GPS voice | the [agent skills](#/workspace/skills): the next turn, in plain words |
-| The dashboard lights | the [checks](#/commands/checks): `check:strings`, `check:events`, `doctor` |
+| The driver | You, a teammate, or an agent (Claude Code, Codex, Cursor) |
+| The steering wheel | The generators (`make:*`): the shape and the place of every file |
+| The lane markings | The [conventions](#/architecture/conventions): five files per screen, `logDebug`, `?attr/app*` colours |
+| The GPS voice | The [agent skills](#/workspace/skills): the next turn, in plain words |
+| The dashboard lights | The [checks](#/commands/checks): `check:strings`, `check:events`, `doctor` |
 
 ## One way, every day
 
@@ -58,7 +61,7 @@ three network styles, `Log.d` in release, hard-coded colours, event names nobody
 <path class="arc a-green" d="M426.9 274.2 A140 140 0 0 1 370 336.2" marker-end="url(#sw-ah-green)"/>
 <path class="arc a-green" d="M230 336.2 A140 140 0 0 1 173.1 274.2" marker-end="url(#sw-ah-green)"/>
 <path class="arc a-violet" d="M372 215 L230 215" marker-end="url(#sw-ah-violet)"/>
-<circle class="mover" r="7"><animateMotion dur="6s" repeatCount="indefinite" path="M160 215 A140 140 0 0 1 440 215 A140 140 0 0 1 160 215"/><animate attributeName="fill" values="#f59e0b;#10b981" keyTimes="0;0.5" calcMode="discrete" dur="6s" repeatCount="indefinite"/></circle>
+<circle class="mover" r="7"><animateMotion dur="6s" repeatCount="indefinite" path="M160 215 A140 140 0 0 1 440 215 A140 140 0 0 1 160 215"/></circle>
 <text class="step t-amber" x="168" y="100" text-anchor="end">① a tap sends an Action</text>
 <text class="step t-amber" x="432" y="100" text-anchor="start">② onAction(): the logic</text>
 <text class="step t-green" x="432" y="338" text-anchor="start">③ a new State</text>

@@ -1,39 +1,40 @@
 # The config folder
 
-Every switch in an artisan app lives in one module, `:config`, one file per concern. It's Laravel's
-`config/` folder for Android, and it sits at the root of the project next to `app/` and `ai/`: `config/app.kt` for
-the release, `config/ads.kt` for ads, `config/language.kt` for the language screen. Open the file named after the
-thing you want to change, change one line, build.
+"Where do I turn the ads off?" In most apps the answer is a search through four files, and a hope that you found them all.
 
-An app made with 0.26.0 has it at `:core:foundation:config`. It stays there: every command finds it in either place.
+In an artisan app every switch lives in one module, `:config`, one file per concern. It's Laravel's `config/` folder for
+Android, and it sits at the root of the project next to `app/` and `ai/`. Open the file named after the thing you want to
+change, change one line, build:
 
 ```tree
 config/src/main/java/com/example/app/config/
-├── app.kt        AppConfig        the two release flips: EVENT_BOX, LIVE_ADS
-├── ads.kt        AdsConfig        ads on or off, the AdMob app id, which test units, the wait loader
-├── splash.kt     SplashConfig     how long the splash waits for its ad, the shortest it shows
-├── language.kt   LanguageConfig   first launch, the native preload, the loader
-├── anim.kt       AnimConfig       motion on/off by kind, speed, the list entrance
-├── gdpr.kt       GdprConfig       the consent form while testing
-├── logging.kt    LoggingConfig    logcat: Timber, volume, tags, the raw-log check
+├── app.kt        AppConfig        The two release flips: EVENT_BOX, LIVE_ADS
+├── ads.kt        AdsConfig        Ads on or off, the AdMob app id, which test units, the wait loader
+├── splash.kt     SplashConfig     How long the splash waits for its ad, the shortest it shows
+├── language.kt   LanguageConfig   First launch, the native preload, the loader
+├── anim.kt       AnimConfig       Motion on/off by kind, speed, the list entrance
+├── gdpr.kt       GdprConfig       The consent form while testing
+├── logging.kt    LoggingConfig    Logcat: Timber, volume, tags, the raw-log check
 ├── firebase.kt   FirebaseConfig   Crashlytics and Remote Config
-├── events.kt     EventsConfig     the event box: session, which events it hides
-└── features.kt   FeaturesConfig   feature flags: val NEW_EDITOR by flag(false)
+├── events.kt     EventsConfig     The event box: session, which events it hides
+└── features.kt   FeaturesConfig   Feature flags: val NEW_EDITOR by flag(false)
 ```
 
 ## Flip a switch, see what changes
 
-One line in one file. The module that owns the feature reads it, and Gradle reads the same file at build time:
+One line in one file is enough, because the module that owns the feature reads it, and Gradle reads the same file at build time:
 
 | You change | Who reads it | What you see |
 |---|---|---|
-| `LanguageConfig.LOADER = LangLoader.NONE` | `LanguageActivity.startLoader()` | the language list at once, no radar |
-| `LanguageConfig.SHOW_FIRST_LAUNCH = false` | `SplashViewModel` | the splash goes straight to Main; Settings › Language still opens the screen |
-| `SplashConfig.MIN_MILLIS = 2000L` | the splash | the splash shows for at least 2 s |
-| `AnimConfig.LIST_STYLE = ListStyle.POP` | `:core:foundation:anim` | every list's items pop in |
-| `AppConfig.LIVE_ADS = true` | Gradle (the manifest's AdMob app id) and the ads module | real ads, your ad units |
-| `AppConfig.EVENT_BOX = false` | `Analytics` in `:core:integration:firebase` | no event box for testers |
-| `AdsConfig.ADS_ENABLED = false` | the ads module | no ads at all: no SDK, no requests, no consent form; the splash goes straight on |
+| `LanguageConfig.LOADER = LangLoader.NONE` | `LanguageActivity.startLoader()` | The language list at once, no radar |
+| `LanguageConfig.SHOW_FIRST_LAUNCH = false` | `SplashViewModel` | The splash goes straight to Main; Settings › Language still opens the screen |
+| `SplashConfig.MIN_MILLIS = 2000L` | The splash | The splash shows for at least 2 s |
+| `AnimConfig.LIST_STYLE = ListStyle.POP` | `:core:foundation:anim` | Every list's items pop in |
+| `AppConfig.LIVE_ADS = true` | Gradle (the manifest's AdMob app id) and the ads module | Real ads, your ad units |
+| `AppConfig.EVENT_BOX = false` | `Analytics` in `:core:integration:firebase` | No event box for testers |
+| `AdsConfig.ADS_ENABLED = false` | The ads module | No ads at all: no SDK, no requests, no consent form; the splash goes straight on |
+
+Say the loader on the language screen feels slow. This is the whole change:
 
 ```kotlin title="config/src/main/java/<app>/config/language.kt" diff
   object LanguageConfig {
@@ -45,10 +46,9 @@ One line in one file. The module that owns the feature reads it, and Gradle read
   }
 ```
 
-
 ## Who reads it
 
-Two readers, one source:
+Why are these plain `const val` lines and not something smarter? Because two very different readers share them:
 
 - **Kotlin.** Config is the lowest module: `common`, `anim`, `firebase`, `ads` and the features all see it (Firebase
   and Bootstrap re-export it as `api`). `Anim` reads `AnimConfig` itself; `AdsConstant.APP_ID` is `AdsConfig.APP_ID`.
@@ -57,12 +57,17 @@ Two readers, one source:
   `AdsConfig.ADS_ENABLED` and `FirebaseConfig.REMOTE_AUDIT_IN_RELEASE`. It also puts every flag of `features.kt` in
   `remote_config.json`. That's why each switch is a one-line `const val`.
 
-```flow
-config/app.kt --read as text--> debug_config.gradle --> "${admobAppId} in the manifest, the release guard"
-config/app.kt --in Kotlin--> AppConfig.EVENT_BOX / LIVE_ADS --> "Analytics, AdsConstant, every module"
+```story
+You flip a switch | One line, in plain Kotlin. | config/app.kt
+The code reads it | In every module, as a constant. | AppConfig.LIVE_ADS
+The build reads it too | For the manifest's ad id, and to warn you before a release. | debug_config.gradle
 ```
 
+An app made with 0.26.0 has the module at `:core:foundation:config`. It stays there: every command finds it in either place.
+
 ## The files
+
+You don't need to read these now. Come back when you're looking for one switch.
 
 ### app.kt: the release
 
@@ -79,7 +84,7 @@ These two are the release: `EVENT_BOX = false`, `LIVE_ADS = true`. See [Ship a r
 |---|---|---|
 | `ADS_ENABLED` | `true` | The master switch. `false`: no ads anywhere. The SDK isn't started, nothing loads, no consent form, no More Apps; every placement hides and the splash goes on. For a demo, a store video, or testing a flow without ads in the way. The release build and `artisan config:show` warn while it's off |
 | `APP_ID_LIVE` | `""` | Your AdMob app id |
-| `APP_ID` | follows `LIVE_ADS` | The id the app and the manifest use. `🔗 auto` |
+| `APP_ID` | Follows `LIVE_ADS` | The id the app and the manifest use. `🔗 auto` |
 | `TEST_IDS` | `NEXT_GEN` | Google's sample units: `NEXT_GEN` or `ADMOB` |
 | `INTER_WAIT_LOADER` / `INTER_WAIT_MILLIS` | `false` / `1000L` | The short "Loading ad" screen before an interstitial |
 
@@ -127,15 +132,17 @@ bypass lists). Each file says what every line does. The module's own `README.md`
 
 ## A new switch
 
-One line, in the file of its concern, in the region it belongs to:
+The files are yours, so a switch of your own is one more line, in the file of its concern and the region it belongs to:
 
 ```kotlin title="config/language.kt"
 // region 🌐 Loader
 val LOADER = LangLoader.RADAR
 const val LOADER_MAX_MILLIS = 3000L
-const val LOADER_HAPTIC = true        // ← yours: one line, read as LanguageConfig.LOADER_HAPTIC
+const val LOADER_HAPTIC = true
 // endregion
 ```
+
+That's all. The rest of the app reads it as `LanguageConfig.LOADER_HAPTIC`. Three habits keep the folder easy to read:
 
 - `const val NAME` in capitals, one per line, so Gradle can read it too.
 - A choice of more than two is an enum next to it (`LangLoader`, `ListStyle`): a new kind is one value and one

@@ -8,8 +8,11 @@ The gallery and editor in German and Arabic, in dark mode, at a large font size.
 `<You>_PhotoCraft_v_1.0.0_<date>.aab` in the `:ai` workspace's `release/aab/` folder.
 :::
 
-```flow
-check:strings --> "app:* on the phone" --> "config: two switches" --> make:aab
+```story
+Every text, in every language | The missing ones are listed. | artisan check:strings
+On a real phone | Dark, big fonts, another language. | artisan app:dark on
+Two switches | The event box off, live ads on. | config/app.kt
+The bundle | Signed, named, ready for the Play Console. | artisan make:aab
 ```
 
 ::: steps
@@ -23,6 +26,8 @@ artisan check:strings          # missing translations, per module and language
 
 ### Test on the phone
 
+German words are long, Arabic runs the other way, and some users need a large font. Try them on a real phone:
+
 ```sh
 artisan app:lang de            # PhotoCraft in German      (app:lang reset)
 artisan app:dark on            # dark mode                 (app:light)
@@ -31,6 +36,8 @@ artisan app:shot editor_dark   # a screenshot, for the bug report
 ```
 
 ### Flip the two release switches
+
+Until now every ad was a test ad, and the event box was on every screen. Two lines change that:
 
 ```kotlin title="config/.../config/app.kt"
 const val EVENT_BOX = false   // was true
@@ -41,6 +48,8 @@ Then your AdMob app id in `config/ads.kt` (`APP_ID_LIVE`) and every `live = ""` 
 warns about any you missed.
 
 ### Build the AAB
+
+One last check, then the bundle:
 
 ```sh
 artisan check:events

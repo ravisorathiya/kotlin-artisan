@@ -19,6 +19,8 @@ and [make:ads](#/integrations/ads) instead.
 
 ### Run make:app
 
+Studio gave you an empty project. In its folder, one command fills it:
+
 ```sh
 cd PhotoCraft
 artisan make:app --multi --color purple
@@ -65,9 +67,9 @@ Next: [2. Gallery, editor, preview](#/build/screens).
 | File | What changed |
 |---|---|
 | `settings.gradle.kts` | `:config`, the 11 core modules grouped by layer; `:feature:main`, `:domain`, `:data`, `:ai`; JitPack (for Event Box) |
-| `app/build.gradle.kts` | view binding, SDK 36 / 36 / 26, `implementation(project(":core:platform:bootstrap"))`, the switches script on the last line |
+| `app/build.gradle.kts` | View binding, SDK 36 / 36 / 26, `implementation(project(":core:platform:bootstrap"))`, the switches script on the last line |
 | `AndroidManifest.xml` | `.App`, `AppTheme`, the locale config, `POST_NOTIFICATIONS`, the AdMob id from `config/ads.kt`, the screens (Splash is the launcher) |
-| `res/values*/strings.xml` | the screens' texts in 12 languages. Your strings stay |
+| `res/values*/strings.xml` | The screens' texts in 12 languages. Your strings stay |
 | `MainActivity.kt`, `activity_main.xml` | Studio's are replaced by `feature/main/`. If you had changed them, make:app asks first |
 
 Every version is the latest stable, fetched when you run it. When the newest Firebase BOM needs a newer Kotlin than

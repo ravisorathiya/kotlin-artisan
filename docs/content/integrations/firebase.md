@@ -4,27 +4,36 @@
 PhotoCraft logs `gallery_photo_click`, `editor_save_click` and `preview_export_click`, and the console switches the editor's native with `showEditorNativeAd`. Built in [step 4](#/build/firebase).
 :::
 
-`:core:integration:firebase` is the app's single place for Firebase, and for the two files every other module reads
-its values from: the config files in `:config` (build-time switches) and `AdsConstant` (Remote Config keys). It holds:
+The app is out, and it's quiet. Is anyone using the new button? Did it crash for somebody in Brazil? Firebase can tell you,
+once you've wired in its libraries, its plugins and its start-up code, in every module that has something to say.
 
-- analytics events, through `firebaseEvent()` and the event box for testers;
-- Crashlytics, Performance Monitoring, Remote Config and Cloud Messaging;
-- the Remote Config defaults as a file you can publish, rewritten on every build;
-- logging: logDebug / logError / logging / logFlow, with a volume switch and release guards.
+`:core:integration:firebase` is that wiring, in one place. It gives every module:
 
-Every Android module depends on it, so this all works from anywhere.
-make:app writes it. In an app you already have, `artisan make:firebase` creates it and wires it into every module.
+- **Events**, through `firebaseEvent()`, and an event box for testers.
+- **Crashlytics, Performance Monitoring, Remote Config and Cloud Messaging.**
+- **Logging** that's loud while you work and silent in a release.
+- **The switches.** `:config` holds what you decide when you build, and `AdsConstant` holds what the console can change.
+
+`make:app` writes it. In an app you already have, one command creates it and wires it into every module:
+
+```sh
+artisan make:firebase
+```
+
+Two parts are big enough for a page of their own: [Events](#/integrations/events), what users do, and
+[Remote Config](#/integrations/remote-config), what you can change without a release.
 
 ## How it connects
 
-```flow
-boot/AnalyticsBoot.kt --setAnalytics(AnalyticsBoot.eventBox(app))--> Bootstrap.init --> Analytics.init(app) // first, before every other module
-  ads | playstore | anim --firebaseEvent / logging--> Firebase Analytics | Crashlytics | logcat | "the event box"
-  ads --RemoteConfig.awaitFetch / onApplied--> AdsConstant // every `by remote...` property, live
-  app/build.gradle.kts --debug_config.gradle--> config/*.kt // the AdMob app id, the release guards
+```story
+It starts before everyone else | So the others can log from their first line. | Analytics.init(app)
+Any module says what happened | Events, logs and crashes, from anywhere. | firebaseEvent · logging · Crash
+You see it right away | In the event box on the phone, in logcat, and later in the console. | the event box
+The console answers back | Change a value there, and the open app follows. | AdsConstant
+A release checks itself | Test ads or the event box still on? The build says so. | debug_config.gradle
 ```
 
-The code is under package `com.demo.photocraft.firebase`, one folder (subpackage) per feature:
+Knowing where a thing lives saves a search. The code is in `com.demo.photocraft.firebase`, one folder per feature:
 
 ```tree
 com.demo.photocraft.firebase
@@ -32,9 +41,9 @@ com.demo.photocraft.firebase
 ├── events/
 │   └── FirebaseEvents.kt  firebaseEvent(name, bundle)
 ├── remote/
-│   ├── AdsConstant.kt    ad units and remote switches: one line per key
+│   ├── AdsConstant.kt    Ad units and remote switches: one line per key
 │   ├── RemoteValue.kt    remoteString / remoteAdUnit / remoteInt / remoteLong / remoteDouble / remoteBoolean
-│   └── RemoteConfig.kt   fetch + live updates of every `by remote...` property, awaitFetch, onApplied, the audit
+│   └── RemoteConfig.kt   Fetch + live updates of every `by remote...` property, awaitFetch, onApplied, the audit
 ├── crash/
 │   └── Crash.kt          Crash.log, Crash.record, Crash.setKey
 ├── messaging/
@@ -46,10 +55,10 @@ com.demo.photocraft.firebase
     └── LogFlow.kt        logFlow("Name").step() / .fail() / .end(), maskNumber()
 ```
 
-Next to the code: `consumer-rules.pro` (R8 strips logDebug / Timber from release builds) and `debug_config.gradle`
-(applied by the app: the AdMob app id from `config/ads.kt`, the release guards). See "Debug config and release" below.
+Next to the code sit two files you rarely open. `consumer-rules.pro` strips logDebug and Timber from release builds, and
+`debug_config.gradle` sets the AdMob app id and [checks a release](#debug-config-and-release).
 
-Imports (Android Studio adds them on its own):
+Android Studio adds the imports on its own. If you need one by hand:
 
 ```kotlin
 import com.demo.photocraft.firebase.Analytics
@@ -72,14 +81,14 @@ depends on this one gets the same versions:
 
 | Library | Use |
 |---|---|
-| `firebase-analytics` | events |
-| `firebase-crashlytics` | crash and non-fatal reports |
-| `firebase-messaging` | push |
+| `firebase-analytics` | Events |
+| `firebase-crashlytics` | Crash and non-fatal reports |
+| `firebase-messaging` | Push |
 | `firebase-config` | Remote Config |
 | `firebase-perf` | Performance Monitoring (app start, screens, network) |
-| `timber` | logging (`api`, so every module can call `Timber` too) |
-| `kotlinx-coroutines-android` + `-play-services` | background work, `await()` on Firebase tasks |
-| `com.github.JpOriginDev:event-box` | the floating event box (JitPack) |
+| `timber` | Logging (`api`, so every module can call `Timber` too) |
+| `kotlinx-coroutines-android` + `-play-services` | Background work, `await()` on Firebase tasks |
+| `com.github.JpOriginDev:event-box` | The floating event box, [Event Box](https://github.com/JpOriginDev/event-box) by [Jaydeep Patel](https://github.com/JpOriginDev) (JitPack) |
 
 - **Update Firebase:** change the BOM version in one place. Every Firebase library follows.
 - **Update Event Box:** `artisan event:box` moves it to the latest version. On 1.5.0 or later it also moves
@@ -100,23 +109,23 @@ depends on this one gets the same versions:
 | File | Change |
 |---|---|
 | `settings.gradle(.kts)` | `include(":core:integration:firebase")`, and JitPack for the Event Box |
-| `gradle/libs.versions.toml` (if you use one) | the Firebase BOM, Timber, Event Box, the Google Services / Crashlytics / Performance plugins |
-| the app and each Android library's build file | `implementation(project(":core:integration:firebase"))` |
-| the app's build file | `apply(from = rootProject.file("core/integration/firebase/debug_config.gradle"))`, the plugins when `google-services.json` is there |
-| `AndroidManifest.xml` | the AdMob app id reads `${admobAppId}` |
-| your `Application` (or a new `App.kt`) | `Analytics...init(this)` in `onCreate()` |
+| `gradle/libs.versions.toml` (if you use one) | The Firebase BOM, Timber, Event Box, the Google Services / Crashlytics / Performance plugins |
+| The app and each Android library's build file | `implementation(project(":core:integration:firebase"))` |
+| The app's build file | `apply(from = rootProject.file("core/integration/firebase/debug_config.gradle"))`, the plugins when `google-services.json` is there |
+| `AndroidManifest.xml` | The AdMob app id reads `${admobAppId}` |
+| Your `Application` (or a new `App.kt`) | `Analytics...init(this)` in `onCreate()` |
 :::
 
 ## Wire it, step by step
 
-The module is already in every module and started from your Application. These are the steps left to you, in the
-order you'd do them. The sections after this one explain each part.
+The module is already in every module and starts with your Application. Five steps are left to you, in this order. The
+sections after this one explain each part.
 
 ::: steps
 ### Sync and run a debug build
 
-Gradle sync, then run the app. The event box bubble shows on every screen, and logcat prints the mode in one line:
-`QA build · ads TEST · logging FULL · event box ON`.
+Sync Gradle, then run the app. An event box bubble shows on every screen, and logcat prints the mode in one line:
+`QA build · ads TEST · logging FULL · event box ON`. That line means Firebase is up.
 
 ### Log your first event
 
@@ -126,7 +135,7 @@ Call it where the user acts, then add its row to event.md under the screen's tab
 binding.editorSave.setOnClickListener { firebaseEvent("editor_save_click") }
 ```
 
-`artisan check:events` compares the code with event.md. Tap the button: the event shows in the box.
+Tap the button, and the event shows in the box. `artisan check:events` tells you if you forgot the row.
 
 ### Add a Remote Config key
 
@@ -138,7 +147,7 @@ if (AdsConstant.showRateDialog) showRate()     // anywhere
 ```
 
 Add the same key in the Firebase console when you want to change it remotely, or publish them all from
-`ai/src/main/java/ai/assets/remote_config.json` (see [Publish the keys](#publish-the-keys)). The `RemoteConfigAudit` logcat table
+`ai/src/main/java/ai/assets/remote_config.json` (see [Publish the keys](#/integrations/remote-config#publish-the-keys)). The `RemoteConfigAudit` logcat table
 shows what each key is using.
 
 ### Log through the module
@@ -154,14 +163,15 @@ The build's `Release guard:` line says when it's ready.
 
 ## Set up
 
-`artisan make:firebase` wires this into your Application (or creates `App.kt` and names it in the manifest):
+You didn't write this part: `artisan make:firebase` puts it in your Application, or creates `App.kt` and names it in the
+manifest. It's worth a look, because everything else depends on it:
 
 ```kotlin
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
-        Analytics                                         // Firebase, Timber (debug builds), Crashlytics, the event box,
-            .setIcon(R.mipmap.ic_launcher)                // and Remote Config for every property in AdsConstant
+        Analytics
+            .setIcon(R.mipmap.ic_launcher)
             .setBubbleIconScaleType(ImageView.ScaleType.CENTER_CROP)
             .setBubbleBackgroundColor(Color.parseColor("#0D9379"))
             .setBubbleBorderColor(Color.parseColor("#CCE6E1"))
@@ -171,6 +181,9 @@ class App : Application() {
     }
 }
 ```
+
+That one `init` starts Firebase, Timber (in debug builds), Crashlytics, the event box, and Remote Config for every key in
+`AdsConstant`. The lines above it are only the bubble's looks:
 
 - The builder calls go before `init`. Each one is optional: one left out keeps the default shown above (the icon:
   the library's own).
@@ -192,82 +205,28 @@ A new module that should log events or use Firebase: `implementation(project(":c
 
 ```kotlin
 firebaseEvent("editor_save_click")
-firebaseEvent("gallery_photo_click", bundleOf("source" to "grid"))
 ```
 
-Every `firebaseEvent(...)` the app fires is documented in one file, and a sheet for product and QA is generated from
-it. artisan keeps the three in sync:
-
-```tree
-ai/src/main/java/ai/event/
-├── event.md            one table per screen: event, fired from, when
-└── event_sheet.xlsx    No., Event Name, Description, one colour per screen (generated, never edited by hand)
-```
-
-### Name rules
-
-| Rule | Example |
-|---|---|
-| snake_case: lowercase letters, digits and `_`, starting with a letter | `splash_on_create`, not `SplashActivity_onCreate` |
-| under 30 characters (Firebase allows 40, the house rule is 29) | `perm_contact_deny_2nd` |
-| `<screen>_<thing>_<action>` | `editor_save_click` |
-
-Long words get short forms: activity → act, fragment → frag, dialog → dlg, permission → perm, notification → noti,
-button → btn, settings → setting, language → lang, interstitial → inter, native → nat.
-
-### Add an event
-
-Two lines in the same change: the call in the code, and its row in `event.md` under the screen's table (create the
-table when the screen is new).
-
-```markdown
-## EditorActivity
-
-| Event name          | Fired from   | When            |
-|---------------------|--------------|-----------------|
-| `editor_on_create`  | `onCreate()` | Editor opened   |
-| `editor_save_click` | btn_save     | Save tapped     |
-```
-
-The **When** column becomes the sheet's Description, so write it for product and QA.
-
-### Keep them in sync
-
-```sh
-artisan check:events     # code vs event.md, both ways, and names that break the rules
-artisan hooks install    # a commit stops when they disagree; the hook rebuilds and stages the sheet
-artisan event:sheet      # rebuild the sheet by hand
-```
-
-### Watch them
-
-- **The event box:** a floating bubble with every event, on while `AppConfig.EVENT_BOX = true`. Shake the
-  phone to bring it back. Set it to `false` before a release.
-- **Logcat:** `artisan app:logcat GlobalFirebaseEventNameTag`.
-
-Events work from any thread. Debug builds warn in logcat when a name breaks the rules.
-
-### What the event box shows (bypass)
-
-::: details What it shows
-Edit `config/events.kt`. Left-out events still go to Firebase and logcat.
-
-| Setting | Default | Effect |
-|---|---|---|
-| `EventsConfig.BOX_BYPASS` | `true` | `false` shows every event |
-| `BYPASS_SUFFIXES` | lifecycle: `_on_create`, `_on_resume`, `_on_pause`, `_on_destroy`, `_on_backpress`, ... | name endings left out |
-| `BYPASS_PREFIXES` | none | name starts left out, e.g. `appopen_` |
-| `BYPASS_NAMES` | none | exact names left out |
-| `ALWAYS_SHOW` | none | exact names always shown, even when a rule above leaves them out |
-:::
+One line where the user acts, and you know if anyone did. How to name them, the sheet your product team reads, and the box
+testers watch are in
+[Events](#/integrations/events).
 
 ## Crashlytics
 
+Uncaught crashes are reported without you. What a report often lacks is the story: what was the user doing? Leave
+breadcrumbs, and the next report carries them:
+
 ```kotlin
-Crash.log("opened settings")                 // breadcrumb on the next report
+Crash.log("opened settings")
 Crash.setKey("screen", "editor")
+Analytics.setUserId(user.id)
+```
+
+Use your own id there, never an email or a phone number. An error you caught doesn't crash the app, so you'd never hear of
+it. Record it, and it shows up next to the real crashes:
+
+```kotlin
 try { load() } catch (e: IOException) { Crash.record(e, "PlayerActivity.load") }
-Analytics.setUserId(user.id)                 // your own id, never an email or phone number
 ```
 
 - Debug builds don't send reports (`FirebaseConfig.CRASHLYTICS_IN_DEBUG`).
@@ -275,8 +234,8 @@ Analytics.setUserId(user.id)                 // your own id, never an email or p
 
 ## Performance
 
-Automatic, nothing to call: app start, screen rendering and network requests (the plugin instruments them when the
-app builds). Your own trace, from any module:
+App start, screen rendering and network requests are measured without a line of code: the plugin adds that when the app
+builds. To time something of your own, put a trace around it, in any module:
 
 ```kotlin
 val trace = Firebase.performance.newTrace("load_feed")
@@ -287,136 +246,29 @@ Results are in the Firebase console › Performance, a few hours after the first
 
 ## Remote Config
 
-**Add a key in one line, in `AdsConstant`** (or in your own object). That's all the code there is:
+Events tell you what's happening. Remote Config lets you change it, without a release:
 
 ```kotlin
-object AdsConstant {
-    // HOME: HomeActivity
-    var editorNativeAd by remoteAdUnit(test = "ca-app-pub-3940256099942544/2247696110", live = "ca-app-pub-xxx/yyy")   // key: "editorNativeAd"
-    var showEditorNativeAd by remoteString("yes")
-    var interGapSeconds by remoteLong(30L)
-}
+var showEditorNativeAd by remoteString("yes")
 ```
 
-Then add the same key in the Firebase console (Remote Config) when you want to change it remotely. Read it anywhere,
-like a normal property:
-
-```kotlin
-if (AdsConstant.showEditorNativeAd == "yes") loadNative(AdsConstant.editorNativeAd)
-```
-
-What happens:
-
-1. Until Remote Config answers, every property has its default (the value in the code).
-2. `Analytics.init` fetches. Each registered key then takes its Firebase value, and an empty value keeps the
-   default. Text that isn't a number becomes `invalidFallback`.
-3. With **live updates** on (`FirebaseConfig.REMOTE_LIVE_UPDATES`), a change published in the console applies
-   while the app is open.
-4. Debug builds log the **audit table** (logcat tag `RemoteConfigAudit`), most important first:
-
-```text
-REMOTE CONFIG: 9 keys, 1 local missing, 1 override, 2 missing, 5 match
-STATUS        | KEY              | LOCAL         | FIREBASE      | APPLIED
---------------+------------------+---------------+---------------+--------
-LOCAL MISSING | oldBannerAd      | <no property> | "ca-app-..."  | <not used>
-OVERRIDE      | interGapSeconds  | "30"          | "45"          | "45"
-MISSING       | showEditorNativeAd | "yes"         | -             | "yes"
-MATCH         | editorNativeAd     | "ca-app-..."  | "ca-app-..."  | "ca-app-..."
-```
-
-| Status | Means | Do |
-|---|---|---|
-| `LOCAL MISSING` | a key in Firebase with no property | add the property, or delete the key in the console |
-| `OVERRIDE` | Firebase differs from the default | expected: the Firebase value is in use |
-| `MISSING` | a property not set in Firebase | fine, the default is in use; add it in the console to control it remotely |
-| `MATCH` | Firebase equals the default | nothing |
-
-| Delegate | Type | Empty Firebase value | Bad value |
-|---|---|---|---|
-| `remoteString(default, keepCurrentWhenEmpty = true, legacyKeys = [])` | `String` | keeps the current value (`false`: becomes `""`) | n/a |
-| `remoteAdUnit(default)` | `String` | keeps the current id | n/a |
-| `remoteInt(default, invalidFallback)` / `remoteLong` / `remoteDouble` | number | keeps the current value | `invalidFallback` |
-| `remoteBoolean(default)` | `Boolean` (`true/false`, `yes/no`, `1/0`) | keeps the current value | keeps the current value |
-
-### Keys every app has
-
-::: details The keys
-`AdsConstant` starts with the keys every app uses. Keep their names, because the Firebase console uses the same ones:
-
-| Section | Keys |
-|---|---|
-| Splash | `splashAppOpenAd`, `showSplashAppOpenAd`, `onlineSplashAppOpen` |
-| App open (on resume) | `googleAppOpen` |
-| Interstitial | `interstitialAds`, `googleInterMaxInterAdsShow`, `googleInterGapBetweenTwoInter`, `googleInterCountDownTimer` |
-| Language screen | `langBigNativeBanner`, `languageSmallNativeAd`, `showBigNativeLanguage`, `showLanguageNativeAd`, `showMoreAppLanguage`, `onlyShowMoreAppLanguage` |
-| Exit dialog | `nativeExitDialogAds`, `showAdsExitDialog`, `showMoreAppNative`, `onlyShowMoreAppNative` |
-| Main native banner (sample) | `mainNativeAd`, `showMainNativeAd`: copy per screen |
-| More Apps for banners | `showMoreAppBanner`, `onlyShowMoreAppBanner` |
-| More Apps for natives | `showMoreAppNativeBanner`, `onlyShowMoreAppNativeBanner` |
-| More Apps feed, update, store | `moreAppUrl`, `moreAccountName` (legacy `moreAppAccountName`), `updateNow`, `playStoreLink` |
-| Flags | `firstTime` |
-
-**More Apps** (your own cross-promotion ad), per placement:
-
-- `showMoreApp...` = `"yes"`: when the Google ad **fails**, a More Apps ad shows there instead (fallback).
-- `onlyShowMoreApp...` = `"yes"`: the More Apps ad **always** shows there, never the Google one (forced).
-
-```kotlin
-when {
-    AdsConstant.onlyShowMoreAppBanner == "yes" -> showMoreAppsBanner()
-    AdsConstant.showGalleryBannerAd == "yes" -> loadBanner(AdsConstant.galleryBannerAd, onFailed = {
-        if (AdsConstant.showMoreAppBanner == "yes") showMoreAppsBanner()
-    })
-}
-```
-
-`moreAppUrl` is `http://` by default. Android blocks plain HTTP unless the app's network security config allows that
-host, so use `https://`, or allow the host in the config.
-
-- **Renamed a key in the console?** Use `legacyKeys = listOf("oldName")`: the old key is read while the new one is empty.
-- **Splash screen:** wait for the first fetch, at most `FirebaseConfig.AWAIT_REMOTE_FETCH_MILLIS`:
-  ```kotlin
-  lifecycleScope.launch { RemoteConfig.awaitFetch(); if (AdsConstant.showSplashAppOpenAd == "yes") showAppOpen() }
-  ```
-- **React to changes:** `RemoteConfig.onApplied { refreshAds() }` runs on the main thread after each fetch and live update.
-- **Your own holder object:** `Analytics.init(this, AdsConstant, FeatureFlags)`. Every key must be unique across holders.
-- **A one-off key without a property:** `RemoteConfig.string("welcome_text", "Hi")`, plus `bool`, `long`, `double`.
-- **Events** (already in event.md): `remote_cfg_load_start`, `_load_success`, `_load_failed`, `_timeout`,
-  `_live_applied`, `_live_failed`.
-- The ids in `AdsConstant` are Google's **test ids**. Replace them, or set them in the console, before a release.
-:::
-
-### Publish the keys
-
-No more typing keys into the console one by one. Every build writes
-`ai/src/main/java/ai/assets/remote_config.json`, in the `:ai` workspace (`artisan make:ai`; it never ships in the
-app): each `by remote...` key of `AdsConstant` with its default, in Firebase's template format.
-
-```sh
-./gradlew exportRemoteConfig        # just the file, without a full build
-```
-
-In the console: **Remote Config › ⋮ › Publish from a file**, and pick that file. Without the `:ai` workspace, nothing
-is written.
-
-::: warning Build with live ads on before you publish
-Ad units and the More Apps feed follow `AppConfig.LIVE_ADS`: the live values when it's on (the test value
-where a live one is empty), the test values when it's off. A file built in QA mode would put Google's test ids in
-your production console.
-:::
-
-Local switches (the config files, like `AdsConfig.INTER_WAIT_LOADER`) are not in it: they never come from the console.
+One line in `AdsConstant`, and the console can change it while the app is open. How that works, and how to publish
+every key at once: [Remote Config](#/integrations/remote-config).
 
 ## Cloud Messaging
 
+To send a push to one phone, your server needs its token. To send one to everybody who cares about a topic, let the app
+subscribe:
+
 ```kotlin
 lifecycleScope.launch {
-    val token = Messaging.token()            // send to your server
+    val token = Messaging.token()
     Messaging.subscribe("news")
 }
 ```
 
-To show pushes while the app is open, add your own service to the app module and declare it in its manifest:
+With the app closed, Android shows the push for you. With the app open, it's up to you. Add a service to the app module and
+declare it in its manifest:
 
 ```kotlin
 class PushService : FirebaseMessagingService() {
@@ -435,20 +287,27 @@ Android 13+ needs `POST_NOTIFICATIONS`: ask for it first (the `:ai` workspace's 
 
 ## Logging
 
-Agents: `ai/.../skill/logging.md` (added by `make:ai` and `make:firebase`) has the rules (which call, where, what never goes in a log).
+`Log.d` works until you ship it: the line, and whatever it printed, is then in every user's logcat. These calls look as
+simple, and know the difference between your desk and the Play Store:
 
 ```kotlin
 logDebug("banner loaded")                    // D/GlobTag HomeActivity: banner loaded  ·  onLoaded(HomeActivity.kt:88)
 logWarn("cache empty, using defaults")       // also logVerbose / logInfo / logError / logWtf
-logging("Checkout_PaymentStarted")           // a line; in release a Crashlytics breadcrumb
-logging("SyncWorker.run", e)                 // a caught error: logcat, plus a Crashlytics non-fatal in release
+logging("Checkout_PaymentStarted")           // in release: a Crashlytics breadcrumb
+logging("SyncWorker.run", e)                 // a caught error: a Crashlytics non-fatal in release
 AppLog.tag("Player").d("seek %d", ms)        // Timber-style calls, without depending on Timber
-
-val flow = logFlow("Upload")                 // one id on every line: filter logcat by "Upload#3fa1"
-flow.step("picked 3 files"); flow.end("ok")  // flow.fail("api", e) on errors; release: breadcrumbs + key flow_Upload
 ```
 
-- Debug builds print, release builds don't: R8 strips `logDebug` and Timber there (`consumer-rules.pro`). Only
+When a job has several steps and two run at once, their lines mix. `logFlow` puts one id on every line of a job, so you can
+filter logcat by `Upload#3fa1`:
+
+```kotlin
+val flow = logFlow("Upload")
+flow.step("picked 3 files")
+flow.end("ok")                               // or flow.fail("api", e)
+```
+
+- Debug builds print, release builds don't. R8 strips `logDebug` and Timber there (`consumer-rules.pro`). Only
   `logging(...)` and `logFlow` reach release, as Crashlytics breadcrumbs and non-fatals (at most
   `CRASH_RECORD_MAX_PER_TAG` per tag).
 - How much prints: `LoggingConfig.VOLUME`, which is `FULL`, `MEDIUM` (info and up, no lifecycle events), `LOW` (full
@@ -457,11 +316,14 @@ flow.step("picked 3 files"); flow.end("ok")  // flow.fail("api", e) on errors; r
   (events), `RemoteConfigAudit`. `artisan app:logcat <tag>`.
 - Never in a log: phone numbers, emails, names, tokens. Use ids, counts, `maskNumber(n)`.
 
-Not for analytics: use `firebaseEvent` for events.
+Logs are for you. For what users do, use `firebaseEvent`. Working with an agent? `ai/.../skill/logging.md` teaches it these
+rules (`make:ai` and `make:firebase` add it).
 
 ## Debug config and release
 
-The switches live in `:config`, one file per concern ([Configuration](#/architecture/configuration)). **Two are flipped for a release**, in `config/app.kt`:
+While you build, you want test ads and the event box. In the Play Store, you want neither. The switches live in `:config`,
+one file per concern ([Configuration](#/architecture/configuration)), and **only two are flipped for a release**, in
+`config/app.kt`:
 
 | | QA (the default) | Play Store |
 |---|---|---|

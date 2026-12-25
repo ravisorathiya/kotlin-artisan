@@ -14,6 +14,10 @@ updated in the same change (`DocsSyncTest` checks it).
 <!-- artisan:plans: written by `artisan plan:sync` from the plan files; edit those, not this table -->
 | Version | What | Plan | Status |
 |---|---|---|---|
+| - | Laravel-style code blocks and callouts, warm greys instead of red, pages that connect the dots | [docs_laravel_look.md](../../plan/docs_laravel_look.md) | `[x]` |
+| - | generated command tables, story diagrams, a live terminal, linked pages, a Building blocks page, no CDN | [docs_quicker.md](../../plan/docs_quicker.md) | `[x]` |
+| - | three list commands, so every building block can be seen from the terminal | [list_blocks.md](../../plan/list_blocks.md) | `[ ]` |
+| - | `make:app` asks Views or Compose; the screens, `make:feature` and `make:screen` follow the pick, same functionality | [make_app_compose.md](../../plan/make_app_compose.md) | `[ ]` |
 | (internal) | Repo AI workspace (`ai/`, CLAUDE.md) + DocsSyncTest | [repo_workspace.md](../../plan/repo_workspace.md) | `[x]` |
 | 0.17.0 | `make:lang`: the 11 default locales, English copy marked for translation, localeConfig | [make_lang.md](../../plan/make_lang.md) | `[x]` |
 | 0.18.0 | `purge`: remove what artisan generated (:ai, :core:firebase, :core:ads, ...) | [purge.md](../../plan/purge.md) | `[x]` |

@@ -29,6 +29,11 @@ jobs:
         run: |
           dotnet publish predictor -c Release -o predictor/bin/Release/publish
           ./predictor/smoke-test.ps1 -Dll ./predictor/bin/Release/publish/ArtisanPredictor.dll
+      - name: The docs site's built files are up to date
+        if: runner.os == 'Linux'
+        run: |
+          cd site && npm ci --no-audit --no-fund && npm run build
+          git diff --exit-code -- ../docs/assets/tailwind.css ../docs/vendor ../docs/sitemap.xml '../docs/**/index.html' || (echo "Run: cd site && npm run build"; exit 1)
       - name: Test and build
         run: ./gradlew test installDist --console=plain
       - name: Smoke test

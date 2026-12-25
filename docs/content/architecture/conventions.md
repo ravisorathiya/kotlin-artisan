@@ -4,12 +4,11 @@
 Every PhotoCraft screen follows these: Gallery, Editor and Preview are five files each, its events read like `editor_save_click`, and its colours are `?attr/app*`.
 :::
 
-The rules behind all of this, and why artisan is opinionated: [Convention over configuration](#/architecture/philosophy).
-
-A make:app project does the same thing the same way everywhere. Learn these once and every screen, module and
-generator reads the same.
-
-Why one way matters for a team: [One way, every day](#/guide/steering-wheel).
+Open a file in somebody else's app, and you first have to learn how that person thinks. Open one in a `make:app` project, and
+you already know. The same thing is done the same way everywhere, so once you've seen one screen, you've seen them all.
+This page is the list of those ways. Not sure where something goes? [Building blocks](#/architecture/building-blocks) has
+the list. Why there's only one way: [Convention over configuration](#/architecture/philosophy), and
+[One way, every day](#/guide/steering-wheel) for a team.
 
 ## A screen is five files
 
@@ -18,18 +17,18 @@ and the events:
 
 ```tree
 app/src/main/java/<pkg>/feature/editor/
-├── EditorActivity.kt     extends BaseActivity: view binding, draws the state, sends actions
-├── EditorViewModel.kt    extends BaseViewModel<EditorState, EditorAction, EditorEvent>: the logic
-├── EditorState.kt        data class: everything the screen draws
-├── EditorAction.kt       sealed interface: everything the user can do
-└── EditorEvent.kt        sealed interface: one-time effects (a toast, open another screen)
+├── EditorActivity.kt     Extends BaseActivity: view binding, draws the state, sends actions
+├── EditorViewModel.kt    Extends BaseViewModel<EditorState, EditorAction, EditorEvent>: the logic
+├── EditorState.kt        Data class: everything the screen draws
+├── EditorAction.kt       Sealed interface: everything the user can do
+└── EditorEvent.kt        Sealed interface: one-time effects (a toast, open another screen)
 ```
 
-The Activity draws `viewModel.state` and sends clicks as `viewModel.onAction(EditorAction.Save)`. The ViewModel owns
+Why five? Because each answers one question, so you know which to open. The Activity draws `viewModel.state` and sends clicks as `viewModel.onAction(EditorAction.Save)`. The ViewModel owns
 the logic, loads the screen's data itself in `onStart()`, and survives rotation, theme and language changes. Layouts are XML with view binding. Details:
 [Screens](#/basics/screens).
 
-One tap, one way round:
+Follow one tap through them, and you've understood every screen in the app:
 
 ::: steps
 ### 1. The Activity sends an action
@@ -65,16 +64,20 @@ viewModel.state.flowWithLifecycle(lifecycle).onEach { state ->
 
 On open, `onStart()` loads the data the same way: it updates the state, and the screen draws it.
 
-
 ## artisan's files and yours
+
+artisan will come back to this project, to update a module. So how does it know what it may touch? By the first line of the
+file:
 
 | Whose | How you tell | What happens on the next `make:firebase` / `make:ads` |
 |---|---|---|
-| **artisan's** | first line `// artisan:managed <hash>` (`<!-- -->` in XML) | updated when you didn't change it; when you did, the new version goes next to it as `.new` |
-| **yours** | no marker | never touched again |
+| **artisan's** | First line `// artisan:managed <hash>` (`<!-- -->` in XML) | Updated when you didn't change it; when you did, the new version goes next to it as `.new` |
+| **yours** | No marker | Never touched again |
 
-```kotlin title="core/integration/ads/.../Ads.kt"
-// artisan:managed 4f9c2a1e7b03     ← the first line: the hash of what artisan wrote
+That first line holds a hash of what artisan wrote:
+
+```kotlin title="core/integration/ads/.../Ads.kt" {1}
+// artisan:managed 4f9c2a1e7b03
 package com.demo.photocraft.ads
 ```
 
@@ -87,12 +90,12 @@ how an ad looks, copy its layout into the app instead of editing the module (see
 
 ## Switches and remote values
 
-Two files hold every value you'd want to change, both in the Firebase module:
+Which value changes with a build, and which one while the app is running? That decides which of two files it goes in:
 
 | File | What goes in it | Changed by |
 |---|---|---|
-| `config/*.kt` | build-time switches, one file per concern: `AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS`, the AdMob app id, splash timings, `AnimConfig.ENABLED` | you, before a build. One `const val` per line (Gradle reads them) |
-| `AdsConstant.kt` | Remote Config keys with their defaults: ad units (test and live), `show...` switches, `updateNow`, the privacy link | the Firebase console, live |
+| `config/*.kt` | Build-time switches, one file per concern: `AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS`, the AdMob app id, splash timings, `AnimConfig.ENABLED` | You, before a build. One `const val` per line (Gradle reads them) |
+| `AdsConstant.kt` | Remote Config keys with their defaults: ad units (test and live), `show...` switches, `updateNow`, the privacy link | The Firebase console, live |
 
 A Remote Config key is one line: the property name is the key, the value is the default.
 
@@ -103,6 +106,8 @@ var editorNativeAd by remoteAdUnit(test = "/21775744923/example/native", live = 
 
 ## Names
 
+A name you can guess is a name you don't have to look up:
+
 | Thing | Pattern | Example |
 |---|---|---|
 | Event | `<screen>_<thing>_<action>`, snake_case, under 30 characters | `editor_save_click` |
@@ -110,7 +115,7 @@ var editorNativeAd by remoteAdUnit(test = "/21775744923/example/native", live = 
 | Ad placement | `val <screen>` in `AdPlacements`, name ≤ 16 characters | `val editor = Placement.native("editor", ...)` |
 | Ad keys | `<screen>NativeAd`, `show<Screen>NativeAd` | `editorNativeAd`, `showEditorNativeAd` |
 | Strings | `<screen>_<what>` | `editor_title` |
-| Colours | only `?attr/app*` in layouts | `?attr/appTextPrimary` |
+| Colours | Only `?attr/app*` in layouts | `?attr/appTextPrimary` |
 
 Every event the code fires has a row in `ai/.../event/event.md`. `artisan check:events` compares the two.
 
@@ -122,6 +127,8 @@ Every event the code fires has a row in `ai/.../event/event.md`. `artisan check:
 - **Logs**: `logDebug(...)`, or `logging("Where", e)` for a caught error. Never `Log.d`, `println` or
   `printStackTrace`: a release build fails on them.
 
+Two small changes show most of it. A log line:
+
 ```kotlin diff
 - Log.d("Editor", "saved $id")
 + logDebug("saved $id")                 // tag = the calling class; R8 strips it in release
@@ -130,6 +137,8 @@ Every event the code fires has a row in `ai/.../event/event.md`. `artisan check:
 +     logging("Editor.save", e)         // logcat in debug, Crashlytics in release
   }
 ```
+
+And a colour in a layout:
 
 ```xml diff
   <TextView

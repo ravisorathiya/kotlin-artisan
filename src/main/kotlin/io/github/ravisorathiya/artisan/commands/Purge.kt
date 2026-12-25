@@ -459,7 +459,7 @@ internal fun applyPurge(run: PurgeRun) {
 
 fun registerPurge() {
     Registry.add(
-        "purge", "purge [ai|ads|firebase|permission|notes|hooks|config|release|skills|feature <name>|pipe <name>|guard <name>|all|undo] [--dry-run]",
+        "purge", "purge [ai|ads|firebase|database|permission|notes|hooks|config|release|skills|feature <name>|pipe <name>|guard <name>|all|undo] [--dry-run]",
         "Remove what artisan generated (a module, the :ai workspace, hooks...): shows everything first, stops if your code still uses it",
         PURGE_KINDS,
     ) { purge(it) }

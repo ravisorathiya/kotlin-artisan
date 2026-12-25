@@ -7,6 +7,10 @@ One file per feature. The roadmap and the order are in [workflow/v_0_17/overview
 <!-- artisan:plans: written by `artisan plan:sync` from the plan files; edit those, not this table -->
 | Plan | Version | Status |
 |---|---|---|
+| [docs_laravel_look.md](docs_laravel_look.md) | - | `[x]` |
+| [docs_quicker.md](docs_quicker.md) | - | `[x]` |
+| [list_blocks.md](list_blocks.md) | - | `[ ]` |
+| [make_app_compose.md](make_app_compose.md) | - | `[ ]` |
 | [repo_workspace.md](repo_workspace.md) | (internal) | `[x]` |
 | [make_lang.md](make_lang.md) | 0.17.0 | `[x]` |
 | [purge.md](purge.md) | 0.18.0 | `[x]` |

@@ -11,6 +11,9 @@ wiring), not single items, and every module docs page is a wiring guide.
 Every plan's stage: `artisan list:plans` (or the table in [MASTER_OVERVIEW.md](MASTER_OVERVIEW.md), written from the
 plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/workflow.md](../skill/workflow.md)).
 
+- **Docs published** on 2026-12-25, no version: the Laravel look, one real address per page, code colours, PhotoCraft in
+  Helpers ([docs_laravel_look.md](docs_laravel_look.md), [docs_quicker.md](docs_quicker.md)). The new usage lines wait under
+  `## Unreleased` in CHANGELOG.md for the next version.
 - **Published:** 0.27.1 on 2026-12-24 (`v0.27.1`): "artisan first" in the agent skill and `AGENTS.md`, everyday words in
   `artisan find`, the docs pages "Swap a driver" and "Not another library" ([direction.md](direction.md)). Before:
   0.27.0 on 2026-12-23 (`v0.27.0`): the service container and providers, `about` / `config:show` /
@@ -28,6 +31,12 @@ plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/wo
     screens in light / dark, the 0.26.0 config switches ([config_folder.md](config_folder.md) › Verify);
   - ads v2 on device (the four cases in the `:ai` skill `ads.md`); make:lang on device; purge in Studio.
 - `gradle/gradle-daemon-jvm.properties` is untracked from before; leave it unless the user says otherwise.
+- **Built, not published (2026-12-25):** the docs, quicker to write, read and load, and the Building blocks page
+  ([docs_quicker.md](docs_quicker.md)). Published 2026-12-25. It touches three usage lines in
+  `src/main`, so publishing it is a version (or publish the docs with the next one).
+- **Built, not published (2026-12-25):** the docs in Laravel's look, and four pages rewritten so each detail leads to the next
+  ([docs_laravel_look.md](docs_laravel_look.md)). Published 2026-12-25.
+  Liked: rewrite the other pages the same way. It ships together with the docs above.
 - Don't change the version until the user asks: build, install locally, the user tests, then publish.
 
 ## Now: testing, then make:ci / make:lint (ask which first)
@@ -36,6 +45,11 @@ The rest of [laravel_magic.md](laravel_magic.md): step 6, testing that feels lik
 tests from every generator, `:core:foundation:testing`; the user chose JUnit 4 + Truth + Turbine +
 coroutines-test + Robolectric on 2026-12-22), and step 5, `make:ci` + `make:lint`. Ask the user which goes first.
 No version until they ask; CHANGELOG lines under `## Unreleased`.
+
+## Small, ready to pick up: three list commands
+
+[list_blocks.md](list_blocks.md): what the container binds, the ad placements, the Remote Config keys. The Building
+blocks page names them as missing.
 
 ## Then: make:billing (0.28.0)
 
@@ -52,6 +66,11 @@ check what's left) → 0.30.0 [make_notify.md](make_notify.md) → 0.31.0 [make_
 Each generator ships with its wiring-guide page. Each version: build → install locally → the user tests → publish
 only when the user says so ([../skill/release.md](../skill/release.md), stages in
 [../README.md](../README.md#stages-of-a-feature)).
+
+## Queued, no slot yet: make:app in Views or Compose
+
+[make_app_compose.md](make_app_compose.md): asked for on 2026-12-25, parked by the user. Pick it up only when they ask, and go
+over its decisions with them first: they haven't approved them.
 
 ## How to work here
 

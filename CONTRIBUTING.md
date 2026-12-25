@@ -18,14 +18,20 @@ To use your build as the `artisan` on your PATH, copy its `bin/` and `lib/` over
 ## Docs
 
 The docs are `README.md`, `CHANGELOG.md` and the site in `docs/`. A user-facing change (command, flag,
-`artisan.json` key) updates them in the same change as the code. `DocsSyncTest` fails `./gradlew test` when a
-command is missing from the README table or `docs/content/commands/`, when `docs/app.js` and the pages disagree, or
+`artisan.json` key) updates them in the same change as the code. `DocsSyncTest` fails `./gradlew test` when the
+command tables are out of date, when a command isn't described on its page in `docs/content/commands/`, when `docs/app.js` and the pages disagree, or
 when the top CHANGELOG entry isn't the build version. The full checklist is in `CLAUDE.md`; the roadmap and agent workspace are in `ai/src/main/java/ai/`.
 
-The site is GitHub Pages from `main` / `docs`: Vue 3 and Tailwind from a CDN, no build step and no `node_modules`.
+The site is GitHub Pages from `main` / `docs`: Vue 3 and Tailwind, served from `docs/` itself. Writing a page needs no
+build step. Two things are generated and committed:
+
+- **The command tables and the site's version:** `./gradlew docs`, after a command or the version changes. Don't edit
+  between the `<!-- commands:... -->` markers.
+- **`docs/assets/tailwind.css` and `docs/vendor/`:** `cd site && npm ci && npm run build`, only when you use a Tailwind
+  class the site didn't have, or update a library. CI fails when they're out of date.
 
 - **Pages:** Markdown in `docs/content/`. The sidebar, the top nav and the page order are `SIDEBAR` in `docs/app.js`;
-  a new page is one entry there plus its `.md` file.
+  `./gradlew newPage -Ppage=basics/camera -Ptitle="Camera" -Pkind=module` makes both (`module`, `recipe` or `concept`).
 - **Blocks:** `::: tip Title` / `warning` / `danger` / `info` / `details`, closed by `:::`. `::: steps` turns its
   `###` headings into numbered steps. Link other pages as `#/guide/installation`.
 - **Changelog and Contributing pages:** read straight from this repo, so they're never out of date.

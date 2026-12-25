@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Usage lines say what you can type.** `purge` lists `database`, `app:rotate` lists `land|port|auto`, and
+  `open:firebase` lists its pages, in `artisan list` and Tab completion's help.
+- **New docs.** "Building blocks": the problem each piece of an artisan app solves, where your code goes, and the command
+  that shows it. The Screen Pipeline, Events and Remote Config have pages of their own. The command pages have a
+  terminal you can type in.
+
 ## 0.27.1: artisan first
 
 - **artisan first, for agents.** The `artisan` skill now says when to reach for it: any task to make, scaffold, show,

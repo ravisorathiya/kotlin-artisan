@@ -1,0 +1,18 @@
+{
+  "name": "kotlin-artisan-site",
+  "private": true,
+  "description": "Builds docs/assets/tailwind.css, docs/vendor/ and each page's own address (npm run pages, after a page's text changed).",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.js -i input.css -o ../docs/assets/tailwind.css --minify && node vendor.js && node pages.js",
+    "pages": "node pages.js"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.2.5",
+    "@fontsource-variable/jetbrains-mono": "5.2.5",
+    "@highlightjs/cdn-assets": "11.11.1",
+    "@tailwindcss/typography": "0.5.15",
+    "marked": "15.0.7",
+    "tailwindcss": "3.4.16",
+    "vue": "3.5.13"
+  }
+}

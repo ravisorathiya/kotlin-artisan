@@ -1,5 +1,8 @@
 # AI agent workspace
 
+An AI agent starts every session knowing nothing: not what you decided last week, not which bug is half fixed. So give it a place
+to read that, and to write it down.
+
 `artisan make:ai` adds an `:ai` Gradle module with a workspace in `ai/src/main/java/ai/`. It's visible in Android Studio and never shipped. It's plain Markdown, so people and AI coding agents read the same files.
 
 ```sh
@@ -12,6 +15,8 @@ It asks only for the version folder (Enter keeps the suggestion). No Firebase ye
 `artisan make:firebase` adds it. `make:app` writes the workspace too.
 
 ## What's inside
+
+Every kind of note has one folder, so neither you nor the agent has to search:
 
 | Where | What goes there |
 |---|---|
@@ -43,6 +48,8 @@ Bugs go to the current `phase_N.md` (`make:bug`), plans to `plan/` (`make:plan`)
 :::
 
 ## Keeping it current
+
+A workspace that's out of date is worse than none. These commands keep it true:
 
 | Command | What it does |
 |---|---|

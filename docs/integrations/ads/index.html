@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- written by site/pages.js from content/integrations/ads.md e139136d9ca8 -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AdMob ads for Android in Kotlin · kotlin-artisan</title>
+  <link rel="canonical" href="https://ravisorathiya.github.io/kotlin-artisan/integrations/ads/">
+  <meta name="robots" content="index, follow">
+  <meta name="description" id="seo-desc" content="Add AdMob banner, native, interstitial, app open and splash ads to an Android app: one line per slot, a shimmer, fallback ads, GDPR consent and events.">
+  <meta name="keywords" content="android, kotlin, code generator, cli, artisan, scaffolding, firebase, admob, jetpack, viewmodel, agent skills, claude code, codex, cursor, laravel, rails, shadcn">
+  <meta name="theme-color" content="#ff2d20">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="kotlin-artisan">
+  <meta property="og:url" id="og-url" content="https://ravisorathiya.github.io/kotlin-artisan/integrations/ads/">
+  <meta property="og:title" id="og-title" content="AdMob ads for Android in Kotlin · kotlin-artisan">
+  <meta property="og:description" id="og-desc" content="Add AdMob banner, native, interstitial, app open and splash ads to an Android app: one line per slot, a shimmer, fallback ads, GDPR consent and events.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" id="tw-title" content="AdMob ads for Android in Kotlin · kotlin-artisan">
+  <meta name="twitter:description" id="tw-desc" content="Add AdMob banner, native, interstitial, app open and splash ads to an Android app: one line per slot, a shimmer, fallback ads, GDPR consent and events.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <script type="application/ld+json">
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Ads","description":"Add AdMob banner, native, interstitial, app open and splash ads to an Android app: one line per slot, a shimmer, fallback ads, GDPR consent and events.","url":"https://ravisorathiya.github.io/kotlin-artisan/integrations/ads/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Integrations"},{"@type":"ListItem","position":3,"name":"Ads","item":"https://ravisorathiya.github.io/kotlin-artisan/integrations/ads/"}]}]
+  </script>
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+
+  <!-- dark mode before first paint: no flash -->
+  <script>
+    (function () {
+      var t = localStorage.getItem('theme');
+      if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <!-- the page's own colours before the stylesheets arrive: no white flash on reload -->
+  <style>
+    html { background: #fff; color-scheme: light; }
+    html.dark { background: #161615; color-scheme: dark; }
+    [v-cloak] { display: none; }
+  </style>
+
+  <!-- tailwind.css and vendor/ are built by site/ (npm run build). tailwind.css stays after style.css: its utilities win -->
+  <link rel="preload" href="../../vendor/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../vendor/fonts.css">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../assets/tailwind.css">
+</head>
+<body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
+<noscript>
+  <main class="doc prose"><h1 id="ads">Ads</h1><div class="custom-block demo"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">In PhotoCraft</p>
+
+<p>A banner under the gallery, a native in the editor, an interstitial before the preview: two keys, one line and one call each. Built in <a href="/kotlin-artisan/build/ads/">step 3</a>.</p>
+</div></div>
+
+
+<p>An ad looks like one line in a tutorial. In a real app it&#39;s a shimmer while it loads, a fallback when it fails, a switch in the
+console, an event for each step, and a clean-up when the screen closes. Then the same again on the next screen.</p>
+<p><code>:core:integration:ads</code> does all of that once. It covers banner, native, interstitial, app open and splash ads, plus
+<strong>More Apps</strong>: your own apps, shown where a Google ad didn&#39;t come. It uses Google Mobile Ads (the next-gen SDK) and stands
+on the <a href="/kotlin-artisan/integrations/firebase/">Firebase module</a>, so every ad unit is a key the console can change, and every ad logs an
+event.</p>
+<p><a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> writes it. In an app you already have, <code>artisan make:ads</code> creates it, once the Firebase module is there.</p>
+<h2 id="how-it-connects">How it connects</h2><ol class="story"><li class="st-step"><span class="st-dot">1</span><div class="st-words"><strong>You name the place</strong><p>One line: its unit and its switch.</p></div><code class="st-code">AdPlacements.kt</code></li><li class="st-step"><span class="st-dot">2</span><div class="st-words"><strong>A screen makes one call</strong><p>That's all it knows about ads.</p></div><code class="st-code">Ads.native(this, AdPlacements.main, binding.mainNative)</code></li><li class="st-step"><span class="st-dot">3</span><div class="st-words"><strong>A shimmer holds the space</strong><p>So nothing jumps when the ad lands.</p></div><code class="st-code">shimmer</code></li><li class="st-step"><span class="st-dot">4</span><div class="st-words"><strong>The ad arrives, in your colours</strong><p>Light and dark.</p></div><code class="st-code">setColors { }</code></li><li class="st-step"><span class="st-dot">5</span><div class="st-words"><strong>No ad today?</strong><p>Your own apps show there instead. If there are none, the space closes.</p></div><code class="st-code">More Apps</code></li></ol><h2 id="what-you-write">What you write</h2><p>Each part of an ad has one place, and you only touch four:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>What</th>
+<th>Once</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Application.<wbr>onCreate(<wbr>)</code></td>
+<td><code>Ads.<wbr>setAppId(<wbr>...<wbr>).<wbr>setColors(<wbr>...<wbr>).<wbr>setTexts(<wbr>...<wbr>).<wbr>init(<wbr>this)</code> (or <code>Bootstrap</code>, with <code>make:app</code>)</td>
+<td>Per app</td>
+</tr>
+<tr>
+<td><code>AdsConstant</code></td>
+<td>A unit and a switch for each slot</td>
+<td>Per slot</td>
+</tr>
+<tr>
+<td><code>AdPlacements.<wbr>kt</code></td>
+<td>One line per slot: its name, unit, switch</td>
+<td>Per slot</td>
+</tr>
+<tr>
+<td>The screen</td>
+<td>One call: <code>Ads.<wbr>banner(<wbr>this,<wbr> AdPlacements.<wbr>main,<wbr> binding.<wbr>flBanner)</code></td>
+<td>Per slot</td>
+</tr>
+</tbody></table>
+</div><p>Everything else is in the module. To see how much that is, here&#39;s a native ad the way most apps write it, in every screen
+that shows one:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">if (AdsConstant.onlyShowMoreAppNativeBanner == &quot;yes&quot; &amp;&amp; moreApps.isNotEmpty()) showMoreAppsCard(binding.flNative)
+else if (AdsConstant.showEditorNativeAd == &quot;yes&quot;) {
+    binding.shimmer.visibility = View.VISIBLE
+    firebaseEvent(&quot;editor_nat_load&quot;)
+    NativeAdLoader.load(request, object : NativeAdLoaderCallback {
+        override fun onNativeAdLoaded(ad: NativeAd) { /* inflate, fill, register, hide shimmer, event */ }
+        override fun onAdFailedToLoad(error: LoadAdError) { /* event, More Apps if showMoreApp... = &quot;yes&quot;, else hide */ }
+    })
+} else binding.flNative.visibility = View.GONE</code></pre></div></div><p>And here it is with a placement:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">Ads.native(this, AdPlacements.editor, binding.flNative)</code></pre></div></div><p>The shimmer, the fallback, the events and the clean-up are still there. They&#39;re in the module, in the folder with their
+name:</p>
+<div class="tree-d"><div class="td-name td-root is-dir"><span>com.demo.photocraft.ads</span></div><div class="td-name"><span>Ads.kt</span></div><div class="td-note">Every call: set...() then init, banner, native, inter, interThenFinish, splash, consent, noAppOpen</div><div class="td-name"><span>AdPlacements.kt</span></div><div class="td-note">YOUR placements, one line each (artisan never changes it)</div><div class="td-name"><span>Placement.kt</span></div><div class="td-note">Placement.banner(...) / Placement.native(...), MoreAppsKeys</div><div class="td-name is-dir"><span>banner/ nativead/</span></div><div class="td-note">The banner and native pipelines (NativeSize lives in nativead/)</div><div class="td-name"><span>inter/Interstitial.kt</span></div><div class="td-note">Pacing (max / gap / cooldown), the wait loader</div><div class="td-name is-dir"><span>appopen/</span></div><div class="td-note">The app-open ad on resume, the splash ad</div><div class="td-name is-dir"><span>moreapps/</span></div><div class="td-note">The More Apps feed (moreAppUrl + moreAccountName) and its views</div><div class="td-name"><span>exit/ExitAdDialog.kt</span></div><div class="td-note">The exit sheet: ExitAdDialog.attach(this) on the main screen</div><div class="td-name is-dir"><span>gdpr/</span></div><div class="td-note">GDPR consent (UMP): asked before the first ad where it applies</div><div class="td-name"><span>actions/AppActions.kt</span></div><div class="td-note">Share, rate, privacy policy, feedback, privacy options</div></div><p>The layouts are in <code>res/layout</code>: <code>native_&lt;size&gt;</code>, <code>shimmer_native_&lt;size&gt;</code>, <code>more_apps_&lt;size&gt;</code>, <code>more_apps_banner</code>,
+<code>banner_shimmer</code>, <code>banner_shimmer_rect</code>, <code>inter_loader</code>, <code>exit_sheet</code>. Colours and texts come from the app:
+<code>setColors(AdColors(...))</code>, <code>setTexts(AdTexts(...))</code>.</p>
+<h2 id="set-up-once">Set up (once)</h2><p><code>artisan make:app</code> writes all of this for you, through <a href="/kotlin-artisan/architecture/lifecycle/">Bootstrap</a>. In an app of your own, it goes
+in the Application, and the order matters: Firebase first, because Remote Config holds the ad keys.</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Analytics.setIcon(R.mipmap.ic_launcher).init(this)
+        Ads.setAppId(AdsConstant.APP_ID)                     // required: test or live, from config/ads.kt
+            .setColors(AdColors(/* background, title, body, accent, ... */))   // required; setDarkColors(...) for night
+            .setTexts(AdTexts(badge = R.string.ads_badge, install = R.string.ads_install, /* ... */))   // required: your strings
+            .setNoAppOpenOn(SplashActivity::class.java)       // no app-open ad over the splash
+            .setEnabled { !Premium.active }                   // optional: false = no ads at all
+            .setOnPaid { value -&gt; /* send to your revenue SDK */ }
+            .init(this)
+    }
+}</code></pre></div></div><p>The app id, the colours and the texts are required. The rest is there when you need it.</p>
+<p>You&#39;ll build a hundred times before you ship, and clicking your own live ads can get an account closed. So <code>AdsConstant.APP_ID</code> is <code>AdsConfig.APP_ID</code>: the test id in a QA build, <code>AdsConfig.APP_ID_LIVE</code> when <code>LIVE_ADS = true</code>. The manifest gets the same id through <code>${admobAppId}</code>. Each ad unit has a <code>test =</code> and a <code>live =</code> id.</p>
+<h2 id="placements-adplacements-kt">Placements: <code>AdPlacements.kt</code></h2><p>Where does the app show ads? Open one file and you can see all of them. <code>make:ads</code> writes it once, with the slots your
+<a class="term" href="/kotlin-artisan/integrations/remote-config/"><code>AdsConstant</code></a> has keys for, and never changes it after that:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">object AdPlacements {
+    val gallery = Placement.banner(&quot;gallery&quot;, unit = { AdsConstant.galleryBannerAd }, show = { AdsConstant.showGalleryBannerAd })
+    val lang = Placement.native(
+        &quot;lang&quot;, NativeSize.SMALL, unit = { AdsConstant.languageSmallNativeAd }, show = { AdsConstant.showLanguageNativeAd },
+        moreApps = MoreAppsKeys.language,
+    )
+    val exit = Placement.native(
+        &quot;exit&quot;, NativeSize.MEDIUM, unit = { AdsConstant.nativeExitDialogAds }, show = { AdsConstant.showAdsExitDialog },
+        moreApps = MoreAppsKeys.native,
+    )
+}</code></pre></div></div><p>Say the editor should show a native ad too. That&#39;s four small steps, from the key to the screen:</p>
+<ol>
+<li>Its keys in <code>AdsConstant</code>:<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">var editorNativeAd by remoteAdUnit(test = TestAdIds.native, live = &quot;&quot;)
+var showEditorNativeAd by remoteString(&quot;yes&quot;)</code></pre></div></div></li>
+<li>Its line in <code>AdPlacements.kt</code>:<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">val editor = Placement.native(&quot;editor&quot;, NativeSize.SMALL, unit = { AdsConstant.editorNativeAd }, show = { AdsConstant.showEditorNativeAd })</code></pre></div></div></li>
+<li>A <code>FrameLayout</code> in the screen&#39;s layout, and the call:<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">Ads.native(this, AdPlacements.editor, binding.flNative)</code></pre></div></div></li>
+<li><code>artisan make:ads</code> again: it adds the slot&#39;s events to event.md.</li>
+</ol>
+<ul>
+<li>The name is short and snake_case, 14 characters at most: every event starts with it (<code>editor_native_show</code>).</li>
+<li><code>unit</code> and <code>show</code> are read when the ad shows, so a Remote Config change applies on the next show.</li>
+<li><code>show</code> defaults to <code>&quot;yes&quot;</code> (always on).</li>
+</ul>
+<h2 id="the-calls">The calls</h2><p>The placement knows everything about the ad, so a screen has very little left to say. These are all the calls there are:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Ads.<wbr>banner(<wbr>this,<wbr> AdPlacements.<wbr>main,<wbr> container)</code></td>
+<td>The banner: adaptive, as wide as the slot</td>
+</tr>
+<tr>
+<td><code>Ads.<wbr>native(<wbr>this,<wbr> AdPlacements.<wbr>exit,<wbr> container)</code></td>
+<td>The native, in its size&#39;s layout</td>
+</tr>
+<tr>
+<td><code>Ads.<wbr>inter(<wbr>this,<wbr> &quot;editor_export&quot;) { next(<wbr>) }</code></td>
+<td>The interstitial if the pacing allows it, then <code>next(<wbr>)</code> (always, once)</td>
+</tr>
+<tr>
+<td><code>Ads.<wbr>interThenFinish(<wbr>this,<wbr> &quot;preview_back&quot;)</code></td>
+<td>Back: the interstitial, then <code>finish(<wbr>)</code> once it closes</td>
+</tr>
+<tr>
+<td><code>Ads.<wbr>splash(<wbr>this) { goNext(<wbr>) }</code></td>
+<td>The splash ad, then <code>goNext(<wbr>)</code> (always, once)</td>
+</tr>
+<tr>
+<td><code>Ads.<wbr>noAppOpen(<wbr>)</code></td>
+<td>Skip the next app-open ad: before share, camera, a browser</td>
+</tr>
+<tr>
+<td><code>Ads.<wbr>interReady</code></td>
+<td>An interstitial is loaded</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li><code>this</code> is the Activity, or a Fragment&#39;s <code>viewLifecycleOwner</code>: the ad is destroyed with it.</li>
+<li>The container is a <code>FrameLayout</code>. It shows a shimmer while the ad loads and hides when nothing shows.</li>
+<li><code>onResult = { source -&gt; }</code> (banner, native) tells you <code>GOOGLE</code>, <code>MORE_APPS</code> or <code>NONE</code>.</li>
+</ul>
+<h2 id="every-placement-follows-one-rule">Every placement follows one rule</h2><p>Premium user, More Apps forced, switch off, Google ad failed: which one wins? It&#39;s the same order for every placement, so you
+only learn it once.</p>
+<details class="custom-block details"><summary>The rule, and the More Apps keys, as tables</summary>
+
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th><code>Ads.<wbr>enabled</code></th>
+<th><code>onlyShowMoreApp...<wbr></code></th>
+<th><code>show...<wbr></code></th>
+<th>Google ad</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>false</code></td>
+<td>Any</td>
+<td>Any</td>
+<td>Not loaded</td>
+<td>Hidden (premium)</td>
+</tr>
+<tr>
+<td><code>true</code></td>
+<td><code>&quot;yes&quot;</code> (and the feed has apps)</td>
+<td>Any</td>
+<td>Not loaded</td>
+<td><strong>More Apps</strong> (forced)</td>
+</tr>
+<tr>
+<td><code>true</code></td>
+<td><code>&quot;no&quot;</code></td>
+<td><code>&quot;yes&quot;</code></td>
+<td>Loads</td>
+<td><strong>Google ad</strong></td>
+</tr>
+<tr>
+<td><code>true</code></td>
+<td><code>&quot;no&quot;</code></td>
+<td><code>&quot;yes&quot;</code></td>
+<td>Fails, <code>showMoreApp...<wbr></code> = <code>&quot;yes&quot;</code></td>
+<td><strong>More Apps</strong> (fallback)</td>
+</tr>
+<tr>
+<td><code>true</code></td>
+<td><code>&quot;no&quot;</code></td>
+<td><code>&quot;yes&quot;</code></td>
+<td>Fails, <code>showMoreApp...<wbr></code> = <code>&quot;no&quot;</code></td>
+<td>Hidden</td>
+</tr>
+<tr>
+<td><code>true</code></td>
+<td><code>&quot;no&quot;</code></td>
+<td><code>&quot;no&quot;</code></td>
+<td>Not loaded</td>
+<td>Hidden</td>
+</tr>
+</tbody></table>
+</div><p><strong>More Apps keys.</strong> Each kind of placement has its own pair, so the console controls them separately.
+<code>showMoreApp...</code> = More Apps when the Google ad fails; <code>onlyShowMoreApp...</code> = always More Apps:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Pair</th>
+<th>In <code>Placement</code></th>
+<th>Used by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>showMoreAppBanner</code> / <code>onlyShowMoreAppBanner</code></td>
+<td><code>MoreAppsKeys.<wbr>banner</code></td>
+<td>Every banner (the default)</td>
+</tr>
+<tr>
+<td><code>showMoreAppNativeBanner</code> / <code>onlyShowMoreAppNativeBanner</code></td>
+<td><code>MoreAppsKeys.<wbr>nativeBanner</code></td>
+<td>Every native (the default)</td>
+</tr>
+<tr>
+<td><code>showMoreAppNative</code> / <code>onlyShowMoreAppNative</code></td>
+<td><code>MoreAppsKeys.<wbr>native</code></td>
+<td>The exit dialog: <code>moreApps = MoreAppsKeys.<wbr>native</code></td>
+</tr>
+<tr>
+<td><code>showMoreAppLanguage</code> / <code>onlyShowMoreAppLanguage</code></td>
+<td><code>MoreAppsKeys.<wbr>language</code></td>
+<td>The language screen: <code>moreApps = MoreAppsKeys.<wbr>language</code></td>
+</tr>
+</tbody></table>
+</div><p>One screen on its own pair: <code>moreApps = MoreAppsKeys({ AdsConstant.showMoreAppHome }, { AdsConstant.onlyShowMoreAppHome })</code>.</p>
+<p>An <code>AdsConstant</code> from 0.21 or older has one shared <code>showMoreAppNBanner</code> pair. <code>artisan make:ads</code> adds the new pairs,
+and they read the old key from the console until you set theirs (<code>legacyKeys</code>).</p>
+</details>
+
+
+<h2 id="native-sizes">Native sizes</h2><p>A native in a list and a native on an exit sheet need different room. You pick the size in the placement, and the shimmer
+always matches it.</p>
+<details class="custom-block details"><summary>The four sizes</summary>
+
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th><code>NativeSize</code></th>
+<th>Layout</th>
+<th>View</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>SMALL</code></td>
+<td><code>native_small</code></td>
+<td>Icon, title, text and button in one row: a native banner</td>
+</tr>
+<tr>
+<td><code>MEDIUM</code></td>
+<td><code>native_medium</code></td>
+<td>The head row, a 120dp media view, a button</td>
+</tr>
+<tr>
+<td><code>BIG</code></td>
+<td><code>native_big</code></td>
+<td>The head row, a 180dp media view, a button</td>
+</tr>
+<tr>
+<td><code>FULL</code></td>
+<td><code>native_full</code></td>
+<td>Fills the container, the media takes the space left: give the container <code>match_parent</code> height</td>
+</tr>
+</tbody></table>
+</div><p>Each size has a shimmer (<code>shimmer_native_&lt;size&gt;</code>) and a More Apps twin (<code>more_apps_&lt;size&gt;</code>).</p>
+</details>
+
+
+<h2 id="the-look">The look</h2><p>An ad that looks like it came from another app makes yours look cheap. So the cards wear your colours and speak your
+languages, and you can go as far as replacing a layout:</p>
+<ul>
+<li><strong>Colors:</strong> <code>setColors(AdColors(background, title, body, accent, accentText, shimmer, ...))</code>, plain colour ints,
+and <code>setDarkColors(...)</code> for night mode. With <code>make:app</code>, <code>setColors { }</code> reads them from the theme (<code>themeColor(ThemeR.attr.appPrimary)</code>, ...): see <a href="/kotlin-artisan/basics/theme/">Theme</a>. The card is <code>appAdCard</code>, a step off the background.</li>
+<li><strong>Texts:</strong> <code>setTexts(AdTexts(badge, install, loading, tapToExit, noAppFound))</code>: string ids from the app, so the
+app&#39;s languages apply. <code>make:app</code> adds them (<code>ads_install</code>, ...) to <code>strings.xml</code> in 12 languages. The tag,
+<code>ads_badge</code>, always reads &quot;Ad&quot; (<code>translatable=&quot;false&quot;</code>), whatever the language.</li>
+<li><strong>The layouts:</strong> a rounded icon (<code>Ads.IconShape</code>), the &quot;Ad&quot; tag beside the title, the text, and a button with 16dp
+corners (<code>ads_button</code>, natives and More Apps cards alike): in one 60dp row for SMALL, over the media for MEDIUM,
+BIG and FULL. In SMALL the button sits 20dp in from the edge, clear of Google&#39;s &quot;i&quot; (AdChoices) in the corner. In the exit sheet the media is shortened to
+<code>ads_exit_media_height</code> (110dp), so the sheet stays compact.</li>
+<li><strong>A whole layout:</strong> copy it from this module&#39;s <code>res/layout</code> into the app with the same name and change it. The
+app&#39;s copy wins. make:app does this already for <code>native_*</code>, <code>shimmer_native_*</code> and <code>more_apps_*</code>, with
+<code>values/ads_overrides.xml</code> for the shapes: restyle those files in <code>app/src/main/res</code>. Keep the ids:
+<code>ads_headline</code>, <code>ads_body</code>, <code>ads_icon</code>, <code>ads_cta</code>, <code>ads_media</code>, <code>ads_badge</code> (Google), <code>ads_more_name</code>,
+<code>ads_more_text</code>, <code>ads_more_icon</code>, <code>ads_more_image</code>, <code>ads_more_install</code>, <code>ads_more_badge</code> (More Apps),
+<code>ads_shimmer_media</code> (the shimmer&#39;s media block).</li>
+</ul>
+<h2 id="interstitial">Interstitial</h2><p>An interstitial sits between a tap and what the user wanted, so the next step must happen whatever the ad does. That&#39;s why
+you hand it over in the braces: it always runs, once, whether an ad showed or not.</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">Ads.inter(this, &quot;editor_export&quot;) { start&lt;PreviewActivity&gt;() }
+Ads.interThenFinish(this, &quot;preview_back&quot;)</code></pre></div></div><p>The second one is for the back button: the ad, then <code>finish()</code>. Show one on every tap and people leave, so the console sets the
+pace:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>interstitialAds</code></td>
+<td>The ad unit</td>
+</tr>
+<tr>
+<td><code>googleInterMaxInterAdsShow</code></td>
+<td>At most this many per session</td>
+</tr>
+<tr>
+<td><code>googleInterGapBetweenTwoInter</code></td>
+<td>This many calls skipped between two ads</td>
+</tr>
+<tr>
+<td><code>googleInterCountDownTimer</code></td>
+<td>No ad for this long (ms) after one closes (<code>force = true</code> ignores it, and the gap)</td>
+</tr>
+</tbody></table>
+</div><p>The short &quot;Loading ad&quot; screen before the ad is a local switch, not a key: <code>AdsConfig.INTER_WAIT_LOADER</code> (<code>false</code> by
+default) and <code>AdsConfig.INTER_WAIT_MILLIS</code> (1000 by default, 5000 at most).</p>
+<p>The ad is preloaded after Remote Config answers, and again after each one.</p>
+<h2 id="app-open-and-splash">App open and splash</h2><p>These two aren&#39;t tied to a tap. They cover the app as it opens, so most of the work is knowing when to stay away:</p>
+<ul>
+<li><strong>App open:</strong> shows when the app comes back to the front. It&#39;s skipped:<ul>
+<li>On the <code>noAppOpenOn</code> activities;</li>
+<li>While another full-screen ad shows;</li>
+<li>Right after an ad or More Apps click, or <code>Ads.noAppOpen()</code>.</li>
+<li>It loads for the first time when <code>Ads.loadAppOpen()</code> runs (MainActivity&#39;s <code>onCreate</code>), never during the splash,
+so it doesn&#39;t compete with the splash ad.</li>
+</ul>
+</li>
+<li><strong>Splash:</strong> <code>Ads.splash(this) { goNext() }</code>. <code>onAd = { showing -&gt; }</code> tells when the ad covers the splash and
+when it&#39;s gone, so a progress bar can hold while it&#39;s up.<ul>
+<li>It shows <code>splashAppOpenAd</code> if <code>showSplashAppOpenAd</code> = <code>&quot;yes&quot;</code>, waiting at most 8 s.</li>
+<li>With <code>onlineSplashAppOpen</code> = <code>&quot;yes&quot;</code>, it first waits for Remote Config, so the console&#39;s unit and switch apply.</li>
+</ul>
+</li>
+</ul>
+<h2 id="premium">Premium</h2><p>Someone paid to see no ads. You don&#39;t have to find every call: put <code>.setEnabled { !Premium.active }</code> in the setup. It&#39;s read before every ad: when it&#39;s <code>false</code>, slots hide, interstitials skip
+(<code>&lt;screen&gt;_inter_skip</code> with <code>reason = premium</code>, and <code>next()</code> still runs), the splash goes straight on, and no app-open ad shows.</p>
+<h2 id="more-apps">More Apps</h2><p>When Google has no ad to show, the space can still work for you. More Apps fills it with your other apps, from a list on your
+own server:</p>
+<ul>
+<li><strong>The feed:</strong> <code>POST &lt;moreAppUrl&gt;index.php</code> with <code>account_name = moreAccountName</code>.<ul>
+<li>It runs after Remote Config answers, and again if the URL or account changes in the console.</li>
+<li>This app is left out of the list, and each placement takes the next app in turn.</li>
+</ul>
+</li>
+<li><strong>On click:</strong> it opens <code>app_link</code> and skips the next app-open ad.</li>
+<li><strong>Plain HTTP:</strong> <code>moreAppUrl</code> over <code>http://</code> needs a network security config entry in the app. <code>https://</code> doesn&#39;t.</li>
+</ul>
+<h2 id="events">Events</h2><p>An ad you can&#39;t measure is a guess. The module logs every step of every ad, and <code>make:ads</code> writes the rows to <a class="term" href="/kotlin-artisan/integrations/events/"><code>event.md</code></a> for you.</p>
+<details class="custom-block details"><summary>Every event name</summary>
+
+<p>Every ad event reads <code>&lt;where&gt;_&lt;ad&gt;_&lt;what&gt;</code>:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Ad</th>
+<th>Where</th>
+<th>What happened</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>banner</code>, <code>native</code></td>
+<td>The placement (<code>main</code>, <code>lang</code>, <code>exit</code>)</td>
+<td><code>load</code> → <code>success</code> or <code>fail</code>, then <code>show</code>, <code>click</code></td>
+</tr>
+<tr>
+<td><code>inter</code>, <code>appopen</code></td>
+<td>The screen (<code>language</code>, <code>main</code>, <code>splash</code>)</td>
+<td><code>load</code> → <code>success</code> or <code>fail</code>, <code>show</code> → <code>dismiss</code>, <code>click</code>, <code>skip</code> (inter)</td>
+</tr>
+</tbody></table>
+</div><p>Examples: <code>lang_native_success</code>, <code>main_native_show</code>, <code>language_inter_dismiss</code>, <code>main_appopen_load</code>,
+<code>splash_appopen_show</code>.</p>
+<ul>
+<li><strong>The screen name</strong> comes from <a class="term" href="/kotlin-artisan/basics/screens/"><code>BaseActivity</code></a>. By default it&#39;s the class name, snake_case, without
+<code>Activity</code> (<code>LanguageActivity</code> → <code>language</code>). A screen can set its own:
+<code>override val screenConfig get() = super.screenConfig.copy(screenName = &quot;editor&quot;)</code>. Any other Activity can
+implement <code>AdScreen</code>. At most 13 characters, so every name stays under 30.</li>
+<li><strong>Loads:</strong> an interstitial or app-open load (also the reload after a show) carries the screen it started on.
+Its <code>success</code> / <code>fail</code> carry the same screen, even when they arrive later.</li>
+<li><strong><code>fail</code></strong> is one event. Its <code>stage</code> (load / show) and <code>error</code> say what went wrong.</li>
+<li><strong>Bundles:</strong> banners and natives carry <code>size</code>. Inter events carry <code>from</code> (the place you passed to
+<code>Ads.inter</code>), and <code>skip</code> carries <code>reason</code>.</li>
+<li><strong>Preload:</strong> <code>&lt;placement&gt;_native_preload</code>. Its result is <code>_success</code> / <code>_fail</code> with <code>source = preload</code>.
+<code>_native_show</code> then carries <code>source = preload</code> and <code>wait</code> (cached: it was ready / joined: still loading).</li>
+<li><strong>The splash ad</strong> is the splash screen&#39;s app-open: <code>splash_appopen_load / _success / _fail / _show / _dismiss / _timeout</code>, and <code>splash_offline</code>.</li>
+<li><code>_show</code> fires once per ad. A cached ad (or More Apps card) that comes back after a recreate logs nothing again.</li>
+<li><code>admob_init</code> (was <code>ads_init</code>) when the SDK is ready. Unchanged: <code>&lt;placement&gt;_more_show / _more_click</code>, <code>more_apps_*</code>, <code>exit_dlg_*</code>, <code>gdpr_*</code>.</li>
+<li><code>artisan make:ads</code> writes every row to event.md: one section per placement group, one per screen
+(<code>LanguageActivity ads</code>), and the module&#39;s own. On an older event.md it first removes the old names
+(<code>_nat_*</code>, <code>_ok</code>, <code>inter_*</code>, <code>appopen_*</code>, <code>splash_ad_*</code>, <code>ads_init</code>). <a class="term" href="/kotlin-artisan/integrations/events/#keep-them-in-sync"><code>check:events</code></a> knows them all.</li>
+<li><code>Ads.events = { name, params -&gt; }</code> gets each one after Firebase: for your own analytics or a test log.</li>
+</ul>
+</details>
+
+
+<h2 id="updating-the-module">Updating the module</h2><p>A new version of the module shouldn&#39;t cost you the layouts you restyled. Updating is the same command as installing, and it
+keeps what&#39;s yours.</p>
+<details class="custom-block details"><summary>What an update changes, and notes for older versions</summary>
+
+<p>Run <code>artisan make:ads</code> again in a project that has it:</p>
+<ul>
+<li>The files artisan wrote are replaced, unless you changed them: then the new version goes next to yours (<code>.new</code>);</li>
+<li>The layouts, colors and strings you changed stay as they are;</li>
+<li><code>AdPlacements.kt</code> and <code>AdsConstant</code> stay yours: <code>AdsConstant</code> only gets the keys it lacks;</li>
+<li>event.md gets the rows of new placements.</li>
+</ul>
+<p><strong>From 0.24.0 (0.24.1):</strong></p>
+<ul>
+<li>Ad events are <code>&lt;where&gt;_&lt;ad&gt;_&lt;what&gt;</code>: placements for banners and natives (<code>lang_native_show</code>), the screen for
+interstitials and app open (<code>language_inter_show</code>, <code>main_appopen_load</code>). event.md gets the new rows and loses
+<code>_nat_*</code>, <code>inter_*</code>, <code>splash_ad_*</code> and <code>ads_init</code> (now <code>admob_init</code>). Rename them in your Firebase reports.</li>
+<li>The wait loader is <code>AdsConfig.INTER_WAIT_LOADER</code> / <code>INTER_WAIT_MILLIS</code>, no longer a Remote Config key: <code>make:ads</code>
+and <code>make:firebase</code> move your values.</li>
+<li><code>AdsConfig.TEST_IDS</code> picks Google&#39;s test units; <code>AdsConstant</code> reads them from <code>TestAdIds</code>.</li>
+</ul>
+<p><strong>From 0.21–0.23 (0.24):</strong> the layouts lost their <code>ads_</code> prefix: <code>ads_native_small</code> is <code>native_small</code>,
+<code>ads_native_small_shimmer</code> is <code>shimmer_native_small</code>, <code>ads_more_*</code> is <code>more_apps_*</code>, and <code>ads_exit_sheet</code>,
+<code>ads_inter_wait_loader</code> and <code>ads_banner_*shimmer</code> are <code>exit_sheet</code>, <code>inter_loader</code> and <code>banner_shimmer(_rect)</code>. An
+old layout you didn&#39;t change is removed. One you restyled stays, with a note saying where to move your changes. An
+override in the app with an old name gets a note too: rename it so it still wins.</p>
+<p>Other fixes from the reference app: no app-open ad after the screen was only turned off or locked; no splash ad while
+a force update is on; banners stay left-to-right in RTL languages; on Android 8.0 the exit sheet&#39;s navigation bar
+gets a dark scrim.</p>
+<p><strong>From 0.21:</strong> the old calls still compile, marked deprecated (Android Studio offers the replacement):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Old</th>
+<th>New</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BannerAds.<wbr>show(<wbr>this,<wbr> &quot;main&quot;,<wbr> fl,<wbr> AdsConstant.<wbr>mainBannerAd,<wbr> AdsConstant.<wbr>showMainBannerAd)</code></td>
+<td>A line in <code>AdPlacements.<wbr>kt</code>, then <code>Ads.<wbr>banner(<wbr>this,<wbr> AdPlacements.<wbr>main,<wbr> fl)</code></td>
+</tr>
+<tr>
+<td><code>NativeAds.<wbr>show(<wbr>this,<wbr> &quot;exit&quot;,<wbr> fl,<wbr> unit,<wbr> show,<wbr> big = true)</code></td>
+<td><code>Ads.<wbr>native(<wbr>this,<wbr> AdPlacements.<wbr>exit,<wbr> fl)</code></td>
+</tr>
+<tr>
+<td><code>Interstitial.<wbr>show(<wbr>this,<wbr> &quot;x&quot;) { next(<wbr>) }</code></td>
+<td><code>Ads.<wbr>inter(<wbr>this,<wbr> &quot;x&quot;) { next(<wbr>) }</code></td>
+</tr>
+<tr>
+<td><code>Interstitial.<wbr>show(<wbr>this,<wbr> &quot;back&quot;) { finish(<wbr>) }</code></td>
+<td><code>Ads.<wbr>interThenFinish(<wbr>this,<wbr> &quot;back&quot;)</code></td>
+</tr>
+<tr>
+<td><code>SplashAd.<wbr>show(<wbr>this) { goNext(<wbr>) }</code></td>
+<td><code>Ads.<wbr>splash(<wbr>this) { goNext(<wbr>) }</code></td>
+</tr>
+<tr>
+<td><code>Ads.<wbr>init(<wbr>this,<wbr> excluded = list)</code></td>
+<td><code>Ads.<wbr>init(<wbr>this,<wbr> noAppOpenOn = list)</code></td>
+</tr>
+<tr>
+<td><code>Ads.<wbr>suppressAppOpen(<wbr>)</code></td>
+<td><code>Ads.<wbr>noAppOpen(<wbr>)</code></td>
+</tr>
+<tr>
+<td><code>NativeAds.<wbr>Style</code>, <code>MoreAppsViews.<wbr>accent</code></td>
+<td>The colors <code>ads_*</code> in the app&#39;s <code>res/<wbr>values</code></td>
+</tr>
+</tbody></table>
+</div></details>
+
+
+<h2 id="rules">Rules</h2><ul>
+<li>Ads code lives here. A screen makes one call per placement and doesn&#39;t copy load or fallback code.</li>
+<li>Test ids until release. Never click your own live ads.</li>
+<li>A new format goes in its own folder here (e.g. <code>rewarded/</code>), following the same rule and events, with its call in
+<code>Ads.kt</code>.</li>
+</ul>
+<h2 id="from-here">From here</h2><p>The units and switches are <a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a> keys, the cards wear your
+<a href="/kotlin-artisan/basics/theme/">theme</a>, and the live ids go in when you <a href="/kotlin-artisan/recipes/release/">ship a release</a>.</p>
+<h2 id="remove-it">Remove it</h2><div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan purge ads</code></pre></div></div><p>It removes the module, its include and dependency lines, the catalog entries nothing else uses (the shimmer
+included) and its events in event.md, the placements&#39; too. Calls you added (<code>Ads.banner(...)</code>) stop it, with each
+<code>file:line</code> listed. See <a href="/kotlin-artisan/commands/tools/">purge</a>.</p>
+</main>
+  <nav aria-label="All pages">
+    <p>Getting started</p>
+    <ul>
+      <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+    </ul>
+    <p>Build PhotoCraft</p>
+    <ul>
+      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
+      <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+    </ul>
+    <p>Architecture</p>
+    <ul>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
+      <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+    </ul>
+    <p>The basics</p>
+    <ul>
+      <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
+      <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
+      <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
+      <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
+      <li><a href="/kotlin-artisan/basics/helpers/">Helpers</a></li>
+      <li><a href="/kotlin-artisan/basics/network/">Network</a></li>
+      <li><a href="/kotlin-artisan/basics/database/">Database</a></li>
+      <li><a href="/kotlin-artisan/basics/languages/">Languages</a></li>
+    </ul>
+    <p>Integrations</p>
+    <ul>
+      <li><a href="/kotlin-artisan/integrations/firebase/">Firebase</a></li>
+      <li><a href="/kotlin-artisan/integrations/events/">Events</a></li>
+      <li><a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a></li>
+      <li><a href="/kotlin-artisan/integrations/ads/">Ads</a></li>
+      <li><a href="/kotlin-artisan/integrations/playstore/">Play Store</a></li>
+    </ul>
+    <p>Recipes</p>
+    <ul>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+    </ul>
+    <p>Commands</p>
+    <ul>
+      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
+      <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+    </ul>
+    <p>Workspaces</p>
+    <ul>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+    </ul>
+    <p>Project</p>
+    <ul>
+      <li><a href="/kotlin-artisan/changelog/">Changelog</a></li>
+      <li><a href="/kotlin-artisan/contributing/">Contributing</a></li>
+    </ul>
+  </nav>
+</noscript>
+  <div id="app" v-cloak>
+    <div class="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-brand-500 transition-all duration-300" :style="{ transform: 'scaleX(' + progress + ')', opacity: progress > 0 && progress < 1 ? 1 : 0 }"></div>
+    <!-- ============ top bar ============ -->
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur dark:border-white/10 dark:bg-night/85">
+      <div class="mx-auto flex h-16 max-w-[90rem] items-center gap-4 px-4 sm:px-6">
+        <button class="-ml-1 rounded-md p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 lg:hidden" @click="menuOpen = !menuOpen" aria-label="Menu" v-if="!isHome">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a :href="href('/')" class="flex items-center gap-2.5 font-semibold text-slate-900 dark:text-white">
+          <img src="../../assets/logo.svg" alt="" class="h-7 w-7">
+          <span class="text-[17px] tracking-tight">kotlin-artisan</span>
+        </a>
+        <a :href="releaseUrl" target="_blank" rel="noopener" class="hidden rounded-full border border-slate-200 px-2 py-0.5 font-mono text-xs text-slate-600 hover:border-slate-400 dark:border-white/10 dark:text-slate-400 sm:inline">{{ version }}</a>
+
+        <button @click="openSearch" @pointerenter="warmSearch" @focus="warmSearch" aria-label="Search the docs" class="ml-auto flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 dark:text-slate-400 transition hover:border-brand-500 dark:border-white/10 dark:bg-white/5 md:ml-6 md:w-64">
+<!--          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>-->
+          <span class="hidden md:inline">Search docs</span>
+          <kbd class="ml-auto hidden rounded border border-slate-200 px-1.5 font-sans text-[11px] dark:border-white/10 md:inline">Ctrl K</kbd>
+        </button>
+
+        <nav class="ml-auto hidden items-center gap-6 text-sm font-medium lg:flex">
+          <a v-for="l in topNav" :key="l.path" :href="href(l.path)" class="transition hover:text-brand-600 dark:hover:text-brand-400" :class="section === l.section ? 'text-brand-700 dark:text-brand-400' : 'text-slate-600 dark:text-slate-300'">{{ l.text }}</a>
+        </nav>
+        <div class="flex items-center gap-1 lg:border-l lg:border-slate-200 lg:pl-4 dark:lg:border-white/10">
+          <button @click="toggleDark" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" :aria-label="dark ? 'Light mode' : 'Dark mode'">
+            <svg v-if="dark" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <svg v-else class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          </button>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" aria-label="GitHub">
+            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ home ============ -->
+    <transition name="view" mode="out-in">
+    <main v-if="isHome" key="home">
+      <section class="relative overflow-hidden">
+        <div class="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-16 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
+          <div>
+            <p class="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:text-slate-400">
+              <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span> Windows · macOS · Linux, Java 17+
+            </p>
+            <h1 class="text-5xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-6xl">
+              kotlin-artisan
+            </h1>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
+            <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+              One command turns a new Android Studio project into a whole app: eleven core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
+            </p>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+              <a :href="href('/guide/installation')" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 hover:text-brand-700 dark:border-white/15 dark:text-slate-200 dark:hover:text-brand-300">Install</a>
+              <a :href="href('/architecture/lifecycle')" class="rounded-full px-6 py-2.5 text-sm font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How it fits together →</a>
+            </div>
+          </div>
+          <!-- terminal -->
+          <div class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] shadow-2xl shadow-slate-900/20 dark:border-white/10">
+            <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
+              <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
+              <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+            </div>
+            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
+</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
+</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- install -->
+      <section class="mx-auto max-w-6xl px-6">
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-white/10 dark:bg-white/[0.03]">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="mr-2 text-sm font-semibold text-slate-900 dark:text-white">Install</span>
+            <button v-for="(cmd, os) in installs" :key="os" @click="installTab = os" class="rounded-full px-3 py-1 text-xs font-medium transition" :class="installTab === os ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-white/10'">{{ os }}</button>
+          </div>
+          <div class="mt-4 flex items-center gap-3 rounded-xl bg-[#191918] px-4 py-3 font-mono text-[13px] text-slate-200">
+            <span class="select-none text-slate-500">$</span>
+            <code class="flex-1 overflow-x-auto whitespace-nowrap">{{ installs[installTab] }}</code>
+            <button @click="copy(installs[installTab], 'install')" class="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs text-slate-400 transition hover:border-brand-400 hover:text-white">{{ copied === 'install' ? 'Copied' : 'Copy' }}</button>
+          </div>
+          <p class="mt-3 text-sm text-slate-500">Installs <code>kotlin-artisan</code> and the short alias <code>artisan</code>, then puts them on your PATH. Open a new terminal afterwards. <a :href="href('/guide/installation')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">More about installing</a></p>
+        </div>
+      </section>
+
+      <!-- layers -->
+      <section class="mx-auto max-w-6xl px-6 pt-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Every piece has one place</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">A module depends only on its own layer or the ones below it. The app depends on one module, and <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">App.kt</code> starts them all with one chain.</p>
+        <div class="mt-10 space-y-3">
+          <a v-for="(l, i) in layers" :key="l.name" :href="href('/architecture/structure')" class="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-400 dark:border-night-line dark:bg-night-card sm:flex-row sm:items-center">
+            <span class="w-32 shrink-0 font-mono text-sm font-semibold uppercase tracking-wider" :class="'text-slate-500'">{{ l.name }}</span>
+            <span class="flex flex-wrap gap-2">
+              <span v-for="m in l.modules" :key="m" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700 dark:border-night-line dark:bg-white/5 dark:text-slate-200">:{{ m }}</span>
+            </span>
+            <span class="text-sm text-slate-600 dark:text-slate-400 sm:ml-auto sm:max-w-sm sm:text-right">{{ l.text }}</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- features -->
+      <section class="mx-auto max-w-6xl px-6 py-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">What you'd copy from your last app, generated</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">The same setup in every app, written once, kept up to date by artisan. Your files stay yours.</p>
+        <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <a v-for="f in features" :key="f.title" :href="href(f.link)" class="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-0.5 hover:border-slate-400 dark:border-white/10 dark:bg-white/[0.02]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-xl dark:bg-white/5">{{ f.icon }}</div>
+            <h3 class="mt-4 font-semibold text-slate-900 dark:text-white">{{ f.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{{ f.text }}</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- screenshots -->
+      <section class="border-y border-slate-200 bg-slate-50/70 py-20 dark:border-white/10 dark:bg-white/[0.02]">
+        <div class="mx-auto max-w-6xl px-6">
+          <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Output that reads like a report</h2>
+          <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">Coloured boxed tables in a terminal. Compact tab-separated rows when the output goes to a script or an AI agent. This is real output from a production app.</p>
+          <div class="mt-10 grid gap-6 md:grid-cols-2">
+            <figure v-for="s in shots" :key="s.src" class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] dark:border-white/10">
+              <img :src="s.src" :alt="s.alt" class="w-full" loading="lazy">
+              <figcaption class="border-t border-white/5 px-4 py-2.5 font-mono text-xs text-slate-400">{{ s.cap }}</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-3xl px-6 py-20 text-center">
+        <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <div class="mt-8 flex justify-center gap-3">
+          <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
+        </div>
+      </section>
+
+      <footer class="border-t border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-white/10">
+        Released under the <a :href="repo + '/blob/main/LICENSE'" class="hover:text-brand-600">MIT License</a>. Copyright © 2026 ravisorathiya
+      </footer>
+    </main>
+
+    <!-- ============ docs ============ -->
+    <div v-else key="docs" class="mx-auto flex max-w-[90rem]">
+      <!-- sidebar -->
+      <div v-if="menuOpen" class="fixed inset-0 z-30 bg-black/30 backdrop-blur-sm lg:hidden" @click="menuOpen = false"></div>
+      <aside ref="sidebar" class="fixed bottom-0 top-16 z-30 w-72 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-6 pb-10 pt-6 transition-transform dark:border-white/10 dark:bg-night lg:sticky lg:block lg:h-[calc(100vh-4rem)] lg:translate-x-0 lg:bg-transparent dark:lg:bg-transparent"
+             :class="menuOpen ? 'translate-x-0' : '-translate-x-full'">
+        <nav>
+          <div v-for="g in sidebar" :key="g.text" class="mb-7">
+            <p class="mb-2 text-[13px] font-semibold uppercase tracking-wider text-slate-900 dark:text-white">{{ g.text }}</p>
+            <ul class="space-y-0.5 border-l border-slate-200 dark:border-white/10">
+              <li v-for="item in g.items" :key="item.path">
+                <a :href="href(item.path)" @click="menuOpen = false" :aria-current="item.path === path ? 'page' : null"
+                   class="-ml-px block border-l py-1.5 pl-4 text-[14px] transition"
+                   :class="item.path === path ? 'border-brand-500 font-medium text-brand-700 dark:text-brand-400' : 'border-transparent text-slate-600 hover:border-slate-400 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">{{ item.text }}</a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- content -->
+      <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
+        <div class="mx-auto max-w-3xl">
+          <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
+          <div v-if="loading" class="space-y-4">
+            <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 w-5/6 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+          </div>
+          <transition name="page" mode="out-in" appear @after-enter="buildToc">
+          <article v-show="!loading" :key="renderedPath" ref="article" @click="onArticleClick"
+                   class="doc prose prose-slate max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:tracking-tight prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0"
+                   v-html="html"></article>
+          </transition>
+
+          <!-- the latest release, and the one command that gets it: a small terminal -->
+          <div v-if="!loading && page" class="update-term mt-14">
+            <div class="update-term-bar"><i></i><i></i><i></i><span>update</span><button class="update-term-copy" @click="copy('artisan self:update', 'self-update')">{{ copied === 'self-update' ? 'Copied' : 'Copy' }}</button></div>
+            <code class="update-term-line"><span class="update-term-prompt">$</span> artisan self:update</code>
+            <span class="update-term-comment"># latest <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a><template v-if="releasedText"> · {{ releasedText }}</template> · <a :href="href('/changelog')">what's new →</a></span>
+            <span class="update-term-next" aria-hidden="true"><span class="update-term-prompt">$</span><i></i></span>
+          </div>
+
+          <div v-if="!loading && page" class="mt-8 border-t border-slate-200 pt-6 dark:border-white/10">
+            <a v-if="page.file" :href="editUrl" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:underline dark:text-slate-400">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>
+              Edit this page on GitHub
+            </a>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+              <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
+              </a>
+              <span v-else></span>
+              <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">Next</span>
+                <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- on this page -->
+      <aside class="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 overflow-y-auto py-10 pr-6 xl:block">
+        <div v-if="toc.length">
+          <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">On this page</p>
+          <ul class="space-y-1.5 border-l border-slate-200 text-[13px] dark:border-white/10">
+            <li v-for="h in toc" :key="h.id">
+              <a :href="href(path + '#' + h.id)" @click.prevent="scrollTo(h.id)"
+                 class="-ml-px block border-l transition"
+                 :class="[h.level === 3 ? 'pl-7' : 'pl-4', activeId === h.id ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white']">{{ h.text }}</a>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+    </transition>
+
+    <!-- ============ search ============ -->
+    <div v-if="searchOpen" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-[12vh] backdrop-blur-sm" @click.self="searchOpen = false">
+      <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
+        <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
+          <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+                 class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
+          <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
+        </div>
+        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
+          <li v-for="(r, i) in results" :key="r.key">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
+               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+              <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
+              <span class="block font-medium">{{ r.title }}</span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+            </a>
+          </li>
+        </ul>
+        <p v-else-if="query" class="px-4 py-10 text-center text-sm text-slate-500">No results for "{{ query }}"</p>
+        <p v-else class="px-4 py-8 text-center text-sm text-slate-500">Try <button class="text-brand-700 dark:text-brand-400" @click="query = 'dark'">dark</button>, <button class="text-brand-700 dark:text-brand-400" @click="query = 'remote config'">remote config</button> or <button class="text-brand-700 dark:text-brand-400" @click="query = 'permission'">permission</button></p>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="../../vendor/vue.js"></script>
+  <script defer src="../../vendor/marked.js"></script>
+  <script defer src="../../vendor/highlight.js"></script>
+  <script defer src="../../vendor/highlight-powershell.js"></script>
+  <script defer src="../../vendor/highlight-kotlin.js"></script>
+  <script defer src="../../vendor/highlight-groovy.js"></script>
+  <script defer src="../../live.js"></script>
+  <script defer src="../../app.js"></script>
+</body>
+</html>

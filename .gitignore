@@ -2,9 +2,11 @@
 .kotlin/
 build/
 !docs/content/build/
+!docs/build/
 .idea/
 *.iml
 local.properties
 predictor/bin/
 predictor/obj/
 .DS_Store
+site/node_modules/

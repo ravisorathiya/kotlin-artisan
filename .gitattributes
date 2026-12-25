@@ -6,3 +6,8 @@ gradlew text eol=lf
 *.bash text eol=lf
 *.zsh text eol=lf
 *.fish text eol=lf
+*.woff2 binary
+docs/vendor/* -text
+docs/assets/tailwind.css text eol=lf
+docs/**/index.html text eol=lf linguist-generated
+docs/index.html text eol=lf -linguist-generated
