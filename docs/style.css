@@ -563,7 +563,7 @@ details.custom-block[open] summary { margin-bottom: .5rem; }
 .dark .mods { background: rgb(255 255 255 / .03); border-color: rgb(255 255 255 / .1); }
 .mods svg { display: block; width: 100%; min-width: 34rem; height: auto; }
 .mods figcaption { margin-top: .4rem; font-size: .8rem; text-align: center; color: var(--muted); }
-.mods .node rect { fill: #fff; stroke: var(--line-strong); stroke-width: 1.5; transition: stroke .15s; }
+.mods .node rect { fill: var(--panel); stroke: var(--line-strong); stroke-width: 1.5; transition: stroke .15s; }
 .mods .node:hover rect { stroke: var(--faint); }
 .mods .node text { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; fill: var(--ink); text-anchor: middle; }
 .mods .node.app rect { fill: var(--ink); stroke: var(--ink); }
@@ -943,7 +943,7 @@ details.custom-block[open] summary { margin-bottom: .5rem; }
 .sw-life .a-amber, .sw-life .a-green { stroke: var(--faint); stroke-width: 2.5; }
 .sw-life .a-violet { stroke: var(--faint); stroke-width: 2.5; stroke-dasharray: 7 6; } .sw-life .a-slate { stroke: var(--faint); stroke-width: 2.5; }
 .sw-life marker path { fill: var(--faint); }
-.sw-life .node rect { fill: #fff; stroke-width: 2.5; }
+.sw-life .node rect { fill: var(--panel); stroke-width: 2.5; }
 .sw-life .node rect { stroke: var(--line-strong); stroke-width: 1.5; } .sw-life .n-vm rect { stroke: var(--accent); }
 .sw-life .n-event rect { stroke-dasharray: 5 4; }
 .sw-life text { font: 600 12px ui-sans-serif, system-ui, sans-serif; fill: var(--body); }
@@ -957,6 +957,10 @@ details.custom-block[open] summary { margin-bottom: .5rem; }
 .sw-life .user { fill: rgb(241 245 249); stroke: var(--faint); stroke-width: 2; }
 .dark .sw-life .user { fill: rgb(255 255 255 / .06); }
 .sw-life .mover { fill: var(--accent); }
+.cy svg { max-width: 27rem; }
+.cy .note { font-weight: 400; }
+.cy .cy-chan rect { fill: var(--panel); stroke: var(--faint); stroke-width: 1.5; }
+.cy .cy-chan path { stroke: var(--line-strong); }
 @media (prefers-reduced-motion: reduce) { .sw-life .mover { display: none; } }
 .sw-steps { margin: 1rem auto 0 !important; max-width: 40rem; padding-left: 1.4rem !important; font-size: .9rem; line-height: 1.55; }
 .sw-steps li { margin: .3rem 0 !important; }

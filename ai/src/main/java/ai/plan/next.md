@@ -31,12 +31,6 @@ plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/wo
     screens in light / dark, the 0.26.0 config switches ([config_folder.md](config_folder.md) › Verify);
   - ads v2 on device (the four cases in the `:ai` skill `ads.md`); make:lang on device; purge in Studio.
 - `gradle/gradle-daemon-jvm.properties` is untracked from before; leave it unless the user says otherwise.
-- **Built, not published (2026-12-25):** the docs, quicker to write, read and load, and the Building blocks page
-  ([docs_quicker.md](docs_quicker.md)). Published 2026-12-25. It touches three usage lines in
-  `src/main`, so publishing it is a version (or publish the docs with the next one).
-- **Built, not published (2026-12-25):** the docs in Laravel's look, and four pages rewritten so each detail leads to the next
-  ([docs_laravel_look.md](docs_laravel_look.md)). Published 2026-12-25.
-  Liked: rewrite the other pages the same way. It ships together with the docs above.
 - Don't change the version until the user asks: build, install locally, the user tests, then publish.
 
 ## Now: testing, then make:ci / make:lint (ask which first)

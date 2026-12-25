@@ -78,7 +78,8 @@ class EditorViewModel(
 
 The ViewModel never touches a view. It copies the state with one thing changed, and the screen follows. `handle` already
 holds the Intent's extras, which is why the title can come from the screen that opened this one. `Nothing` says this
-screen has no one-time events, like a toast.
+screen has no one-time events, like a toast. A screen that has them, and a repository that answers, is followed step by step in
+[The screen cycle](#/basics/screen-cycle).
 
 What about data that has to be loaded first? Take a repository in the constructor, and override `onStart()`:
 

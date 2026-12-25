@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/screens.md 6e4f2a8477ca -->
+  <!-- written by site/pages.js from content/basics/screens.md aa9de5aa0ffa -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android screens with ViewModel and state · kotlin-artisan</title>
@@ -87,7 +87,8 @@ tells you everything a user can do here, without opening the layout.</p>
     }
 }</code></pre></div></div><p>The ViewModel never touches a view. It copies the state with one thing changed, and the screen follows. <code>handle</code> already
 holds the Intent&#39;s extras, which is why the title can come from the screen that opened this one. <code>Nothing</code> says this
-screen has no one-time events, like a toast.</p>
+screen has no one-time events, like a toast. A screen that has them, and a repository that answers, is followed step by step in
+<a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a>.</p>
 <p>What about data that has to be loaded first? Take a repository in the constructor, and override <code>onStart()</code>:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">class EditorViewModel(
     private val handle: SavedStateHandle,
@@ -414,6 +415,7 @@ how they open each other without knowing each other.</p>
     <p>The basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>

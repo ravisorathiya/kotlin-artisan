@@ -48,4 +48,7 @@ connected to the next. Red is fine, but too aggressive in the animations and in 
 - Code looked black and white (the user): highlight.js leaves Kotlin calls and names plain. `kotlinHtml` (`docs/live.js`)
   colours them, `outputHtml` (`docs/app.js`) colours what artisan prints. Blocks keep their white or black background.
 - The "In PhotoCraft" box (`::: demo`) looks like an info box: blue, with an icon (the user: it didn't follow the others).
+- After publishing: a page "The screen cycle" (`basics/screen-cycle.md`): one tap through Action, ViewModel, Repository,
+  State, Event and Channel (the user asked for it). Its diagram style had white boxes in dark mode, on
+  the steering wheel page too. Fixed.
 - Not verified: Firefox and Safari.
