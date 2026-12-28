@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- written by site/pages.js from content/recipes/build.md 499dc24e6701 -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build a signed APK from the terminal · kotlin-artisan</title>
+  <link rel="canonical" href="https://ravisorathiya.github.io/kotlin-artisan/recipes/build/">
+  <meta name="robots" content="index, follow">
+  <meta name="description" id="seo-desc" content="Build and sign an Android APK or AAB with one command: the key, ProGuard (R8) rules, a readable file name, one release folder, and install on your phone.">
+  <meta name="keywords" content="android, kotlin, code generator, cli, artisan, scaffolding, firebase, admob, jetpack, viewmodel, agent skills, claude code, codex, cursor, laravel, rails, shadcn">
+  <meta name="theme-color" content="#ff2d20">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="kotlin-artisan">
+  <meta property="og:url" id="og-url" content="https://ravisorathiya.github.io/kotlin-artisan/recipes/build/">
+  <meta property="og:title" id="og-title" content="Build a signed APK from the terminal · kotlin-artisan">
+  <meta property="og:description" id="og-desc" content="Build and sign an Android APK or AAB with one command: the key, ProGuard (R8) rules, a readable file name, one release folder, and install on your phone.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" id="tw-title" content="Build a signed APK from the terminal · kotlin-artisan">
+  <meta name="twitter:description" id="tw-desc" content="Build and sign an Android APK or AAB with one command: the key, ProGuard (R8) rules, a readable file name, one release folder, and install on your phone.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
+  <script type="application/ld+json">
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Build an APK or AAB","description":"Build and sign an Android APK or AAB with one command: the key, ProGuard (R8) rules, a readable file name, one release folder, and install on your phone.","url":"https://ravisorathiya.github.io/kotlin-artisan/recipes/build/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Recipes"},{"@type":"ListItem","position":3,"name":"Build an APK or AAB","item":"https://ravisorathiya.github.io/kotlin-artisan/recipes/build/"}]}]
+  </script>
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+
+  <!-- dark mode before first paint: no flash -->
+  <script>
+    (function () {
+      var t = localStorage.getItem('theme');
+      if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <!-- the page's own colours before the stylesheets arrive: no white flash on reload -->
+  <style>
+    html { background: #fff; color-scheme: light; }
+    html.dark { background: #161615; color-scheme: dark; }
+    [v-cloak] { display: none; }
+  </style>
+
+  <!-- tailwind.css and vendor/ are built by site/ (npm run build). tailwind.css stays after style.css: its utilities win -->
+  <link rel="preload" href="../../vendor/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../vendor/fonts.css">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../assets/tailwind.css">
+</head>
+<body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
+<noscript>
+  <main class="doc prose"><h1 id="build-an-apk-or-aab">Build an APK or AAB</h1><div class="custom-block demo"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">In PhotoCraft</p>
+
+<p>A tester wants PhotoCraft today. One line builds it, signs it, names it and puts it on the phone.</p>
+</div></div>
+
+
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:apk --release     # for a tester or your own phoneartisan make:aab --release     # for the Play Console</code></pre></div></div><p>Then look in one folder: <strong><code>ai/src/main/java/ai/release/</code></strong>. Your build is there, with a name you can read.</p>
+<div class="live"></div><h2 id="android-studio-can-do-this-too">Android Studio can do this too</h2><p>It can. <em>Build &gt; Generate Signed App Bundle or APK</em> is a good wizard, and artisan runs the same Gradle build under it. Doing
+it in the terminal just feels different:</p>
+<ul>
+<li><strong>You answer a few questions once.</strong> Your name, and which key. The next release is arrow up, Enter.</li>
+<li><strong>You never go looking for the file.</strong> It&#39;s always in <code>release/</code>, and the terminal prints the path as a link.</li>
+<li><strong>It doesn&#39;t stop at the file.</strong> It asks &quot;Install on this phone?&quot;, and Enter opens the app there.</li>
+<li><strong>Anyone can run it.</strong> A teammate, a script or your agent types the same line.</li>
+</ul>
+<h2 id="the-first-time-a-short-conversation">The first time: a short conversation</h2><p>Your first release has no key yet, so artisan asks for what it needs:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">$ artisan make:apk --release
+
+  Your name, for the build files
+  Ravi makes Ravi_App_v_1.0_12_12_2026.apk. Enter = Dev
+  &gt; Ravi
+
+== No release key yet ==
+1  new        Create a new key (keytool) for this app
+2  existing   Use a key you already have (.jks / .keystore): copied in here
+
+Pick a number (Enter = cancel): 1
+
+  Key alias
+  The key's name inside its file. Enter = upload
+  &gt;
+
+  Password
+  6 characters or more, for the key and its file. It stays hidden while you type
+  &gt;
+
+  Same password again
+  &gt;
+
+  Your name or company
+  Written on the certificate. Enter = Android Developer
+  &gt; Ravi</code></pre></div></div><p>Is the app on the Play Store already? Pick <code>2</code> and give it the key you have: Play only takes updates signed with that one.</p>
+<p>artisan keeps the answers in <code>release/</code> and teaches the app&#39;s build file to read the key from there.</p>
+<h2 id="every-time-after-that">Every time after that</h2><p>Nothing left to ask. It builds, and tells you where the file is (shortened here):</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">$ artisan make:apk --release
+Building :app:assembleRelease (versionName 1.2.0, versionCode 12)...
+...
+== make:apk: release ==
+  APK  D:\apps\PhotoCraft\ai\...\apk\Ravi_PhotoCraft_v_1.2.0_12_12_2026.apk
+  Install by hand:  adb install -r &quot;D:\apps\PhotoCraft\ai\...&quot;
+Install on R5CT10XXXXX? [Y/n]</code></pre></div></div><p>The last question comes when a phone is connected. Add <code>--install</code> and it doesn&#39;t ask. For a quick build without a key, there&#39;s
+<code>artisan make:apk --debug</code>.</p>
+<h2 id="the-folder-to-look-in">The folder to look in</h2><p>Everything about a release is in the <a href="/kotlin-artisan/workspace/ai/"><code>:ai</code> workspace</a>, so there&#39;s one place to open and one place to back up:</p>
+<div class="tree-d"><div class="td-name td-root is-dir"><span>ai/src/main/java/ai/release/</span></div><div class="td-name is-dir"><span>apk/</span></div><div class="td-note"></div><div class="td-name"><span>Ravi_PhotoCraft_v_1.2.0_12_12_2026.apk</span></div><div class="td-note">Send this one to a tester</div><div class="td-name is-dir"><span>aab/</span></div><div class="td-note"></div><div class="td-name"><span>Ravi_PhotoCraft_v_1.2.0_12_12_2026.aab</span></div><div class="td-note">Upload this one to Play</div><div class="td-name"><span>Ravi_PhotoCraft_v_1.2.0_12_12_2026_universal.apk</span></div><div class="td-note">The same bundle, to try on a phone</div><div class="td-name"><span>upload.jks</span></div><div class="td-note">Your key</div><div class="td-name"><span>signing.properties</span></div><div class="td-note">Its alias and passwords</div><div class="td-name"><span>developer.properties</span></div><div class="td-note">Your name</div><div class="td-name"><span>obfuscation-dictionary.txt</span></div><div class="td-note">The names R8 gives your classes: commit this one</div></div><p>The name answers what a tester asks: who built it, which app, which version, which day. The app part is your project folder&#39;s
+name. A debug build ends in <code>_debug</code>. Building twice on one day replaces the earlier file, so <a href="/kotlin-artisan/commands/tools/">bump</a> the
+version when both matter.</p>
+<p>A bundle can&#39;t be installed, so <code>make:aab</code> makes the universal APK next to it. Try that one before you upload.</p>
+<h2 id="what-it-takes-care-of">What it takes care of</h2><div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>The default</th>
+<th>Change it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Signing</td>
+<td>A <code>signingConfigs</code> block that reads the key in <code>release/<wbr></code></td>
+<td>A build file that already signs its own way is left alone</td>
+</tr>
+<tr>
+<td>Git</td>
+<td>The key, passwords and builds are ignored</td>
+<td><code>release/<wbr>.<wbr>gitignore</code></td>
+</tr>
+<tr>
+<td>ProGuard (R8) rules</td>
+<td>Written when the app has none</td>
+<td><code>app/<wbr>proguard-rules.<wbr>pro</code> is yours</td>
+</tr>
+<tr>
+<td>Your name in the file</td>
+<td>Asked once</td>
+<td><code>release/<wbr>developer.<wbr>properties</code></td>
+</tr>
+<tr>
+<td>The app is on the phone with another key</td>
+<td>Offers to uninstall it first. That removes its data on the phone</td>
+<td>Say no, and nothing is touched</td>
+</tr>
+</tbody></table>
+</div><h3 id="proguard-handled">ProGuard, handled</h3><p>R8 (the tool that reads your ProGuard rules) shrinks the app by removing and renaming code. Some libraries break when it goes
+too far, so a release needs a list of exceptions. artisan writes the usual ones: Retrofit, Gson, enums, Lifecycle, Glide,
+Firebase. It also takes <code>Log.d</code> and its friends out of the release.</p>
+<p>Do you have rules already? They stay. artisan&#39;s go next to them in <code>proguard-rules.pro.new</code>, to take what you want.</p>
+<p>Two things stay with you:</p>
+<ul>
+<li><strong>Turning R8 on.</strong> A new project can have <code>isMinifyEnabled = false</code>. artisan doesn&#39;t change it, but says so on every release.
+The rules work once you set it to <code>true</code>.</li>
+<li><strong>Your own models.</strong> A class that Gson or Firestore fills by name needs <code>@Keep</code>, or its fields arrive empty.</li>
+</ul>
+<p>So try the release build itself on a phone, not only the debug one.</p>
+<div class="custom-block warning"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">Back up the key</p>
+
+<p>Git ignores it on purpose, so git won&#39;t save it either. Copy the <code>.jks</code> and <code>signing.properties</code> somewhere safe: Play only takes
+updates signed with that key.</p>
+</div></div>
+
+
+<h2 id="from-here">From here</h2><p>This page is the build. <a href="/kotlin-artisan/recipes/release/">Ship a Release</a> is what to check before it: live ads, the event box, the version.
+Every option is under <a href="/kotlin-artisan/commands/tools/#make-apk">make:apk</a>, and <a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a> is what to do once it&#39;s installed.</p>
+</main>
+  <nav aria-label="All pages">
+    <p>Getting Started</p>
+    <ul>
+      <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
+      <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
+      <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
+    </ul>
+    <p>Build PhotoCraft</p>
+    <ul>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
+      <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
+      <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
+    </ul>
+    <p>Architecture</p>
+    <ul>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
+      <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
+      <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
+    </ul>
+    <p>The Basics</p>
+    <ul>
+      <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
+      <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
+      <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
+      <li><a href="/kotlin-artisan/basics/helpers/">Helpers</a></li>
+      <li><a href="/kotlin-artisan/basics/network/">Network</a></li>
+      <li><a href="/kotlin-artisan/basics/database/">Database</a></li>
+      <li><a href="/kotlin-artisan/basics/languages/">Languages</a></li>
+    </ul>
+    <p>Integrations</p>
+    <ul>
+      <li><a href="/kotlin-artisan/integrations/firebase/">Firebase</a></li>
+      <li><a href="/kotlin-artisan/integrations/events/">Events</a></li>
+      <li><a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a></li>
+      <li><a href="/kotlin-artisan/integrations/ads/">Ads</a></li>
+      <li><a href="/kotlin-artisan/integrations/playstore/">Play Store</a></li>
+    </ul>
+    <p>Recipes</p>
+    <ul>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
+    </ul>
+    <p>Commands</p>
+    <ul>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
+      <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
+      <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
+    </ul>
+    <p>Workspaces</p>
+    <ul>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
+    </ul>
+    <p>Project</p>
+    <ul>
+      <li><a href="/kotlin-artisan/changelog/">Changelog</a></li>
+      <li><a href="/kotlin-artisan/contributing/">Contributing</a></li>
+    </ul>
+  </nav>
+</noscript>
+  <div id="app" v-cloak>
+    <div class="fixed inset-x-0 top-0 z-[60] h-0.5 origin-left bg-brand-500 transition-all duration-300" :style="{ transform: 'scaleX(' + progress + ')', opacity: progress > 0 && progress < 1 ? 1 : 0 }"></div>
+    <!-- ============ top bar ============ -->
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur dark:border-white/10 dark:bg-night/85">
+      <div class="mx-auto flex h-16 max-w-[90rem] items-center gap-4 px-4 sm:px-6">
+        <button class="-ml-1 rounded-md p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 lg:hidden" @click="menuOpen = !menuOpen" aria-label="Menu" v-if="!isHome">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a :href="href('/')" class="flex items-center gap-2.5 font-semibold text-slate-900 dark:text-white">
+          <img src="../../assets/logo.svg" alt="" class="h-7 w-7">
+          <span class="text-[17px] tracking-tight">kotlin-artisan</span>
+        </a>
+        <a :href="releaseUrl" target="_blank" rel="noopener" class="hidden rounded-full border border-slate-200 px-2 py-0.5 font-mono text-xs text-slate-600 hover:border-slate-400 dark:border-white/10 dark:text-slate-400 sm:inline">{{ version }}</a>
+
+        <button @click="openSearch" @pointerenter="warmSearch" @focus="warmSearch" aria-label="Search the docs" class="ml-auto flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 dark:text-slate-400 transition hover:border-brand-500 dark:border-white/10 dark:bg-white/5 md:ml-6 md:w-64">
+<!--          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>-->
+          <span class="hidden md:inline">Search docs</span>
+          <kbd class="ml-auto hidden rounded border border-slate-200 px-1.5 font-sans text-[11px] dark:border-white/10 md:inline">Ctrl K</kbd>
+        </button>
+
+        <nav class="ml-auto hidden items-center gap-6 text-sm font-medium lg:flex">
+          <a v-for="l in topNav" :key="l.path" :href="href(l.path)" class="transition hover:text-brand-600 dark:hover:text-brand-400" :class="section === l.section ? 'text-brand-700 dark:text-brand-400' : 'text-slate-600 dark:text-slate-300'">{{ l.text }}</a>
+        </nav>
+        <div class="flex items-center gap-1 lg:border-l lg:border-slate-200 lg:pl-4 dark:lg:border-white/10">
+          <button @click="toggleDark" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" :aria-label="dark ? 'Light mode' : 'Dark mode'">
+            <svg v-if="dark" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <svg v-else class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          </button>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-white/5 dark:hover:text-white" aria-label="GitHub">
+            <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============ home ============ -->
+    <transition name="view" mode="out-in">
+    <main v-if="isHome" key="home">
+      <section class="relative overflow-hidden">
+        <div class="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-16 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
+          <div>
+            <p class="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 dark:border-white/10 dark:text-slate-400">
+              <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span> Windows · macOS · Linux, Java 17+
+            </p>
+            <h1 class="text-5xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-6xl">
+              kotlin-artisan
+            </h1>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
+            <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
+              One command turns a new Android Studio project into a whole app: eleven core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
+            </p>
+            <div class="mt-8 flex flex-wrap gap-3">
+              <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+              <a :href="href('/guide/installation')" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 hover:text-brand-700 dark:border-white/15 dark:text-slate-200 dark:hover:text-brand-300">Install</a>
+              <a :href="href('/architecture/lifecycle')" class="rounded-full px-6 py-2.5 text-sm font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How it fits together →</a>
+            </div>
+          </div>
+          <!-- terminal -->
+          <div class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] shadow-2xl shadow-slate-900/20 dark:border-white/10">
+            <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
+              <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
+              <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
+            </div>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- install -->
+      <section class="mx-auto max-w-6xl px-6">
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 dark:border-white/10 dark:bg-white/[0.03]">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="mr-2 text-sm font-semibold text-slate-900 dark:text-white">Install</span>
+            <button v-for="(cmd, os) in installs" :key="os" @click="installTab = os" class="rounded-full px-3 py-1 text-xs font-medium transition" :class="installTab === os ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-white/10'">{{ os }}</button>
+          </div>
+          <div class="mt-4 flex items-center gap-3 rounded-xl bg-[#191918] px-4 py-3 font-mono text-[13px] text-slate-200">
+            <span class="select-none text-slate-500">$</span>
+            <code class="flex-1 overflow-x-auto whitespace-nowrap">{{ installs[installTab] }}</code>
+            <button @click="copy(installs[installTab], 'install')" class="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs text-slate-400 transition hover:border-brand-400 hover:text-white">{{ copied === 'install' ? 'Copied' : 'Copy' }}</button>
+          </div>
+          <p class="mt-3 text-sm text-slate-500">Installs <code>kotlin-artisan</code> and the short alias <code>artisan</code>, then puts them on your PATH. Open a new terminal afterwards. <a :href="href('/guide/installation')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">More about installing</a></p>
+        </div>
+      </section>
+
+      <!-- layers -->
+      <section class="mx-auto max-w-6xl px-6 pt-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Every piece has one place</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">A module depends only on its own layer or the ones below it. The app depends on one module, and <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">App.kt</code> starts them all with one chain.</p>
+        <div class="mt-10 space-y-3">
+          <a v-for="(l, i) in layers" :key="l.name" :href="href('/architecture/structure')" class="group flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-400 dark:border-night-line dark:bg-night-card sm:flex-row sm:items-center">
+            <span class="w-32 shrink-0 font-mono text-sm font-semibold uppercase tracking-wider" :class="'text-slate-500'">{{ l.name }}</span>
+            <span class="flex flex-wrap gap-2">
+              <span v-for="m in l.modules" :key="m" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700 dark:border-night-line dark:bg-white/5 dark:text-slate-200">:{{ m }}</span>
+            </span>
+            <span class="text-sm text-slate-600 dark:text-slate-400 sm:ml-auto sm:max-w-sm sm:text-right">{{ l.text }}</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- features -->
+      <section class="mx-auto max-w-6xl px-6 py-20">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">What you'd copy from your last app, generated</h2>
+        <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">The same setup in every app, written once, kept up to date by artisan. Your files stay yours.</p>
+        <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <a v-for="f in features" :key="f.title" :href="href(f.link)" class="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:-translate-y-0.5 hover:border-slate-400 dark:border-white/10 dark:bg-white/[0.02]">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-xl dark:bg-white/5">{{ f.icon }}</div>
+            <h3 class="mt-4 font-semibold text-slate-900 dark:text-white">{{ f.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{{ f.text }}</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- screenshots -->
+      <section class="border-y border-slate-200 bg-slate-50/70 py-20 dark:border-white/10 dark:bg-white/[0.02]">
+        <div class="mx-auto max-w-6xl px-6">
+          <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Output that reads like a report</h2>
+          <p class="mx-auto mt-3 max-w-2xl text-center text-slate-600 dark:text-slate-400">Coloured boxed tables in a terminal. Compact tab-separated rows when the output goes to a script or an AI agent. This is real output from a production app.</p>
+          <div class="mt-10 grid gap-6 md:grid-cols-2">
+            <figure v-for="s in shots" :key="s.src" class="overflow-hidden rounded-2xl border border-slate-200 bg-[#191918] dark:border-white/10">
+              <img :src="s.src" :alt="s.alt" class="w-full" loading="lazy">
+              <figcaption class="border-t border-white/5 px-4 py-2.5 font-mono text-xs text-slate-400">{{ s.cap }}</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="mx-auto max-w-3xl px-6 py-20 text-center">
+        <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
+        <div class="mt-8 flex justify-center gap-3">
+          <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
+          <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
+        </div>
+      </section>
+
+      <footer class="border-t border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-white/10">
+        Released under the <a :href="repo + '/blob/main/LICENSE'" class="hover:text-brand-600">MIT License</a>. Copyright © 2026 ravisorathiya
+      </footer>
+    </main>
+
+    <!-- ============ docs ============ -->
+    <div v-else key="docs" class="mx-auto flex max-w-[90rem]">
+      <!-- sidebar -->
+      <div v-if="menuOpen" class="fixed inset-0 z-30 bg-black/30 backdrop-blur-sm lg:hidden" @click="menuOpen = false"></div>
+      <aside ref="sidebar" class="fixed bottom-0 top-16 z-30 w-72 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-6 pb-10 pt-6 transition-transform dark:border-white/10 dark:bg-night lg:sticky lg:block lg:h-[calc(100vh-4rem)] lg:translate-x-0 lg:bg-transparent dark:lg:bg-transparent"
+             :class="menuOpen ? 'translate-x-0' : '-translate-x-full'">
+        <nav>
+          <div v-for="g in sidebar" :key="g.text" class="mb-7">
+            <p class="mb-2 text-[13px] font-semibold uppercase tracking-wider text-slate-900 dark:text-white">{{ g.text }}</p>
+            <ul class="space-y-0.5 border-l border-slate-200 dark:border-white/10">
+              <li v-for="item in g.items" :key="item.path">
+                <a :href="href(item.path)" @click="menuOpen = false" :aria-current="item.path === path ? 'page' : null"
+                   class="-ml-px block border-l py-1.5 pl-4 text-[14px] transition"
+                   :class="item.path === path ? 'border-brand-500 font-medium text-brand-700 dark:text-brand-400' : 'border-transparent text-slate-600 hover:border-slate-400 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'">{{ item.text }}</a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- content -->
+      <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
+        <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
+          <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
+          <div v-if="loading" class="space-y-4">
+            <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+            <div class="h-4 w-5/6 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
+          </div>
+          <transition name="page" mode="out-in" appear @after-enter="buildToc">
+          <article v-show="!loading" :key="renderedPath" ref="article" @click="onArticleClick"
+                   class="doc prose prose-slate max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:tracking-tight prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0"
+                   v-html="html"></article>
+          </transition>
+
+          <!-- the latest release, and the one command that gets it: a small terminal -->
+          <div v-if="!loading && page" class="update-term mt-14">
+            <div class="update-term-bar"><i></i><i></i><i></i><span>update</span><button class="update-term-copy" @click="copy('artisan self:update', 'self-update')">{{ copied === 'self-update' ? 'Copied' : 'Copy' }}</button></div>
+            <code class="update-term-line"><span class="update-term-prompt">$</span> artisan self:update</code>
+            <span class="update-term-comment"># latest <a :href="releaseUrl" target="_blank" rel="noopener">{{ version }}</a><template v-if="releasedText"> · {{ releasedText }}</template> · <a :href="href('/changelog')">what's new →</a></span>
+            <span class="update-term-next" aria-hidden="true"><span class="update-term-prompt">$</span><i></i></span>
+          </div>
+
+          <div v-if="!loading && page" class="mt-8 border-t border-slate-200 pt-6 dark:border-white/10">
+            <a v-if="page.file" :href="editUrl" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:underline dark:text-slate-400">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>
+              Edit this page on GitHub
+            </a>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+              <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
+                <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
+              </a>
+              <span v-else></span>
+              <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
+                <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- on this page -->
+      <aside class="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 overflow-y-auto py-10 pr-6 xl:block">
+        <div v-if="toc.length">
+          <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white">On this page</p>
+          <ul class="space-y-1.5 border-l border-slate-200 text-[13px] dark:border-white/10">
+            <li v-for="h in toc" :key="h.id">
+              <a :href="href(path + '#' + h.id)" @click.prevent="scrollTo(h.id)"
+                 class="-ml-px block border-l transition"
+                 :class="[h.level === 3 ? 'pl-7' : 'pl-4', activeId === h.id ? 'border-slate-900 text-slate-900 dark:border-white dark:text-white' : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white']">{{ h.text }}</a>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+    </transition>
+
+    <!-- ============ search ============ -->
+    <div v-if="searchOpen" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-[12vh] backdrop-blur-sm" @click.self="searchOpen = false">
+      <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
+        <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
+          <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+                 class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
+          <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
+        </div>
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
+              <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+            </a>
+          </li>
+        </ul>
+        <p v-else-if="query" class="px-4 py-10 text-center text-sm text-slate-500">No results for "{{ query }}"</p>
+        <p v-else class="px-4 py-8 text-center text-sm text-slate-500">Try <button class="text-brand-700 dark:text-brand-400" @click="query = 'dark'">dark</button>, <button class="text-brand-700 dark:text-brand-400" @click="query = 'remote config'">remote config</button> or <button class="text-brand-700 dark:text-brand-400" @click="query = 'permission'">permission</button></p>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="../../vendor/vue.js"></script>
+  <script defer src="../../vendor/marked.js"></script>
+  <script defer src="../../vendor/highlight.js"></script>
+  <script defer src="../../vendor/highlight-powershell.js"></script>
+  <script defer src="../../vendor/highlight-kotlin.js"></script>
+  <script defer src="../../vendor/highlight-groovy.js"></script>
+  <script defer src="../../live.js"></script>
+  <script defer src="../../app.js"></script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 build/
 !docs/content/build/
 !docs/build/
+!docs/recipes/build/
 .idea/
 *.iml
 local.properties
