@@ -45,7 +45,8 @@ from its Markdown. Search engines read `docs/<section>/<page>/index.html`, which
      home. No code words: `DocsLinksTest` checks. The bridge goes under it, outside the block.
   2. The bridge: one sentence that says who is who ("A route is that word").
   3. The smallest real code, straight after. Read it aloud in the picture's words when that sounds right.
-  4. The quote stands alone: no animation and no drawing under it. The user had them removed (2026-12-28).
+  4. The quote stands alone: no animation and no drawing under it. The user had them removed (2026-12-28). A drawing
+     further down is fine when it shows the idea: the sinking developer in `dont-reinvent.md` (inline SVG, CSS only, still under reduced motion).
   5. `## The command to remember`: one sentence in the picture's words, a ```live with one to three commands, one sentence after. The
      concept and the fingers learn it together. No command for it? No section.
   - It replaces the explanation, it doesn't come on top. Once at the top, at most once more in Takeaways; tables stay plain.

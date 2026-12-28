@@ -85,6 +85,8 @@ opposite **No-Purpose Code**: fancy syntax that solves no real issue. artisan is
 - Android's names stay: `onCreate`, never an `initView()`. A base class never asks for a method a screen would leave empty.
 - A helper does something Android doesn't (`open(Routes.X)` across modules), or it isn't written.
 - No global flags (`isFromSplash`). Every answer has one address: `AppPrefs`, `:config`, the screen's State, an extra, a guard.
+- Never take the framework's freedom away. Plain Android must always work next to a generated helper: a door, not a wall.
+- People copy what is already there. What artisan generates is the example every later screen follows, so it must be the good one.
 - A little boilerplate is fine when it's the same in every screen. Clever code that differs per screen isn't.
 - The page: `docs/content/architecture/dont-reinvent.md`.
 

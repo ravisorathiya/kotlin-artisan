@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/dont-reinvent.md c1490c3dea48 -->
+  <!-- written by site/pages.js from content/architecture/dont-reinvent.md 46f96d43212c -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Simple Android code over clever code · kotlin-artisan</title>
@@ -146,31 +146,85 @@ back to <code>startActivity</code>. Now the app has two ways to open a screen, a
 answer to that. That&#39;s worth a helper:</p>
 <div class="code-block"><div class="code-title" title="routes.kt, with artisan">routes.kt, with artisan</div><div class="code-body"><pre><code class="hljs language-kotlin">Routes.EDITOR opens EditorActivity::class needs &quot;id&quot;</code></pre></div></div><div class="code-block"><div class="code-title" title="Any screen, in any module">Any screen, in any module</div><div class="code-body"><pre><code class="hljs language-kotlin">open(Routes.EDITOR, &quot;id&quot; to photo.id)</code></pre></div></div><p>It opens a screen this module can&#39;t import, and it says no when the <code>id</code> is missing. Inside one module, plain <code>startActivity</code> is still
 fine. <a href="/kotlin-artisan/architecture/navigation/">Navigation</a></p>
-<h3 id="a-global-flag-for-everything">A global flag for everything</h3><div class="code-block"><div class="code-title" title="Constants.kt, no-purpose code">Constants.kt, no-purpose code</div><div class="code-body"><pre><code class="hljs language-kotlin">object Constants {
+<h3 id="a-global-flag-for-everything">A global flag for everything</h3><p>This is the worst one. The others waste your time. <strong>Global flags make code hell to read.</strong></p>
+<div class="code-block"><div class="code-title" title="Constants.kt, no-purpose code">Constants.kt, no-purpose code</div><div class="code-body"><pre><code class="hljs language-kotlin">object Constants {
     var isIntentNext = false
     var pauseResume = false
+    var isShowingAd = false
     var isInterLoadFromLang = false
     var languageScreenSkipDoneFromSplash = false
 }</code></pre></div></div><div class="code-block"><div class="code-title" title="SplashActivity.kt, no-purpose code">SplashActivity.kt, no-purpose code</div><div class="code-body"><pre><code class="hljs language-kotlin">if (Constants.languageScreenSkipDoneFromSplash) {
     if (!Constants.isIntentNext) openMain()
 } else if (!Constants.pauseResume) {
-    openLanguage()
-}</code></pre></div></div><p>Read that name aloud: <em>language screen skip done from splash</em>. Is <code>true</code> good or bad? Who sets it? Who sets it back?</p>
-<ul>
-<li><strong>Any file can change it.</strong> To know its value, you have to read the whole app.</li>
-<li><strong>Android forgets it.</strong> When the system closes the app in the background, every flag is <code>false</code> again, and the user sees the wrong screen.</li>
-<li><strong>They multiply.</strong> Four flags make sixteen combinations. Nobody tested sixteen.</li>
-</ul>
+    if (!Constants.isShowingAd) openLanguage()
+}</code></pre></div></div><p>Now answer one simple question: <strong>which screen opens?</strong> You can&#39;t. Nobody can, not even the person who wrote it. The answer isn&#39;t in this file. It&#39;s in
+every file that ever touched one of these flags, and in the order they ran.</p>
+<p>Then read the names. <em>Language screen skip done from splash.</em> Skipped, or done? Is <code>true</code> good or bad? That isn&#39;t a name, it&#39;s a bug report squeezed into
+a variable. And <code>pauseResume</code> is two opposite words. What does <code>false</code> mean?</p>
+<p>It gets worse. After a while the flags start to <strong>lie</strong>:</p>
+<div class="code-block"><div class="code-title" title="When the phone's screen turns off, no-purpose code">When the phone's screen turns off, no-purpose code</div><div class="code-body"><pre><code class="hljs language-kotlin">Constants.isShowingAd = true   // there is no ad</code></pre></div></div><p>No ad is showing. Somebody needed to stop one, found a flag that did it, and set it. Now <code>isShowingAd</code> means &quot;an ad is showing, or the phone was locked, or
+a dialog is open, or somebody tapped a link&quot;. From that day on, nobody can trust it, and everybody still has to check it.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What a global flag does</th>
+<th>What it costs you</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Any file can change it</td>
+<td>To understand one <code>if</code>, you read the whole app</td>
+</tr>
+<tr>
+<td>It never says who changed it</td>
+<td>You search, and get forty results. All of them look innocent</td>
+</tr>
+<tr>
+<td>Somebody forgets to set it back</td>
+<td>A bug that comes once a day, and never on your phone</td>
+</tr>
+<tr>
+<td>Android closes the app in the background</td>
+<td>Every flag is <code>false</code> again, and the user lands on the wrong screen</td>
+</tr>
+<tr>
+<td>Each new one doubles the cases</td>
+<td>Five flags are thirty-two combinations. You tested two</td>
+</tr>
+<tr>
+<td>The fix is always one more flag</td>
+<td>That&#39;s how you got five</td>
+</tr>
+</tbody></table>
+</div><p>A flag like this isn&#39;t a shortcut. It&#39;s a decision nobody wanted to make, left lying in the middle of the room for everyone to trip over. <strong>If you&#39;re about to
+write <code>var isSomethingFromSomewhere</code>, stop.</strong> You haven&#39;t solved the problem. You&#39;ve hidden it.</p>
 <p><strong>The house rule: every answer has one address.</strong> By convention, the kind of question decides where the answer lives. You don&#39;t invent a flag, and you don&#39;t
 search for one:</p>
-<div class="walk"><div class="walk-row"><div class="walk-words"><strong>Did it happen already?</strong><p>Saved on the phone. It's still true tomorrow.</p></div><div class="walk-code"><code>AppPrefs.languageDone</code></div></div><div class="walk-row"><div class="walk-words"><strong>Does this app do it at all?</strong><p>A switch in the config folder, set before you build.</p></div><div class="walk-code"><code>LanguageConfig.SHOW_FIRST_LAUNCH</code></div></div><div class="walk-row"><div class="walk-words"><strong>What is this screen doing?</strong><p>In the screen's own State. No other screen can touch it.</p></div><div class="walk-code"><code>state.destination</code></div></div><div class="walk-row"><div class="walk-words"><strong>What does the next screen need?</strong><p>Handed over when you open it.</p></div><div class="walk-code"><code>open(Routes.EDITOR, &quot;id&quot; to photo.id)</code></div></div><div class="walk-row"><div class="walk-words"><strong>May this user go in?</strong><p>A guard at the door, not an if in every screen.</p></div><div class="walk-code"><code>behind(PremiumGuard) { ... }</code></div></div></div><p>So the splash asks its question once, in one place, and it reads like a sentence:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>Did it happen already?</strong><p>Saved on the phone. It's still true tomorrow.</p></div><div class="walk-code"><code>AppPrefs.languageDone</code></div></div><div class="walk-row"><div class="walk-words"><strong>Does this app do it at all?</strong><p>A switch in the config folder, set before you build.</p></div><div class="walk-code"><code>LanguageConfig.SHOW_FIRST_LAUNCH</code></div></div><div class="walk-row"><div class="walk-words"><strong>What is this screen doing?</strong><p>In the screen's own State. No other screen can touch it.</p></div><div class="walk-code"><code>state.destination</code></div></div><div class="walk-row"><div class="walk-words"><strong>What does the next screen need?</strong><p>Handed over when you open it.</p></div><div class="walk-code"><code>open(Routes.EDITOR, &quot;id&quot; to photo.id)</code></div></div><div class="walk-row"><div class="walk-words"><strong>May this user go in?</strong><p>A guard at the door, not an if in every screen.</p></div><div class="walk-code"><code>behind(PremiumGuard) { ... }</code></div></div></div><p>So which screen opens? Ask the splash. It answers in one place, and it reads like a sentence:</p>
 <div class="code-block"><div class="code-title" title="SplashViewModel.kt, with artisan">SplashViewModel.kt, with artisan</div><div class="code-body"><pre><code class="hljs language-kotlin">val firstLanguage
     get() = !AppPrefs.languageDone &amp;&amp; LanguageConfig.SHOW_FIRST_LAUNCH
 
 destination =
     if (firstLanguage) SplashDestination.LANGUAGE
-    else SplashDestination.MAIN</code></pre></div></div><p>There&#39;s still an <code>if</code>. There always will be. But it&#39;s one, and you can read it.</p>
-<h2 id="it-never-stops-at-four">It never stops at four</h2><p>Once an app starts building its own Android, it keeps going:</p>
+    else SplashDestination.MAIN</code></pre></div></div><p>Two names, one <code>if</code>, and no other file to open. A new developer answers the question in ten seconds.</p>
+<h3 id="the-screen-nobody-wants-to-open">The screen nobody wants to open</h3><p>Put it all together, and this is where it leads. The first version of the editor had a photo and a button. Then the flags came, and the ad code, and the
+bars, and a check for each of them. The main screen of this app has 958 lines, and that&#39;s a small one. Most of us have met the others: a simple
+screen with <strong>two thousand lines. Three thousand. Five.</strong></p>
+<p>You know how it feels. You scroll for a minute to find <code>onCreate</code>. You change one line, hold your breath, and run the app. Nobody reviews it, because nobody
+can. New work goes to whoever complains least. <strong>Code that hurts to look at doesn&#39;t get fixed. It only gets longer.</strong></p>
+<p>And the screen itself is still a photo and a button. With artisan, that&#39;s what the file says:</p>
+<div class="code-block"><div class="code-title" title="EditorActivity.kt, with artisan">EditorActivity.kt, with artisan</div><div class="code-body"><pre><code class="hljs language-kotlin">binding.save.onClick   { viewModel.onAction(EditorAction.Save) }
+binding.export.onClick { viewModel.onAction(EditorAction.Export) }
+
+Ads.banner(this, AdPlacements.editor, binding.editorBanner)
+
+viewModel.state.flowWithLifecycle(lifecycle).onEach { state -&gt;
+    binding.photo.alpha    = state.brightness
+    binding.save.isEnabled = state.canSave
+}.launchIn(lifecycleScope)</code></pre></div></div><p>Read it aloud. <em>On save, save. On export, export. Show the banner. When something changes, draw it.</em> <strong>It reads like a poem</strong>, and somebody who has never
+seen this app can tell you what the screen does.</p>
+<p>The other thousands of lines didn&#39;t move to a cleverer place. Each went to its own address, once, for every screen:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>Loading an ad, and the fallback</strong><p>In the ads module. The screen says which one, and where.</p></div><div class="walk-code"><code>Ads.banner(...)</code></div></div><div class="walk-row"><div class="walk-words"><strong>Bars, brightness, rotation</strong><p>A house rule, and one line for the exception.</p></div><div class="walk-code"><code>screenConfig.copy(...)</code></div></div><div class="walk-row"><div class="walk-words"><strong>What to do on a tap</strong><p>In the ViewModel, where a test can reach it.</p></div><div class="walk-code"><code>onAction(action)</code></div></div><div class="walk-row"><div class="walk-words"><strong>What the screen shows right now</strong><p>One State, instead of a pile of flags.</p></div><div class="walk-code"><code>EditorState</code></div></div><div class="walk-row"><div class="walk-words"><strong>Opening the next screen</strong><p>One map of the whole app.</p></div><div class="walk-code"><code>open(Routes.PREVIEW)</code></div></div></div><h2 id="it-never-stops-there">It never stops there</h2><p>Once an app starts building its own Android, it keeps going:</p>
 <div class="table-wrap is-wide"><table>
 <thead>
 <tr>
@@ -201,7 +255,58 @@ destination =
 </tr>
 </tbody></table>
 </div><p>Each one was more work than the simple way. That&#39;s the sad part.</p>
-<h2 id="how-it-ends">How it ends</h2><p>Nobody plans the rewrite. It arrives like this:</p>
+<h2 id="it-takes-your-freedom">It takes your freedom</h2><p>Android gives you a lot of freedom. A needless abstraction takes it away, and calls that &quot;simpler&quot;. <strong>First it squeezes the framework. Then it
+squeezes you.</strong></p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>You want to</th>
+<th>Android says</th>
+<th>The wrapper says</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Send an id to the next screen</td>
+<td><code>putExtra(<wbr>&quot;id&quot;,<wbr> photo.<wbr>id)</code></td>
+<td><code>startIntent(<wbr>EditorActivity::class.<wbr>java)</code> has no room for it</td>
+</tr>
+<tr>
+<td>Get a picked photo back</td>
+<td><code>registerForActivityResult(<wbr>...<wbr>)</code></td>
+<td>It never heard of results</td>
+</tr>
+<tr>
+<td>Do something before the layout is set</td>
+<td>Write it above <code>setContentView</code></td>
+<td>The base class already called it</td>
+</tr>
+<tr>
+<td>Write one screen in Compose</td>
+<td><code>setContent { ...<wbr> }</code></td>
+<td>Every screen must have a <code>ViewBinding</code></td>
+</tr>
+</tbody></table>
+</div><p>None of these is a special wish. They&#39;re a normal Tuesday. Android could do all of them on the day you started, and now you have two choices: go around
+the wrapper, or make it bigger. So it gets one more parameter, then one more, until it&#39;s a bad copy of the thing it was hiding.</p>
+<p><strong>A good tool adds a door. A bad one builds a wall.</strong> That&#39;s the test for everything artisan generates:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>You need something else</strong><p>It's a normal Activity. Write normal Android, today.</p></div><div class="walk-code"><code>onCreate(...)</code></div></div><div class="walk-row"><div class="walk-words"><strong>One screen is different</strong><p>Say it in that screen. The others don't notice.</p></div><div class="walk-code"><code>screenConfig.copy(...)</code></div></div><div class="walk-row"><div class="walk-words"><strong>You don't like how it works</strong><p>The file is in your project. Open it and change it.</p></div><div class="walk-code"><code>BaseActivity.kt</code></div></div></div><p>You can always walk past artisan&#39;s code and use Android directly. Nothing breaks, and nobody has to ask for permission.</p>
+<h2 id="the-swamp">The swamp</h2><p>Bad code is a swamp. You step in with one foot. You push to get out, and you sink deeper. Every push is honest
+work, and every push makes it worse.</p>
+<figure class="swamp">
+
+</figure>
+
+<p><strong>Fancy code without a convention is never only yours.</strong> It becomes the rule for everybody after you, and nobody ever agreed to it. The next developer may
+know better, and it doesn&#39;t help. The base class demands <code>initDataCollect</code>, so they write an empty one. The ads look at <code>isShowingAd</code>, so they set it
+too. The code forces them to write bad code.</p>
+<div class="walk is-ordered"><div class="walk-row"><div class="walk-words"><strong>Somebody has a clever idea</strong><p>There's no convention, so it goes in.</p></div><div class="walk-code"></div></div><div class="walk-row"><div class="walk-words"><strong>The next developer needs a screen</strong><p>That's the only example there is. They copy it.</p></div><div class="walk-code"></div></div><div class="walk-row"><div class="walk-words"><strong>Now it's &quot;how we do it here&quot;</strong><p>Twenty screens do it, so it must be right.</p></div><div class="walk-code"></div></div><div class="walk-row"><div class="walk-words"><strong>It breaks</strong><p>A real fix means twenty screens. A flag means one line. They add the flag.</p></div><div class="walk-code"></div></div><div class="walk-row"><div class="walk-words"><strong>The next developer needs a screen</strong><p>Back to step two.</p></div><div class="walk-code"></div></div></div><p>Look at the app from this page: 21 screens with the same empty method, and one flag set from 59 places in 21 files. Nobody ever decided that.
+Everybody copied. Those weren&#39;t bad developers. Good ones sink just as deep. <strong>Blame the ground, not the person.</strong></p>
+<h3 id="firm-ground">Firm ground</h3><p>You can&#39;t stop people from copying what&#39;s already there, and you shouldn&#39;t try. Give them something good to copy:</p>
+<div class="live"></div><p>The next developer needs a screen, and the example is a clean one. So theirs is clean too, and so is the one after that. It&#39;s the same loop, and now it
+carries you up. <strong>Bad code spreads by copying. So does good code.</strong> The convention decides which one.</p>
+<p>Already in the swamp? Don&#39;t fight all of it. Write the next screen the clean way, and move an old one when you have to touch it anyway. One firm step,
+then the next.</p>
+<h2 id="how-it-ends">How it ends</h2><p>And if nobody finds firm ground? Nobody plans the rewrite. It arrives like this:</p>
 <div class="walk is-ordered"><div class="walk-row"><div class="walk-words"><strong>Day one</strong><p>It looks great. Everybody is impressed.</p></div><div class="walk-code"></div></div><div class="walk-row"><div class="walk-words"><strong>Month two</strong><p>A new screen doesn't fit, so the base class gets a flag.</p></div><div class="walk-code"></div></div><div class="walk-row"><div class="walk-words"><strong>Month six</strong><p>A small fix breaks two other screens. Only one person knows why.</p></div><div class="walk-code"></div></div><div class="walk-row"><div class="walk-words"><strong>Year one</strong><p>That person leaves. Every change starts with &quot;don't touch that&quot;.</p></div><div class="walk-code"></div></div><div class="walk-row"><div class="walk-words"><strong>The end</strong><p>&quot;Let's rewrite it.&quot; Months of work, and the user gets the same app.</p></div><div class="walk-code"></div></div></div><p><strong>Simple code gets changed. Fancy code gets replaced.</strong> In an artisan app a screen is a normal Android screen, and each job has one place. When a
 part gets old, you replace that part, and the rest of the app doesn&#39;t notice.</p>
 <h2 id="the-house-rules">The house rules</h2><p>Six sentences, and you know how an artisan app is written:</p>

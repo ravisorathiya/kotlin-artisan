@@ -133,10 +133,13 @@ fine. [Navigation](#/architecture/navigation)
 
 ### A global flag for everything
 
+This is the worst one. The others waste your time. **Global flags make code hell to read.**
+
 ```kotlin title="Constants.kt, no-purpose code"
 object Constants {
     var isIntentNext = false
     var pauseResume = false
+    var isShowingAd = false
     var isInterLoadFromLang = false
     var languageScreenSkipDoneFromSplash = false
 }
@@ -146,15 +149,36 @@ object Constants {
 if (Constants.languageScreenSkipDoneFromSplash) {
     if (!Constants.isIntentNext) openMain()
 } else if (!Constants.pauseResume) {
-    openLanguage()
+    if (!Constants.isShowingAd) openLanguage()
 }
 ```
 
-Read that name aloud: *language screen skip done from splash*. Is `true` good or bad? Who sets it? Who sets it back?
+Now answer one simple question: **which screen opens?** You can't. Nobody can, not even the person who wrote it. The answer isn't in this file. It's in
+every file that ever touched one of these flags, and in the order they ran.
 
-- **Any file can change it.** To know its value, you have to read the whole app.
-- **Android forgets it.** When the system closes the app in the background, every flag is `false` again, and the user sees the wrong screen.
-- **They multiply.** Four flags make sixteen combinations. Nobody tested sixteen.
+Then read the names. *Language screen skip done from splash.* Skipped, or done? Is `true` good or bad? That isn't a name, it's a bug report squeezed into
+a variable. And `pauseResume` is two opposite words. What does `false` mean?
+
+It gets worse. After a while the flags start to **lie**:
+
+```kotlin title="When the phone's screen turns off, no-purpose code"
+Constants.isShowingAd = true   // there is no ad
+```
+
+No ad is showing. Somebody needed to stop one, found a flag that did it, and set it. Now `isShowingAd` means "an ad is showing, or the phone was locked, or
+a dialog is open, or somebody tapped a link". From that day on, nobody can trust it, and everybody still has to check it.
+
+| What a global flag does | What it costs you |
+|---|---|
+| Any file can change it | To understand one `if`, you read the whole app |
+| It never says who changed it | You search, and get forty results. All of them look innocent |
+| Somebody forgets to set it back | A bug that comes once a day, and never on your phone |
+| Android closes the app in the background | Every flag is `false` again, and the user lands on the wrong screen |
+| Each new one doubles the cases | Five flags are thirty-two combinations. You tested two |
+| The fix is always one more flag | That's how you got five |
+
+A flag like this isn't a shortcut. It's a decision nobody wanted to make, left lying in the middle of the room for everyone to trip over. **If you're about to
+write `var isSomethingFromSomewhere`, stop.** You haven't solved the problem. You've hidden it.
 
 **The house rule: every answer has one address.** By convention, the kind of question decides where the answer lives. You don't invent a flag, and you don't
 search for one:
@@ -167,7 +191,7 @@ What does the next screen need? | Handed over when you open it. | open(Routes.ED
 May this user go in? | A guard at the door, not an if in every screen. | behind(PremiumGuard) { ... }
 ```
 
-So the splash asks its question once, in one place, and it reads like a sentence:
+So which screen opens? Ask the splash. It answers in one place, and it reads like a sentence:
 
 ```kotlin title="SplashViewModel.kt, with artisan"
 val firstLanguage
@@ -178,9 +202,45 @@ destination =
     else SplashDestination.MAIN
 ```
 
-There's still an `if`. There always will be. But it's one, and you can read it.
+Two names, one `if`, and no other file to open. A new developer answers the question in ten seconds.
 
-## It never stops at four
+### The screen nobody wants to open
+
+Put it all together, and this is where it leads. The first version of the editor had a photo and a button. Then the flags came, and the ad code, and the
+bars, and a check for each of them. The main screen of this app has 958 lines, and that's a small one. Most of us have met the others: a simple
+screen with **two thousand lines. Three thousand. Five.**
+
+You know how it feels. You scroll for a minute to find `onCreate`. You change one line, hold your breath, and run the app. Nobody reviews it, because nobody
+can. New work goes to whoever complains least. **Code that hurts to look at doesn't get fixed. It only gets longer.**
+
+And the screen itself is still a photo and a button. With artisan, that's what the file says:
+
+```kotlin title="EditorActivity.kt, with artisan"
+binding.save.onClick   { viewModel.onAction(EditorAction.Save) }
+binding.export.onClick { viewModel.onAction(EditorAction.Export) }
+
+Ads.banner(this, AdPlacements.editor, binding.editorBanner)
+
+viewModel.state.flowWithLifecycle(lifecycle).onEach { state ->
+    binding.photo.alpha    = state.brightness
+    binding.save.isEnabled = state.canSave
+}.launchIn(lifecycleScope)
+```
+
+Read it aloud. *On save, save. On export, export. Show the banner. When something changes, draw it.* **It reads like a poem**, and somebody who has never
+seen this app can tell you what the screen does.
+
+The other thousands of lines didn't move to a cleverer place. Each went to its own address, once, for every screen:
+
+```story
+Loading an ad, and the fallback | In the ads module. The screen says which one, and where. | Ads.banner(...)
+Bars, brightness, rotation | A house rule, and one line for the exception. | screenConfig.copy(...)
+What to do on a tap | In the ViewModel, where a test can reach it. | onAction(action)
+What the screen shows right now | One State, instead of a pile of flags. | EditorState
+Opening the next screen | One map of the whole app. | open(Routes.PREVIEW)
+```
+
+## It never stops there
 
 Once an app starts building its own Android, it keeps going:
 
@@ -193,9 +253,94 @@ Once an app starts building its own Android, it keeps going:
 
 Each one was more work than the simple way. That's the sad part.
 
+## It takes your freedom
+
+Android gives you a lot of freedom. A needless abstraction takes it away, and calls that "simpler". **First it squeezes the framework. Then it
+squeezes you.**
+
+| You want to | Android says | The wrapper says |
+|---|---|---|
+| Send an id to the next screen | `putExtra("id", photo.id)` | `startIntent(EditorActivity::class.java)` has no room for it |
+| Get a picked photo back | `registerForActivityResult(...)` | It never heard of results |
+| Do something before the layout is set | Write it above `setContentView` | The base class already called it |
+| Write one screen in Compose | `setContent { ... }` | Every screen must have a `ViewBinding` |
+
+None of these is a special wish. They're a normal Tuesday. Android could do all of them on the day you started, and now you have two choices: go around
+the wrapper, or make it bigger. So it gets one more parameter, then one more, until it's a bad copy of the thing it was hiding.
+
+**A good tool adds a door. A bad one builds a wall.** That's the test for everything artisan generates:
+
+```story
+You need something else | It's a normal Activity. Write normal Android, today. | onCreate(...)
+One screen is different | Say it in that screen. The others don't notice. | screenConfig.copy(...)
+You don't like how it works | The file is in your project. Open it and change it. | BaseActivity.kt
+```
+
+You can always walk past artisan's code and use Android directly. Nothing breaks, and nobody has to ask for permission.
+
+## The swamp
+
+Bad code is a swamp. You step in with one foot. You push to get out, and you sink deeper. Every push is honest
+work, and every push makes it worse.
+
+<figure class="swamp">
+<svg viewBox="0 0 640 300" role="img" aria-label="A developer stands in a swamp, holding a laptop up high. With every flag and every copied method that falls in, the developer sinks deeper, until only the laptop is left above the mud.">
+<g class="dd-dev">
+<path class="dd-leg" d="M308 168V212M332 168V212"/>
+<path class="dd-arm dd-wave" d="M300 122L276 146"/>
+<path class="dd-arm" d="M340 122L376 82"/>
+<rect class="dd-shirt" x="294" y="110" width="52" height="66" rx="15"/>
+<circle class="dd-skin" cx="320" cy="86" r="21"/>
+<path class="dd-hair" d="M298 86a22 22 0 0 1 44 0c-8-9-30-12-44 0z"/>
+<circle class="dd-eye" cx="313" cy="90" r="2.4"/><circle class="dd-eye" cx="328" cy="90" r="2.4"/>
+<g class="dd-laptop"><rect x="350" y="38" width="56" height="36" rx="4"/><path d="M342 78H414"/><text x="378" y="62">{ }</text></g>
+</g>
+<g class="dd-tag" style="--n:0"><rect x="70" y="150" width="170" height="36" rx="8"/><text x="155" y="174">isFromSplash</text></g>
+<g class="dd-tag" style="--n:1"><rect x="422" y="150" width="212" height="36" rx="8"/><text x="528" y="174">initDataCollect() {}</text></g>
+<g class="dd-tag" style="--n:2"><rect x="40" y="150" width="210" height="36" rx="8"/><text x="145" y="174">isShowingAd = true</text></g>
+<g class="dd-tag" style="--n:3"><rect x="420" y="150" width="180" height="36" rx="8"/><text x="510" y="174">+ one more flag</text></g>
+<path class="dd-mud" d="M-80 200q20-10 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V310H-80z"/>
+<g class="dd-bubbles"><circle cx="262" cy="222" r="6"/><circle cx="384" cy="230" r="4"/><circle cx="350" cy="218" r="5"/></g>
+<text class="dd-cap" style="--n:0" x="320" y="272">Day one: looks great</text>
+<text class="dd-cap" style="--n:1" x="320" y="272">A flag, to fix it</text>
+<text class="dd-cap" style="--n:2" x="320" y="272">Everybody copies it</text>
+<text class="dd-cap" style="--n:3" x="320" y="272">Don't touch that!</text>
+<text class="dd-cap" style="--n:4" x="320" y="272">Rewrite it all</text>
+</svg>
+</figure>
+
+**Fancy code without a convention is never only yours.** It becomes the rule for everybody after you, and nobody ever agreed to it. The next developer may
+know better, and it doesn't help. The base class demands `initDataCollect`, so they write an empty one. The ads look at `isShowingAd`, so they set it
+too. The code forces them to write bad code.
+
+```story in order
+Somebody has a clever idea | There's no convention, so it goes in. |
+The next developer needs a screen | That's the only example there is. They copy it. |
+Now it's "how we do it here" | Twenty screens do it, so it must be right. |
+It breaks | A real fix means twenty screens. A flag means one line. They add the flag. |
+The next developer needs a screen | Back to step two. |
+```
+
+Look at the app from this page: 21 screens with the same empty method, and one flag set from 59 places in 21 files. Nobody ever decided that.
+Everybody copied. Those weren't bad developers. Good ones sink just as deep. **Blame the ground, not the person.**
+
+### Firm ground
+
+You can't stop people from copying what's already there, and you shouldn't try. Give them something good to copy:
+
+```live
+make:screen preview
+```
+
+The next developer needs a screen, and the example is a clean one. So theirs is clean too, and so is the one after that. It's the same loop, and now it
+carries you up. **Bad code spreads by copying. So does good code.** The convention decides which one.
+
+Already in the swamp? Don't fight all of it. Write the next screen the clean way, and move an old one when you have to touch it anyway. One firm step,
+then the next.
+
 ## How it ends
 
-Nobody plans the rewrite. It arrives like this:
+And if nobody finds firm ground? Nobody plans the rewrite. It arrives like this:
 
 ```story in order
 Day one | It looks great. Everybody is impressed. |
