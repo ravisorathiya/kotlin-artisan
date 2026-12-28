@@ -8,6 +8,7 @@ import io.github.ravisorathiya.artisan.core.Row
 import io.github.ravisorathiya.artisan.core.Tone
 import io.github.ravisorathiya.artisan.core.Ui
 import io.github.ravisorathiya.artisan.project.Project
+import kotlinx.serialization.Serializable
 import java.io.File
 
 /*
@@ -21,6 +22,7 @@ import java.io.File
 // ---------- config:show ----------
 
 /** One switch of a config file. */
+@Serializable
 internal data class ConfigSwitch(val name: String, val value: String, val raw: String, val note: String)
 
 /** What a Play Store release needs, as `Object.NAME` -> (the value it needs, what to do). The checkReleaseSwitches rules. */
@@ -70,6 +72,7 @@ internal fun configFileFor(arg: String): String? {
  * One route: the Routes constant, its value (null: a route line whose name Routes.kt doesn't have), the Activity it
  * opens, the module that Activity is in, and what it takes to open it.
  */
+@Serializable
 internal data class RouteInfo(
     val route: String,
     val value: String?,
@@ -143,7 +146,7 @@ internal fun routeInfos(routesKt: String, mapKt: String?, moduleOf: (String) -> 
 }
 
 /** The module whose sources hold the class [fqn] (or a bare class name), or null. */
-private fun moduleOfClass(p: Project, fqn: String): String? {
+internal fun moduleOfClass(p: Project, fqn: String): String? {
     val path = fqn.replace('.', '/')
     for (m in p.modules) {
         for (root in listOf("src/main/java", "src/main/kotlin")) {
@@ -173,7 +176,7 @@ internal fun buildNumber(build: String, key: String): String? =
     Regex("""\b$key(?:Version)?\s*=?\s*(\d+)\b""").find(build)?.groupValues?.get(1)
 
 /** The app's name: app_name in its strings.xml. */
-private fun appName(p: Project): String? = p.appModule?.let { File(it.dir, "src/main/res/values/strings.xml") }?.takeIf { it.isFile }
+internal fun appName(p: Project): String? = p.appModule?.let { File(it.dir, "src/main/res/values/strings.xml") }?.takeIf { it.isFile }
     ?.readText()?.let { Regex("""<string\s+name="app_name"[^>]*>([^<]*)</string>""").find(it)?.groupValues?.get(1) }
 
 /** The app's features: its :feature:* UI modules, else the packages under feature/ in a one-module app. */
@@ -249,6 +252,7 @@ internal fun registerInspect() {
         val routes = routesFile(p)?.readText()?.let { Regex("""const\s+val\s+\w+\s*=""").findAll(it).count() }
         section("artisan", listOf(
             "Version" to VERSION,
+            "Project is on" to artisanVersionText(p)?.first,
             "Core modules" to installed.joinToString(" ").ifEmpty { null },
             "Features" to features.joinToString(" ").ifEmpty { null },
             "Routes" to routes?.toString(),

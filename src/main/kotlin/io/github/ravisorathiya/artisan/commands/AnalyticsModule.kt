@@ -310,8 +310,11 @@ internal enum class ModuleKind(
     fun pathIn(p: Project): String? = paths.firstOrNull { path -> p.modules.any { it.name == path } }
 
     /** True when [p] has it, included or only as a folder. */
-    fun existsIn(p: Project): Boolean = pathIn(p) != null || paths.any { File(p.root, it.trimStart(':').replace(':', '/')).exists() }
+    fun existsIn(p: Project): Boolean = pathIn(p) != null || paths.any { hasMoreThanBuild(File(p.root, it.trimStart(':').replace(':', '/'))) }
 }
+
+/** True when [dir] holds something besides build/: an empty module folder with old build output is what a git undo leaves. */
+internal fun hasMoreThanBuild(dir: File): Boolean = dir.listFiles().orEmpty().any { it.name != "build" }
 
 /** A core module's namespace (its R and bindings): <app>.core.<leaf> for a :core:... path, whatever the layer. */
 internal fun coreNamespace(app: String, module: String): String =
@@ -493,7 +496,7 @@ internal fun planAnalyticsModule(
     val appBuild = appBuildFile.readText().replace("\r\n", "\n")
     val module = if (modulePath.startsWith(":")) modulePath else ":$modulePath"
     val dir = module.trimStart(':').replace(':', '/')
-    if (File(p.root, dir).exists()) throw CliError("$dir/ already exists.")
+    if (hasMoreThanBuild(File(p.root, dir))) throw CliError("$dir/ already exists.")
     if (p.modules.any { it.name == module }) throw CliError("$module is already included in ${p.settingsFile.name}.")
 
     val notes = mutableListOf<String>()

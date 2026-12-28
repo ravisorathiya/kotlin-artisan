@@ -62,7 +62,7 @@ internal fun remoteConfigJson(adsConstant: String, testAdIds: String, config: Ma
 }
 
 /** The text between the parenthesis opened just before [from] and its match (strings skipped), or null. */
-private fun argsAt(s: String, from: Int): String? {
+internal fun argsAt(s: String, from: Int): String? {
     var depth = 1
     var i = from
     var inString = false
@@ -81,7 +81,7 @@ private fun argsAt(s: String, from: Int): String? {
 }
 
 /** Top-level arguments of [args] (commas inside strings, parentheses or brackets don't split); comments dropped. */
-private fun splitArgs(args: String): List<String> {
+internal fun splitArgs(args: String): List<String> {
     val out = mutableListOf<String>()
     val cur = StringBuilder()
     var depth = 0

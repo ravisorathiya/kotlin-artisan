@@ -81,9 +81,10 @@ internal fun refreshAiTemplates(ws: File, paths: List<String> = AI_TEMPLATE_FILE
                 f.writeText(managed(path, template), Charsets.UTF_8)
                 updated += f
             }
+            sameTemplate(f.readText(), managed(path, template)) -> same += f // edited, and nothing new to merge
             else -> {
                 val copy = File(f.parentFile, f.name + ".new")
-                copy.writeText(template, Charsets.UTF_8)
+                copy.writeText(managed(path, template), Charsets.UTF_8)
                 newCopies += copy
             }
         }

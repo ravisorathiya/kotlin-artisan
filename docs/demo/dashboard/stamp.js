@@ -1,0 +1,1 @@
+window.ARTISAN_STAMP = "f0b6b7780666";

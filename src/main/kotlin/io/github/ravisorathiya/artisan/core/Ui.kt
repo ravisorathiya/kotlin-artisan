@@ -60,15 +60,38 @@ object Ui {
      * PowerShell 5.1 puts in front of text piped into a program (`'2' | artisan open:firebase`).
      */
     fun readLine(prompt: String): String {
-        terminal.print("$prompt: ")
+        space()
+        terminal.print(if (prompt.endsWith("> ")) prompt else "$prompt: ")
         val raw = readlnOrNull() ?: return ""
         return raw.removePrefix("﻿").removePrefix("ï»¿").trimStart('�', '?').trim()
     }
 
-    /** Free-text question; Enter keeps [default] (shown in brackets). */
-    fun ask(question: String, default: String = ""): String {
-        val hint = if (default.isNotEmpty()) " [$default]" else ""
-        return readLine("$question$hint").ifEmpty { default }
+    /** An empty line before a question, for a person at the keyboard. Scripts and agents get compact output. */
+    private fun space() {
+        if (canAsk) terminal.println()
+    }
+
+    /**
+     * Free-text question; Enter keeps [default]. A person gets it with room around it: the question, a dim line with
+     * [hint] and the default, then a `>` to type after. Scripts get it on one line.
+     */
+    fun ask(question: String, default: String = "", hint: String = ""): String {
+        if (!canAsk) return readLine(question + if (default.isNotEmpty()) " [$default]" else "").ifEmpty { default }
+        return readLine(questionText(question, default, hint)).ifEmpty { default }
+    }
+
+    /** Like [ask], without echo where the terminal allows it. */
+    fun askSecret(question: String, hint: String = ""): String {
+        val console = System.console() ?: return ask(question, hint = hint)
+        space()
+        terminal.print(if (canAsk) questionText(question, "", hint) else "$question: ")
+        return console.readPassword()?.let { String(it) } ?: ""
+    }
+
+    /** What [ask] prints: the question, the dim line under it when there's something to say, and the `>`. */
+    internal fun questionText(question: String, default: String, hint: String): String {
+        val under = listOf(hint, if (default.isEmpty()) "" else "Enter = $default").filter { it.isNotEmpty() }.joinToString(". ")
+        return listOfNotNull("  " + Tone.STRONG(question), under.ifEmpty { null }?.let { "  " + Tone.DIM(it) }, "  > ").joinToString("\n")
     }
 
     /**

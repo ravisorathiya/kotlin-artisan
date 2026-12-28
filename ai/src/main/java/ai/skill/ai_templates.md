@@ -18,6 +18,11 @@ folder is kotlin-artisan's own workspace.
 3. README "AI agent workspace" table and `docs/content/workspace/ai.md` when the folder layout changes.
 4. CHANGELOG: say what existing projects get on `make:ai` again.
 
+## The project-update skill
+
+`templates/upgrade/skill.md` + one `<version>.md` per release. It is not in `templates/ai/skill/`: its text depends on the
+project's version, so only `install:skills` and `project:update` write it (`commands/ProjectUpdate.kt`).
+
 ## The core module templates (make:app, make:firebase, make:ads)
 
 `src/main/resources/templates/{common,prefs,anim,theme,analytics,ads,playstore,base,bootstrap,app}` come from the

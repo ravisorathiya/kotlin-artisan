@@ -46,6 +46,55 @@ It reads [`navigation/routes.kt`](#/architecture/navigation): the last three col
 A name in `Routes.kt` with no line there shows "no route line" (open() logs and stays put); a line whose name isn't in
 `Routes.kt` shows "not in Routes.kt".
 
+## The whole app on one page
+
+Tables are good for one question. For all of them at once, there's a page: [See Your Whole App](#/recipes/dashboard).
+
+```sh
+artisan app:dashboard            # reads the code, writes the page, opens it
+artisan app:dashboard --watch    # keeps the open page up to date while you code
+artisan app:dashboard --no-open  # only writes it (scripts, agents)
+```
+
+It starts with `app:` but needs no phone.
+
+## What to fix
+
+What would go wrong if you shipped today? This runs every check and puts the worst first:
+
+```sh
+$ artisan check:health
+ Level   Area       What                                                   Fix
+ fix     Release    AppConfig.LIVE_ADS isn't ready for a release           set true
+ fix     Ads        7 ad units with no live id: splashAppOpenAd, ...       fill in live = "", or set them in the console
+ look    Languages  hi misses 3 texts                                      artisan check:strings hi
+ note    Code       2 TODO comments                                        artisan list:todo
+ 2 to fix, 1 to look at.
+```
+
+To watch each fix typed into your own code, open the [dashboard](#/recipes/dashboard) and click the **?** next to an issue.
+
+- **fix**: broken, or not ready for a release.
+- **look**: worth a look, like a placement no screen shows, a feature that depends on another feature, or a file over 1,000 lines.
+- **note**: good to know.
+
+It only reports. It never stops a build.
+
+## What the app is made of
+
+Five lists, each read from the code when you ask:
+
+```sh
+artisan list:screens        # every Activity: module, route, layout, ViewModel, events, ads, the screens it opens
+artisan list:modules        # what each module uses, what uses it, its size
+artisan list:bindings       # what the container binds, and the provider that does it
+artisan list:placements     # every line of AdPlacements.kt, and where it's shown
+artisan list:keys           # every Remote Config key: default, test and live value
+```
+
+They point at what doesn't fit: modules that depend on each other in a circle, a provider missing from `Providers.kt`, a placement shown
+nowhere, a live ad id nobody filled in.
+
 ## Translations
 
 A string you added last week is still English in eleven languages. Which one was it?

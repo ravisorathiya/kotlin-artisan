@@ -15,8 +15,11 @@ a version, and the docs go out with it.
 ## 1. Finish the build
 
 1. `./gradlew docs` after the version changes (the site shows it). `version` in `build.gradle.kts` = the top `## x.y.z: ...` in CHANGELOG.md (`DocsSyncTest`).
-2. CHANGELOG entry: what the user gets, in the README's plain style; then what changed for contributors, if anything.
-3. `./gradlew test installDist` passes. Say what else was verified and what wasn't.
+2. The upgrade notes: rename `src/main/resources/templates/upgrade/next.md` to `<x.y.z>.md` with the heading `## x.y.z: ...`, and add
+   the version to `versions.txt`. Sections: **New**, **artisan does**, **By hand** (`- [ ]` steps, each first line a full
+   sentence: `project:update` prints it; or `**By hand:** nothing.`). No `next.md`: write one that says nothing is left.
+3. CHANGELOG entry: what the user gets, in the README's plain style; then what changed for contributors, if anything.
+4. `./gradlew test installDist` passes. Say what else was verified and what wasn't.
 
 ## 2. Install locally (the end of a "go ahead")
 

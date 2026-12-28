@@ -1,5 +1,6 @@
 package io.github.ravisorathiya.artisan
 
+import io.github.ravisorathiya.artisan.commands.PAGE_FILES
 import io.github.ravisorathiya.artisan.core.Command
 import java.io.File
 import java.nio.file.Files
@@ -44,8 +45,11 @@ class DocsTablesTest {
         val sections = listOf("general", "phone", "generators", "checks", "open")
         put(DocsTables.INDEX, sections.joinToString("\n") { "## $it\n\n<!-- commands:$it -->\nold\n<!-- /commands -->\n\nafter $it" })
         put("README.md", "before\n<!-- commands:all -->\n<!-- /commands -->\nafter")
+        put("docs/content/recipes/update.md", "<!-- commands:upgrade -->\n<!-- /commands -->\n")
         put("docs/app.js", sidebar)
         put("build.gradle.kts", "version = \"9.8.7\"\n")
+        PAGE_FILES.forEach { put("src/main/resources/templates/dashboard/$it", "/* $it */\n") }
+        put("docs/demo/dashboard/app.js", "/* old */\n")
         val commands = listOf(command("list"), command("make:app"), command("app:dark"))
 
         val first = DocsTables.generated(dir, commands)
@@ -53,6 +57,7 @@ class DocsTablesTest {
         assertContains(first.getValue(DocsTables.INDEX), "after general")
         assertContains(first.getValue("README.md"), "| **Build the app** | `make:app` |")
         assertContains(first.getValue("docs/app.js"), "'v9.8.7'")
+        assertEquals("/* app.js */\n", first.getValue("docs/demo/dashboard/app.js"), "the demo is the template's page")
 
         first.forEach { (path, text) -> put(path, text) }
         assertEquals(first, DocsTables.generated(dir, commands), "a second run changes nothing")

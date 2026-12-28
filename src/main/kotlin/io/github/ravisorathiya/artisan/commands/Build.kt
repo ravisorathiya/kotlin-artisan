@@ -294,7 +294,7 @@ internal fun developerName(folder: File): String {
     val file = File(folder, DEVELOPER_FILE)
     readDeveloper(file)?.let { return it }
     if (!Ui.canAsk) return "Dev"
-    val name = Ui.ask("Your name for the build files (Ravi -> Ravi_App_v_1.0_12_12_2026.apk)", "Dev").trim().ifEmpty { "Dev" }
+    val name = Ui.ask("Your name, for the build files", "Dev", hint = "Ravi makes Ravi_App_v_1.0_12_12_2026.apk").trim().ifEmpty { "Dev" }
     file.writeText("# artisan make:apk / make:aab: the first part of each build's file name. Change it here.\nname=$name\n")
     return name
 }
@@ -326,20 +326,16 @@ private fun keytool(): String {
     return if (bin.isFile) bin.path else Proc.which("keytool")?.path ?: throw CliError("keytool not found: it comes with the JDK. Check JAVA_HOME.")
 }
 
-/** A password read without echo where the terminal allows it. */
-private fun askSecret(question: String): String =
-    System.console()?.readPassword("$question: ")?.let { String(it) } ?: Ui.ask(question)
-
 private fun createKey(folder: File): Signing {
-    val alias = Ui.ask("Key alias", "upload").ifEmpty { "upload" }
+    val alias = Ui.ask("Key alias", "upload", hint = "The key's name inside its file").ifEmpty { "upload" }
     var password: String
     while (true) {
-        password = askSecret("Password (6+ characters, for the key and the file)")
+        password = Ui.askSecret("Password", hint = "6 characters or more, for the key and its file. It stays hidden while you type")
         if (password.length < 6) { Ui.say("At least 6 characters.", Tone.WARN); continue }
-        if (askSecret("Same password again") == password) break
+        if (Ui.askSecret("Same password again") == password) break
         Ui.say("They don't match. Again.", Tone.WARN)
     }
-    val name = Ui.ask("Your name or company (on the certificate)", "Android Developer")
+    val name = Ui.ask("Your name or company", "Android Developer", hint = "Written on the certificate")
     val file = "${alias.replace(Regex("""[^\w.\-]+"""), "_")}.jks"
     val r = Proc.run(keytool(), "-genkeypair", "-keystore", File(folder, file).path, "-storetype", "PKCS12",
         "-alias", alias, "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000",
@@ -352,12 +348,12 @@ private fun createKey(folder: File): Signing {
 
 private fun copyKey(folder: File): Signing {
     val src = File(Ui.ask("Path of the .jks / .keystore").trim().trim('"', '\'')).takeIf { it.isFile } ?: throw CliError("No such file.")
-    val storePassword = askSecret("Its password")
+    val storePassword = Ui.askSecret("Its password")
     val list = Proc.run(keytool(), "-list", "-keystore", src.path, "-storepass", storePassword)
     if (!list.ok) throw CliError("keytool can't open it with that password: ${list.out.lines().lastOrNull() ?: ""}")
     val aliases = list.out.lines().filter { it.contains(", PrivateKeyEntry") || it.contains(",PrivateKeyEntry") }.map { it.substringBefore(',').trim() }
     val alias = Ui.ask("Key alias", aliases.singleOrNull() ?: "").ifEmpty { throw Cancelled }
-    val keyPassword = askSecret("The key's password (Enter = the same)").ifEmpty { storePassword }
+    val keyPassword = Ui.askSecret("The key's password", hint = "Enter = the same").ifEmpty { storePassword }
     val target = File(folder, src.name)
     if (src.canonicalPath != target.canonicalPath) src.copyTo(target, overwrite = false)
     Ui.say("  ${target.path}: copied (your original stays where it was)", Tone.OK)

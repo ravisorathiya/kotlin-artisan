@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/commands/tools.md 76a25235e8b0 -->
+  <!-- written by site/pages.js from content/commands/tools.md ef6f0e0d3443 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Build, sign, version and clean up · kotlin-artisan</title>
@@ -111,6 +111,30 @@ key goes next to it:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan doctor                     # what's OK, what's missingartisan setup                      # adb on PATH, JAVA_HOME, Tab completionartisan self:update                # the latest release (-y skips the question)artisan version</code></pre></div></div><p>You don&#39;t have to remember to update. Before a generator, artisan asks <strong>Update first?</strong> when a newer release is out, because a
 newer artisan writes newer code. Enter updates and runs your command again (on Windows it prints the line to run). Say <code>n</code>, and it
 won&#39;t ask again for that version. It never asks with <code>-y</code>, from scripts, agents or CI.</p>
+<h2 id="project-update">project:update</h2><p>A new artisan writes newer code, but your project still has the old one. This command moves everything artisan made in the
+project to this version: the core modules, the <a class="term" href="/kotlin-artisan/workspace/ai/"><code>:ai</code></a> workspace and the agent skills.</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan project:update              # refresh, build, and list what's leftartisan project:update --dry-run    # what would change since the project's version; changes nothingartisan project:update --done       # the .new files are merged and the steps are done</code></pre></div></div><div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--from 0.<wbr>25.<wbr>10</code></td>
+<td>The version the project is on, when <code>artisan.<wbr>json</code> doesn&#39;t say and the estimate is wrong</td>
+</tr>
+<tr>
+<td><code>--no-verify</code></td>
+<td>Skips the build at the end</td>
+</tr>
+<tr>
+<td><code>-y</code></td>
+<td>No question first (an agent needs it)</td>
+</tr>
+</tbody></table>
+</div><p>Files you edited are kept, and your config values never change. The whole walk, and the notes of each version:
+<a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a>.</p>
 <h2 id="install-skills">install:skills</h2><p>An agent that doesn&#39;t know your project invents its own style. The skills tell it how this one works. This command puts them where
 Claude Code, Codex and Cursor look, for the modules the project has:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan install:skills                  # every agent, the skills for what this project hasartisan install:skills --agent claude   # .claude/skills/artisan-*/SKILL.md onlyartisan install:skills --all            # every skill, even for modules not added yet</code></pre></div></div><p>Each agent reads its own folder:</p>
@@ -135,8 +159,8 @@ Claude Code, Codex and Cursor look, for the modules the project has:</p>
 </tr>
 </tbody></table>
 </div><p>Which skill is for what, and how they reach your agent: <a href="/kotlin-artisan/workspace/skills/">Agent Skills</a>.</p>
-<p>Run it again after an update: unedited skills are refreshed, an edited one is kept and the new text goes next to it
-as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a>, <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a>, <a class="term" href="/kotlin-artisan/integrations/firebase/"><code>make:firebase</code></a> and <a class="term" href="/kotlin-artisan/workspace/ai/"><code>make:ai</code></a> refresh installed skills by themselves.
+<p><code>project:update</code> refreshes them too. Unedited skills are replaced, an edited one is kept and the new text goes next to it
+as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a>, <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a>, <a class="term" href="/kotlin-artisan/integrations/firebase/"><code>make:firebase</code></a> and <code>make:ai</code> refresh installed skills by themselves.
 <code>artisan purge skills</code> removes them.</p>
 <h2 id="remove-what-artisan-made">Remove what artisan made</h2><p>Changed your mind? What artisan wrote, it can take out again:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan purge                       # picker of what artisan made in this projectartisan purge ads firebase          # those two (ads first: it's built on the Firebase module)artisan purge ai --dry-run          # only show what would goartisan purge skills                # the agent skills install:skills wroteartisan purge allartisan purge feature editor        # a feature make:feature wrote (its module or package, route, events)artisan purge undo                  # put back what the last purge removed</code></pre></div></div><p>Each one removes the whole setup, not only the folder:</p>
@@ -256,6 +280,7 @@ as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><c
     </ul>
     <p>Recipes</p>
     <ul>
+      <li><a href="/kotlin-artisan/recipes/dashboard/">See Your Whole App</a></li>
       <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>

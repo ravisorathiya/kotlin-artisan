@@ -3,7 +3,7 @@ const { createApp, nextTick } = Vue;
 
 const REPO = 'https://github.com/ravisorathiya/kotlin-artisan';
 const RAW = 'https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/';
-const FALLBACK_VERSION = 'v0.27.1';
+const FALLBACK_VERSION = 'v0.28.0';
 
 /* Search and social metadata. index.html holds the same values for crawlers that don't run JavaScript. */
 const SITE_URL = 'https://ravisorathiya.github.io/kotlin-artisan/';
@@ -90,6 +90,7 @@ const SIDEBAR = [
     { text: 'Play Store', path: '/integrations/playstore', file: 'integrations/playstore.md' },
   ] },
   { text: 'Recipes', section: 'recipes', items: [
+    { text: 'See Your Whole App', path: '/recipes/dashboard', file: 'recipes/dashboard.md' },
     { text: 'Build an APK or AAB', path: '/recipes/build', file: 'recipes/build.md' },
     { text: 'Ship a Release', path: '/recipes/release', file: 'recipes/release.md' },
     { text: 'QA on a Phone', path: '/recipes/qa', file: 'recipes/qa.md' },
@@ -122,9 +123,9 @@ const PHASES = [
   { name: 'Create', about: 'One command makes the whole app.', cmd: 'make:app', path: '/guide/first-app', pages: ['/guide/first-app', '/guide/existing-app', '/build/'] },
   { name: 'Build', about: 'Add the screens that make it yours.', cmd: 'make:feature', path: '/build/screens', pages: ['/build/screens', '/commands/generators', 'basics/', 'architecture/'] },
   { name: 'Connect', about: 'Ads, events and Remote Config.', cmd: 'make:ads', path: '/build/ads', pages: ['/build/ads', '/build/firebase', 'integrations/'] },
-  { name: 'Check', about: 'See it the way your users will.', cmd: 'check:strings', path: '/recipes/qa', pages: ['/recipes/qa', '/commands/phone', '/commands/checks'] },
+  { name: 'Check', about: 'See it the way your users will.', cmd: 'check:strings', path: '/recipes/qa', pages: ['/recipes/qa', '/recipes/dashboard', '/commands/phone', '/commands/checks'] },
   { name: 'Ship', about: 'A signed build for the Play Console.', cmd: 'make:aab', path: '/recipes/release', pages: ['/recipes/release', '/recipes/build', '/build/ship'] },
-  { name: 'Update', about: 'Bring the project to the newest artisan.', cmd: 'self:update', path: '/recipes/update', pages: ['/recipes/update'] },
+  { name: 'Update', about: 'Bring the project to the newest artisan.', cmd: 'project:update', path: '/recipes/update', pages: ['/recipes/update'] },
 ];
 const phaseOf = (path) => PHASES.find((p) => p.pages.some((x) => x.startsWith('/') ? x === path : path.startsWith('/' + x)));
 
@@ -177,6 +178,7 @@ const SEO = {
   '/integrations/remote-config': ['Firebase Remote Config in Kotlin', 'Use Firebase Remote Config in Android as typed Kotlin properties: defaults, live updates, an audit table, and publishing every key from a file.'],
   '/integrations/ads': ['AdMob ads for Android in Kotlin', 'Add AdMob banner, native, interstitial, app open and splash ads to an Android app: one line per slot, a shimmer, fallback ads, GDPR consent and events.'],
   '/integrations/playstore': ['In-app updates and reviews', 'Google Play in-app updates and in-app reviews for Android in one Kotlin call each, plus a force-update dialog switched on from Remote Config.'],
+  '/recipes/dashboard': ['Android project dashboard', 'See an Android app on one page: screens, navigation routes, the Gradle module graph, ads, Remote Config, analytics events, translations, and what to fix before a release.'],
   '/recipes/build': ['Build a signed APK from the terminal', 'Build and sign an Android APK or AAB with one command: the key, ProGuard (R8) rules, a readable file name, one release folder, and install on your phone.'],
   '/recipes/release': ['Release an Android app to Google Play', 'A checklist to ship an Android app: live AdMob ids, logging off, Remote Config, R8 rules, the version, and a signed AAB for the Play Console.'],
   '/recipes/qa': ['Test an Android app on a phone with adb', 'Test an Android app faster: dark mode, font scale, rotation, language, permissions, deep links, screenshots and logcat, one adb command each.'],
@@ -225,8 +227,9 @@ const TERMS = {
   'make:pipe': '/architecture/pipeline', 'make:guard': '/architecture/navigation', 'make:firebase': '/integrations/firebase',
   'make:ads': '/integrations/ads', 'make:network': '/basics/network', 'make:database': '/basics/database', 'make:lang': '/basics/languages',
   'make:apk': '/recipes/build', 'make:aab': '/recipes/build', 'make:ai': '/workspace/ai', 'make:bug': '/recipes/qa',
-  'install:skills': '/workspace/skills', 'self:update': '/recipes/update', 'purge': '/commands/tools#remove-what-artisan-made',
+  'install:skills': '/workspace/skills', 'self:update': '/recipes/update', 'project:update': '/recipes/update', 'purge': '/commands/tools#remove-what-artisan-made',
   'check:strings': '/commands/checks#translations', 'check:events': '/integrations/events#keep-them-in-sync', 'config:show': '/commands/checks',
+  'app:dashboard': '/recipes/dashboard', 'check:health': '/commands/checks#what-to-fix',
   'route:list': '/architecture/navigation', 'list:pipes': '/architecture/pipeline', 'app:flag': '/architecture/flags', 'artisan.json': '/guide/configuration',
   'firebaseEvent': '/integrations/events', 'event.md': '/integrations/events', 'AdsConstant': '/integrations/remote-config', 'AdPlacements': '/integrations/ads',
   'ScreenConfig': '/architecture/override', 'screenConfig': '/architecture/override', 'ViewModelConfig': '/architecture/override', 'pipeline.kt': '/architecture/pipeline',
@@ -631,7 +634,29 @@ function renderMarkdown(src, fromRepo, path) {
   const html = marked.parse(src, { renderer, gfm: true });
   return (path === '/changelog' ? releases(html) : html)
     .replace(/href="#(\/[^"]*)"/g, (m, route) => `href="${href(route)}"`)   // pages link to each other as #/basics/theme
-    .replace(/src="assets\//g, `src="${ROOT}assets/`);
+    .replace(/src="assets\//g, `src="${ROOT}assets/`)
+    .replace(/href="demo\//g, `href="${ROOT}demo/`);
+}
+
+/**
+ * A picture that opens the real thing: `<a class="try-it" href="demo/dashboard/index.html">`. It loads on a click, in a window
+ * over the page. On a phone, or with Ctrl, the link opens as any link does.
+ */
+function openDemo(e) {
+  const a = e.target.closest && e.target.closest('a.try-it');
+  if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || innerWidth < 760) return;
+  e.preventDefault();
+  try { localStorage.setItem('artisan-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); } catch (x) { /* its own choice then */ }
+  const win = document.createElement('dialog');
+  win.className = 'demo-win';
+  win.setAttribute('aria-label', 'The dashboard of PhotoCraft');
+  win.innerHTML = '<div class="demo-bar"><b>PhotoCraft, a demo app</b><a target="_blank" rel="noopener">Open in a tab</a><button type="button">Close</button></div><iframe title="The dashboard of PhotoCraft"></iframe>';
+  win.querySelector('a').href = win.querySelector('iframe').src = a.href;
+  win.querySelector('button').onclick = () => win.close();
+  win.onclick = (x) => { if (x.target === win) win.close(); };
+  win.onclose = () => { win.remove(); a.focus(); };
+  document.body.append(win);
+  win.showModal();
 }
 
 /* ---------------- loading pages ---------------- */
@@ -1004,6 +1029,7 @@ createApp({
     new MutationObserver(() => mountLives(document)).observe(document.getElementById('app'), { childList: true, subtree: true });
     window.addEventListener('popstate', () => this.route());   // back, forward, and a # typed by hand
     // a link to a docs page: swap the page in place (a new tab or a modified click stays the browser's)
+    document.addEventListener('click', openDemo);
     document.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('a[href]');
       if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target) return;

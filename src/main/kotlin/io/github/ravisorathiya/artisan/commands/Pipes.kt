@@ -7,6 +7,7 @@ import io.github.ravisorathiya.artisan.core.Row
 import io.github.ravisorathiya.artisan.core.Tone
 import io.github.ravisorathiya.artisan.core.Ui
 import io.github.ravisorathiya.artisan.project.Project
+import kotlinx.serialization.Serializable
 import java.io.File
 
 /*
@@ -92,6 +93,26 @@ internal fun pipelineCode(p: Project): Pair<File, String>? {
     return File(module.dir, "src/main/java/${ns.replace('.', '/')}/pipeline") to ns
 }
 
+/** What today's base code needs and a build file from before 0.24.2 / 0.25.0 lacks: anim, `by viewModels`, SavedStateHandle. */
+private fun upgradeBaseBuild(p: Project, latest: (String) -> String?): List<String> {
+    val base = ModuleKind.BASE.pathIn(p)?.let { path -> p.modules.firstOrNull { it.name == path } } ?: return emptyList()
+    val build = base.buildFile ?: return emptyList()
+    val out = mutableListOf<String>()
+    useCore(p, base.name, ModuleKind.ANIM, api = true)?.let { out += "$it: api ${ModuleKind.ANIM.pathIn(p)}" }
+    val tomlFile = File(p.root, "gradle/libs.versions.toml").takeIf { it.isFile }
+    val toml = tomlFile?.readText()
+    val old = build.readText()
+    val (text, catalog) = addLibraries(old, toml, build.name.endsWith(".kts"), BASE_LIBS, latest, config = "api")
+    if (text != old) { build.writeText(text); out += "${p.rel(build)}: the ViewModel libraries screenViewModel uses" }
+    if (tomlFile != null && catalog != null && catalog != toml) tomlFile.writeText(catalog)
+    return out
+}
+
+private val BASE_LIBS = listOf(
+    "androidx.lifecycle:lifecycle-viewmodel-savedstate" to "androidx-lifecycle-viewmodel-savedstate",
+    "androidx.activity:activity-ktx" to "androidx-activity-ktx",
+)
+
 /**
  * Brings an app up to today's Screen Pipeline before make:pipe / make:screen use it: base's engine refreshed, and
  * :core:platform:pipeline written (with bootstrap's `api` line) when the app is from before it. What changed.
@@ -99,6 +120,7 @@ internal fun pipelineCode(p: Project): Pair<File, String>? {
 internal fun ensurePipelineModule(p: Project, latest: (String) -> String? = ::fetchLatestVersion): List<String> {
     if (!ModuleKind.BASE.existsIn(p)) return emptyList()
     val out = refreshCoreCode(p, ModuleKind.BASE).map { (f, what) -> "$f: $what" }.toMutableList()
+    out += upgradeBaseBuild(p, latest)
     if (ModuleKind.PIPELINE.existsIn(p)) return out
     out += ensureCoreModule(p, ModuleKind.PIPELINE, latest).map { "$it: added" }
     val q = Project.find(p.root) ?: p
@@ -264,6 +286,7 @@ internal fun planPipe(p: Project, s: PipeSpec): GenPlan {
 // ---------- list:pipes ----------
 
 /** One row of list:pipes. */
+@Serializable
 internal data class PipeInfo(val name: String, val runs: String, val settings: List<String>, val inPipeline: Boolean, val usedBy: List<String>)
 
 /** The settings and pipes each screen sets in `screenConfig.copy(...)`: screen name → names. */

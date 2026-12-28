@@ -18,10 +18,6 @@ import java.lang.ref.WeakReference
  *     ActivityStack.isInBackground                              // no screen of the app is started
  *
  * Holds weak references: a destroyed screen is never kept alive here.
- *
- * Ported from PDFReaderOrigin's `Tracker` (its activity-stack half). Its app-open half maps to `Ads`:
- * `preventAppOpenAd()` → `Ads.noAppOpen()`, `allowOpenAdToShow()` → `Ads.noAppOpen(0)`,
- * `screenConfig.showAppOpenAd = false` → `Ads.setNoAppOpenOn(...)` in boot/AdsBoot.kt.
  */
 object ActivityStack {
 
@@ -65,7 +61,6 @@ object ActivityStack {
 
     /**
      * No screen of the app is started: the user is in another app (a share sheet, the browser, the home screen).
-     * Same as PDFReader's `isBackgroundDueToExternalActivity()` without the per-activity check.
      */
     val isInBackground: Boolean
         get() = try {

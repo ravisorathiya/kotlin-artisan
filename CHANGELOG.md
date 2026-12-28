@@ -1,12 +1,32 @@
 # Changelog
 
-## Unreleased
+## 0.28.0: see your whole app
 
+- **`artisan app:dashboard`**: the whole app on one page in your browser. It opens on a map of your screens and the taps between them, then
+  a panel for each part: health, modules, ads, events, languages, config, routes, the container, the pipeline, plans. `Ctrl+K` finds anything,
+  every panel names the command behind it, and a page exports as CSV or fills the screen for a demo. `--watch` keeps it up to date while you code. No server: it's a file in the workspace's `dashboard/` folder, which git ignores.
+- **`artisan check:health`**: every check in one list, the worst first: release switches, empty ad ids, routes that open
+  nothing, events, languages, modules in a circle, files over 1,000 lines. On the dashboard each issue has a **?**: it plays the
+  fix in an editor like Android Studio, with your own code. The file lights up in the project tree, the line is found, the change is typed in.
+- **See what the app is made of**: `list:screens`, `list:modules`, `list:bindings`, `list:placements` and `list:keys`.
+- **`artisan project:update`**: moves a whole project to this artisan in one go. It refreshes every module artisan made
+  (prefs, animation, Play Store and bootstrap too, which no command did), the `:ai` workspace and the agent skills, builds the app, and lists what's left:
+  the `.new` files to merge and the steps to do by hand. `--dry-run` shows it first, `--done` closes it.
+- **A migration skill, `project-update`** (`install:skills`): what changed between the project's version and the new one,
+  and the steps to finish, so an agent can do the rest. Ask it: "finish the artisan update".
+- **The project knows its version.** `"artisan"` in `artisan.json`, written by `make:app` and `project:update`. `about`, `version`
+  and `doctor` show it. An older project gets an estimate from its files (`--from x.y.z` corrects it).
+- **Fewer `.new` files.** A file you edited gets one only when artisan's own version of it changed. Move the
+  `artisan:managed` line over when you merge.
+- **Questions are easier to read.** Each one has room around it: the question, a short line that explains it and says what Enter
+  does, and a `>` to type after. Scripts and agents still get one line.
+- `artisan init` works when `artisan.json` holds only the version.
 - **Usage lines say what you can type.** `purge` lists `database`, `app:rotate` lists `land|port|auto`, and
   `open:firebase` lists its pages, in `artisan list` and Tab completion's help.
+- The comments in the generated ads and theme code, and the ads skill, no longer name another app.
 - **New docs.** "Building blocks": the problem each piece of an artisan app solves, where your code goes, and the command
   that shows it. The Screen Pipeline, Events and Remote Config have pages of their own. The command pages have a
-  terminal you can type in.
+  terminal you can type in. "See Your Whole App" has the dashboard of a demo app to try in the browser.
 
 ## 0.27.1: artisan first
 

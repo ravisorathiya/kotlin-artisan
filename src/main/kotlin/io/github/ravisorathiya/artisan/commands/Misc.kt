@@ -44,6 +44,7 @@ private fun version(ctx: Ctx) {
         Row("kotlin-artisan", VERSION),
         UpdateCheck.cachedLatest()?.takeIf { compareVersions(it, VERSION) > 0 }?.let { Row(listOf("Latest release", "$it  (artisan self:update)"), color = Tone.WARN) },
         p?.let { Row("Project", it.root.name) },
+        p?.let { artisanVersionText(it) }?.let { (text, behind) -> Row(listOf("Project's artisan", text), color = if (behind) Tone.WARN else null) },
         p?.let { Row("versionName", it.versionName ?: "?") },
         p?.let { Row("versionCode", it.versionCode ?: "?") },
         Row("Java", System.getProperty("java.version")),
@@ -72,6 +73,10 @@ private fun doctor(ctx: Ctx) {
         val sdk = localSdkDir(p?.root) ?: System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT") ?: throw CliError("sdk.dir not in local.properties and ANDROID_HOME not set")
         if (!File(sdk).isDirectory) throw CliError("does not exist: $sdk")
         sdk
+    }
+    if (p != null && hasArtisanCode(p)) check("Artisan code") {
+        val (text, behind) = artisanVersionText(p) ?: return@check "-"
+        if (behind) throw CliError(text) else text
     }
     check("App module") { p?.appModule?.let { "${it.name} -> ${p.packageName ?: "applicationId not found"}" } ?: throw CliError("no module applies com.android.application") }
     check("adb") { Proc.which("adb")?.path ?: throw CliError("not on PATH - ${adbMissingHint()}") }
@@ -118,12 +123,14 @@ private fun init(ctx: Ctx) {
         return
     }
     val file = File(p.root, Project.CONFIG_FILE)
-    if (file.exists()) throw CliError("${file.name} already exists. Edit it directly.")
+    // a file with only artisan's own version line still gets the rest
+    if (file.exists() && p.config != Config(artisan = p.config.artisan)) throw CliError("${file.name} already exists. Edit it directly.")
     val config = Config(
         `package` = p.packageName,
         appModule = p.appModule?.name,
         notes = p.notes?.let { NotesConfig(p.rel(it.dir)) },
         logcat = LogcatConfig(emptyList()),
+        artisan = p.config.artisan,
     )
     val text = Project.json.encodeToString(Config.serializer(), config)
     Ui.head("artisan.json")

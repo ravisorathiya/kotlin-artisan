@@ -63,7 +63,8 @@ curl -fsSL https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/i
 Open a new terminal and run `artisan doctor`. It needs Java 17+ and, for the phone commands, `adb`. Android Studio
 has both; `artisan setup` puts them on your PATH. More: [Installation](https://ravisorathiya.github.io/kotlin-artisan/#/guide/installation).
 
-**Updating:** `artisan self:update`. artisan also tells you when a new release is out, and asks "Update first?"
+**Updating:** `artisan self:update`, then `artisan project:update` in each project: it refreshes what artisan made, keeps your
+edits, and gives your agent the notes for the rest ([how](https://ravisorathiya.github.io/kotlin-artisan/#/recipes/update)). artisan also tells you when a new release is out, and asks "Update first?"
 before a generator, so you never generate with old templates.
 
 ## How it works
@@ -117,9 +118,15 @@ behind an interface with one line: [Swap a Driver](https://ravisorathiya.github.
 never touches the ones your app owns. `artisan purge <name>` takes a setup out again; `artisan purge undo` brings it
 back.
 
-**5. Check and test.**
+**5. See it, check it, test it.** `app:dashboard` shows the whole app on one page: screens, routes, modules, ads, events, and what to
+fix first. [Try it on a demo app](https://ravisorathiya.github.io/kotlin-artisan/demo/dashboard/), or read
+[See Your Whole App](https://ravisorathiya.github.io/kotlin-artisan/#/recipes/dashboard).
+
+[![The dashboard of a demo app: a map of its screens with arrows between them](docs/assets/dashboard.webp)](https://ravisorathiya.github.io/kotlin-artisan/demo/dashboard/)
 
 ```sh
+artisan app:dashboard     # the app on one page in your browser (--watch keeps it up to date)
+artisan check:health      # everything to fix, the worst first
 artisan check:strings     # missing translations, per module and language
 artisan check:events      # analytics events in code vs. event.md
 artisan app:install       # build, install and launch on the phone
@@ -180,15 +187,15 @@ More: [AI workspace](https://ravisorathiya.github.io/kotlin-artisan/#/workspace/
 | **Capture** | `app:shot` · `app:record` · `app:demo` |
 | **Change how it looks** | `app:dark` · `app:light` · `app:font` · `app:rotate` · `app:lang` |
 | **Test a flow** | `app:open` · `app:text` · `app:flag` · `app:grant` · `app:revoke` · `app:reset-perms` · `app:clear` |
-| **Before you ship** | `check:strings` · `check:events` · `check:staged` · `config:show` · `list:verify` |
-| **See what's there** | `route:list` · `list:pipes` · `list:todo` · `list:plans` |
+| **Before you ship** | `check:health` · `check:strings` · `check:events` · `check:staged` · `config:show` · `list:verify` |
+| **See what's there** | `app:dashboard` · `list:screens` · `route:list` · `list:modules` · `list:bindings` · `list:pipes` · `list:placements` · `list:keys` · `list:todo` · `list:plans` |
 | **Keep files in sync** | `plan:set` · `plan:sync` · `event:sheet` · `event:box` |
 | **Tidy the notes** | `check:links` · `check:assets` · `del:asset` |
 | **In the browser** | `open:firebase` · `open:play` · `open:admob` · `open:report` |
 | **On your computer and phone** | `open:studio` · `open:folder` · `open:app` |
 | **Find your way** | `find` · `list` · `about` · `status` · `stats` · `version` |
 | **Set up this computer** | `setup` · `doctor` · `completion` · `hotkeys` · `self:update` |
-| **Set up a project** | `init` · `hooks` · `install:skills` · `purge` |
+| **Set up a project** | `init` · `hooks` · `project:update` · `install:skills` · `purge` |
 
 <!-- /commands -->
 

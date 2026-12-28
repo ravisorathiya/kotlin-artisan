@@ -38,7 +38,9 @@ class AiRefreshTest {
         val old = "# Skill: old permission text\n"
         f("skill/permission.md").writeText("<!-- artisan:managed ${hashOf(old)} -->\n$old")
         // edited by the developer
-        f("skill/crash_hardening.md").writeText(aiTemplateFile("skill/crash_hardening.md") + "\n## Our own rule\n")
+        f("skill/crash_hardening.md").writeText("<!-- artisan:managed ${hashOf("# old\n")} -->\n# old\n\n## Our own rule\n")
+        // edited, but artisan's own text is the same as today: nothing to merge
+        f("skill/theme.md").writeText(aiTemplateFile("skill/theme.md") + "\nmine\n")
         // from before 0.15 (no marker) and different: treated as edited
         f("skill/analytics_events.md").writeText("# Skill: our analytics notes\n")
 
@@ -47,6 +49,7 @@ class AiRefreshTest {
         assertTrue("## 8. Checklist" in f("skill/permission.md").readText() && managedState(f("skill/permission.md").readText()).second)
         assertTrue(f("skill/crash_hardening.md").readText().endsWith("## Our own rule\n"), "an edited file is never overwritten")
         assertTrue(f("skill/crash_hardening.md.new").isFile && f("skill/analytics_events.md.new").isFile)
+        assertTrue(!f("skill/theme.md.new").exists() && f("skill/theme.md").readText().endsWith("mine\n"))
         assertEquals("# Skill: our analytics notes\n", f("skill/analytics_events.md").readText())
         assertTrue(f("skill/firebase_module.md") in r.added && f("skill/README.md") in r.added && f("scripts/recolor.py") in r.added)
 

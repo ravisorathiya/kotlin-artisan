@@ -87,7 +87,7 @@ Update artisan and the skills come with it. One you changed is kept: the new tex
 
 ```sh
 $ artisan self:update
-$ artisan install:skills
+$ artisan project:update
   artisan-wire-ad/SKILL.md: updated (unchanged by you)
   artisan-network.mdc: you edited it: a .new is next to it
     merge, then delete the .new
@@ -137,6 +137,7 @@ You don't pick a skill: the agent does, from the task. But it's good to know wha
 | Skill | Use it for | Comes with |
 |---|---|---|
 | `artisan` | The commands that generate and check the app | Always |
+| `project-update` | Moving this project to a newer artisan: what changed since its version, and the steps left | Any artisan module |
 | `permission`, `crash-hardening`, `r8-keep` | Runtime permissions, crash stack traces, reflection classes | Always |
 | `dependency-update`, `upgrade`, `release-build` | Libraries, AGP and SDK levels, the signed release | Always |
 | `app-map`, `feature`, `bootstrap`, `theme`, `testing` | The layers, a new screen, the core modules, colours, ViewModel tests | The app |
@@ -159,7 +160,7 @@ Each agent looks in its own folder, so the same skill is written in each:
 ## How a skill stays current
 
 1. Update artisan (`artisan self:update`).
-2. Run a generator, or `artisan install:skills`.
+2. Run `artisan project:update`, a generator, or `artisan install:skills`.
 3. A file you never edited is refreshed. A file you edited keeps your text, and the new version goes next to it as `.new`.
 4. Merge the two, then delete the `.new`.
 

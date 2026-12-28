@@ -82,8 +82,8 @@ internal fun openLines(file: File): List<OpenLine> = file.readLines().mapIndexed
     if (openRegex.containsMatchIn(l) && !Regex("""^\s*(\||Status:)""").containsMatchIn(l)) OpenLine(i + 1, l.trim()) else null
 }
 
-private fun stripBullet(text: String) = text.replace(Regex("""^[*-]\s*(\[.\]\s*)?"""), "")
-private fun stripMarkup(text: String) = text.replace("**", "").replace("`", "")
+internal fun stripBullet(text: String) = text.replace(Regex("""^[*-]\s*(\[.\]\s*)?"""), "")
+internal fun stripMarkup(text: String) = text.replace("**", "").replace("`", "")
 
 private fun writeUtf8(f: File, text: String) = f.writeText(text, Charsets.UTF_8)
 

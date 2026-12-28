@@ -129,7 +129,7 @@ internal fun installRelease(latest: Release, home: File, rerun: List<String>?): 
             .redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD)
             .start()
         Ui.say("Updating to ${latest.version} - it finishes a second after this command exits.", Tone.OK)
-        Ui.say(if (rerun != null) "Then run it again: artisan ${rerun.joinToString(" ") { quoteArg(it) }}" else "Then run: artisan version", Tone.DIM)
+        Ui.say(if (rerun != null) "Then run it again: artisan ${rerun.joinToString(" ") { quoteArg(it) }}" else "Then, in each project: artisan project:update", Tone.DIM)
         return null
     } else {
         // Unix can replace files that are in use.
@@ -138,7 +138,10 @@ internal fun installRelease(latest: Release, home: File, rerun: List<String>?): 
         File(home, "bin").listFiles()?.forEach { it.setExecutable(true) }
         tmp.deleteRecursively()
         Ui.say("Updated to ${latest.version}.", Tone.OK)
-        if (rerun == null) return null
+        if (rerun == null) {
+            Ui.say("Then, in each project: artisan project:update", Tone.DIM)
+            return null
+        }
         Ui.say("Running it again on ${latest.version}: artisan ${rerun.joinToString(" ") { quoteArg(it) }}", Tone.DIM)
         return ProcessBuilder(listOf(File(home, "bin/artisan").absolutePath) + rerun).inheritIO().start().waitFor()
     }
@@ -147,7 +150,7 @@ internal fun installRelease(latest: Release, home: File, rerun: List<String>?): 
 private fun quoteArg(a: String) = if (a.isEmpty() || a.any { it.isWhitespace() || it == '"' }) "\"" + a.replace("\"", "\\\"") + "\"" else a
 
 /** Commands that write a setup: a newer artisan writes newer templates, so they offer to update first. */
-internal fun updatesBefore(command: String) = command.startsWith("make:") || command == "install:skills"
+internal fun updatesBefore(command: String) = command.startsWith("make:") || command == "install:skills" || command == "project:update"
 
 /**
  * Whether to offer the update before [command]: a newer release is known, the person didn't say no to that version,

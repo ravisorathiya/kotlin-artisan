@@ -343,7 +343,7 @@ internal fun migrateAnalyticsFile(p: Project, fm: FirebaseModule): String? {
 
 internal class ModuleRefresh(
     val updated: List<String>, val added: List<String>, val patched: List<String>, val newCopies: List<String>, val same: List<String>,
-    /** Not written by this artisan but already has what it needs (an Analytics.kt patched earlier): left as is. */
+    /** Edited, and nothing new for it (artisan's own text is the same, or an Analytics.kt patched earlier): left as is. */
     val kept: List<String> = emptyList(),
     /** An edited Analytics.kt moved to Event Box 1.5.0 in place (setAvailability, setBubbleStyle); the rest kept. */
     val migrated: List<String> = emptyList(),
@@ -387,7 +387,8 @@ internal fun refreshFirebaseModule(p: Project, fm: FirebaseModule): ModuleRefres
                 f.writeText(if (up.replace("\r\n", "\n") == tpl) written else up)
                 patched += rel
             }
-            else -> { File(f.parentFile, f.name + ".new").writeText(tpl); newCopies += "$rel.new" }
+            sameTemplate(f.readText(), written) -> kept += rel
+            else -> { File(f.parentFile, f.name + ".new").writeText(written); newCopies += "$rel.new" }
         }
     }
     // today's TestAdIds reads AppSwitches.TEST_AD_IDS: an older AppSwitches (yours) gets the switch, nothing else changes
@@ -508,8 +509,8 @@ internal fun addPerfMonitoring(p: Project, fm: FirebaseModule, latest: (String) 
     return changed to notes
 }
 
-/** make:firebase when the module is already there: refresh its code, wire the Application, report. */
-internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
+/** make:firebase when the module is already there: refresh its code, wire the Application, report ([brief]: only what changed). */
+internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule, brief: Boolean = false) {
     Ui.say("${fm.name} is already here: bringing it up to this artisan (your config values and AdsConstant stay as they are).", Tone.DIM)
     // today's code reads :config: an older AppSwitches (DebugConfig before 0.23) is split into it first, values kept
     val (configRows, configNotes) = upgradeToConfig(p)
@@ -554,8 +555,8 @@ internal fun updateFirebaseModule(ctx: Ctx, p: Project, fm: FirebaseModule) {
             dc.changed.keys.map { Row(listOf(it, dc.what[it] ?: "changed"), colors = listOf(null, Tone.WARN)) } +
             perf.map { Row(listOf(it, "Performance Monitoring added (firebase-perf)"), colors = listOf(null, Tone.WARN)) } +
             r.newCopies.map { Row(listOf(it, "you changed this file: the new version is next to it, merge then delete the .new"), colors = listOf(null, Tone.WARN)) } +
-            r.kept.map { Row(listOf(it, "has the builder (your version, left as is)"), colors = listOf(Tone.DIM, Tone.DIM)) } +
-            r.same.map { Row(listOf(it, "already current"), colors = listOf(Tone.DIM, Tone.DIM)) },
+            (if (brief) emptyList() else r.kept).map { Row(listOf(it, "your version, left as is (nothing new from artisan)"), colors = listOf(Tone.DIM, Tone.DIM)) } +
+            (if (brief) emptyList() else r.same).map { Row(listOf(it, "already current"), colors = listOf(Tone.DIM, Tone.DIM)) },
         empty = "Nothing to update",
     )
     wiring.done?.let { Ui.say("  $it", Tone.OK) }
@@ -576,6 +577,18 @@ internal fun managedSource(name: String, text: String): String = when {
     name.endsWith(".kt") || name.endsWith(".gradle") -> "// artisan:managed ${hash12(text)}\n$text"
     name.endsWith(".pro") -> "# artisan:managed ${hash12(text)}\n$text"
     else -> managed(name, text)
+}
+
+private val ANY_MARKER = Regex("""artisan:managed ([0-9a-f]{12})""")
+
+/**
+ * True when the edited file [existing] was edited from the same template [written] is made of: its marker still holds
+ * the hash of the text artisan wrote. There is nothing new to merge then, so no `.new`. A `.new` carries its marker
+ * too: who merges it moves the marker line over, and the file stays quiet until artisan's version changes again.
+ */
+internal fun sameTemplate(existing: String, written: String): Boolean {
+    val old = ANY_MARKER.find(existing)?.groupValues?.get(1) ?: return false
+    return old == ANY_MARKER.find(written)?.groupValues?.get(1)
 }
 
 /** Like managedState, for both marker styles. */

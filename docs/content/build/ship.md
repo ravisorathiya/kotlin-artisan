@@ -60,10 +60,11 @@ warns about any you missed.
 
 ### Build the AAB
 
-One last check, then the bundle:
+One last look, then the bundle. `check:health` lists what isn't ready for a release, and
+[the dashboard](#/recipes/dashboard) shows how to fix each line:
 
 ```sh
-artisan check:events
+artisan check:health
 artisan make:aab --release
 ```
 

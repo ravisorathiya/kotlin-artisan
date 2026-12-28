@@ -20,6 +20,7 @@ Written by agents for agents: it doesn't need polish, but it must be accurate, s
 | `core/integration/ads/` (a Gradle module) | Every ad: banner, native, interstitial, app open, splash, More Apps fallback. Not part of `:ai` | `make:ads` |
 | [`skill/`](#skill) | Reusable how-tos: the workflow itself, logging, permission flow, analytics events, crash hardening | `make:firebase`, `make:ads` |
 | [`scripts/`](#scripts) | Helper scripts agents run (resource variants, bulk edits, checks) | |
+| `dashboard/` | The app on one page: screens, modules, ads, events, what to fix. Generated and git-ignored: never edit it | `app:dashboard`, `check:health`, `list:screens` |
 | [`assets/`](#assets) | Screenshots, mockups, screen recordings | `app:shot`, `app:record`, `make:bug --shot` |
 | `README.md` | These rules | `check:links` |
 

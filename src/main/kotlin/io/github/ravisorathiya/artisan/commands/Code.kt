@@ -6,7 +6,9 @@ import io.github.ravisorathiya.artisan.core.Row
 import io.github.ravisorathiya.artisan.core.Tone
 import io.github.ravisorathiya.artisan.core.Ui
 import io.github.ravisorathiya.artisan.project.Module
+import io.github.ravisorathiya.artisan.project.Project
 import org.w3c.dom.Element
+import kotlinx.serialization.Serializable
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -39,15 +41,21 @@ internal fun sourceFiles(module: Module, names: List<Regex>): List<File> {
     return src.walkTopDown().onEnter { it.name != "build" }.filter { f -> f.isFile && names.any { it.matches(f.name) } }.toList()
 }
 
-private fun checkStrings(ctx: Ctx) {
-    val p = ctx.project
-    val only = ctx.args
-    val verbose = ctx.verbose || only.isNotEmpty()
+/** One language of a module next to its values/strings.xml. */
+@Serializable
+internal class LangDiff(val missing: List<String>, val extra: List<String>)
 
-    class Diff(val missing: List<String>, val extra: List<String>)
-    class Result(val module: String, val keys: Int, val per: Map<String, Diff>)
+/** A module's strings: how many, and what each language misses. */
+@Serializable
+internal class ModuleStrings(val module: String, val keys: Int, val per: Map<String, LangDiff>)
 
-    val results = p.modules.mapNotNull { m ->
+/** Keys make:lang copied in English into one language of one module, not translated yet. */
+@Serializable
+internal class WaitingStrings(val module: String, val lang: String, val keys: List<String>)
+
+/** Every module with strings, compared with its languages (all, or [only] these). */
+internal fun moduleStrings(p: Project, only: List<String> = emptyList()): List<ModuleStrings> =
+    p.modules.mapNotNull { m ->
         val res = File(m.dir, "src/main/res")
         val base = File(res, "values/strings.xml")
         if (!base.isFile) return@mapNotNull null
@@ -58,10 +66,24 @@ private fun checkStrings(ctx: Ctx) {
             .filter { only.isEmpty() || it.first in only }
             .associate { (lang, dir) ->
                 val keys = stringKeys(File(dir, "strings.xml"))
-                lang to Diff((baseKeys - keys).sorted(), (keys - baseKeys).sorted())
+                lang to LangDiff((baseKeys - keys).sorted(), (keys - baseKeys).sorted())
             }
-        Result(m.name, baseKeys.size, per)
+        ModuleStrings(m.name, baseKeys.size, per)
     }
+
+/** The strings still carrying [TRANSLATE_MARKER], per module and language. */
+internal fun waitingStrings(p: Project, only: List<String> = emptyList()): List<WaitingStrings> = p.modules.flatMap { m ->
+    val res = File(m.dir, "src/main/res")
+    (res.listFiles() ?: emptyArray()).filter { it.isDirectory && LANG_DIR.matches(it.name) }
+        .map { it.name.removePrefix("values-") }.sorted().filter { only.isEmpty() || it in only }
+        .mapNotNull { lang -> untranslatedKeys(File(res, "values-$lang/strings.xml")).ifEmpty { null }?.let { WaitingStrings(m.name, lang, it) } }
+}
+
+private fun checkStrings(ctx: Ctx) {
+    val p = ctx.project
+    val only = ctx.args
+    val verbose = ctx.verbose || only.isNotEmpty()
+    val results = moduleStrings(p, only)
     val langs = results.flatMap { it.per.keys }.distinct().sorted()
 
     var totalMissing = 0
@@ -93,16 +115,11 @@ private fun checkStrings(ctx: Ctx) {
     Ui.say("  Total missing: $totalMissing", if (totalMissing > 0) Tone.WARN else Tone.OK)
 
     // Copied in English by make:lang, still waiting for a translation.
-    val waiting = p.modules.flatMap { m ->
-        val res = File(m.dir, "src/main/res")
-        (res.listFiles() ?: emptyArray()).filter { it.isDirectory && LANG_DIR.matches(it.name) }
-            .map { it.name.removePrefix("values-") }.sorted().filter { only.isEmpty() || it in only }
-            .flatMap { lang -> untranslatedKeys(File(res, "values-$lang/strings.xml")).map { Triple(m.name, lang, it) } }
-    }
+    val waiting = waitingStrings(p, only)
     if (waiting.isNotEmpty()) {
         Ui.table(
             "Waiting for translation (copied in English by make:lang)", listOf("Module", "Lang", "Keys"),
-            waiting.groupBy { it.first to it.second }.map { (k, v) -> Row(listOf(k.first, k.second, if (verbose) v.joinToString(", ") { it.third } else "${v.size}"), colors = listOf(null, null, Tone.WARN)) },
+            waiting.map { w -> Row(listOf(w.module, w.lang, if (verbose) w.keys.joinToString(", ") else "${w.keys.size}"), colors = listOf(null, null, Tone.WARN)) },
         )
     }
     if (!verbose) Ui.say("  Key names: artisan check:strings -v   (or one language: artisan check:strings ur)", Tone.DIM)
@@ -117,23 +134,27 @@ internal fun untranslatedKeys(file: File): List<String> {
     return file.readLines().filter { TRANSLATE_MARKER in it }.mapNotNull { Regex("""name\s*=\s*"([^"]+)"""").find(it)?.groupValues?.get(1) }
 }
 
-private fun codeGlobs(ctx: Ctx, base: List<String>) = (base + ctx.project.config.extraSources).map { glob(it) }
+/** One TODO / FIXME / HACK comment. */
+@Serializable
+internal class TodoHit(val module: String, val kind: String, val file: String, val line: Int, val text: String)
 
-private fun listTodo(ctx: Ctx) {
-    val p = ctx.project
-    val names = codeGlobs(ctx, listOf("*.kt", "*.kts", "*.java", "*.gradle"))
+/** The TODO / FIXME / HACK comments of the modules whose name contains one of [only] (none: every module). */
+internal fun todoHits(p: Project, only: List<String> = emptyList()): List<TodoHit> {
+    val names = (listOf("*.kt", "*.kts", "*.java", "*.gradle") + p.config.extraSources).map { glob(it) }
     val tag = Regex("""\b(TODO|FIXME|HACK)\b""")
     // `list:todo pdf` -> only modules whose name contains "pdf"
-    val modules = p.codeModules.filter { m -> ctx.args.isEmpty() || ctx.args.any { m.name.contains(it, ignoreCase = true) } }
-    class Hit(val module: String, val kind: String, val where: String, val text: String)
-    val hits = modules.flatMap { m ->
+    return p.codeModules.filter { m -> only.isEmpty() || only.any { m.name.contains(it, ignoreCase = true) } }.flatMap { m ->
         sourceFiles(m, names).flatMap { f ->
             f.readLines().mapIndexedNotNull { i, line ->
                 val kind = tag.find(line)?.value ?: return@mapIndexedNotNull null
-                Hit(m.name, kind, "${f.name}:${i + 1}", line.trim().replace(Regex("""^(//+|\*|#)\s*"""), ""))
+                TodoHit(m.name, kind, p.rel(f), i + 1, line.trim().replace(Regex("""^(//+|\*|#)\s*"""), ""))
             }
         }
     }
+}
+
+private fun listTodo(ctx: Ctx) {
+    val hits = todoHits(ctx.project, ctx.args)
     val detailed = ctx.verbose || ctx.args.isNotEmpty() || hits.size <= 40
     if (!detailed || hits.size > 40) {
         val byModule = hits.groupBy { it.module }
@@ -146,24 +167,30 @@ private fun listTodo(ctx: Ctx) {
     }
     if (detailed) {
         Ui.table("TODO / FIXME / HACK (${hits.size})", listOf("Module", "Kind", "File:line", "Comment"),
-            hits.map { Row(listOf(it.module, it.kind, it.where, it.text), colors = listOf(null, if (it.kind == "TODO") null else Tone.WARN, Tone.DIM, null)) },
+            hits.map { Row(listOf(it.module, it.kind, "${it.file.substringAfterLast('/')}:${it.line}", it.text), colors = listOf(null, if (it.kind == "TODO") null else Tone.WARN, Tone.DIM, null)) },
             empty = "none - clean")
     } else {
         Ui.say("  Details: artisan list:todo -v   or one module: artisan list:todo <name>", Tone.DIM)
     }
 }
 
+/** A Kotlin file and its length. */
+internal class FileLines(val file: File, val lines: Int)
+
+/** [m]'s Kotlin files with their lines. */
+internal fun kotlinFiles(m: Module): List<FileLines> = sourceFiles(m, listOf(glob("*.kt"))).map { f -> FileLines(f, f.readLines().size) }
+
 private fun stats(ctx: Ctx) {
     val p = ctx.project
     val extra = p.config.extraSources.map { glob(it) }
-    class FileLines(val file: File, val lines: Int)
     val allKt = mutableListOf<FileLines>()
     var sum = IntArray(5)
     val rows = p.codeModules.map { m ->
-        val kt = sourceFiles(m, listOf(glob("*.kt")))
+        val kt = kotlinFiles(m)
         val java = sourceFiles(m, listOf(glob("*.java")))
         val other = if (extra.isEmpty()) emptyList() else sourceFiles(m, extra)
-        val ktLines = kt.sumOf { f -> f.readLines().size.also { allKt += FileLines(f, it) } }
+        val ktLines = kt.sumOf { it.lines }
+        allKt += kt
         val javaLines = java.sumOf { it.readLines().size }
         val otherLines = other.sumOf { it.readLines().size }
         sum = intArrayOf(sum[0] + kt.size, sum[1] + ktLines, sum[2] + java.size, sum[3] + javaLines, sum[4] + otherLines)

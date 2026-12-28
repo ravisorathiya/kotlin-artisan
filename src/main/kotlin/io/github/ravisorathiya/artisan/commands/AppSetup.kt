@@ -84,7 +84,8 @@ internal fun refreshCoreCode(p: Project, kind: ModuleKind): List<Pair<String, St
         when {
             body.replace("\r\n", "\n") == t -> {}
             unedited -> { file.writeText(written); out += p.rel(file) to "updated (you hadn't changed it)" }
-            else -> { File(file.parentFile, file.name + ".new").writeText(t); out += p.rel(file) + ".new" to "you changed ${file.name}: merge the new version, then delete the .new" }
+            sameTemplate(file.readText(), written) -> {}
+            else -> { File(file.parentFile, file.name + ".new").writeText(written); out += p.rel(file) + ".new" to "you changed ${file.name}: merge the new version, then delete the .new" }
         }
     }
     return out
@@ -123,7 +124,7 @@ internal fun useCore(p: Project, module: String, kind: ModuleKind, api: Boolean)
  * it (adding the entry at the latest version), else as a coordinate. Returns the new build text and catalog text.
  */
 internal fun addLibraries(
-    build: String, toml: String?, kts: Boolean, libs: List<Pair<String, String>>, latest: (String) -> String?,
+    build: String, toml: String?, kts: Boolean, libs: List<Pair<String, String>>, latest: (String) -> String?, config: String = "implementation",
 ): Pair<String, String?> {
     var b = build
     var t = toml
@@ -135,8 +136,8 @@ internal fun addLibraries(
         val version by lazy { latest(mavenMetadata(lib)) ?: CORE_FALLBACKS.getValue(lib) }
         val line = if (catalog) {
             val k = existing ?: key.also { t = addTomlEntry(t!!, "libraries", "$key = { module = \"$lib\", version = \"$version\" }") }
-            "implementation(libs.${catalogAccessor(k)})"
-        } else if (kts) "implementation(\"$lib:$version\")" else "implementation '$lib:$version'"
+            "$config(libs.${catalogAccessor(k)})"
+        } else if (kts) "$config(\"$lib:$version\")" else "$config '$lib:$version'"
         b = addDependencyLine(b, line)
     }
     return b to t

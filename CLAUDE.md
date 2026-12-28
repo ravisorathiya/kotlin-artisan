@@ -49,6 +49,8 @@ copy in the scratch folder.
 6. It touches the `:ai` workspace: `src/main/resources/templates/ai/` (✔ a new skill is listed in `skill/README.md`
    and the workspace `README.md`).
 7. ✔ `CHANGELOG.md` entry `## x.y.z: ...` = `version` in `build.gradle.kts` (one version per feature).
+   It changes generated code: `templates/upgrade/next.md` says what an existing project gets and what is left by hand
+   (`<version>.md` + a line in `versions.txt` on a release ✔). `project:update` and its skill read it.
 8. A test for parsing / detection / file-editing logic.
 9. `ai/`: the plan's **Done**, and its stage with `artisan plan:set <plan> <stage>` (that rewrites the overview row
    and `plan/MASTER_OVERVIEW.md`; never edit those tables by hand). `ai/.../skill/workflow.md` has the rules.

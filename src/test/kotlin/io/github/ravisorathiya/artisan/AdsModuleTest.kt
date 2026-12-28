@@ -294,7 +294,7 @@ class AdsModuleTest {
         // the app adds a placement, edits Interstitial.kt, restyles a layout, and a file goes missing
         val placements = read("$base/AdPlacements.kt").replace("object AdPlacements {\n", "object AdPlacements {\n    val home = Placement.banner(\"home\", unit = { AdsConstant.mainNativeAd })\n")
         write("$base/AdPlacements.kt", placements)
-        write("$base/inter/Interstitial.kt", read("$base/inter/Interstitial.kt").replace("Preloaded by", "Our change. Preloaded by"))
+        write("$base/inter/Interstitial.kt", read("$base/inter/Interstitial.kt").replace("Preloaded by", "Our change. Preloaded by").replaceFirst(Regex("managed [0-9a-f]{12}"), "managed 000000000000"))
         write("core/integration/ads/src/main/res/layout/native_small.xml", read("core/integration/ads/src/main/res/layout/native_small.xml") + "<!-- restyled -->")
         // a 0.21 module: the old layout names, one restyled
         write("core/integration/ads/src/main/res/layout/ads_native_medium.xml", managedXml("<LinearLayout />"))

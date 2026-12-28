@@ -14,7 +14,14 @@ value by value, and says what each must be for the Play Store. Only a few need a
 ::: steps
 ### Check everything is in sync
 
-Start with what a release can't fix afterwards: a missing translation, an undocumented event, a to-do you forgot.
+Start with one list of everything that isn't ready, the worst first:
+
+```sh
+artisan check:health
+```
+
+Not sure how to fix a line? `artisan app:dashboard` shows the same list, and the **?** next to each issue
+[plays the fix](#/recipes/dashboard) in your own code. Then the details a release can't fix afterwards: a missing translation, an undocumented event, a to-do you forgot.
 
 ```sh
 artisan check:strings          # no missing translations

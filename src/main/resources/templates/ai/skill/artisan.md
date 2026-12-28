@@ -30,7 +30,7 @@ goes to an agent it prints compact tab-separated rows (`== Title ==`, a header l
 
 Re-running a generator **updates** the files artisan owns and never overwrites the ones the app owns
 (`AdsConstant` values, `AdPlacements.kt`, `Routes.kt`, `Bootstrap.kt`, `app_colors.xml`). So after an artisan update,
-re-run the generator instead of editing generated files by hand.
+run `artisan project:update` instead of editing generated files by hand.
 
 Don't add a command for one item: one string, one event row or one permission is written in the code, and the
 checks below keep it honest.
@@ -41,16 +41,23 @@ checks below keep it honest.
 |---|---|
 | The app at a glance: version, SDKs, core modules, features, routes, providers, release state | `artisan about` |
 | Every switch in the config folder and its value; what a release still needs | `artisan config:show [file]` |
+| Every screen: module, route, layout, ViewModel, events, ads, the screens it opens | `artisan list:screens` |
+| The module graph: what each uses, what uses it, circles | `artisan list:modules` |
+| What the container binds, and its provider | `artisan list:bindings` |
+| Every ad placement and where it shows; every Remote Config key | `artisan list:placements`, `artisan list:keys` |
 | Every route, the Activity it opens and its module | `artisan route:list` |
 | Every screen pipe, its setting and the screens that set it | `artisan list:pipes` |
 | The feature flags and the phone's overrides | `artisan config:show features`, `artisan app:flag` |
 
-Read these instead of guessing from memory: they read the code each time.
+Read these instead of guessing from memory: they read the code each time. In an app you don't know, start with
+`artisan list:screens` and `artisan check:health`. The developer sees the same as a page with `artisan app:dashboard`
+(`--no-open` when you run it); its folder `dashboard/` is generated and git-ignored, never edit it.
 
 ## 3. Check before a commit
 
 | Check | Run |
 |---|---|
+| Everything at once, the worst first | `artisan check:health` |
 | Every string translated in every language | `artisan check:strings` |
 | Every `firebaseEvent` documented in the events table, and the sheet current | `artisan check:events` |
 | What's staged (strings, events, links, assets) | `artisan check:staged` |
@@ -69,11 +76,13 @@ screenshot, `app:dark on|off`, `app:lang <code>`, `app:font <scale>` and `app:ro
 - `artisan purge <what>` removes what a generator wrote (`ads`, `firebase`, `ai`, `feature <name>`, `skills`). It
   shows everything first and stops if your code still uses it; `artisan purge undo` brings it back.
 - `artisan self:update` installs the latest artisan. Before a generator, artisan offers to update first.
+- `artisan project:update` then moves this project to it: every module artisan made, the workspace and the skills. The
+  installed skill `artisan-project-update` has what changed since this project's version and how to finish.
 - `artisan install:skills` refreshes these agent skills (after an update, or when a new module came in).
 
 ## Checklist
 
-1. Unsure where it goes: `artisan about`, `artisan route:list`, `artisan config:show`.
+1. Unsure where it goes: `artisan about`, `artisan list:screens`, `artisan route:list`, `artisan config:show`.
 2. New UI or module: the generator first (`make:screen`, `make:feature`, `make:ads`...), then your code.
 3. Follow the skill for the area (app map, feature, ads, Firebase, theme, logging).
 4. `artisan check:strings` and `artisan check:events` before the commit.

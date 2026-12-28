@@ -235,7 +235,8 @@ internal fun refreshAdsModule(p: Project, module: Module, pkg: String, fm: Fireb
         when {
             body.replace("\r\n", "\n") == t -> { if (!unedited) f.writeText(written); row(f, "already current", Tone.DIM) }
             unedited || hash12(normalized(raw)) in OLD_ADS_TEMPLATES -> { f.writeText(written); row(f, "updated (you hadn't changed it)", Tone.OK) }
-            else -> { File(f.parentFile, f.name + ".new").writeText(t); row(File(f.parentFile, f.name + ".new"), "you changed ${f.name}: the new version is next to it, merge then delete the .new", Tone.WARN) }
+            sameTemplate(raw, written) -> row(f, "your version, left as is (nothing new from artisan)", Tone.DIM)
+            else -> { File(f.parentFile, f.name + ".new").writeText(written); row(File(f.parentFile, f.name + ".new"), "you changed ${f.name}: the new version is next to it, merge then delete the .new", Tone.WARN) }
         }
     }
     val res = File(module.dir, "src/main/res")
@@ -348,8 +349,8 @@ internal fun upgradeAdsBuild(p: Project, buildFile: File, latest: (String) -> St
     return build.takeIf { it != start }
 }
 
-/** make:ads when the module is there: refresh it, then the event rows and the agents' skill. */
-internal fun updateAdsModule(ctx: Ctx, p: Project, module: Module, pkg: String) {
+/** make:ads when the module is there: refresh it, then the event rows and the agents' skill ([brief]: only what changed). */
+internal fun updateAdsModule(ctx: Ctx, p: Project, module: Module, pkg: String, brief: Boolean = false) {
     val fm = findFirebaseModule(p) ?: throw io.github.ravisorathiya.artisan.core.CliError("No Firebase module: the ads module reads its keys from it.")
     Ui.say("${module.name} is already here: bringing it up to this artisan (AdPlacements.kt and AdsConstant stay yours).", Tone.DIM)
     // today's Ads.kt reads the app's theme (setColors { }): the theme module comes first when it's missing
@@ -369,9 +370,10 @@ internal fun updateAdsModule(ctx: Ctx, p: Project, module: Module, pkg: String) 
     dropOldAdEvents(p)?.let { Ui.say("  event.md: $it old ad event rows removed (now <placement>_native_show, <screen>_inter_show ...)", Tone.DIM) }
     val fixed = documentAdsModuleEvents(p, adsSourceDir(module, pkg))
     val placed = (documentPlacementEvents(p, r.placements) ?: 0) + (documentScreenEvents(p) ?: 0)
-    Ui.table("make:ads: update ${module.name}", listOf("File", "What"), r.rows, empty = "Nothing to update")
+    Ui.table("make:ads: update ${module.name}", listOf("File", "What"), if (brief) r.rows.filter { it.colors.getOrNull(1) != Tone.DIM } else r.rows, empty = "Nothing to update")
     if (fixed != null || placed > 0) Ui.say("  event.md: ${(fixed ?: 0) + placed} rows added (the module's own events and your placements'), the sheet too", Tone.DIM)
     r.notes.forEach { Ui.say("  $it", Tone.WARN) }
+    if (brief) return
     Ui.say("  Sync Gradle. The calls: Ads.banner / Ads.native / Ads.inter / Ads.interThenFinish / Ads.splash, with the placements in ${p.rel(r.placements)}.", Tone.DIM)
     Ui.say("  The old calls (BannerAds.show, NativeAds.show, Interstitial.show, SplashAd.show) still work, marked deprecated: Android Studio offers the replacement.", Tone.DIM)
 }

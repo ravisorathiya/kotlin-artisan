@@ -124,6 +124,7 @@ More in [Phone](#/commands/phone).
 
 | Command | What it does |
 |---|---|
+| `check:health` | Everything to fix in one list: release switches, ad ids, routes, events, languages, modules, big files |
 | `check:strings [lang] [-v]` | Missing/extra translations per module and language |
 | `check:events` | firebaseEvent calls in the code vs event.md, both ways, plus names that break the rules |
 | `check:staged` | What the pre-commit hook checks: staged firebaseEvent / string changes |
@@ -134,8 +135,14 @@ More in [Phone](#/commands/phone).
 
 | Command | What it does |
 |---|---|
+| `app:dashboard [--watch] [--no-open]` | The whole app on one page in your browser: screens, routes, modules, ads, events, and what to fix |
+| `list:screens` | Every screen: its module, route, layout, ViewModel, events, ads, and the screens it opens |
 | `route:list` | Every route: its name, the screen it opens, its module, and what it takes to open it (needs, onlyWhen, guards) |
+| `list:modules` | Every module: what it uses, what uses it, its size; circles and unused ones flagged |
+| `list:bindings` | What the container binds: each type, what makes it, once or each time, its provider |
 | `list:pipes` | Every screen pipe: when it runs, the ScreenConfig setting it reads, the screens that set it |
+| `list:placements` | Every ad placement: format, size, its ad unit and switch keys, and where it shows |
+| `list:keys` | Every Remote Config key: type, default, its test and live value; the empty live ones flagged |
 | `list:todo [module] [-v]` | TODO / FIXME / HACK comments in source |
 | `list:plans` | Every plan with its status |
 
@@ -216,6 +223,7 @@ More in [Open, Build, Tools](#/commands/tools).
 |---|---|
 | `init [notes]` | Create artisan.json (or a notes workspace with: init notes) |
 | `hooks [install\|uninstall\|status]` | Git hooks: block commits with event.md or translations out of sync |
+| `project:update [--dry-run] [--done] [--from x.y.z] [--no-verify]` | Bring this project's artisan modules, workspace and agent skills up to this artisan, and list what's left to do |
 | `install:skills [--agent claude\|codex\|cursor] [--all]` | Install the project's agent skills (Claude Code, Codex / AGENTS.md, Cursor) for the modules it has, so agents use them |
 | `purge [ai\|ads\|firebase\|database\|permission\|notes\|hooks\|config\|release\|skills\|feature <name>\|pipe <name>\|guard <name>\|all\|undo] [--dry-run]` | Remove what artisan generated (a module, the :ai workspace, hooks...): shows everything first, stops if your code still uses it |
 

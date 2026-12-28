@@ -44,6 +44,9 @@ artisan check:strings          # what's not translated, per module and language
 artisan app:dark on            # your app in dark mode, on the phone
 ```
 
+Want to see the app instead of reading lists? [`artisan app:dashboard`](#/recipes/dashboard) draws its screens and modules on one page. It
+needs a small `:ai` folder for that page, so run `artisan make:ai` first, on the branch of the next step.
+
 ### Make a branch
 
 From here on, files change. A clean branch makes every change easy to see, and easy to throw away:

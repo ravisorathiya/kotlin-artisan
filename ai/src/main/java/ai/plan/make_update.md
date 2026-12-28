@@ -1,6 +1,6 @@
 # make:update
 
-Version: 0.29.0
+Version: 0.30.0
 Workflow: v_0_17
 Summary: `make:update`: in-app update + review in `:core:firebase`
 Status: `[ ]`

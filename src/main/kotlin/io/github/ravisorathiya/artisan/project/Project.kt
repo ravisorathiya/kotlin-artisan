@@ -31,6 +31,8 @@ data class Config(
     val hotkeys: Map<String, String> = emptyMap(),
     /** Locales `make:lang` adds when given none, e.g. ["ar", "de", "pt-rBR"]. */
     val languages: List<String> = emptyList(),
+    /** The artisan version the project's generated code is on. Written by make:app and project:update. */
+    val artisan: String? = null,
 )
 
 data class Module(val name: String, val dir: File) {

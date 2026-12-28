@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/build/ship.md ade5ba4d499f -->
+  <!-- written by site/pages.js from content/build/ship.md 4b0223b58d4d -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Translate, test and ship an Android app · kotlin-artisan</title>
@@ -66,8 +66,9 @@ command copies them over, and marks each one that still needs a translation:</p>
 <div class="code-block"><div class="code-title" title="config/.../config/app.kt">config/.../config/app.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">const val EVENT_BOX = false   // was true
 const val LIVE_ADS = true     // was false</code></pre></div></div><p>Then your AdMob app id in <code>config/ads.kt</code> (<code>APP_ID_LIVE</code>) and every <code>live = &quot;&quot;</code> unit in <a class="term" href="/kotlin-artisan/integrations/remote-config/"><code>AdsConstant</code></a>. A release build
 warns about any you missed.</p>
-<h3 id="build-the-aab">Build the AAB</h3><p>One last check, then the bundle:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan check:eventsartisan make:aab --release</code></pre></div></div><p>The first release build asks: create a new key, or use one you have. It names the file after you, the app, the
+<h3 id="build-the-aab">Build the AAB</h3><p>One last look, then the bundle. <a class="term" href="/kotlin-artisan/commands/checks/#what-to-fix"><code>check:health</code></a> lists what isn&#39;t ready for a release, and
+<a href="/kotlin-artisan/recipes/dashboard/">the dashboard</a> shows how to fix each line:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan check:healthartisan make:aab --release</code></pre></div></div><p>The first release build asks: create a new key, or use one you have. It names the file after you, the app, the
 version and the date, and puts a universal APK next to it, so you can install exactly what you upload. Back up the
 key: without it, Play takes no more updates. Every question it asks: <a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a>.</p>
 </div>
@@ -141,6 +142,7 @@ file. And when the first bug report comes in, <a href="/kotlin-artisan/recipes/q
     </ul>
     <p>Recipes</p>
     <ul>
+      <li><a href="/kotlin-artisan/recipes/dashboard/">See Your Whole App</a></li>
       <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>

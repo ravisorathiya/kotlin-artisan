@@ -12,6 +12,10 @@ import io.github.ravisorathiya.artisan.commands.registerPipes
 import io.github.ravisorathiya.artisan.commands.registerRouting
 import io.github.ravisorathiya.artisan.commands.registerInspect
 import io.github.ravisorathiya.artisan.commands.registerFlags
+import io.github.ravisorathiya.artisan.commands.registerBlocks
+import io.github.ravisorathiya.artisan.commands.registerScreens
+import io.github.ravisorathiya.artisan.commands.registerHealth
+import io.github.ravisorathiya.artisan.commands.registerDashboard
 import io.github.ravisorathiya.artisan.commands.registerDatabase
 import io.github.ravisorathiya.artisan.commands.registerApp
 import io.github.ravisorathiya.artisan.commands.registerCode
@@ -25,6 +29,12 @@ import io.github.ravisorathiya.artisan.commands.registerPurge
 import io.github.ravisorathiya.artisan.commands.registerSetup
 import io.github.ravisorathiya.artisan.commands.registerSkills
 import io.github.ravisorathiya.artisan.commands.afterGeneratorSkills
+import io.github.ravisorathiya.artisan.commands.hasArtisanCode
+import io.github.ravisorathiya.artisan.commands.projectVersion
+import io.github.ravisorathiya.artisan.commands.registerProjectUpdate
+import io.github.ravisorathiya.artisan.commands.rememberVersion
+import io.github.ravisorathiya.artisan.commands.ProjectVersion
+import io.github.ravisorathiya.artisan.commands.sayWhenBehind
 import io.github.ravisorathiya.artisan.commands.registerTerminal
 import io.github.ravisorathiya.artisan.commands.StatusCache
 import io.github.ravisorathiya.artisan.commands.registerUpdate
@@ -51,6 +61,7 @@ fun registerBuiltIns() {
     registerApp()
     registerOpen()
     registerUpdate()
+    registerProjectUpdate()
     registerSkills()
     registerSetup()
     registerCompletion()
@@ -60,6 +71,10 @@ fun registerBuiltIns() {
     registerPipes()
     registerRouting()
     registerInspect()
+    registerBlocks()
+    registerScreens()
+    registerHealth()
+    registerDashboard()
     registerFlags()
     registerDatabase()
     registerEvents()
@@ -75,13 +90,19 @@ fun main(argv: Array<String>) {
     // No command: the live search for a person at a terminal, the plain list for scripts and agents.
     val command = argv.firstOrNull() ?: if (Palette.available) "find" else "list"
     UpdateCheck.start()
+    var before: ProjectVersion? = null
+    var ran = false
     val code = try {
         registerBuiltIns()
         ctx.projectOrNull?.let { registerCustom(it) }
         val updated = UpdateCheck.gate(command, argv.toList())
         if (updated != null) exitProcess(updated)
+        if (command.startsWith("make")) before = ctx.projectOrNull?.takeIf { hasArtisanCode(it) }?.let { projectVersion(it) }
+        ran = true
         Registry.dispatch(command, ctx)
+        rememberVersion(command, ctx.cwd, before)
         runCatching { afterGeneratorSkills(command, ctx.cwd) }
+        runCatching { sayWhenBehind(command, ctx.cwd) }
         runCatching { Completion.refresh() }
         UpdateCheck.notifyIfNewer(command)
         0
@@ -96,6 +117,8 @@ fun main(argv: Array<String>) {
         if (System.getenv("ARTISAN_DEBUG") != null) e.printStackTrace() else Ui.say("Set ARTISAN_DEBUG=1 for the stack trace.", Tone.DIM)
         1
     }
+    // also after a failure: the first modules may be written before a build that fails
+    if (ran && code != 0) runCatching { rememberVersion(command, ctx.cwd, before) }
     // what the prompt, hotkeys and shell suggestions read (no Java on their side)
     runCatching { ctx.projectOrNull?.let { StatusCache.write(it) } }
     exitProcess(code)

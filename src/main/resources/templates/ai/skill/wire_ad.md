@@ -237,7 +237,7 @@ Look: colours `exitCard`, `exitButton`, `exitButtonText` (and `background` for t
       Ads.noAppOpen(); startActivity(cameraIntent)
       ```
 
-**Porting code from PDFReader's `Tracker`** (`PDFReaderOrigin/core/platform/.../util/Tracker.kt`):
+**Porting code from an older app's `Tracker`** (its own list of open screens and app-open switch):
 don't copy it, map
 each call. Its app-open half is already `Ads`; its activity stack is `ActivityStack`
 (`core/integration/ads/.../ads/app/ActivityStack.kt`, fed by `Ads.init`).
@@ -410,7 +410,7 @@ ActivityStack.recreateAllExcept(SettingsActivity::class.java)
   screens under a
   showing ad is what [C](#c-interstitial-before-an-action) forbids.
 - **From a Fragment**: the calls need no context; pass the Activity types as usual.
-- Porting from PDFReader's `Tracker`: see the table in [G](#g-keep-the-app-open-ad-off).
+- Porting from an older app's `Tracker`: see the table in [G](#g-keep-the-app-open-ad-off).
 
 ## 3. Finish every recipe
 

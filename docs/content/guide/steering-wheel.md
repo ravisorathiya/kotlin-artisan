@@ -19,7 +19,7 @@ in the lane. artisan is that wheel for an Android project.
 | The steering wheel | The generators (`make:*`): the shape and the place of every file |
 | The lane markings | The [conventions](#/architecture/conventions): five files per screen, `logDebug`, `?attr/app*` colours |
 | The GPS voice | The [agent skills](#/workspace/skills): the next turn, in plain words |
-| The dashboard lights | The [checks](#/commands/checks): `check:strings`, `check:events`, `doctor` |
+| The dashboard | [`app:dashboard`](#/recipes/dashboard): the whole app on one page, and a light for each thing to fix |
 
 ## One way, every day
 

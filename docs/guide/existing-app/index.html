@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/guide/existing-app.md 497767500e0d -->
+  <!-- written by site/pages.js from content/guide/existing-app.md d2972c189366 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Add artisan to an existing Android app · kotlin-artisan</title>
@@ -108,7 +108,9 @@ error: No :core:platform:bootstrap here: make:feature and make:screen build on m
 <div class="steps">
 
 <h3 id="start-with-commands-that-only-read">Start with commands that only read</h3><p>Nothing to undo, and they&#39;re useful on the first day:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan about                  # the app, its version, its buildartisan check:strings          # what's not translated, per module and languageartisan app:dark on            # your app in dark mode, on the phone</code></pre></div></div><h3 id="make-a-branch">Make a branch</h3><p>From here on, files change. A clean branch makes every change easy to see, and easy to throw away:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan about                  # the app, its version, its buildartisan check:strings          # what's not translated, per module and languageartisan app:dark on            # your app in dark mode, on the phone</code></pre></div></div><p>Want to see the app instead of reading lists? <a href="/kotlin-artisan/recipes/dashboard/"><code>artisan app:dashboard</code></a> draws its screens and modules on one page. It
+needs a small <a class="term" href="/kotlin-artisan/workspace/ai/"><code>:ai</code></a> folder for that page, so run <code>artisan make:ai</code> first, on the branch of the next step.</p>
+<h3 id="make-a-branch">Make a branch</h3><p>From here on, files change. A clean branch makes every change easy to see, and easy to throw away:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">git switch -c try-artisan</code></pre></div></div><h3 id="add-one-module">Add one module</h3><p>Firebase is the usual first one, because the ads need it too:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:firebase</code></pre></div></div><p>It fetches the newest versions, writes the module and compiles it. If the newest Firebase was built with a newer Kotlin than
 yours, it takes the newest one that fits and tells you.</p>
@@ -229,6 +231,7 @@ says yes.</p>
     </ul>
     <p>Recipes</p>
     <ul>
+      <li><a href="/kotlin-artisan/recipes/dashboard/">See Your Whole App</a></li>
       <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>

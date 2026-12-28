@@ -97,7 +97,8 @@ class SkillsTest {
         val p = project(":app")
         installSkills(p, skillsFor(p), listOf(SkillAgent.CLAUDE))
         val edited = File(tmp, ".claude/skills/artisan-permission/SKILL.md")
-        edited.appendText("\n## Our own rule\n")
+        // edited from an older template (a current one has nothing new to merge)
+        edited.writeText(io.github.ravisorathiya.artisan.commands.renderSkill("---\nname: artisan-permission\n---\n", "# old\n") + "\n## Our own rule\n")
         val old = File(tmp, ".claude/skills/artisan-artisan/SKILL.md")
         old.writeText(io.github.ravisorathiya.artisan.commands.renderSkill("---\nname: artisan-artisan\ndescription: \"old\"\n---\n", "# old\n"))
 

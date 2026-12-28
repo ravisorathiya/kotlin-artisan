@@ -60,4 +60,16 @@ class DocsSyncTest {
             skills.filter { it !in aiReadme }.map { "ai/README.md: $it" }
         assertTrue(missing.isEmpty(), "List the skill in: $missing")
     }
+
+    /** project:update and its skill tell what a version asks of an existing project. Work without a version: upgrade/next.md. */
+    @Test
+    fun `every version since 0_24_0 has upgrade notes`() {
+        val dir = "src/main/resources/templates/upgrade"
+        val released = Regex("""(?m)^## (\d+\.\d+\.\d+)""").findAll(read("CHANGELOG.md")).map { it.groupValues[1] }.toList()
+        val expected = released.take(released.indexOf("0.24.0") + 1).reversed()
+        val listed = read("$dir/versions.txt").lines().filter { it.isNotBlank() }
+        assertEquals(expected, listed, "One line per CHANGELOG version in $dir/versions.txt, oldest first")
+        val missing = listed.filter { !File(root, "$dir/$it.md").isFile }
+        assertTrue(missing.isEmpty(), "Write $dir/<version>.md (New, artisan does, By hand): $missing")
+    }
 }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/recipes/update.md 290d4aaed1db -->
+  <!-- written by site/pages.js from content/recipes/update.md 3c0b02d688cf -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Update generated Android modules · kotlin-artisan</title>
@@ -58,19 +58,18 @@ changes, or miss the fix? Neither: artisan can tell which files you touched, and
 <div class="steps">
 
 <h3 id="update-artisan">Update artisan</h3><p>The project can only get what your artisan knows, so update that first:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan self:updateartisan version            # kotlin-artisan and project versions</code></pre></div></div><h3 id="update-the-firebase-module">Update the Firebase module</h3><div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:firebase</code></pre></div></div><p>It&#39;s the same command that created the module. On a project that already has it, it doesn&#39;t stop. It brings the module to this version:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">:core:integration:firebase is already here: bringing it up to this artisan (your config and AdsConstant values stay as they are).
-== make:firebase: update :core:integration:firebase ==
-File                                      What
-.../crash/Crash.kt                        updated (you hadn't changed it)
-.../Analytics.kt                          builder added (setIcon, bubble style, setRemoteHolders); the rest kept
-.../events/FirebaseEvents.kt.new          you changed this file: the new version is next to it, merge then delete the .new
-app/src/main/java/com/demo/App.kt         changed
-.../firebase/AppSwitches.kt               split into config/ (0.26.0); your values kept, then removed
-.../remote/AdsConstant.kt                 interWaitLoader / interWaitMillis moved to config/ads.kt; the rest kept
-core/integration/firebase/build.gradle.kts  Performance Monitoring added (firebase-perf)
-app/build.gradle.kts                      Performance Monitoring added (firebase-perf)
-.../remote/RemoteValue.kt                 already current</code></pre></div></div><p>Every line in that list follows one of four rules:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan self:update</code></pre></div></div><h3 id="update-the-project">Update the project</h3><p>Commit your work, so the update is a diff of its own. Then, in the project:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan project:update              # --dry-run shows it first and changes nothing</code></pre></div></div><div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">This project: artisan 0.25.10 -&gt; 0.28.0
+  Modules to refresh: common prefs theme anim network firebase ads playstore base bootstrap
+...
+== Update to 0.28.0 ==
+  merge   core/platform/base/.../BaseActivity.kt.new
+  2 step(s) to check by hand, from 0.26.0, 0.27.0:
+  0.26.0  Search for `AppSwitches` in Gradle files, scripts, CI and docs, ...
+  0.27.0  If there is a `BaseActivity.kt.new`: move your own `if` / `when` ...
+Your agent can finish it. Ask: &quot;finish the artisan update&quot;
+When it's all done: artisan project:update --done</code></pre></div></div><p>It brings every module artisan made, the <a class="term" href="/kotlin-artisan/workspace/ai/"><code>:ai</code></a> workspace and the agent skills to this version, then builds the app.
+Each file follows one of four rules:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -88,67 +87,216 @@ app/build.gradle.kts                      Performance Monitoring added (firebase
 </tr>
 <tr>
 <td>Changed by you</td>
-<td>Kept. The new version goes next to it as <code>.<wbr>new</code></td>
+<td>Kept. If artisan&#39;s version changed too, it goes next to yours as <code>.<wbr>new</code></td>
 </tr>
 <tr>
 <td><code>config/<wbr>*.<wbr>kt</code>, <code>AdsConstant.<wbr>kt</code></td>
-<td>Your settings: your values are never changed. A switch or key the new code needs is added, one the code no longer reads as a key is moved (see below)</td>
+<td>Your settings: your values are never changed. A switch or key the new code needs is added</td>
 </tr>
 </tbody></table>
 </div><p>What that looks like in a config file after an update (<code>config/splash.kt</code> here):</p>
-<div class="code-block is-diff"><div class="code-title" title="config/.../config/splash.kt">config/.../config/splash.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">const val AD_WAIT_MILLIS = 6000L      // your value: kept // region ➕ Added by artisanconst val MIN_MILLIS = 0L              // new: the shortest the splash shows// endregion</code></pre></div></div><h3 id="from-0-26">From 0.26</h3><ul>
-<li><strong>The config module.</strong> New apps get <a class="term" href="/kotlin-artisan/architecture/configuration/"><code>:config</code></a> at the root, next to <code>:app</code>. Yours stays at
-<code>:core:foundation:config</code>, and every command still finds it there. Nothing to move.</li>
-<li><strong>The Screen Pipeline.</strong> Your next <a class="term" href="/kotlin-artisan/basics/screens/#add-a-screen"><code>make:screen</code></a> or <a class="term" href="/kotlin-artisan/architecture/pipeline/"><code>make:pipe</code></a> brings it in: base gets the engine, and a new
-<code>:core:platform:pipeline</code> module gets the pipes and <code>pipeline.kt</code>. <code>ScreenConfig.kt</code> keeps your values.</li>
-</ul>
-<h3 id="from-0-25">From 0.25</h3><p><a class="term" href="/kotlin-artisan/integrations/firebase/"><code>make:firebase</code></a> (or <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a>) on an app made before 0.26.0 moves the switches out of the Firebase module:</p>
-<ul>
-<li><code>AppSwitches.kt</code> becomes the <code>:config</code> module, one file per concern. Every value carries over
-(<code>ENABLE_LIVE_AD = true</code> becomes <code>AppConfig.LIVE_ADS = true</code>, <code>LANG_RADAR_SHOW = false</code> becomes
-<code>LanguageConfig.LOADER = LangLoader.NONE</code>). A switch of your own goes to <code>config/app.kt</code>.</li>
-<li>Every <code>AppSwitches.X</code> in your code is rewritten to the new name, imports included. Then <code>AppSwitches.kt</code> is deleted.</li>
-<li>The Firebase module gets <code>api(project(&quot;:config&quot;))</code>, so a module that sees Firebase sees the config.</li>
-<li>The name map is on the <a href="/kotlin-artisan/architecture/configuration/">Configuration</a> page.</li>
-</ul>
-<h3 id="from-0-24-0">From 0.24.0</h3><p>What <code>make:firebase</code> and <code>make:ads</code> do on a project from 0.24.0 or older:</p>
-<ul>
-<li><strong>Performance Monitoring:</strong> <code>firebase-perf</code> goes into the Firebase module next to <code>firebase-config</code>, in the file&#39;s
-own style. With <code>google-services.json</code>, the <code>com.google.firebase.firebase-perf</code> plugin goes into the app, and the
-root build gets it at the latest version, <code>apply false</code>.</li>
-<li><strong>The wait loader:</strong> <code>interWaitLoader</code> / <code>interWaitMillis</code> leave <a class="term" href="/kotlin-artisan/integrations/remote-config/"><code>AdsConstant</code></a> and become
-<code>AdsConfig.INTER_WAIT_LOADER</code> / <code>INTER_WAIT_MILLIS</code>, with the values you had. Delete the two keys in the
-Firebase console if you set them there: the app no longer reads them.</li>
-<li><strong>Test ad units:</strong> <code>AdsConfig.TEST_IDS</code> (<code>NEXT_GEN</code> or <code>ADMOB</code>) is added, for <code>TestAdIds</code>.</li>
-<li><strong>remote_config.json:</strong> with an <a class="term" href="/kotlin-artisan/workspace/ai/"><code>:ai</code></a> workspace, <code>ai/src/main/java/ai/assets/remote_config.json</code> appears, and every
-build rewrites it. See <a href="/kotlin-artisan/recipes/release/">Publish Remote Config</a>.</li>
-<li><strong>Ad events:</strong> <code>make:ads</code> swaps the old rows in event.md (<code>_nat_*</code>, <code>inter_*</code>, <code>splash_ad_*</code>, <code>ads_init</code>) for the
-<code>&lt;where&gt;_&lt;ad&gt;_&lt;what&gt;</code> names, and <a class="term" href="/kotlin-artisan/integrations/events/#keep-them-in-sync"><code>check:events</code></a> knows them. See <a href="/kotlin-artisan/integrations/ads/">Ads › Events</a>.</li>
-</ul>
-<h3 id="from-0-24-1">From 0.24.1</h3><ul>
-<li><strong>Routes:</strong> an app made before 0.25.0 has no <code>Routes.kt</code>, so <a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature</code></a> and <code>make:screen --route</code> add no
-route there. They say so, and you open the screen with <code>start&lt;EditorActivity&gt;()</code> from its module.</li>
-<li><strong>ScreenConfig v2</strong> is in apps made with 0.24.2 or newer; an older app keeps its own <code>:core:platform:base</code>. The
-renames, if you move a screen to it: <code>allowRotation = true</code> → <code>orientation = Orientation.SENSOR</code>;
-<code>hideNavigationBar</code> / <code>hideStatusBar</code> → <code>systemBars</code>; <code>forceDarkStatusAndNavBar = true</code> → <code>barIcons = BarIcons.LIGHT</code>;
-<code>edgeToEdge(binding.root)</code> goes (BaseActivity does it); <code>visibleIf</code> → <code>isVisible</code>.</li>
-<li><strong>Agent skills:</strong> run <a class="term" href="/kotlin-artisan/workspace/skills/"><code>artisan install:skills</code></a> once. After that, generators keep them current. <a href="/kotlin-artisan/workspace/skills/#how-a-skill-stays-current">How the skills stay current</a>.</li>
-</ul>
-<h3 id="merge-any-new-files">Merge any .new files</h3><p>A <code>.new</code> file means you and artisan both changed the same thing, and only you know which one is right.</p>
-<p>Compare <code>FirebaseEvents.kt</code> with <code>FirebaseEvents.kt.new</code>, take what you need, then delete the <code>.new</code>.</p>
-<h3 id="update-the-agent-workspace">Update the agent workspace</h3><p>Your agent works from written skills, and those get better too:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:ai                     # adds missing skills, scripts and the sheetartisan make:ai --refresh-skills    # also brings existing skills up to dateartisan install:skills              # the agents' own copies (.claude, .agents, .cursor)</code></pre></div></div><p>A skill you edited is kept, with the new version next to it as <code>.new</code>.</p>
-<h3 id="update-libraries">Update libraries</h3><p>Last, the libraries underneath:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan event:box</code></pre></div></div><p>That moves Event Box to its latest version, and <code>Analytics.kt</code> to its calls. Firebase follows its BOM. Change the version in one place and every Firebase library moves with it.</p>
+<div class="code-block is-diff"><div class="code-title" title="config/.../config/splash.kt">config/.../config/splash.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">const val AD_WAIT_MILLIS = 6000L      // your value: kept // region ➕ Added by artisanconst val MIN_MILLIS = 0L              // new: the shortest the splash shows// endregion</code></pre></div></div><h3 id="finish-it-or-let-your-agent">Finish it, or let your agent</h3><p>Some things need someone who reads the code: a file you and artisan both changed, or a setting with a new name in your
+screens. With the <a href="/kotlin-artisan/workspace/skills/">agent skills</a> installed, ask your agent:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">finish the artisan update</code></pre></div></div><p>The skill <code>artisan-project-update</code> has the steps, and what changed between <strong>your</strong> version and the new one. By
+hand it&#39;s the same work:</p>
+<ol>
+<li>Compare each <code>.new</code> with your file and take what you need. Move its first line (<code>artisan:managed ...</code>) over too, so
+artisan knows which version you merged. Delete the <code>.new</code>.</li>
+<li>Do the steps the command listed. The details are under <a href="/kotlin-artisan/recipes/update/#what-changed-in-each-version">What changed in each version</a>.</li>
+</ol>
+<h3 id="say-its-done">Say it&#39;s done</h3><div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan project:update --done</code></pre></div></div><p>The new version goes into <a class="term" href="/kotlin-artisan/guide/configuration/"><code>artisan.json</code></a>, and the skill says &quot;up to date&quot; again. When nothing was left to do, artisan
+did this by itself.</p>
 </div>
 
 
-
+<h2 id="how-artisan-knows-your-version">How artisan knows your version</h2><p><a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> writes <code>&quot;artisan&quot;: &quot;0.28.0&quot;</code> in <a href="/kotlin-artisan/guide/configuration/"><code>artisan.json</code></a>, and <code>project:update</code> moves it. Commit the file: your
+team is on the same version then. <code>artisan about</code> shows it, and tells you when the project is behind.</p>
+<p>A project from before this has no version written down. artisan estimates it from the files and says so. You know better?
+<code>artisan project:update --from 0.25.10</code>.</p>
 <div class="custom-block info"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">How artisan knows you changed a file</p>
 
 <p>Files it writes start with a marker such as <code>// artisan:managed 3f9a0c1b2d4e</code>. That&#39;s a hash of the content. If the file no longer matches its hash, you edited it, and artisan won&#39;t overwrite it.</p>
 </div></div>
 
+
+<h2 id="one-module-at-a-time">One module at a time</h2><p><a class="term" href="/kotlin-artisan/integrations/firebase/"><code>make:firebase</code></a>, <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a> and <a class="term" href="/kotlin-artisan/basics/network/"><code>make:network</code></a> still update their own module when you run them again. The version in
+<code>artisan.json</code> stays where it is, since the rest of the project hasn&#39;t moved.</p>
+<p>Libraries are apart from this. <code>artisan event:box</code> moves Event Box to its latest version, and Firebase follows its BOM.</p>
+<h2 id="what-changed-in-each-version">What changed in each version</h2><p>What artisan does for you, and what is left to you. Your project&#39;s own part is in the skill, and in <code>artisan project:update --dry-run</code>.
+The old and new name of every switch are on the <a href="/kotlin-artisan/architecture/configuration/">Configuration</a> page.</p>
+<!-- commands:upgrade -->
+
+<h3 id="0-28-0-see-your-whole-app">0.28.0: see your whole app</h3><p><strong>New:</strong> <code>artisan project:update</code> moves a project to a newer artisan, and the skill <code>artisan-project-update</code> finishes it. The project&#39;s version is in
+<code>artisan.json</code>. <a class="term" href="/kotlin-artisan/recipes/dashboard/"><code>artisan app:dashboard</code></a> shows the whole app on one page; <a class="term" href="/kotlin-artisan/commands/checks/#what-to-fix"><code>check:health</code></a> and <code>list:screens</code>, <code>list:modules</code>,
+<code>list:bindings</code>, <code>list:placements</code>, <code>list:keys</code> print its parts.</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Writes the version into <code>artisan.json</code>. Commit it.</li>
+</ul>
+<p><strong>By hand:</strong> nothing.</p>
+<h3 id="0-27-1-artisan-first">0.27.1: artisan first</h3><p><strong>artisan does:</strong></p>
+<ul>
+<li>Updates the <code>artisan</code> skill: look for a command first.</li>
+</ul>
+<p><strong>By hand:</strong> nothing.</p>
+<h3 id="0-27-0-the-screen-pipeline-a-container-routes-kt">0.27.0: the Screen Pipeline, a container, routes.kt</h3><p><strong>New:</strong> <a class="term" href="/kotlin-artisan/architecture/pipeline/"><code>make:pipe</code></a>, <a class="term" href="/kotlin-artisan/architecture/navigation/"><code>make:guard</code></a>, <a class="term" href="/kotlin-artisan/basics/database/"><code>make:database</code></a>, feature flags (<code>config/features.kt</code>), <code>about</code>, <a class="term" href="/kotlin-artisan/commands/checks/"><code>config:show</code></a>, <code>route:list</code>.</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Adds <code>:core:platform:pipeline</code>. What <a class="term" href="/kotlin-artisan/basics/screens/"><code>BaseActivity</code></a> did for each <a class="term" href="/kotlin-artisan/architecture/override/"><code>ScreenConfig</code></a> setting is a pipe there now.</li>
+<li>Adds <code>AdsConfig.ADS_ENABLED</code> and <code>config/features.kt</code>.</li>
+</ul>
+<p><strong>By hand:</strong></p>
+<ul>
+<li>If there is a <code>BaseActivity.kt.new</code>: move your own <code>if</code> / <code>when</code> from <code>BaseActivity.kt</code> to a pipe.
+<code>artisan make:pipe &lt;name&gt;</code> writes the setting and the pipe. Then take the <code>.new</code>.</li>
+</ul>
+<p><strong>Stays as it is:</strong> a config module at <code>:core:foundation:config</code>, routes and the start-up in <a class="term" href="/kotlin-artisan/architecture/lifecycle/"><code>App.kt</code></a>, and <code>Locator</code>. New apps have
+<code>:config</code>, <code>navigation/routes.kt</code>, <code>boot/</code> and <a class="term" href="/kotlin-artisan/architecture/container/"><code>Container</code></a>; every command works with both.</p>
+<h3 id="0-26-0-the-config-folder">0.26.0: the config folder</h3><p><strong>New:</strong> every switch in one file per concern: <code>config/app.kt</code>, <code>config/ads.kt</code>, <code>config/splash.kt</code>...</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Splits the old switches file (<code>AppSwitches</code>) into the <code>:config</code> module with your values, rewrites every use of it in the
+code, then deletes the file. <code>ENABLE_LIVE_AD</code> is <code>AppConfig.LIVE_ADS</code>, <code>ENABLE_EVENT_BOX</code> is <code>AppConfig.EVENT_BOX</code>. A switch of your
+own goes to <code>config/app.kt</code>.</li>
+</ul>
+<p><strong>By hand:</strong></p>
+<ul>
+<li>Search for <code>AppSwitches</code> in Gradle files, scripts, CI and docs, and use the new names.
+artisan rewrites Kotlin code only. <code>artisan config:show</code> lists every switch and its value.</li>
+</ul>
+<h3 id="0-25-10-a-viewmodels-state">0.25.10: a ViewModel&#39;s state</h3><p><strong>New:</strong> <code>viewModelConfig</code> changes how a ViewModel&#39;s <code>state</code> is shared.</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Adds <code>ViewModelConfig.kt</code> to the base module.</li>
+</ul>
+<p><strong>By hand:</strong></p>
+<ul>
+<li>Delete <code>ScreenStore.kt</code> in the base module, when nothing in the code uses it.</li>
+</ul>
+<h3 id="0-25-9-screens-load-their-own-data">0.25.9: screens load their own data</h3><p><strong>New:</strong> <code>onStart()</code> in a ViewModel loads the screen&#39;s data the first time it shows.</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Updates <code>BaseViewModel</code> and <code>BaseAndroidViewModel</code>.</li>
+</ul>
+<p><strong>By hand:</strong> nothing. A ViewModel that loads from its Activity with a <code>Load</code> action keeps working.</p>
+<h3 id="0-25-7-more-apps-on-retrofit">0.25.7: More Apps on Retrofit</h3><p><strong>New:</strong> <code>:core:foundation:network</code> (<code>make:network</code>), for calls to a server.</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Adds the network module when the project has ads, and moves More Apps to it.</li>
+</ul>
+<p><strong>By hand:</strong> nothing.</p>
+<h3 id="0-25-5-a-release-that-crashed-on-launch">0.25.5: a release that crashed on launch</h3><p><strong>artisan does:</strong></p>
+<ul>
+<li>Adds the Kotlin keep rule to the Firebase module&#39;s <code>consumer-rules.pro</code>. Without it, a release built with AGP 9&#39;s
+<code>packageScope</code> crashes on launch (<code>IllegalAccessError ... kotlin.text</code>).</li>
+</ul>
+<p><strong>By hand:</strong></p>
+<ul>
+<li>Install a release build and open it once, if the app&#39;s build file has <code>packageScope</code>.</li>
+</ul>
+<h3 id="0-25-4-make-apk-and-make-aab">0.25.4: make:apk and make:aab</h3><p><strong>New:</strong> <a class="term" href="/kotlin-artisan/recipes/build/"><code>make:apk</code></a> / <code>make:aab --release</code> build into the <code>:ai</code> workspace&#39;s <code>release/</code> folder, with the signing key there.</p>
+<p><strong>By hand:</strong></p>
+<ul>
+<li>Replace <code>artisan build:release</code> with <code>artisan make:aab --release</code> in scripts, CI and <code>artisan.json</code> commands.</li>
+</ul>
+<h3 id="0-25-3-safer-remote-config-switches">0.25.3: safer Remote Config switches</h3><p><strong>New:</strong> <code>.isOn</code> takes <code>yes</code>, <code>Yes </code>, <code>true</code>, <code>1</code> and <code>on</code>.</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Adds <code>String.isOn</code> to the Firebase module (<code>remote/RemoteValue.kt</code>).</li>
+</ul>
+<p><strong>By hand:</strong></p>
+<ul>
+<li>Replace <code>== &quot;yes&quot;</code> on <a class="term" href="/kotlin-artisan/integrations/remote-config/"><code>AdsConstant</code></a> keys with <code>.isOn</code>.
+A <code>Yes</code> typed in the console turned the switch off before. Import <code>isOn</code> from the Firebase module&#39;s <code>remote</code> package.</li>
+</ul>
+<h3 id="0-25-0-features-screens-and-routes">0.25.0: features, screens and routes</h3><p><strong>New:</strong> <a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature</code></a>, <a class="term" href="/kotlin-artisan/basics/screens/#add-a-screen"><code>make:screen</code></a>, <code>open(Routes.X)</code> between modules, <code>BaseAndroidViewModel</code>, <code>screenViewModel { }</code>.</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Adds <code>Routes.kt</code> and <code>Navigator</code> to the base module.</li>
+</ul>
+<p><strong>By hand:</strong> nothing. A one-module app stays one module, and screens opened with <code>start&lt;XActivity&gt;()</code> keep working.</p>
+<h3 id="0-24-3-a-plans-status-is-written-once">0.24.3: a plan&#39;s status is written once</h3><p><strong>artisan does:</strong></p>
+<ul>
+<li>Adds the <code>workflow</code> skill to the <code>:ai</code> workspace.</li>
+</ul>
+<p><strong>By hand:</strong> nothing. Optional: <code>artisan plan:sync</code> writes the plan tables from the plan files.</p>
+<h3 id="0-24-2-screenconfig-v2">0.24.2: ScreenConfig v2</h3><p><strong>New:</strong> <code>insets</code>, <code>transition</code>, <code>themeLock</code>, <code>cutout</code>, <code>keyboard</code> and <code>brightness</code> in <code>ScreenConfig</code>, each with a default that
+keeps a plain screen as it was.</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Replaces <code>ScreenConfig.kt</code> when you never edited it. An edited one gets a <code>.new</code>.</li>
+<li>Applies edge-to-edge in <code>BaseActivity</code>, after <code>setContentView</code>.</li>
+</ul>
+<p><strong>By hand:</strong></p>
+<ul>
+<li><p>Rename the old <code>ScreenConfig</code> settings in every screen (search for <code>screenConfig</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>allowRotation = true</code></td>
+<td><code>orientation = Orientation.<wbr>SENSOR</code></td>
+</tr>
+<tr>
+<td><code>hideNavigationBar = true</code></td>
+<td><code>systemBars = SystemBars.<wbr>HIDE_NAVIGATION</code></td>
+</tr>
+<tr>
+<td><code>hideStatusBar = true</code></td>
+<td><code>systemBars = SystemBars.<wbr>HIDE_STATUS</code></td>
+</tr>
+<tr>
+<td>both hidden</td>
+<td><code>systemBars = SystemBars.<wbr>IMMERSIVE</code></td>
+</tr>
+<tr>
+<td><code>forceDarkStatusAndNavBar = true</code></td>
+<td><code>barIcons = BarIcons.<wbr>LIGHT</code></td>
+</tr>
+</tbody></table>
+</div></li>
+<li><p>Remove <code>edgeToEdge(binding.root)</code> from the screens that extend <code>BaseActivity</code> (search for <code>edgeToEdge(</code>).
+Left in, the content is padded twice. A screen that pads another view (<code>edgeToEdge(binding.langContent)</code> in the Language
+screen) keeps the call and sets <code>insets = Insets.NONE</code> in its <code>screenConfig</code>.</p>
+</li>
+<li><p>Replace <code>visibleIf</code> / <code>invisibleIf</code> with core-ktx <code>isVisible</code> / <code>isInvisible</code>.
+<code>view.visibleIf(x)</code> becomes <code>view.isVisible = x</code>, with <code>import androidx.core.view.isVisible</code>.</p>
+</li>
+</ul>
+<h3 id="0-24-1-no-rotation-clean-ad-events">0.24.1: no rotation, clean ad events</h3><p><strong>New:</strong> Performance Monitoring, <code>remote_config.json</code> written on every build, Google&#39;s test ad units in one switch.</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Adds <code>firebase-perf</code> to the Firebase module, and its plugin to the app when <code>google-services.json</code> is there.</li>
+<li>Moves <code>interWaitLoader</code> / <code>interWaitMillis</code> out of <code>AdsConstant</code> into <code>AdsConfig.INTER_WAIT_LOADER</code> / <code>INTER_WAIT_MILLIS</code>,
+with your values.</li>
+<li>Swaps the old ad event rows in event.md (<code>_nat_*</code>, <code>inter_*</code>, <code>splash_ad_*</code>, <code>ads_init</code>) for <code>&lt;where&gt;_&lt;ad&gt;_&lt;what&gt;</code>.</li>
+</ul>
+<p><strong>By hand:</strong></p>
+<ul>
+<li>Tell the user the ad events have new names in Firebase, for example <code>inter_show</code> is now <code>language_inter_show</code>.
+Funnels, audiences and dashboards built on the old names need the new ones. The history doesn&#39;t carry over.</li>
+<li>Ask the user to delete <code>interWaitLoader</code> and <code>interWaitMillis</code> in the Firebase console, if they are set there.
+The app no longer reads them.</li>
+</ul>
+<h3 id="0-24-0-the-reference-apps-core-modules">0.24.0: the reference app&#39;s core modules</h3><p><strong>New:</strong> <code>:core:foundation:anim</code> (every animation behind a one-line call), a force-update dialog from Remote Config
+(<code>updateNow</code>), one brand colour for light and dark.</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Adds the anim module when the theme needs it.</li>
+<li>Renames the ad layouts: <code>ads_native_&lt;size&gt;</code> is <code>native_&lt;size&gt;</code>, <code>ads_more_apps_&lt;size&gt;</code> is <code>more_apps_&lt;size&gt;</code>. An old one you
+never edited is removed.</li>
+</ul>
+<p><strong>By hand:</strong></p>
+<ul>
+<li>Move your changes from any restyled <code>ads_native_*.xml</code> / <code>ads_more_apps_*.xml</code> to the new name.
+Look in <code>core/integration/ads/src/main/res/layout</code> and in the app&#39;s <code>res/layout</code>. The binding needs every id of the new
+layout. Then delete the old file.</li>
+</ul>
+<!-- /commands -->
 </main>
   <nav aria-label="All pages">
     <p>Getting Started</p>
@@ -210,6 +358,7 @@ renames, if you move a screen to it: <code>allowRotation = true</code> → <code
     </ul>
     <p>Recipes</p>
     <ul>
+      <li><a href="/kotlin-artisan/recipes/dashboard/">See Your Whole App</a></li>
       <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>

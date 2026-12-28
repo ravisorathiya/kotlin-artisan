@@ -62,6 +62,8 @@ internal val AGENT_SKILLS = listOf(
         "Use to place an ad in a screen, step by step: the keys, the AdPlacements line, the layout slot, the call.", ::hasAds),
     AgentSkill("workflow", "workflow",
         "Use when work starts, changes stage or ends: a plan per feature, artisan plan:set, bug lists, release folders in the :ai workspace.", ::hasWorkspace),
+    AgentSkill(UPDATE_SKILL, "project_update",
+        "Use when this project moves to a newer artisan: after artisan self:update or artisan project:update, when .new files sit next to edited ones, or when asked to update, migrate or catch up with artisan. Holds what changed since the project's version and the steps left to do.", ::hasArtisanCode),
     AgentSkill("permission", "permission",
         "Use when a screen asks for runtime permissions: ask, first deny, second deny, back, Settings, with events.") { true },
     AgentSkill("crash-hardening", "crash_hardening",
@@ -109,8 +111,8 @@ internal enum class SkillAgent(val id: String, val label: String) {
 private fun yamlString(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 /** The skill's text for [agent]: links between skills point at the installed copies, not the workspace files. */
-internal fun skillBody(s: AgentSkill, agent: SkillAgent): String {
-    var text = aiSkillTemplate(s.template)
+internal fun skillBody(s: AgentSkill, agent: SkillAgent, p: Project): String {
+    var text = if (s.name == UPDATE_SKILL) updateSkillText(p) else aiSkillTemplate(s.template)
     for (other in AGENT_SKILLS) text = text.replace("](${other.template}.md)", "](${agent.link(other.name)})")
     return text
 }
@@ -151,6 +153,7 @@ internal fun writeSkillFile(f: File, front: String, body: String): Pair<File, Sk
             f to SkillFileState.SAME
         }
         unedited -> { f.writeText(rendered, Charsets.UTF_8); f to SkillFileState.UPDATED }
+        sameTemplate(f.readText(), rendered) -> f to SkillFileState.SAME
         else -> {
             val copy = File(f.parentFile, f.name + ".new")
             copy.writeText(rendered, Charsets.UTF_8)
@@ -199,7 +202,7 @@ internal fun skillsFor(p: Project, all: Boolean = false): List<AgentSkill> = AGE
 /** Writes [skills] for [agents]; returns each file and what happened to it. */
 internal fun installSkills(p: Project, skills: List<AgentSkill>, agents: Collection<SkillAgent>): List<Pair<File, SkillFileState>> {
     val out = mutableListOf<Pair<File, SkillFileState>>()
-    for (agent in agents) for (s in skills) out += writeSkillFile(agent.file(p.root, s), agent.frontmatter(s), skillBody(s, agent))
+    for (agent in agents) for (s in skills) out += writeSkillFile(agent.file(p.root, s), agent.frontmatter(s), skillBody(s, agent, p))
     if (SkillAgent.CODEX in agents) {
         val f = File(p.root, "AGENTS.md")
         val old = if (f.isFile) f.readText() else ""

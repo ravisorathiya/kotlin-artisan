@@ -1,5 +1,8 @@
 package io.github.ravisorathiya.artisan
 
+import io.github.ravisorathiya.artisan.commands.PAGE_FILES
+import io.github.ravisorathiya.artisan.commands.upgradeNote
+import io.github.ravisorathiya.artisan.commands.upgradeVersions
 import io.github.ravisorathiya.artisan.core.Command
 import io.github.ravisorathiya.artisan.core.Registry
 import java.io.File
@@ -8,7 +11,8 @@ import kotlin.system.exitProcess
 /**
  * The parts of the docs that come from the code, and new docs pages. Test sources: not shipped with artisan.
  *
- * `./gradlew docs`     writes the command tables (README.md, docs/content/commands/index.md) and the site's version.
+ * `./gradlew docs`     writes the command tables (README.md, docs/content/commands/index.md), the site's version, and the
+ *                      page of the dashboard demo (docs/demo/dashboard/; its data.js is made by hand).
  * `./gradlew newPage`  makes a page from a template in ai/.../skill/docs_templates/, with its sidebar entry.
  *
  * Only the text between `<!-- commands:<section> -->` and `<!-- /commands -->` is replaced. [DocsSyncTest] fails
@@ -18,6 +22,8 @@ object DocsTables {
     const val INDEX = "docs/content/commands/index.md"
     private const val README = "README.md"
     private const val APP_JS = "docs/app.js"
+    private const val DEMO = "docs/demo/dashboard"
+    private const val UPDATE = "docs/content/recipes/update.md"
     private const val TEMPLATES = "ai/src/main/java/ai/skill/docs_templates"
 
     /** The index page's sections, each split by what you want to do: that is how people look for a command. */
@@ -35,8 +41,8 @@ object DocsTables {
             "Test a flow" to "app:open app:text app:flag app:grant app:revoke app:reset-perms app:clear",
         ),
         "checks" to linkedMapOf(
-            "Before you ship" to "check:strings check:events check:staged config:show list:verify",
-            "See what's there" to "route:list list:pipes list:todo list:plans",
+            "Before you ship" to "check:health check:strings check:events check:staged config:show list:verify",
+            "See what's there" to "app:dashboard list:screens route:list list:modules list:bindings list:pipes list:placements list:keys list:todo list:plans",
             "Keep files in sync" to "plan:set plan:sync event:sheet event:box",
             "Tidy the notes" to "check:links check:assets del:asset",
         ),
@@ -47,7 +53,7 @@ object DocsTables {
         "general" to linkedMapOf(
             "Find your way" to "find list about status stats version",
             "Set up this computer" to "setup doctor completion hotkeys self:update",
-            "Set up a project" to "init hooks install:skills purge",
+            "Set up a project" to "init hooks project:update install:skills purge",
         ),
     )
 
@@ -76,9 +82,14 @@ object DocsTables {
                 between(text, section, tables.joinToString("\n"), INDEX)
             },
             README to between(read(root, README), "all", readmeTable(SECTIONS.values.flatMap { it.entries }.associate { it.key to of(it.value) }), README),
+            UPDATE to between(read(root, UPDATE), "upgrade", upgradeNotes(), UPDATE),
             APP_JS to VERSION.replace(app) { "${it.groupValues[1]}v$version${it.groupValues[2]}" },
-        )
+        ) + PAGE_FILES.associate { "$DEMO/$it" to read(root, "src/main/resources/templates/dashboard/$it") }
     }
+
+    /** templates/upgrade/, newest first, without the versions that ask nothing and bring nothing new. */
+    private fun upgradeNotes(): String = upgradeVersions().reversed().map { upgradeNote(it) }.filter { "**artisan does:**" in it || "- [ ] " in it }
+        .joinToString("\n\n") { note -> "#$note".replace("\n- [ ] ", "\n- ") } + "\n"
 
     fun indexTable(commands: List<Command>): String = buildString {
         append("| Command | What it does |\n|---|---|\n")

@@ -89,6 +89,26 @@ You don't have to remember to update. Before a generator, artisan asks **Update 
 newer artisan writes newer code. Enter updates and runs your command again (on Windows it prints the line to run). Say `n`, and it
 won't ask again for that version. It never asks with `-y`, from scripts, agents or CI.
 
+## project:update
+
+A new artisan writes newer code, but your project still has the old one. This command moves everything artisan made in the
+project to this version: the core modules, the `:ai` workspace and the agent skills.
+
+```sh
+artisan project:update              # refresh, build, and list what's left
+artisan project:update --dry-run    # what would change since the project's version; changes nothing
+artisan project:update --done       # the .new files are merged and the steps are done
+```
+
+| Option | What it does |
+|---|---|
+| `--from 0.25.10` | The version the project is on, when `artisan.json` doesn't say and the estimate is wrong |
+| `--no-verify` | Skips the build at the end |
+| `-y` | No question first (an agent needs it) |
+
+Files you edited are kept, and your config values never change. The whole walk, and the notes of each version:
+[Keep a Project Up to Date](#/recipes/update).
+
 ## install:skills
 
 An agent that doesn't know your project invents its own style. The skills tell it how this one works. This command puts them where
@@ -110,7 +130,7 @@ Each agent reads its own folder:
 
 Which skill is for what, and how they reach your agent: [Agent Skills](#/workspace/skills).
 
-Run it again after an update: unedited skills are refreshed, an edited one is kept and the new text goes next to it
+`project:update` refreshes them too. Unedited skills are replaced, an edited one is kept and the new text goes next to it
 as `.new`. `make:app`, `make:ads`, `make:firebase` and `make:ai` refresh installed skills by themselves.
 `artisan purge skills` removes them.
 

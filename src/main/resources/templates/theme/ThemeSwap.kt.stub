@@ -14,7 +14,7 @@ import {{APP}}.anim.Duration
 import {{APP}}.anim.Ease
 
 /**
- * The soft theme switch behind [AppTheme.switchTo] (ported from PDFReader's ThemeSwapSnapshot). A new night mode
+ * The soft theme switch behind [AppTheme.switchTo]. A new night mode
  * restarts the screens; without this the restarted one pops in. [capture] photographs the screen, then runs the switch;
  * the restarted copy ([consume], from AppTheme's lifecycle callback) lays the photo over itself and fades it out.
  */

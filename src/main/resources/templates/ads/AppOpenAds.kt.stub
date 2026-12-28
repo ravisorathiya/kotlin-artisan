@@ -89,7 +89,7 @@ object AppOpenAds {
         val current = AppOpenLoader.fresh() ?: return
         if (activity.isFinishing || activity.isDestroyed) return
         // the screen has no focus: a dialog, a system prompt or another window is over it, or it is still opening.
-        // An ad now would cover something in progress (PDFReader's hasFocus check).
+        // An ad now would cover something in progress.
         if (!activity.hasWindowFocus()) {
             logging("AppOpenAds: skipped, ${activity.javaClass.simpleName} has no window focus")
             return

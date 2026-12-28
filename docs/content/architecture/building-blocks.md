@@ -24,15 +24,15 @@ your phone, so you know it already.
 | Change how the app is built | Swiping down to the switches | [a config file](#the-switch-nobody-flipped-the-config-folder) | `artisan config:show` |
 | Ship a feature before it's finished | The new feature your friend has, and you don't yet | [a flag](#half-a-feature-blocks-the-release-flags) | `artisan app:flag` |
 | Start something with the app | What starts when you turn the phone on | [a boot file](#the-200-line-application-boot) | Open `boot/AppBoot.kt` |
-| Share one object with many screens | The recipe for the burger you ordered | [a provider](#who-creates-this-providers) | `artisan about` counts them; open `Providers.kt` |
+| Share one object with many screens | The recipe for the burger you ordered | [a provider](#who-creates-this-providers) | `artisan list:bindings` |
 | Be able to change an SDK later | The bank behind your tap to pay | [a driver](#the-sdk-that-got-everywhere-drivers) | `artisan config:show` |
 | Know what users do | A hashtag, written the same way every time | [an event](#names-nobody-trusts-events) | `artisan check:events` |
-| Change a value without a release | A double-points weekend, with no update | [a remote key](#a-release-to-change-one-number-remote-keys) | Open `AdsConstant.kt` |
-| Show an ad | The ad spot in a video | [a placement](#the-ad-code-copied-nine-times-placements) | Open `AdPlacements.kt` |
+| Change a value without a release | A double-points weekend, with no update | [a remote key](#a-release-to-change-one-number-remote-keys) | `artisan list:keys` |
+| Show an ad | The ad spot in a video | [a placement](#the-ad-code-copied-nine-times-placements) | `artisan list:placements` |
 | Call a server | The ticks, or the red mark | [`safeCall`](#a-try-catch-around-every-request-safecall) | No list: it's one call in a repository |
 
-Four of these have no command that lists them: boot files, providers, remote keys and placements. Each has one file
-that names them all, so that's the one file to open.
+Boot files have no command that lists them: `AppBoot.kt` names them all, so that's the one file to open. For everything on one
+page, run `artisan app:dashboard` ([See Your Whole App](#/recipes/dashboard)).
 
 ## Screens
 

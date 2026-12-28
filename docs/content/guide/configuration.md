@@ -38,6 +38,7 @@ Every key is optional:
 | `extraSources` | Extra file globs counted by `stats` and scanned by `list:todo` |
 | `hotkeys` | Change or add Ctrl+g hotkeys for this project |
 | `languages` | The languages `make:lang` adds when you name none (default: ar bn de es fr hi ja pt ru ur zh) |
+| `artisan` | The artisan version the project's generated code is on. artisan writes it ([Keep a Project Up to Date](#/recipes/update)) |
 | `commands` | Your own commands. A name with `:` joins (or creates) a group picker |
 
 ## Your own commands

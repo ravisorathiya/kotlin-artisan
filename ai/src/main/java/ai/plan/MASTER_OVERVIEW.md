@@ -7,9 +7,9 @@ One file per feature. The roadmap and the order are in [workflow/v_0_17/overview
 <!-- artisan:plans: written by `artisan plan:sync` from the plan files; edit those, not this table -->
 | Plan | Version | Status |
 |---|---|---|
+| [docs_for_the_dev.md](docs_for_the_dev.md) | - | `[ ]` |
 | [docs_laravel_look.md](docs_laravel_look.md) | - | `[x]` |
 | [docs_quicker.md](docs_quicker.md) | - | `[x]` |
-| [list_blocks.md](list_blocks.md) | - | `[ ]` |
 | [make_app_compose.md](make_app_compose.md) | - | `[ ]` |
 | [repo_workspace.md](repo_workspace.md) | (internal) | `[x]` |
 | [make_lang.md](make_lang.md) | 0.17.0 | `[x]` |
@@ -40,10 +40,13 @@ One file per feature. The roadmap and the order are in [workflow/v_0_17/overview
 | [laravel_magic.md](laravel_magic.md) | 0.27.0 | `[x]` |
 | [navigation.md](navigation.md) | 0.27.0 | `[x]` |
 | [screen_pipeline.md](screen_pipeline.md) | 0.27.0 | `[x]` |
-| [make_billing.md](make_billing.md) | 0.28.0 | `[ ]` |
-| [make_update.md](make_update.md) | 0.29.0 | `[ ]` |
-| [make_notify.md](make_notify.md) | 0.30.0 | `[ ]` |
-| [make_worker.md](make_worker.md) | 0.31.0 | `[ ]` |
-| [check_release.md](check_release.md) | 0.32.0 | `[ ]` |
-| [deps.md](deps.md) | 0.33.0 | `[ ]` |
+| [dashboard.md](dashboard.md) | 0.28.0 | `[x]` |
+| [list_blocks.md](list_blocks.md) | 0.28.0 | `[x]` |
+| [project_update.md](project_update.md) | 0.28.0 | `[x]` |
+| [make_billing.md](make_billing.md) | 0.29.0 | `[ ]` |
+| [make_update.md](make_update.md) | 0.30.0 | `[ ]` |
+| [make_notify.md](make_notify.md) | 0.31.0 | `[ ]` |
+| [make_worker.md](make_worker.md) | 0.32.0 | `[ ]` |
+| [check_release.md](check_release.md) | 0.33.0 | `[ ]` |
+| [deps.md](deps.md) | 0.34.0 | `[ ]` |
 <!-- /artisan:plans -->

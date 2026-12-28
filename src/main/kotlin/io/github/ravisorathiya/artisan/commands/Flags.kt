@@ -7,6 +7,7 @@ import io.github.ravisorathiya.artisan.core.Row
 import io.github.ravisorathiya.artisan.core.Tone
 import io.github.ravisorathiya.artisan.core.Ui
 import io.github.ravisorathiya.artisan.project.Project
+import kotlinx.serialization.Serializable
 import java.io.File
 
 /*
@@ -18,6 +19,7 @@ import java.io.File
  */
 
 /** One flag of config/features.kt. */
+@Serializable
 internal data class FeatureFlag(val name: String, val key: String, val default: Boolean)
 
 private val FLAG_LINE = Regex("""(?m)^[ \t]*val\s+(\w+)\s+by\s+flag\(\s*(?:default\s*=\s*)?(true|false)\s*(?:,\s*key\s*=\s*"([^"]+)"\s*)?\)""")

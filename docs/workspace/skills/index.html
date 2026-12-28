@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/workspace/skills.md f9033a75d3a3 -->
+  <!-- written by site/pages.js from content/workspace/skills.md e48ac58a896e -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android skills for AI coding agents · kotlin-artisan</title>
@@ -91,7 +91,7 @@ agent  AdPlacements.kt  val editor = Placement.native(…)
 agent  activity_editor  the ad slot, at the bottom
 agent  EditorActivity   the call, one line
 agent  event.md         editor_native_* events</code></pre></div></div><h3 id="5-update-it-learns">5. Update, it learns</h3><p>Update artisan and the skills come with it. One you changed is kept: the new text arrives as a .new.</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">$ artisan self:update$ artisan install:skills  artisan-wire-ad/SKILL.md: updated (unchanged by you)
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">$ artisan self:update$ artisan project:update  artisan-wire-ad/SKILL.md: updated (unchanged by you)
   artisan-network.mdc: you edited it: a .new is next to it
     merge, then delete the .new
 </code></pre></div></div></div>
@@ -133,6 +133,11 @@ artisan asks <strong>Update first?</strong> before a generator when a newer rele
 <td><code>artisan</code></td>
 <td>The commands that generate and check the app</td>
 <td>Always</td>
+</tr>
+<tr>
+<td><code>project-update</code></td>
+<td>Moving this project to a newer artisan: what changed since its version, and the steps left</td>
+<td>Any artisan module</td>
 </tr>
 <tr>
 <td><code>permission</code>, <code>crash-hardening</code>, <code>r8-keep</code></td>
@@ -202,7 +207,7 @@ artisan asks <strong>Update first?</strong> before a generator when a newer rele
 </tbody></table>
 </div><h2 id="how-a-skill-stays-current">How a skill stays current</h2><ol>
 <li>Update artisan (<a class="term" href="/kotlin-artisan/recipes/update/"><code>artisan self:update</code></a>).</li>
-<li>Run a generator, or <code>artisan install:skills</code>.</li>
+<li>Run <code>artisan project:update</code>, a generator, or <code>artisan install:skills</code>.</li>
 <li>A file you never edited is refreshed. A file you edited keeps your text, and the new version goes next to it as <code>.new</code>.</li>
 <li>Merge the two, then delete the <code>.new</code>.</li>
 </ol>
@@ -284,6 +289,7 @@ and what&#39;s next. You and your agent then drive on the same road: <a href="/k
     </ul>
     <p>Recipes</p>
     <ul>
+      <li><a href="/kotlin-artisan/recipes/dashboard/">See Your Whole App</a></li>
       <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>

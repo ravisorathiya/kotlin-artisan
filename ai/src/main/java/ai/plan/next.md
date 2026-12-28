@@ -11,10 +11,15 @@ wiring), not single items, and every module docs page is a wiring guide.
 Every plan's stage: `artisan list:plans` (or the table in [MASTER_OVERVIEW.md](MASTER_OVERVIEW.md), written from the
 plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/workflow.md](../skill/workflow.md)).
 
+- **Published:** 0.28.0 on 2026-12-28 (`v0.28.0`): `artisan app:dashboard`, `check:health` and five `list:` commands
+  ([dashboard.md](dashboard.md)), `artisan project:update` and the `artisan-project-update` skill ([project_update.md](project_update.md)), easier
+  questions, and the docs that waited (Build an APK or AAB, usage lines, the dashboard page with its live demo).
+- **Docs in progress** (2026-12-26): [docs_for_the_dev.md](docs_for_the_dev.md). The user reads the tutorial, "Add it to your app" and
+  Theme's "What it affects" first; the rest follows. New on 2026-12-28, for the user to look at: coloured tables, no boxes, the strip of phases,
+  no animation on concept pages.
 - **Docs published** on 2026-12-25, no version: the Laravel look, one real address per page, code colours, PhotoCraft in
-  Helpers ([docs_laravel_look.md](docs_laravel_look.md), [docs_quicker.md](docs_quicker.md)). The new usage lines wait under
-  `## Unreleased` in CHANGELOG.md for the next version.
-- **Published:** 0.27.1 on 2026-12-24 (`v0.27.1`): "artisan first" in the agent skill and `AGENTS.md`, everyday words in
+  Helpers ([docs_laravel_look.md](docs_laravel_look.md), [docs_quicker.md](docs_quicker.md)).
+- Before that: 0.27.1 on 2026-12-24 (`v0.27.1`): "artisan first" in the agent skill and `AGENTS.md`, everyday words in
   `artisan find`, the docs pages "Swap a driver" and "Not another library" ([direction.md](direction.md)). Before:
   0.27.0 on 2026-12-23 (`v0.27.0`): the service container and providers, `about` / `config:show` /
   `route:list`, feature flags, `make:database`, a thin App.kt (`boot/`) ([laravel_magic.md](laravel_magic.md));
@@ -40,12 +45,7 @@ tests from every generator, `:core:foundation:testing`; the user chose JUnit 4 +
 coroutines-test + Robolectric on 2026-12-22), and step 5, `make:ci` + `make:lint`. Ask the user which goes first.
 No version until they ask; CHANGELOG lines under `## Unreleased`.
 
-## Small, ready to pick up: three list commands
-
-[list_blocks.md](list_blocks.md): what the container binds, the ad placements, the Remote Config keys. The Building
-blocks page names them as missing.
-
-## Then: make:billing (0.28.0)
+## Then: make:billing (0.29.0)
 
 Plan: [make_billing.md](make_billing.md). `:core:integration:billing`; Premium turns off ads through `.setEnabled { }`
 in the `Bootstrap.setAds { }` block. Its switches go in `config/billing.kt` (`object BillingConfig`). Read
@@ -53,9 +53,9 @@ in the `Bootstrap.setAds { }` block. Its switches go in `config/billing.kt` (`ob
 
 ## After that
 
-0.29.0 [make_update.md](make_update.md) (Play update is in `:core:integration:playstore` and the update dialog now:
-check what's left) → 0.30.0 [make_notify.md](make_notify.md) → 0.31.0 [make_worker.md](make_worker.md) → 0.32.0
-[check_release.md](check_release.md) (a gate in `make:apk` / `make:aab --release`) → 0.33.0 [deps.md](deps.md).
+0.30.0 [make_update.md](make_update.md) (Play update is in `:core:integration:playstore` and the update dialog now:
+check what's left) → 0.31.0 [make_notify.md](make_notify.md) → 0.32.0 [make_worker.md](make_worker.md) → 0.33.0
+[check_release.md](check_release.md) (a gate in `make:apk` / `make:aab --release`) → 0.34.0 [deps.md](deps.md).
 
 Each generator ships with its wiring-guide page. Each version: build → install locally → the user tests → publish
 only when the user says so ([../skill/release.md](../skill/release.md), stages in

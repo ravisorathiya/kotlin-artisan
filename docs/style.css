@@ -1149,3 +1149,18 @@ details.custom-block[open] summary { margin-bottom: .5rem; }
 @keyframes dd-wave { from { transform: rotate(-12deg); } to { transform: rotate(75deg); } }
 @keyframes dd-mud { to { transform: translateX(80px); } }
 @keyframes dd-bubble { 0% { transform: translateY(14px) scale(.3); opacity: 0; } 40% { opacity: 1; } 80% { transform: translateY(-8px) scale(1); opacity: 1; } 100% { transform: translateY(-9px) scale(1.5); opacity: 0; } }
+
+/* ---------- a picture that opens the real page, in a window over the docs (openDemo in app.js) ---------- */
+.doc a.try-it { position: relative; display: block; margin: 1.5rem 0; border-radius: .75rem; text-decoration: none; box-shadow: 0 0 0 1px var(--line-strong); overflow: hidden; }
+.doc a.try-it img { display: block; width: 100%; height: auto; margin: 0; border-radius: 0; }
+.doc a.try-it span { position: absolute; left: 50%; bottom: 1.25rem; transform: translateX(-50%); padding: .6rem 1.1rem; border-radius: 9999px; background: #17171a; color: #fff; font-size: .95rem; font-weight: 600; line-height: 1.3; white-space: nowrap; box-shadow: 0 6px 24px rgb(0 0 0 / .35); }
+.doc a.try-it:hover span { background: #d92211; }
+.doc a.try-it:focus-visible { outline: 3px solid #d92211; outline-offset: 3px; }
+.demo-win { width: min(96vw, 1500px); height: 94vh; max-width: none; max-height: none; margin: auto; padding: 0; border: 0; border-radius: .9rem; background: var(--panel); color: var(--ink); overflow: hidden; }
+.demo-win[open] { display: flex; flex-direction: column; }
+.demo-win::backdrop { background: rgb(0 0 0 / .6); }
+.demo-win iframe { flex: 1; width: 100%; border: 0; }
+.demo-bar { display: flex; align-items: center; gap: 1rem; padding: .55rem .75rem .55rem 1rem; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.demo-bar b { margin-right: auto; font-weight: 600; }
+.demo-bar a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.demo-bar button { padding: .35rem .8rem; border-radius: .5rem; border: 1px solid var(--line-strong); background: transparent; color: inherit; font-weight: 600; cursor: pointer; }

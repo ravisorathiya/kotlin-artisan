@@ -14,40 +14,38 @@ The project can only get what your artisan knows, so update that first:
 
 ```sh
 artisan self:update
-artisan version            # kotlin-artisan and project versions
 ```
 
-### Update the Firebase module
+### Update the project
+
+Commit your work, so the update is a diff of its own. Then, in the project:
 
 ```sh
-artisan make:firebase
+artisan project:update              # --dry-run shows it first and changes nothing
 ```
-
-It's the same command that created the module. On a project that already has it, it doesn't stop. It brings the module to this version:
 
 ```text
-:core:integration:firebase is already here: bringing it up to this artisan (your config and AdsConstant values stay as they are).
-== make:firebase: update :core:integration:firebase ==
-File                                      What
-.../crash/Crash.kt                        updated (you hadn't changed it)
-.../Analytics.kt                          builder added (setIcon, bubble style, setRemoteHolders); the rest kept
-.../events/FirebaseEvents.kt.new          you changed this file: the new version is next to it, merge then delete the .new
-app/src/main/java/com/demo/App.kt         changed
-.../firebase/AppSwitches.kt               split into config/ (0.26.0); your values kept, then removed
-.../remote/AdsConstant.kt                 interWaitLoader / interWaitMillis moved to config/ads.kt; the rest kept
-core/integration/firebase/build.gradle.kts  Performance Monitoring added (firebase-perf)
-app/build.gradle.kts                      Performance Monitoring added (firebase-perf)
-.../remote/RemoteValue.kt                 already current
+This project: artisan 0.25.10 -> 0.28.0
+  Modules to refresh: common prefs theme anim network firebase ads playstore base bootstrap
+...
+== Update to 0.28.0 ==
+  merge   core/platform/base/.../BaseActivity.kt.new
+  2 step(s) to check by hand, from 0.26.0, 0.27.0:
+  0.26.0  Search for `AppSwitches` in Gradle files, scripts, CI and docs, ...
+  0.27.0  If there is a `BaseActivity.kt.new`: move your own `if` / `when` ...
+Your agent can finish it. Ask: "finish the artisan update"
+When it's all done: artisan project:update --done
 ```
 
-Every line in that list follows one of four rules:
+It brings every module artisan made, the `:ai` workspace and the agent skills to this version, then builds the app.
+Each file follows one of four rules:
 
 | Your file | What happens |
 |---|---|
 | Missing | Added |
 | Written by artisan and not changed since | Replaced with the new version |
-| Changed by you | Kept. The new version goes next to it as `.new` |
-| `config/*.kt`, `AdsConstant.kt` | Your settings: your values are never changed. A switch or key the new code needs is added, one the code no longer reads as a key is moved (see below) |
+| Changed by you | Kept. If artisan's version changed too, it goes next to yours as `.new` |
+| `config/*.kt`, `AdsConstant.kt` | Your settings: your values are never changed. A switch or key the new code needs is added |
 
 What that looks like in a config file after an update (`config/splash.kt` here):
 
@@ -59,79 +57,230 @@ What that looks like in a config file after an update (`config/splash.kt` here):
 + // endregion
 ```
 
-### From 0.26
+### Finish it, or let your agent
 
-- **The config module.** New apps get `:config` at the root, next to `:app`. Yours stays at
-  `:core:foundation:config`, and every command still finds it there. Nothing to move.
-- **The Screen Pipeline.** Your next `make:screen` or `make:pipe` brings it in: base gets the engine, and a new
-  `:core:platform:pipeline` module gets the pipes and `pipeline.kt`. `ScreenConfig.kt` keeps your values.
+Some things need someone who reads the code: a file you and artisan both changed, or a setting with a new name in your
+screens. With the [agent skills](#/workspace/skills) installed, ask your agent:
 
-### From 0.25
-
-`make:firebase` (or `make:ads`) on an app made before 0.26.0 moves the switches out of the Firebase module:
-
-- `AppSwitches.kt` becomes the `:config` module, one file per concern. Every value carries over
-  (`ENABLE_LIVE_AD = true` becomes `AppConfig.LIVE_ADS = true`, `LANG_RADAR_SHOW = false` becomes
-  `LanguageConfig.LOADER = LangLoader.NONE`). A switch of your own goes to `config/app.kt`.
-- Every `AppSwitches.X` in your code is rewritten to the new name, imports included. Then `AppSwitches.kt` is deleted.
-- The Firebase module gets `api(project(":config"))`, so a module that sees Firebase sees the config.
-- The name map is on the [Configuration](#/architecture/configuration) page.
-
-### From 0.24.0
-
-What `make:firebase` and `make:ads` do on a project from 0.24.0 or older:
-
-- **Performance Monitoring:** `firebase-perf` goes into the Firebase module next to `firebase-config`, in the file's
-  own style. With `google-services.json`, the `com.google.firebase.firebase-perf` plugin goes into the app, and the
-  root build gets it at the latest version, `apply false`.
-- **The wait loader:** `interWaitLoader` / `interWaitMillis` leave `AdsConstant` and become
-  `AdsConfig.INTER_WAIT_LOADER` / `INTER_WAIT_MILLIS`, with the values you had. Delete the two keys in the
-  Firebase console if you set them there: the app no longer reads them.
-- **Test ad units:** `AdsConfig.TEST_IDS` (`NEXT_GEN` or `ADMOB`) is added, for `TestAdIds`.
-- **remote_config.json:** with an `:ai` workspace, `ai/src/main/java/ai/assets/remote_config.json` appears, and every
-  build rewrites it. See [Publish Remote Config](#/recipes/release).
-- **Ad events:** `make:ads` swaps the old rows in event.md (`_nat_*`, `inter_*`, `splash_ad_*`, `ads_init`) for the
-  `<where>_<ad>_<what>` names, and `check:events` knows them. See [Ads › Events](#/integrations/ads).
-
-### From 0.24.1
-
-- **Routes:** an app made before 0.25.0 has no `Routes.kt`, so `make:feature` and `make:screen --route` add no
-  route there. They say so, and you open the screen with `start<EditorActivity>()` from its module.
-- **ScreenConfig v2** is in apps made with 0.24.2 or newer; an older app keeps its own `:core:platform:base`. The
-  renames, if you move a screen to it: `allowRotation = true` → `orientation = Orientation.SENSOR`;
-  `hideNavigationBar` / `hideStatusBar` → `systemBars`; `forceDarkStatusAndNavBar = true` → `barIcons = BarIcons.LIGHT`;
-  `edgeToEdge(binding.root)` goes (BaseActivity does it); `visibleIf` → `isVisible`.
-- **Agent skills:** run `artisan install:skills` once. After that, generators keep them current. [How the skills stay current](#/workspace/skills#how-a-skill-stays-current).
-
-### Merge any .new files
-
-A `.new` file means you and artisan both changed the same thing, and only you know which one is right.
-
-Compare `FirebaseEvents.kt` with `FirebaseEvents.kt.new`, take what you need, then delete the `.new`.
-
-### Update the agent workspace
-
-Your agent works from written skills, and those get better too:
-
-```sh
-artisan make:ai                     # adds missing skills, scripts and the sheet
-artisan make:ai --refresh-skills    # also brings existing skills up to date
-artisan install:skills              # the agents' own copies (.claude, .agents, .cursor)
+```text
+finish the artisan update
 ```
 
-A skill you edited is kept, with the new version next to it as `.new`.
+The skill `artisan-project-update` has the steps, and what changed between **your** version and the new one. By
+hand it's the same work:
 
-### Update libraries
+1. Compare each `.new` with your file and take what you need. Move its first line (`artisan:managed ...`) over too, so
+   artisan knows which version you merged. Delete the `.new`.
+2. Do the steps the command listed. The details are under [What changed in each version](#/recipes/update#what-changed-in-each-version).
 
-Last, the libraries underneath:
+### Say it's done
 
 ```sh
-artisan event:box
+artisan project:update --done
 ```
 
-That moves Event Box to its latest version, and `Analytics.kt` to its calls. Firebase follows its BOM. Change the version in one place and every Firebase library moves with it.
+The new version goes into `artisan.json`, and the skill says "up to date" again. When nothing was left to do, artisan
+did this by itself.
 :::
+
+## How artisan knows your version
+
+`make:app` writes `"artisan": "0.28.0"` in [`artisan.json`](#/guide/configuration), and `project:update` moves it. Commit the file: your
+team is on the same version then. `artisan about` shows it, and tells you when the project is behind.
+
+A project from before this has no version written down. artisan estimates it from the files and says so. You know better?
+`artisan project:update --from 0.25.10`.
 
 ::: info How artisan knows you changed a file
 Files it writes start with a marker such as `// artisan:managed 3f9a0c1b2d4e`. That's a hash of the content. If the file no longer matches its hash, you edited it, and artisan won't overwrite it.
 :::
+
+## One module at a time
+
+`make:firebase`, `make:ads` and `make:network` still update their own module when you run them again. The version in
+`artisan.json` stays where it is, since the rest of the project hasn't moved.
+
+Libraries are apart from this. `artisan event:box` moves Event Box to its latest version, and Firebase follows its BOM.
+
+## What changed in each version
+
+What artisan does for you, and what is left to you. Your project's own part is in the skill, and in `artisan project:update --dry-run`.
+The old and new name of every switch are on the [Configuration](#/architecture/configuration) page.
+
+<!-- commands:upgrade -->
+
+### 0.28.0: see your whole app
+
+**New:** `artisan project:update` moves a project to a newer artisan, and the skill `artisan-project-update` finishes it. The project's version is in
+`artisan.json`. `artisan app:dashboard` shows the whole app on one page; `check:health` and `list:screens`, `list:modules`,
+`list:bindings`, `list:placements`, `list:keys` print its parts.
+
+**artisan does:**
+- Writes the version into `artisan.json`. Commit it.
+
+**By hand:** nothing.
+
+### 0.27.1: artisan first
+
+**artisan does:**
+- Updates the `artisan` skill: look for a command first.
+
+**By hand:** nothing.
+
+### 0.27.0: the Screen Pipeline, a container, routes.kt
+
+**New:** `make:pipe`, `make:guard`, `make:database`, feature flags (`config/features.kt`), `about`, `config:show`, `route:list`.
+
+**artisan does:**
+- Adds `:core:platform:pipeline`. What `BaseActivity` did for each `ScreenConfig` setting is a pipe there now.
+- Adds `AdsConfig.ADS_ENABLED` and `config/features.kt`.
+
+**By hand:**
+- If there is a `BaseActivity.kt.new`: move your own `if` / `when` from `BaseActivity.kt` to a pipe.
+  `artisan make:pipe <name>` writes the setting and the pipe. Then take the `.new`.
+
+**Stays as it is:** a config module at `:core:foundation:config`, routes and the start-up in `App.kt`, and `Locator`. New apps have
+`:config`, `navigation/routes.kt`, `boot/` and `Container`; every command works with both.
+
+### 0.26.0: the config folder
+
+**New:** every switch in one file per concern: `config/app.kt`, `config/ads.kt`, `config/splash.kt`...
+
+**artisan does:**
+- Splits the old switches file (`AppSwitches`) into the `:config` module with your values, rewrites every use of it in the
+  code, then deletes the file. `ENABLE_LIVE_AD` is `AppConfig.LIVE_ADS`, `ENABLE_EVENT_BOX` is `AppConfig.EVENT_BOX`. A switch of your
+  own goes to `config/app.kt`.
+
+**By hand:**
+- Search for `AppSwitches` in Gradle files, scripts, CI and docs, and use the new names.
+  artisan rewrites Kotlin code only. `artisan config:show` lists every switch and its value.
+
+### 0.25.10: a ViewModel's state
+
+**New:** `viewModelConfig` changes how a ViewModel's `state` is shared.
+
+**artisan does:**
+- Adds `ViewModelConfig.kt` to the base module.
+
+**By hand:**
+- Delete `ScreenStore.kt` in the base module, when nothing in the code uses it.
+
+### 0.25.9: screens load their own data
+
+**New:** `onStart()` in a ViewModel loads the screen's data the first time it shows.
+
+**artisan does:**
+- Updates `BaseViewModel` and `BaseAndroidViewModel`.
+
+**By hand:** nothing. A ViewModel that loads from its Activity with a `Load` action keeps working.
+
+### 0.25.7: More Apps on Retrofit
+
+**New:** `:core:foundation:network` (`make:network`), for calls to a server.
+
+**artisan does:**
+- Adds the network module when the project has ads, and moves More Apps to it.
+
+**By hand:** nothing.
+
+### 0.25.5: a release that crashed on launch
+
+**artisan does:**
+- Adds the Kotlin keep rule to the Firebase module's `consumer-rules.pro`. Without it, a release built with AGP 9's
+  `packageScope` crashes on launch (`IllegalAccessError ... kotlin.text`).
+
+**By hand:**
+- Install a release build and open it once, if the app's build file has `packageScope`.
+
+### 0.25.4: make:apk and make:aab
+
+**New:** `make:apk` / `make:aab --release` build into the `:ai` workspace's `release/` folder, with the signing key there.
+
+**By hand:**
+- Replace `artisan build:release` with `artisan make:aab --release` in scripts, CI and `artisan.json` commands.
+
+### 0.25.3: safer Remote Config switches
+
+**New:** `.isOn` takes `yes`, `Yes `, `true`, `1` and `on`.
+
+**artisan does:**
+- Adds `String.isOn` to the Firebase module (`remote/RemoteValue.kt`).
+
+**By hand:**
+- Replace `== "yes"` on `AdsConstant` keys with `.isOn`.
+  A `Yes` typed in the console turned the switch off before. Import `isOn` from the Firebase module's `remote` package.
+
+### 0.25.0: features, screens and routes
+
+**New:** `make:feature`, `make:screen`, `open(Routes.X)` between modules, `BaseAndroidViewModel`, `screenViewModel { }`.
+
+**artisan does:**
+- Adds `Routes.kt` and `Navigator` to the base module.
+
+**By hand:** nothing. A one-module app stays one module, and screens opened with `start<XActivity>()` keep working.
+
+### 0.24.3: a plan's status is written once
+
+**artisan does:**
+- Adds the `workflow` skill to the `:ai` workspace.
+
+**By hand:** nothing. Optional: `artisan plan:sync` writes the plan tables from the plan files.
+
+### 0.24.2: ScreenConfig v2
+
+**New:** `insets`, `transition`, `themeLock`, `cutout`, `keyboard` and `brightness` in `ScreenConfig`, each with a default that
+keeps a plain screen as it was.
+
+**artisan does:**
+- Replaces `ScreenConfig.kt` when you never edited it. An edited one gets a `.new`.
+- Applies edge-to-edge in `BaseActivity`, after `setContentView`.
+
+**By hand:**
+- Rename the old `ScreenConfig` settings in every screen (search for `screenConfig`).
+
+  | Before | After |
+  |---|---|
+  | `allowRotation = true` | `orientation = Orientation.SENSOR` |
+  | `hideNavigationBar = true` | `systemBars = SystemBars.HIDE_NAVIGATION` |
+  | `hideStatusBar = true` | `systemBars = SystemBars.HIDE_STATUS` |
+  | both hidden | `systemBars = SystemBars.IMMERSIVE` |
+  | `forceDarkStatusAndNavBar = true` | `barIcons = BarIcons.LIGHT` |
+
+- Remove `edgeToEdge(binding.root)` from the screens that extend `BaseActivity` (search for `edgeToEdge(`).
+  Left in, the content is padded twice. A screen that pads another view (`edgeToEdge(binding.langContent)` in the Language
+  screen) keeps the call and sets `insets = Insets.NONE` in its `screenConfig`.
+- Replace `visibleIf` / `invisibleIf` with core-ktx `isVisible` / `isInvisible`.
+  `view.visibleIf(x)` becomes `view.isVisible = x`, with `import androidx.core.view.isVisible`.
+
+### 0.24.1: no rotation, clean ad events
+
+**New:** Performance Monitoring, `remote_config.json` written on every build, Google's test ad units in one switch.
+
+**artisan does:**
+- Adds `firebase-perf` to the Firebase module, and its plugin to the app when `google-services.json` is there.
+- Moves `interWaitLoader` / `interWaitMillis` out of `AdsConstant` into `AdsConfig.INTER_WAIT_LOADER` / `INTER_WAIT_MILLIS`,
+  with your values.
+- Swaps the old ad event rows in event.md (`_nat_*`, `inter_*`, `splash_ad_*`, `ads_init`) for `<where>_<ad>_<what>`.
+
+**By hand:**
+- Tell the user the ad events have new names in Firebase, for example `inter_show` is now `language_inter_show`.
+  Funnels, audiences and dashboards built on the old names need the new ones. The history doesn't carry over.
+- Ask the user to delete `interWaitLoader` and `interWaitMillis` in the Firebase console, if they are set there.
+  The app no longer reads them.
+
+### 0.24.0: the reference app's core modules
+
+**New:** `:core:foundation:anim` (every animation behind a one-line call), a force-update dialog from Remote Config
+(`updateNow`), one brand colour for light and dark.
+
+**artisan does:**
+- Adds the anim module when the theme needs it.
+- Renames the ad layouts: `ads_native_<size>` is `native_<size>`, `ads_more_apps_<size>` is `more_apps_<size>`. An old one you
+  never edited is removed.
+
+**By hand:**
+- Move your changes from any restyled `ads_native_*.xml` / `ads_more_apps_*.xml` to the new name.
+  Look in `core/integration/ads/src/main/res/layout` and in the app's `res/layout`. The binding needs every id of the new
+  layout. Then delete the old file.
+
+<!-- /commands -->

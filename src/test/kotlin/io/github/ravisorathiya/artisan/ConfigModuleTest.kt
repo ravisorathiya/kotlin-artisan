@@ -230,7 +230,7 @@ class ConfigModuleTest {
         assertEquals(emptyList(), missing, "references with no switch behind them")
         // no template names AppSwitches any more, but the config README's migration note
         val left = File("src/main/resources/templates").walkTopDown().filter { it.isFile && it.name != "README.md.stub" || it.path.replace('\\', '/').contains("/analytics/") }
-            .filter { it.isFile && "AppSwitches" in it.readText() }.map { it.path }.toList()
+            .filter { it.isFile && "AppSwitches" in it.readText() }.filter { it.parentFile.name != "upgrade" }.map { it.path }.toList()
         assertEquals(emptyList(), left)
         // every rename target is a switch of its file
         val targets = SWITCH_RENAMES.values.map { "${it.first}.${it.second}" }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/recipes/release.md 56e6790383bd -->
+  <!-- written by site/pages.js from content/recipes/release.md ca24c3216b39 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Release an Android app to Google Play · kotlin-artisan</title>
@@ -60,7 +60,9 @@ and the release earns nothing. Leave the event box on, and every user sees it.</
 value by value, and says what each must be for the Play Store. Only a few need a change.</p>
 <div class="steps">
 
-<h3 id="check-everything-is-in-sync">Check everything is in sync</h3><p>Start with what a release can&#39;t fix afterwards: a missing translation, an undocumented event, a to-do you forgot.</p>
+<h3 id="check-everything-is-in-sync">Check everything is in sync</h3><p>Start with one list of everything that isn&#39;t ready, the worst first:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan check:health</code></pre></div></div><p>Not sure how to fix a line? <a class="term" href="/kotlin-artisan/recipes/dashboard/"><code>artisan app:dashboard</code></a> shows the same list, and the <strong>?</strong> next to each issue
+<a href="/kotlin-artisan/recipes/dashboard/">plays the fix</a> in your own code. Then the details a release can&#39;t fix afterwards: a missing translation, an undocumented event, a to-do you forgot.</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan check:strings          # no missing translationsartisan check:events           # code and event.md agreeartisan list:todo              # nothing you meant to fix first</code></pre></div></div><h3 id="flip-the-two-main-switches">Flip the two main switches</h3><p>If you remember one step from this page, make it this one. In <code>config/app.kt</code>:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">const val EVENT_BOX = false   // was true
 const val LIVE_ADS = true      // was false</code></pre></div></div><div class="table-wrap is-wide"><table>
@@ -413,6 +415,7 @@ moment, and <a href="/kotlin-artisan/recipes/update/">keep the project up to dat
     </ul>
     <p>Recipes</p>
     <ul>
+      <li><a href="/kotlin-artisan/recipes/dashboard/">See Your Whole App</a></li>
       <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>

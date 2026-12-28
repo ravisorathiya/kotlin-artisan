@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/building-blocks.md e9fd28829764 -->
+  <!-- written by site/pages.js from content/architecture/building-blocks.md ec595e95f2d8 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Where does this Android code go? · kotlin-artisan</title>
@@ -107,7 +107,7 @@ your phone, so you know it already.</p>
 <td>Share one object with many screens</td>
 <td>The recipe for the burger you ordered</td>
 <td><a href="#who-creates-this-providers">a provider</a></td>
-<td><code>artisan about</code> counts them; open <code>Providers.<wbr>kt</code></td>
+<td><code>artisan list:bindings</code></td>
 </tr>
 <tr>
 <td>Be able to change an SDK later</td>
@@ -125,13 +125,13 @@ your phone, so you know it already.</p>
 <td>Change a value without a release</td>
 <td>A double-points weekend, with no update</td>
 <td><a href="#a-release-to-change-one-number-remote-keys">a remote key</a></td>
-<td>Open <code>AdsConstant.<wbr>kt</code></td>
+<td><code>artisan list:keys</code></td>
 </tr>
 <tr>
 <td>Show an ad</td>
 <td>The ad spot in a video</td>
 <td><a href="#the-ad-code-copied-nine-times-placements">a placement</a></td>
-<td>Open <code>AdPlacements.<wbr>kt</code></td>
+<td><code>artisan list:placements</code></td>
 </tr>
 <tr>
 <td>Call a server</td>
@@ -140,8 +140,8 @@ your phone, so you know it already.</p>
 <td>No list: it&#39;s one call in a repository</td>
 </tr>
 </tbody></table>
-</div><p>Four of these have no command that lists them: boot files, providers, remote keys and placements. Each has one file
-that names them all, so that&#39;s the one file to open.</p>
+</div><p>Boot files have no command that lists them: <code>AppBoot.kt</code> names them all, so that&#39;s the one file to open. For everything on one
+page, run <a class="term" href="/kotlin-artisan/recipes/dashboard/"><code>artisan app:dashboard</code></a> (<a href="/kotlin-artisan/recipes/dashboard/">See Your Whole App</a>).</p>
 <h2 id="screens">Screens</h2><h3 id="the-base-class-that-knows-every-screen-pipes">The base class that knows every screen: pipes</h3><p>The player keeps the screen on, the ticket goes bright, and each one adds an <code>if</code> to a class that shouldn&#39;t know them.</p>
 <div class="code-block is-diff"><div class="code-title" title="BaseActivity.kt → pipeline.kt">BaseActivity.kt → pipeline.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">if (this is PlayerActivity) window.addFlags(FLAG_KEEP_SCREEN_ON)if (this is TicketActivity) window.attributes = window.attributes.apply { screenBrightness = 1f }BrightnessPipe runs onCreateKeepScreenOnPipe runs onCreate</code></pre></div></div><p>One behaviour, one small file, one line that says when it runs. <a class="term" href="/kotlin-artisan/architecture/pipeline/"><code>artisan make:pipe</code></a> writes all of it.</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">$ artisan list:pipes
@@ -266,6 +266,7 @@ list that has to match the code:</p>
     </ul>
     <p>Recipes</p>
     <ul>
+      <li><a href="/kotlin-artisan/recipes/dashboard/">See Your Whole App</a></li>
       <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>

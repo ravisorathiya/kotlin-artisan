@@ -95,5 +95,6 @@ artisan list:verify -md      # the same, as markdown for the PR
 
 ## From here
 
-Nothing left on the list? Then it's time to [ship a release](#/recipes/release). Every phone command, with its options:
+Not sure you saw every screen? [The dashboard](#/recipes/dashboard) has them all on a map. Nothing left on the list? Then it's time to
+[ship a release](#/recipes/release). Every phone command, with its options:
 [Phone](#/commands/phone).

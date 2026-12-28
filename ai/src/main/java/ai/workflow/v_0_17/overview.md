@@ -14,9 +14,9 @@ updated in the same change (`DocsSyncTest` checks it).
 <!-- artisan:plans: written by `artisan plan:sync` from the plan files; edit those, not this table -->
 | Version | What | Plan | Status |
 |---|---|---|---|
+| - | a tutorial that runs, existing apps, errors, "You're in charge", and what each page affects | [docs_for_the_dev.md](../../plan/docs_for_the_dev.md) | `[ ]` |
 | - | Laravel-style code blocks and callouts, warm greys instead of red, pages that connect the dots | [docs_laravel_look.md](../../plan/docs_laravel_look.md) | `[x]` |
 | - | generated command tables, story diagrams, a live terminal, linked pages, a Building blocks page, no CDN | [docs_quicker.md](../../plan/docs_quicker.md) | `[x]` |
-| - | three list commands, so every building block can be seen from the terminal | [list_blocks.md](../../plan/list_blocks.md) | `[ ]` |
 | - | `make:app` asks Views or Compose; the screens, `make:feature` and `make:screen` follow the pick, same functionality | [make_app_compose.md](../../plan/make_app_compose.md) | `[ ]` |
 | (internal) | Repo AI workspace (`ai/`, CLAUDE.md) + DocsSyncTest | [repo_workspace.md](../../plan/repo_workspace.md) | `[x]` |
 | 0.17.0 | `make:lang`: the 11 default locales, English copy marked for translation, localeConfig | [make_lang.md](../../plan/make_lang.md) | `[x]` |
@@ -47,10 +47,13 @@ updated in the same change (`DocsSyncTest` checks it).
 | 0.27.0 | A service container with providers, `config:show` / `about` / `route:list`, feature flags, `make:database`, a thin App.kt, skills to match (testing and `make:ci` / `make:lint` come later) | [laravel_magic.md](../../plan/laravel_magic.md) | `[x]` |
 | 0.27.0 | The app's map of screens in one file that reads like sentences, like Laravel's routes/web.php; make:guard | [navigation.md](../../plan/navigation.md) | `[x]` |
 | 0.27.0 | ScreenConfig's work moves out of BaseActivity into one pipe per setting; make:pipe adds one | [screen_pipeline.md](../../plan/screen_pipeline.md) | `[x]` |
-| 0.28.0 | `make:billing`: `:core:integration:billing`, Premium turns off ads | [make_billing.md](../../plan/make_billing.md) | `[ ]` |
-| 0.29.0 | `make:update`: in-app update + review in `:core:firebase` | [make_update.md](../../plan/make_update.md) | `[ ]` |
-| 0.30.0 | `make:notify`: push (FirebaseMessagingService) + Notifier in `:core:firebase` | [make_notify.md](../../plan/make_notify.md) | `[ ]` |
-| 0.31.0 | `make:worker`: a WorkManager worker + its schedule | [make_worker.md](../../plan/make_worker.md) | `[ ]` |
-| 0.32.0 | `check:release` + gate in `make:apk` / `make:aab --release` | [check_release.md](../../plan/check_release.md) | `[ ]` |
-| 0.33.0 | `deps:outdated` / `deps:update` | [deps.md](../../plan/deps.md) | `[ ]` |
+| 0.28.0 | `app:dashboard`: screens, routes, modules, ads, events and what to fix, on one page; `check:health` and five `list:` commands behind it | [dashboard.md](../../plan/dashboard.md) | `[x]` |
+| 0.28.0 | three list commands, so every building block can be seen from the terminal | [list_blocks.md](../../plan/list_blocks.md) | `[x]` |
+| 0.28.0 | `project:update`: every module, the workspace and the skills to this artisan in one go; the `project-update` skill has the notes for the project's own range | [project_update.md](../../plan/project_update.md) | `[x]` |
+| 0.29.0 | `make:billing`: `:core:integration:billing`, Premium turns off ads | [make_billing.md](../../plan/make_billing.md) | `[ ]` |
+| 0.30.0 | `make:update`: in-app update + review in `:core:firebase` | [make_update.md](../../plan/make_update.md) | `[ ]` |
+| 0.31.0 | `make:notify`: push (FirebaseMessagingService) + Notifier in `:core:firebase` | [make_notify.md](../../plan/make_notify.md) | `[ ]` |
+| 0.32.0 | `make:worker`: a WorkManager worker + its schedule | [make_worker.md](../../plan/make_worker.md) | `[ ]` |
+| 0.33.0 | `check:release` + gate in `make:apk` / `make:aab --release` | [check_release.md](../../plan/check_release.md) | `[ ]` |
+| 0.34.0 | `deps:outdated` / `deps:update` | [deps.md](../../plan/deps.md) | `[ ]` |
 <!-- /artisan:plans -->

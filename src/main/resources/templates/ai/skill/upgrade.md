@@ -3,7 +3,8 @@
 Use it to move the build to a newer **Android Gradle Plugin, Gradle, Kotlin, KSP or JDK**, or to raise
 `compileSdk` / `targetSdk` (Play's yearly deadline, an Android Studio warning, a library that needs it). These moves
 change how the app is built or how it behaves on new Android versions, so they go one at a time with a device test.
-Library updates are [dependency_update.md](dependency_update.md).
+Library updates are [dependency_update.md](dependency_update.md). Moving the project to a newer **artisan** is
+`artisan project:update`, with its own installed skill (`artisan-project-update`).
 
 ## 1. Where it lives
 

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<!-- Made by artisan app:dashboard. Every run replaces these files; what artisan read from the code is in data.js. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App dashboard</title>
+<script>
+  // before the first paint, so a dark page never flashes white
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem('artisan-theme'); } catch (e) {}
+    var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.classList.toggle('dark', dark);
+  })();
+</script>
+<link rel="stylesheet" href="app.css">
+<script src="https://cdn.jsdelivr.net/npm/vue@3.5.48/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"></script>
+<style type="text/tailwindcss">
+  @custom-variant dark (&:where(.dark, .dark *));
+  @theme inline { --color-page: var(--page); --color-panel: var(--panel); --color-line: var(--line); --color-ink: var(--ink); --color-dim: var(--dim); --color-bad: var(--bad); --color-warn: var(--warn); --color-good: var(--good); }
+</style>
+</head>
+<body>
+<div id="app"><p id="wait">Loading the dashboard...</p></div>
+
+<script type="text/x-template" id="t-app">
+  <div>
+    <nav class="rail" :class="{ open: menu === 'pages' }" aria-label="Pages" data-menu>
+      <a v-for="s in sections" :key="s.id" :href="'#/' + s.id" :class="'c-' + s.c" :aria-current="page === s.id ? 'page' : null">
+        <span class="tile"><icon :n="s.id"></icon></span><span class="text"><span class="truncate">{{ s.name }}</span><span v-if="s.n != null" class="tabular-nums opacity-70">{{ s.n }}</span></span></a>
+    </nav>
+
+    <main :class="chosen && 'beside'" class="stage md:ml-[5.25rem] px-3 pt-3 pb-16 md:px-5">
+      <div class="mx-auto max-w-[100rem]">
+      <header class="bar">
+        <button class="btn md:hidden hide-present" data-menu aria-label="Pages" :aria-expanded="menu === 'pages'" @click="menu = menu === 'pages' ? '' : 'pages'"><icon n="menu"></icon></button>
+        <a href="#/overview" class="btn hidden sm:inline-flex font-semibold max-w-56"><span class="truncate">{{ d.app.name }}</span></a>
+        <span class="hidden md:block flex-1"></span>
+        <div v-if="tabled" class="seg hidden md:inline-flex" role="group" aria-label="View">
+          <button :aria-pressed="!asTable" @click="view('grid')"><icon n="grid"></icon>Picture</button><button :aria-pressed="asTable" @click="view('table')"><icon n="table"></icon>Table</button></div>
+        <button class="btn find" title="Search the app, jump to a page, copy a command" @click="ask"><icon n="search"></icon><span class="truncate">Search</span><span class="ml-auto hidden md:inline"><kbd>Ctrl K</kbd></span></button>
+        <p class="hidden lg:flex items-center gap-2 px-2 text-dim whitespace-nowrap" role="status" title="When artisan read the code. With --watch it follows your changes"><span class="live" :class="note && 'new'"></span>{{ note || 'Read ' + made.slice(11) }}</p>
+        <div class="relative" data-menu>
+          <button class="btn" :aria-expanded="menu === 'more'" aria-label="Export and view options" title="Export" @click="menu = menu === 'more' ? '' : 'more'"><icon n="export"></icon></button>
+          <div v-if="menu === 'more'" class="menu">
+            <button class="btn" @click="saveCsv"><icon n="table"></icon>{{ page === 'overview' ? 'Health as CSV' : 'This page as CSV' }}</button>
+            <button class="btn" @click="printPage"><icon n="print"></icon>Print or save as PDF</button>
+            <button v-if="tabled" class="btn md:hidden" @click="view(asTable ? 'grid' : 'table'); menu = ''"><icon :n="asTable ? 'grid' : 'table'"></icon>{{ asTable ? 'Show the picture' : 'Show the table' }}</button>
+            <button class="btn sm:hidden" @click="setPresent(true)"><icon n="present"></icon>Present</button>
+          </div>
+        </div>
+        <button class="btn hidden sm:inline-flex" :aria-pressed="present" :title="present ? 'Leave (Esc)' : 'Present full screen'" :aria-label="present ? 'Leave the presentation' : 'Present full screen'" @click="setPresent(!present)"><icon :n="present ? 'close' : 'present'"></icon></button>
+        <button class="btn" :aria-label="dark ? 'Light theme' : 'Dark theme'" :title="dark ? 'Light theme' : 'Dark theme'" @click="flip"><icon :n="dark ? 'sun' : 'moon'"></icon></button>
+      </header>
+
+      <!-- ==================== the landing page ==================== -->
+      <section v-if="page === 'overview'">
+        <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 px-2 pt-10 pb-7">
+          <div class="min-w-0">
+            <h1 class="text-5xl md:text-7xl font-[680] tracking-[-.055em] leading-[.95] break-words">{{ d.app.name }}</h1>
+            <p class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-dim"><span class="mono">{{ d.app.packageName }}</span><span v-for="x in facts" :key="x">{{ x }}</span></p>
+          </div>
+          <div class="flex flex-col items-start md:items-end gap-3">
+            <a href="#/health" class="inline-flex items-center gap-3 rounded-full py-2 pl-2 pr-5 text-base font-semibold" :class="fixes.length ? 'c-bad' : 'c-good'" style="background:var(--tint)"><span class="tile full" style="border-radius:99px"><icon :n="fixes.length ? 'health' : 'done'"></icon></span>{{ verdict }}</a>
+            <cmd :c="source('app').command" :what="source('app').what" right></cmd>
+          </div>
+        </div>
+
+        <div v-if="d.screens.length" class="map c-blue">
+          <div class="flex flex-wrap items-start justify-between gap-3 px-6 pt-5">
+            <div><h2 class="text-xl font-semibold">{{ group ? 'Screens of ' + group : 'How the app opens' }}</h2>
+              <p class="text-dim">{{ big && !group ? 'One stack for each module. Pick one to see its screens.' : 'From the first screen, left to right. Pick a screen to see what it is made of.' }}</p></div>
+            <div class="flex flex-wrap items-center gap-2"><button v-if="group" class="chip" @click="group = null">All modules</button><cmd :c="source('screens').command" :what="source('screens').what" right></cmd></div>
+          </div>
+          <app-map :key="group || 'all'" :map="map" :chosen="open" :look="look" :aside="group ? 'Opened from other modules' : ''" @pick="pickNode"></app-map>
+          <p class="flex flex-wrap gap-x-5 gap-y-1 px-6 pb-5 pr-44 text-dim"><span v-if="count(d.placements)" class="inline-flex items-center gap-2"><span class="inline-block w-3.5 h-2.5 rounded-sm" style="background:var(--orange)"></span>An ad, where it shows</span>
+            <span v-if="d.routes && d.routes.some(r => r.guards.length)" class="inline-flex items-center gap-1.5"><icon n="guard" class="w-4 h-4"></icon>Behind a guard</span><span class="hidden md:inline">Drag to move, Ctrl and scroll to zoom</span></p>
+        </div>
+        <p v-for="(why, part) in d.failed" :key="part" class="mt-4 px-2 text-warn">! Couldn't read the {{ part }}: {{ why }}</p>
+
+        <div class="mt-4 flex flex-wrap gap-4 [&>*]:grow">
+          <article class="panel basis-[24rem]" :class="fixes.length ? 'c-bad' : 'c-good'">
+            <div class="flex items-start justify-between gap-3"><h2 class="font-semibold text-base"><a class="cover" href="#/health">Health</a></h2><cmd :c="source('health').command" :what="source('health').what" right></cmd></div>
+            <div class="mt-4 flex flex-wrap items-center gap-6">
+              <ring v-if="switches.length" :part="switches.length - toSet.length" :all="switches.length" label="ready"></ring>
+              <p v-else class="big">{{ fixes.length }}</p>
+              <div class="flex-1 min-w-56"><issue-list v-if="d.health.length" class="over" brief :items="d.health.slice(0, 4)" :open="open" @fix="fixIt"></issue-list>
+                <p v-else>Every check passed.</p><p v-if="d.health.length > 4" class="text-dim pl-8 pt-1">and {{ d.health.length - 4 }} more</p></div>
+            </div>
+          </article>
+
+          <article v-if="has('modules')" class="panel c-violet basis-[34rem] !grow-[2]">
+            <div class="flex items-start justify-between gap-3"><h2 class="font-semibold text-base"><a class="cover" href="#/modules">Modules</a></h2><cmd :c="source('modules').command" :what="source('modules').what" right></cmd></div>
+            <p class="mt-1 mb-3 text-dim">{{ many(d.modules.length, 'module') }}, {{ num(lines) }} lines of Kotlin. A bigger block is more code.</p>
+            <div class="over rounded-xl p-1 pb-0 pr-0" style="background:var(--panel)"><treemap :items="blocks" :ratio=".33" :pick="show"></treemap></div>
+          </article>
+
+          <article v-if="count(d.placements)" class="panel c-orange basis-[26rem]">
+            <div class="flex items-start justify-between gap-3"><h2 class="font-semibold text-base"><a class="cover" href="#/ads">Ads</a></h2><cmd :c="source('placements').command" :what="source('placements').what" right></cmd></div>
+            <div class="mt-4 flex items-end gap-5"><p class="big">{{ d.placements.length }}</p><p class="pb-1">{{ d.placements.length === 1 ? 'placement' : 'placements' }}<span v-if="hidden.length" class="block text-warn">! {{ hidden.length }} shown nowhere</span><span v-if="emptyIds.length" class="block text-warn">! {{ emptyIds.length }} with no live id</span></p></div>
+            <div class="mt-5 flex flex-wrap gap-2.5"><svg v-for="p in d.placements.slice(0, 14)" :key="p.name" viewBox="-2 -2 104 182" class="w-11" role="img" :aria-label="p.name + ', ' + p.format" :opacity="p.usedBy.length ? 1 : .4"><phone kind="none" :ads="[p.format]"></phone></svg></div>
+          </article>
+
+          <article v-if="has('events')" class="panel c-magenta basis-[26rem]">
+            <div class="flex items-start justify-between gap-3"><h2 class="font-semibold text-base"><a class="cover" href="#/events">Events</a></h2><cmd :c="source('events').command" :what="source('events').what" right></cmd></div>
+            <div class="mt-4 flex items-end gap-5"><p class="big">{{ num(d.events.length) }}</p><p class="pb-1">events<span class="block" :class="odd.length ? 'text-warn' : 'text-good'">{{ odd.length ? '! ' + odd.length + (odd.length === 1 ? ' does' : ' do') + 'n\'t match event.md' : '✓ all match event.md' }}</span></p></div>
+            <div class="dots mt-5" :class="d.events.length > 250 && 'many'" role="img" :aria-label="d.events.length - odd.length + ' of ' + d.events.length + ' events match'"><i v-for="e in d.events.slice(0, 480)" :key="e.name" :class="odd.includes(e) && 'miss'" :title="e.name"></i></div>
+          </article>
+
+          <article v-if="has('languages')" class="panel c-green basis-[22rem]">
+            <div class="flex items-start justify-between gap-3"><h2 class="font-semibold text-base"><a class="cover" href="#/languages">Languages</a></h2><cmd :c="source('languages').command" :what="source('languages').what" right></cmd></div>
+            <div class="mt-4 flex items-end gap-5"><p class="big">{{ langs.length }}</p><p class="pb-1">languages<span class="block" :class="missing ? 'text-warn' : 'text-good'">{{ missing ? '! ' + many(missing, 'text') + ' to translate' : '✓ all translated' }}</span></p></div>
+            <table class="heat small mt-5 w-full table-fixed"><tbody><tr v-for="m in d.languages.slice(0, 9)" :key="m.module"><td v-for="l in langs" :key="l"><span class="cell" :class="cell(m, l).cls" :title="m.module + ', ' + langName(l) + ': ' + cell(m, l).say"></span></td></tr></tbody></table>
+          </article>
+
+          <article v-if="has('config')" class="panel c-yellow basis-[24rem]">
+            <div class="flex items-start justify-between gap-3"><h2 class="font-semibold text-base"><a class="cover" href="#/config">Config</a></h2><cmd :c="source('config').command" :what="source('config').what" right></cmd></div>
+            <p class="mt-1 text-dim">{{ toSet.length ? many(toSet.length, 'switch', 'switches') + ' to set before a release' : 'Every switch is ready for a release' }}</p>
+            <ul class="mt-4 space-y-2.5"><li v-for="s in (toSet.length ? toSet : switches).slice(0, 5)" :key="s.file + s.name" class="flex items-center gap-3"><span v-if="/^(true|false)$/.test(s.value)" class="toggle" :class="s.value === 'true' && 'is-on'" role="img" :aria-label="s.value === 'true' ? 'on' : 'off'"></span><span v-else class="tile" style="width:2.1rem;height:1.2rem;border-radius:.4rem;font-size:.7rem">abc</span><span class="mono truncate">{{ s.name }}</span><span class="ml-auto text-dim whitespace-nowrap">{{ s.note.replace('release: ', '') }}</span></li></ul>
+          </article>
+
+          <article v-if="has('routes')" class="panel c-blue basis-[24rem]">
+            <div class="flex items-start justify-between gap-3"><h2 class="font-semibold text-base"><a class="cover" href="#/routes">Routes</a></h2><cmd :c="source('routes').command" :what="source('routes').what" right></cmd></div>
+            <ul class="mt-4 space-y-2"><li v-for="r in d.routes.slice(0, 6)" :key="r.route" class="flex items-center gap-2.5"><span class="mono font-medium">{{ r.route }}</span><span class="h-px flex-1 min-w-4" style="background:var(--edge)"></span><span v-for="g in r.guards" :key="g" class="pill"><icon n="guard" class="w-3.5 h-3.5"></icon>{{ g }}</span><span>{{ r.activity ? short(r.activity) : '✕ nothing' }}</span></li></ul>
+            <p v-if="d.routes.length > 6" class="mt-3 text-dim">and {{ d.routes.length - 6 }} more</p>
+          </article>
+
+          <article v-if="has('data')" class="panel c-aqua basis-[22rem]">
+            <div class="flex items-start justify-between gap-3"><h2 class="font-semibold text-base"><a class="cover" href="#/data">Data</a></h2><cmd :c="source('bindings').command" :what="source('bindings').what" right></cmd></div>
+            <div class="mt-4 flex items-end gap-5"><p class="big">{{ d.bindings.length }}</p><p class="pb-1">{{ d.bindings.length === 1 ? 'thing the' : 'things the' }}<span class="block">container hands out</span></p></div>
+            <ul class="mt-4 flex flex-wrap gap-2"><li v-for="b in d.bindings.slice(0, 8)" :key="b.file + b.line" class="pill mono">{{ b.type }}</li></ul>
+          </article>
+
+          <article v-if="has('pipeline')" class="panel c-grey basis-[26rem]">
+            <div class="flex items-start justify-between gap-3"><h2 class="font-semibold text-base"><a class="cover" href="#/pipeline">Pipeline</a></h2><cmd :c="source('pipeline').command" :what="source('pipeline').what" right></cmd></div>
+            <p class="mt-1 text-dim">What runs on every screen, in order.</p>
+            <ol class="mt-5 flex gap-4 overflow-hidden"><li v-for="s in stops" :key="s.run" class="flex-1 min-w-0"><span class="block h-1 rounded mb-2.5" style="background:var(--c)"></span><span class="mono block truncate">{{ s.run || 'own' }}</span><span class="dots mt-2"><i v-for="p in s.pipes" :key="p.name" :title="p.name" :style="{ opacity: p.usedBy.length ? 1 : .4 }"></i></span></li></ol>
+          </article>
+
+          <article v-if="has('work')" class="panel white c-grey basis-[24rem]">
+            <div class="flex items-start justify-between gap-3"><h2 class="font-semibold text-base"><a class="cover" href="#/work">Work</a></h2><cmd :c="source(d.plans.length ? 'plans' : d.openItems.length ? 'open items' : 'todos').command" :what="source(d.plans.length ? 'plans' : d.openItems.length ? 'open items' : 'todos').what" right></cmd></div>
+            <ul class="mt-4 space-y-2"><li v-for="(x, i) in [...d.plans.filter(p => p.mark !== 'x').map(p => p.title), ...d.openItems.map(o => o.text), ...d.todos.map(t => t.text)].slice(0, 5)" :key="i" class="truncate">{{ x }}</li></ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== every other page ==================== -->
+      <section v-else :class="'c-' + current.c">
+        <div class="panel mt-4 !p-6 md:!p-8">
+          <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+            <div class="flex items-center gap-5 min-w-0"><span class="tile full !w-16 !h-16 !rounded-3xl [&_svg]:!w-8 [&_svg]:!h-8"><icon :n="page"></icon></span>
+              <div class="min-w-0"><h1 class="text-3xl md:text-[2.6rem] leading-tight font-[660] tracking-[-.04em]">{{ current.name }}</h1><p class="mt-1">{{ current.about }}</p></div></div>
+            <dl class="flex flex-wrap gap-x-9 gap-y-3"><div v-for="[n, what] in current.facts" :key="what" class="flex flex-col-reverse"><dt>{{ what }}</dt><dd class="text-3xl font-[640] tracking-tight tabular-nums">{{ num(n) }}</dd></div></dl>
+          </div>
+          <div v-if="current.part.length" class="mt-6 flex flex-wrap items-center gap-2"><cmd v-for="p in current.part" :key="p" :c="lang && page === 'languages' ? source(p).command + ' ' + lang : source(p).command" :what="source(p).what"></cmd></div>
+        </div>
+
+        <div v-if="page !== 'commands' && page !== 'languages'" class="no-print mt-4 flex flex-wrap items-center gap-2">
+          <input v-model="f" type="search" class="field w-full sm:w-64" placeholder="Filter this page" aria-label="Filter this page" @input="keep">
+          <button v-for="c in quick" :key="c.id" class="chip" :aria-pressed="chips.includes(c.id)" @click="toggle(c.id)">{{ c.name }}<small>{{ c.n }}</small></button>
+          <button v-if="filtered" class="btn" @click="clear"><icon n="close"></icon>Clear</button>
+        </div>
+
+        <transition name="fade" mode="out-in"><div :key="page + asTable" class="mt-4">
+
+        <div v-if="page === 'health'" class="columns-1 xl:columns-2 gap-4">
+          <article v-for="[area, items] in areas" :key="area" class="panel white mb-4 break-inside-avoid"><h2 class="text-lg font-semibold mb-1">{{ area }}</h2><issue-list :items="items" :open="open" @fix="fixIt"></issue-list></article>
+          <p v-if="!areas.length" class="panel white">{{ filtered ? 'Nothing matches.' : '✓ Every check passed.' }}</p>
+        </div>
+
+        <template v-else-if="page === 'screens'">
+          <div v-if="asTable" class="panel white"><t-table :rows="rows('screens')" :cols="cols.screens"><template #name="{ r }"><button class="link" @click="show(r.name)">{{ r.name }}</button></template><template #events="{ r }">{{ r.events.length }}</template></t-table></div>
+          <div v-else class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))]">
+            <article v-for="s in rows('screens')" :key="s.file" class="panel white flex gap-5 !p-5">
+              <svg viewBox="-3 -3 106 184" class="w-24 shrink-0 self-start" aria-hidden="true"><phone :kind="kindOf(s.name)" :ads="formats(s)"></phone></svg>
+              <div class="min-w-0 flex-1"><h2 class="text-lg font-semibold leading-tight"><button class="cover text-left break-words" @click="show(s.name)">{{ short(s.name) }}</button></h2>
+                <p class="mono text-dim truncate">{{ s.module }}</p>
+                <p class="mt-2.5 flex flex-wrap gap-1.5"><span v-if="s.launcher" class="pill solid">starts the app</span><span v-if="s.route" class="pill mono">{{ s.route }}</span><span v-if="troubles(s).length" class="pill text-warn">! needs a look</span></p>
+                <p class="mt-2.5 text-dim">{{ [s.events.length && many(s.events.length, 'event'), s.ads.length && many(s.ads.length, 'ad'), many(s.lines, 'line')].filter(Boolean).join(', ') }}</p>
+                <p v-if="s.opens.length" class="mt-1 line-clamp-2">Opens {{ s.opens.map(short).join(', ') }}</p></div>
+            </article>
+            <p v-if="!rows('screens').length" class="panel white">Nothing matches.</p>
+          </div>
+        </template>
+
+        <template v-else-if="page === 'routes'">
+          <div class="panel white">
+            <t-table v-if="asTable" :rows="rows('routes')" :cols="cols.routes"><template #activity="{ r }"><button v-if="r.activity" class="link" @click="show(r.activity)">{{ r.activity }}</button><span v-else class="text-bad">✕ no route line</span></template><template #value="{ r }"><span v-if="r.value != null">{{ r.value }}</span><span v-else class="text-bad">✕ not in Routes.kt</span></template></t-table>
+            <ul v-else><li v-for="r in rows('routes')" :key="r.route" class="flex flex-wrap items-center gap-3 py-3 border-b border-line last:border-0">
+              <span class="mono !text-base font-semibold w-full sm:w-64 break-all"><span class="text-dim font-normal">open(Routes.</span>{{ r.route }}<span class="text-dim font-normal">)</span></span>
+              <template v-for="n in r.needs" :key="n"><icon n="arrow" class="w-4 h-4 text-dim"></icon><span class="pill"><icon n="key" class="w-4 h-4"></icon>needs <span class="mono">{{ n }}</span></span></template>
+              <template v-for="n in r.onlyWhen" :key="n"><icon n="arrow" class="w-4 h-4 text-dim"></icon><span class="pill">only when <span class="mono">{{ n }}</span></span></template>
+              <template v-for="g in r.guards" :key="g"><icon n="arrow" class="w-4 h-4 text-dim"></icon><span class="pill"><icon n="guard" class="w-4 h-4"></icon><span class="mono">{{ g }}</span></span></template>
+              <icon n="arrow" class="w-4 h-4 text-dim"></icon>
+              <button v-if="r.activity" class="inline-flex items-center gap-3 font-medium rounded-xl px-2 py-1 hover:bg-page" @click="show(r.activity)"><svg viewBox="-3 -3 106 184" class="h-14" aria-hidden="true"><phone :kind="kindOf(r.activity)"></phone></svg>{{ r.activity }}</button><span v-else class="text-bad">✕ no route line</span>
+              <span v-if="r.value == null" class="text-bad">✕ not in Routes.kt</span></li></ul>
+            <p v-if="!asTable && !rows('routes').length">Nothing matches.</p>
+          </div>
+        </template>
+
+        <template v-else-if="page === 'modules'">
+          <div v-if="asTable" class="panel white"><t-table :rows="rows('modules')" :cols="cols.modules"><template #name="{ r }"><button class="link" @click="show(r.name)">{{ r.name }}</button><span v-for="p in r.problems" :key="p" class="block text-warn">! {{ p }}</span></template></t-table></div>
+          <template v-else>
+            <div class="map"><div class="flex flex-wrap items-baseline justify-between gap-3 px-6 pt-5"><h2 class="text-lg font-semibold">Who uses whom</h2><p class="flex flex-wrap gap-x-4 gap-y-1 text-dim"><span v-for="l in layers" :key="l.name" class="inline-flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded" :style="{ background: 'color-mix(in oklab, var(--c) ' + l.tone + '%, var(--panel))', boxShadow: 'inset 0 0 0 1px var(--edge)' }"></span>{{ l.name }}</span></p></div>
+              <div class="overflow-x-auto p-5"><svg :viewBox="'0 0 ' + graph.w + ' ' + graph.h" class="block mx-auto w-full" :style="{ minWidth: graph.w * .72 + 'px', maxWidth: graph.w * 1.25 + 'px' }" role="group" aria-label="Module graph. The left one uses the right one">
+                <path v-for="e in graph.edges" :key="e.id" class="edge" :class="{ on: litMod(e), flow: litMod(e), off: focusMod && !litMod(e) }" style="stroke-width:1.5" :d="e.d"></path>
+                <g v-for="n in graph.nodes" :key="n.name" class="node" :class="{ on: open === n.name, off: (focusMod && !nearMod(n.name)) || (filtered && !rows('modules').some(m => m.name === n.name)) }" :transform="'translate(' + n.x + ',' + n.y + ')'" tabindex="0" role="button" :aria-label="n.name + ', uses ' + n.uses.length + ', used by ' + n.usedBy.length"
+                   @pointerenter="overMod = n.name" @pointerleave="overMod = null" @focus="overMod = n.name" @blur="overMod = null" @click="show(n.name)" @keydown.enter="show(n.name)" @keydown.space.prevent="show(n.name)"><title>{{ n.name }}: {{ num(n.lines) }} lines</title>
+                  <rect class="frame" :width="graph.W" :height="graph.H" rx="13" :style="{ fill: tone(n) }"></rect>
+                  <text x="12" y="20" style="font:400 11.5px var(--sans);fill:var(--ink);opacity:.8">{{ feature(n.name).slice(0, 18) }}</text><text x="12" y="37" style="font:600 14.5px var(--sans);fill:var(--ink)">{{ n.problems.length ? '! ' : '' }}{{ mod(n.name).slice(0, 14) }}</text>
+                  <rect v-if="n.lines" x="12" y="45" height="3.5" rx="1.5" :width="Math.max(2, n.share * (graph.W - 24))" fill="var(--ink)" opacity=".55"></rect></g></svg></div></div>
+            <div class="mt-4 grid gap-4 lg:grid-cols-[3fr_2fr]">
+              <article class="panel white"><div class="mb-3 flex justify-between gap-3"><h2 class="text-lg font-semibold">Where the code is</h2><cmd :c="source('files').command" :what="source('files').what" right></cmd></div><treemap :items="blocks" :ratio=".5" :pick="show"></treemap></article>
+              <article class="panel white"><h2 class="text-lg font-semibold">What the most modules lean on</h2><p class="text-dim mb-4">A change here reaches the furthest.</p><bars :rows="leaned" unit="modules use it" :pick="r => show(r.path)"></bars></article>
+            </div>
+            <article class="panel white mt-4"><div class="mb-3 flex justify-between gap-3"><h2 class="text-lg font-semibold">Biggest Kotlin files</h2><cmd :c="source('files').command" :what="source('files').what" right></cmd></div><bars :rows="d.biggest.map(b => ({ name: base(b.file), path: b.file, n: b.lines }))" unit="lines"></bars></article>
+          </template>
+        </template>
+
+        <div v-else-if="page === 'data'" class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))]">
+          <article v-for="b in rows('bindings')" :key="b.file + b.line" class="panel white">
+            <p class="text-dim">You ask for</p><h2 class="mono !text-lg font-semibold break-all">{{ b.type }}</h2>
+            <p class="my-2 flex items-center gap-2 text-dim"><icon n="arrow" class="w-4 h-4 rotate-90"></icon>{{ b.once ? 'made once, then shared' : 'made new each time' }}</p>
+            <p class="mono rounded-xl px-3 py-2 break-all" style="background:var(--tint)">{{ b.make }}</p>
+            <p class="mt-3">{{ b.provider }} <span class="mono text-dim">{{ b.module }}</span></p><p v-if="!b.listed" class="text-bad">✕ not in Providers.kt</p><copy-path :path="b.file + ':' + b.line"></copy-path></article>
+          <p v-if="!rows('bindings').length" class="panel white">Nothing matches.</p>
+        </div>
+
+        <template v-else-if="page === 'ads'">
+          <template v-if="rows('placements').length">
+            <div class="flex flex-wrap items-center justify-between gap-3 px-1 py-2"><h2 class="text-lg font-semibold">Placements</h2><cmd :c="source('placements').command" :what="source('placements').what" right></cmd></div>
+            <div v-if="asTable" class="panel white"><t-table :rows="rows('placements')" :cols="cols.placements"><template #usedBy="{ r }"><span v-if="r.usedBy.length">{{ r.usedBy.join(', ') }}</span><span v-else class="text-warn">! shown nowhere</span></template><template #file="{ r }"><copy-path short :path="r.file + ':' + r.line"></copy-path></template></t-table></div>
+            <div v-else class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]"><article v-for="p in rows('placements')" :key="p.name" class="panel white flex gap-4 !p-5">
+              <svg viewBox="-3 -3 106 184" class="w-20 shrink-0 self-start" aria-hidden="true"><phone kind="none" :ads="[p.format]"></phone></svg>
+              <div class="min-w-0"><h3 class="mono !text-base font-semibold break-all">{{ p.name }}</h3><p class="capitalize">{{ p.format }}<span class="text-dim normal-case">{{ p.size ? ', ' + p.size.replace(/\(.*/, '').toLowerCase() : '' }}</span></p>
+                <p v-if="p.usedBy.length" class="mt-2"><template v-for="(s, i) in p.usedBy" :key="s"><button v-if="isScreen(s)" class="link" @click="show(s)">{{ short(s) }}</button><span v-else>{{ s }}</span><span v-if="i < p.usedBy.length - 1">, </span></template></p><p v-else class="mt-2 text-warn">! shown nowhere</p>
+                <p class="mono text-dim break-all mt-2" style="font-size:.75rem">{{ p.switch }}</p><copy-path short :path="p.file + ':' + p.line"></copy-path></div></article></div>
+          </template>
+          <template v-if="rows('keys').length">
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 px-1 py-2"><h2 class="text-lg font-semibold">Remote Config keys</h2><cmd :c="source('keys').command" :what="source('keys').what" right></cmd></div>
+            <div class="panel white"><t-table :rows="rows('keys')" :cols="cols.keys"><template #live="{ r }"><span v-if="r.live === ''" class="text-warn">! empty</span><span v-else class="break-all">{{ r.live }}</span></template><template #default="{ r }"><span class="break-all">{{ r.default }}</span></template><template #test="{ r }"><span class="break-all">{{ r.test }}</span></template></t-table></div>
+          </template>
+          <p v-if="!rows('keys').length && !rows('placements').length" class="panel white">Nothing matches.</p>
+        </template>
+
+        <template v-else-if="page === 'config'">
+          <article v-if="d.flags.length && !chips.length" class="panel white mb-4"><div class="flex justify-between gap-3"><h2 class="text-lg font-semibold">Feature flags</h2><cmd :c="source('flags').command" :what="source('flags').what" right></cmd></div>
+            <ul class="mt-3"><li v-for="x in rows('flags')" :key="x.name" class="flex flex-wrap items-center gap-3 py-2"><span class="toggle" :class="x.default && 'is-on'" role="img" :aria-label="x.default ? 'on' : 'off'"></span><span class="mono font-medium">{{ x.name }}</span><span class="mono text-dim">{{ x.key }}</span></li></ul></article>
+          <div class="columns-1 xl:columns-2 gap-4"><article v-for="c in configFiles" :key="c.file" class="panel white mb-4 break-inside-avoid">
+            <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="text-lg font-semibold">{{ c.name }}</h2><copy-path short :path="c.file"></copy-path></div><cmd :c="source('config').command + ' ' + c.arg" :what="'Only ' + base(c.file)" right></cmd></div>
+            <ul class="mt-3"><li v-for="s in c.shown" :key="s.name" class="flex items-center gap-3 py-2 border-b border-line last:border-0">
+              <span v-if="/^(true|false)$/.test(s.value)" class="toggle" :class="s.value === 'true' && 'is-on'" role="img" :aria-label="s.value === 'true' ? 'on' : 'off'"></span>
+              <span class="min-w-0 flex-1"><span class="mono font-medium break-all">{{ s.name }}</span><span v-if="s.note" class="block" :class="s.note.startsWith('release:') ? 'text-bad' : 'text-dim'">{{ s.note.startsWith('release:') ? '✕ ' : '' }}{{ s.note }}</span></span>
+              <span v-if="!/^(true|false)$/.test(s.value)" class="mono text-right break-all max-w-[55%]">{{ s.value }}</span></li></ul></article></div>
+          <p v-if="!configFiles.length" class="panel white">Nothing matches.</p>
+        </template>
+
+        <template v-else-if="page === 'events'">
+          <div v-if="asTable" class="panel white"><t-table :rows="rows('events')" :cols="cols.events"><template #state="{ r }"><span v-if="r.problem" class="text-bad">✕ {{ r.problem }}</span><span v-else-if="!r.inDoc" class="text-warn">! not in event.md</span><span v-else-if="!r.inCode" class="text-warn">! not in the code</span><span v-else class="text-good">✓</span></template></t-table></div>
+          <template v-else>
+            <article v-if="eventScreens.length > 1" class="panel white mb-4"><h2 class="text-lg font-semibold">Events for each screen</h2><p class="text-dim mb-4">The end of a bar, marked !, doesn't match event.md.</p><bars :rows="eventScreens.slice(0, 14).map(s => ({ name: s.name, n: s.list.length, miss: s.miss }))" unit="events"></bars></article>
+            <div class="columns-1 lg:columns-2 2xl:columns-3 gap-4"><article v-for="s in eventScreens" :key="s.name" class="panel white mb-4 break-inside-avoid !p-5"><div class="flex items-baseline justify-between gap-3 mb-3"><h2 class="font-semibold text-base truncate">{{ s.name }}</h2><span :class="s.miss ? 'text-warn' : 'text-dim'" class="whitespace-nowrap">{{ s.miss ? '! ' + s.miss + ' of ' + s.list.length : s.list.length }}</span></div>
+              <ul class="flex flex-wrap gap-1.5"><li v-for="e in s.list" :key="e.name" class="pill mono !text-xs" :class="oddEvent(e.name) && 'text-warn'" :title="e.problem || (!e.inDoc ? 'Not in event.md' : !e.inCode ? 'Not in the code' : e.whenText)">{{ oddEvent(e.name) ? '! ' : '' }}{{ e.name }}</li></ul></article></div>
+            <p v-if="!eventScreens.length" class="panel white">Nothing matches.</p>
+          </template>
+        </template>
+
+        <template v-else-if="page === 'languages'">
+          <div class="panel white overflow-x-auto"><table class="heat w-full"><thead><tr><th class="text-left pr-4">Module</th><th class="text-right pr-3 text-dim">Texts</th><th v-for="l in langs" :key="l"><button class="btn w-full !px-1" :aria-pressed="lang === l" :style="lang === l && 'background:var(--ink);color:var(--page)'" :title="langName(l)" @click="pickLang(l)">{{ l }}</button></th></tr></thead>
+            <tbody><tr v-for="m in d.languages" :key="m.module"><th class="mono text-left pr-4 whitespace-nowrap">{{ m.module }}</th><td class="text-right pr-3 tabular-nums">{{ m.keys }}</td><td v-for="l in langs" :key="l"><span class="cell" :class="cell(m, l).cls" :title="langName(l) + ': ' + cell(m, l).say">{{ cell(m, l).text }}</span></td></tr></tbody></table>
+            <p class="mt-4 text-dim">A number is how many texts are missing. <span class="mono">en 3</span>: three texts are there, still in English. Pick a language to see them.</p></div>
+          <article v-if="lang" class="panel mt-4"><h2 class="text-lg font-semibold">{{ langName(lang) }}</h2><p v-if="!langMissing.length">✓ Every text is translated.</p><div v-for="m in langMissing" :key="m.module" class="mt-3"><p class="mono">{{ m.module }}</p><p class="mt-1.5 flex flex-wrap gap-1.5"><span v-for="k in m.keys" :key="k" class="pill mono">{{ k }}</span></p></div></article>
+        </template>
+
+        <template v-else-if="page === 'pipeline'">
+          <div v-if="asTable" class="panel white"><t-table :rows="rows('pipes')" :cols="cols.pipes"><template #runs="{ r }">{{ r.runs || "a screen's own" }}</template></t-table></div>
+          <ol v-else class="grid gap-4 lg:grid-flow-col lg:auto-cols-fr"><li v-for="(s, i) in stops" :key="s.run" class="min-w-0">
+            <div class="flex items-center gap-3 mb-4"><span class="tile full !rounded-full font-semibold">{{ i + 1 }}</span><div class="whitespace-nowrap"><h2 class="mono !text-base font-semibold">{{ s.run || "a screen's own" }}</h2><p class="text-dim">{{ s.about }}</p></div><span class="hidden lg:block h-0.5 flex-1 rounded" style="background:var(--edge)"></span></div>
+            <article v-for="p in s.pipes" :key="p.name" class="panel white mb-3 !p-4 !rounded-3xl"><h3 class="font-semibold">{{ p.name.replace(/Pipe$/, '') }}</h3><p class="mono text-dim break-all">{{ p.settings.join(', ') }}</p>
+              <p v-if="p.usedBy.length" class="mt-2">Set by <template v-for="(u, j) in p.usedBy" :key="u"><button v-if="isScreen(u)" class="link" @click="show(u)">{{ short(u) }}</button><span v-else>{{ u }}</span><span v-if="j < p.usedBy.length - 1">, </span></template></p><p v-if="!p.inPipeline && p.runs" class="text-warn">! not in the pipeline</p></article></li></ol>
+          <p v-if="!asTable && !stops.length" class="panel white">Nothing matches.</p>
+        </template>
+
+        <template v-else-if="page === 'work'">
+          <template v-if="board.length"><div class="flex justify-between gap-3 px-1 py-2"><h2 class="text-lg font-semibold">Plans</h2><cmd :c="source('plans').command" :what="source('plans').what" right></cmd></div>
+            <div class="grid gap-4 md:grid-flow-col md:auto-cols-fr"><section v-for="s in board" :key="s.name"><h3 class="font-medium mb-3 px-1">{{ s.name }} <span class="text-dim">{{ s.list.length }}</span></h3><article v-for="p in s.list" :key="p.file" class="panel white mb-3 !p-4 !rounded-3xl"><h4 class="font-semibold">{{ p.title }}</h4><p v-if="p.summary" class="text-dim line-clamp-3">{{ p.summary }}</p><copy-path short :path="p.file"></copy-path></article></section></div></template>
+          <article v-if="rows('openItems').length" class="panel white mt-4"><div class="flex justify-between gap-3 mb-2"><h2 class="text-lg font-semibold">Open items</h2><cmd :c="source('open items').command" :what="source('open items').what" right></cmd></div><ul><li v-for="o in rows('openItems')" :key="o.file + o.line" class="py-2.5 border-b border-line last:border-0"><p>{{ o.text }}</p><copy-path short :path="o.file + ':' + o.line"></copy-path></li></ul></article>
+          <article v-if="rows('todos').length" class="panel white mt-4"><div class="flex justify-between gap-3 mb-2"><h2 class="text-lg font-semibold">Comments in the code</h2><cmd :c="source('todos').command" :what="source('todos').what" right></cmd></div><t-table :rows="rows('todos')" :cols="cols.todos"><template #file="{ r }"><copy-path short :path="r.file + ':' + r.line"></copy-path></template></t-table></article>
+          <p v-if="!board.length && !rows('openItems').length && !rows('todos').length" class="panel white mt-4">Nothing matches.</p>
+        </template>
+
+        <div v-else-if="page === 'commands'" class="panel white">
+          <p class="mb-4 max-w-2xl">Each of these prints the same in a terminal. The page reads your code the way they do; it doesn't run them, and it can't. Click one to copy it.</p>
+          <div class="overflow-x-auto"><table class="table"><thead><tr><th>Command</th><th>What it shows</th><th class="text-right">Found here</th><th>On this page</th></tr></thead>
+            <tbody><tr v-for="s in commands" :key="s.part"><td><cmd :c="s.command"></cmd></td><td class="min-w-72">{{ s.what }}</td><td class="text-right tabular-nums"><span v-if="s.failed" class="text-warn">! {{ s.failed }}</span><template v-else>{{ s.part === 'app' ? '' : s.n || '-' }}</template></td><td><a v-if="has(s.page) && (s.n || s.part === 'health')" class="link" :href="link(s.page)">{{ sections.find(x => x.id === s.page).name }}</a></td></tr></tbody></table></div>
+          <p class="mt-5"><cmd c="app:dashboard --watch" what="Keeps this page up to date while you code"></cmd></p>
+        </div>
+        </div></transition>
+      </section>
+      </div>
+    </main>
+
+    <!-- ==================== the drawer ==================== -->
+    <transition name="slide"><aside v-if="chosen" class="drawer" :class="chosen.type === 'screen' ? 'c-blue' : 'c-violet'" :aria-label="chosen.name">
+      <div class="p-6" style="background:var(--tint)"><div class="flex justify-between gap-3"><cmd :c="chosen.type === 'screen' ? source('screens').command : source('modules').command" :what="chosen.type === 'screen' ? source('screens').what : source('modules').what"></cmd><button class="btn shrink-0" aria-label="Close" @click="show(open)"><icon n="close"></icon></button></div>
+        <div class="mt-4 flex items-end gap-5"><svg v-if="chosen.type === 'screen'" viewBox="-3 -3 106 184" class="w-24 shrink-0" aria-hidden="true"><phone :kind="kindOf(chosen.name)" :ads="formats(chosen)"></phone></svg>
+          <div class="min-w-0"><h2 class="text-2xl font-[650] tracking-tight break-words">{{ chosen.type === 'screen' ? short(chosen.name) : mod(chosen.name) }}</h2><p class="mono break-all">{{ chosen.type === 'screen' ? chosen.module : chosen.name }}</p><p class="mt-1">{{ many(chosen.lines, 'line') }}<template v-if="chosen.type === 'module'"> in {{ many(chosen.files, 'file') }}</template><template v-if="chosen.launcher">, starts the app</template></p></div></div></div>
+      <div v-if="chosen.type === 'screen'" class="p-6 space-y-5">
+        <div v-if="chosen.bad.length"><issue-list :items="chosen.bad" :open="open" @fix="fixIt"></issue-list></div>
+        <div class="grid grid-cols-2 gap-4"><div v-for="[t, l] in [['Opened from', chosen.from], ['Opens', chosen.opens]]" :key="t"><h3 class="text-dim mb-1.5">{{ t }}</h3><p v-if="!l.length">{{ t === 'Opens' ? 'Nothing' : chosen.launcher ? 'The phone' : 'No link found' }}</p><button v-for="x in l" :key="x" class="link block text-left font-medium" @click="show(x)">{{ short(x) }}</button></div></div>
+        <div v-if="chosen.r"><h3 class="text-dim mb-1.5">Route</h3><p class="mono">open(Routes.{{ chosen.r.route }})</p><p v-if="chosen.r.needs.length">Needs {{ chosen.r.needs.join(', ') }}</p><p v-if="chosen.r.onlyWhen.length">Only when {{ chosen.r.onlyWhen.join(', ') }}</p><p v-if="chosen.r.guards.length">Behind {{ chosen.r.guards.join(', ') }}</p></div>
+        <div><h3 class="text-dim mb-1.5">Made of</h3><p class="mono">{{ chosen.name }}</p><p v-if="chosen.viewModel" class="mono">{{ chosen.viewModel }}</p><p v-if="chosen.layout" class="mono">{{ chosen.layout }}.xml</p><copy-path :path="chosen.file"></copy-path></div>
+        <div v-if="chosen.ads.length"><h3 class="text-dim mb-1.5">Ads</h3><p class="flex flex-wrap gap-1.5"><span v-for="a in chosen.ads" :key="a" class="pill mono c-orange" style="background:var(--tint)">{{ a }}</span></p></div>
+        <div v-if="chosen.pipes.length"><h3 class="text-dim mb-1.5">Changes these pipes</h3><p class="flex flex-wrap gap-1.5"><a v-for="p in chosen.pipes" :key="p" :href="link('pipeline', p)" class="pill mono">{{ p }}</a></p></div>
+        <div v-if="chosen.events.length"><h3 class="text-dim mb-1.5">Events</h3><p class="flex flex-wrap gap-1.5"><span v-for="e in chosen.events" :key="e" class="pill mono !text-xs" :class="oddEvent(e) && 'text-warn'">{{ oddEvent(e) ? '! ' : '' }}{{ e }}</span></p></div>
+      </div>
+      <div v-else class="p-6 space-y-5">
+        <p v-for="p in chosen.problems" :key="p" class="text-warn font-medium">! {{ p }}</p>
+        <div v-for="[t, l] in [['Uses', chosen.uses], ['Used by', chosen.usedBy]]" :key="t"><h3 class="text-dim mb-1.5">{{ t }} {{ l.length || '' }}</h3><p v-if="!l.length">Nothing</p><button v-for="x in l" :key="x" class="link mono block text-left" @click="show(x)">{{ x }}</button></div>
+        <div v-if="d.screens.some(s => s.module === chosen.name)"><h3 class="text-dim mb-1.5">Its screens</h3><button v-for="s in d.screens.filter(s => s.module === chosen.name)" :key="s.name" class="link block text-left font-medium" @click="show(s.name)">{{ short(s.name) }}</button></div>
+      </div></aside></transition>
+
+    <!-- ==================== how to fix an issue ==================== -->
+    <dialog ref="fixBox" class="fixer" :class="fix && 'c-' + fix.c" :aria-label="fix && fix.name" @cancel.prevent @close="closeFix" @click="$event.target === fixBox && closeFix()">
+      <div v-if="fix"><div class="p-5 md:p-6" style="background:var(--tint)">
+        <div class="flex items-center justify-between gap-3"><span class="font-medium">{{ fix.gone ? 'Done' : fix.i.area }}</span>
+          <div class="flex items-center gap-1"><template v-if="fix.all && !(fix.all === 1 && fix.at === 0)"><span v-if="fix.at >= 0" class="px-2 tabular-nums">{{ fix.at + 1 }} of {{ fix.all }}</span><button class="btn" aria-label="Previous issue" title="Previous issue" @click="stepFix(-1)"><icon n="arrow" class="rotate-180"></icon></button><button class="btn" aria-label="Next issue" title="Next issue" @click="stepFix(1)"><icon n="arrow"></icon></button></template><button class="btn" aria-label="Close" @click="closeFix"><icon n="close"></icon></button></div></div>
+        <div class="mt-2 flex gap-4"><span class="tile full !w-14 !h-14 !rounded-full text-3xl font-bold" aria-hidden="true">{{ fix.gone ? '✓' : '?' }}</span>
+          <div class="min-w-0 self-center"><h2 class="text-2xl leading-tight font-[650] tracking-tight break-words">{{ fix.gone ? 'Fixed' : fix.i.what }}</h2><p class="mt-1 text-base" :class="fix.was && 'line-through'">{{ fix.gone ? fix.was || 'This issue isn\'t on the list any more.' : fix.i.guide ? fix.i.guide.why : fix.i.fix }}</p></div></div></div>
+        <div v-if="!fix.gone" class="fix-body">
+          <studio v-if="fix.way.length" :key="fix.i.id + wayAt" :steps="fix.way[wayAt].steps" :at="stepAt" :root="d.app.name" @at="n => stepAt = n"></studio>
+          <div class="fix-steps"><section v-for="(w, k) in fix.way" :key="k"><p v-if="k" class="or"><span>or</span></p>
+            <ol class="space-y-1.5"><li v-for="(s, n) in w.steps" :key="n" class="fix-step" :class="k === wayAt && n === stepAt && 'on'">
+              <button class="cover flex items-start gap-2.5 text-left font-semibold break-words min-w-0" :aria-current="k === wayAt && n === stepAt ? 'step' : null" @click="playStep(k, n)"><span v-if="w.steps.length > 1" class="sign num">{{ n + 1 }}</span><span class="min-w-0">{{ s.title }}</span></button>
+              <p v-if="s.note" class="mt-1 text-dim">{{ s.note }}</p><p v-if="s.more" class="mt-1 text-dim">{{ s.more }}</p>
+              <p v-if="s.command || s.file || newLines(s)" class="mt-2 flex flex-wrap items-center gap-2 relative z-[1]"><button v-if="newLines(s)" class="chip" @click="copyStep(s)"><icon :n="copied === s ? 'done' : 'copy'" class="w-4 h-4"></icon>{{ copied === s ? 'Copied' : 'Copy the code' }}</button><cmd v-if="s.command" :c="s.command"></cmd><copy-path v-if="s.file" short :path="s.file + (s.line ? ':' + s.line : '')"></copy-path></p></li></ol></section>
+            <p class="mt-4 pt-4 border-t border-line flex flex-wrap items-center gap-2.5"><span class="text-dim">Then check it again</span><cmd :c="fix.i.guide ? fix.i.guide.check : 'check:health'"></cmd></p></div>
+        </div></div>
+    </dialog>
+
+    <!-- ==================== the palette ==================== -->
+    <dialog ref="dialog" class="palette" aria-label="Search the whole app" @click="$event.target === dialog && dialog.close()">
+      <input ref="box" v-model="q" type="text" role="combobox" aria-expanded="true" aria-controls="hits" :aria-activedescendant="'hit-' + at" placeholder="A screen, an event, a page, a command..." aria-label="Search the whole app" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="choose(hits[at])">
+      <ul id="hits" ref="list" role="listbox" class="max-h-[56vh] overflow-y-auto p-2"><li v-for="(h, i) in hits" :id="'hit-' + i" :key="i" role="option" :aria-selected="i === at" class="hit cursor-pointer" :class="'c-' + h.c" @click="choose(h)" @pointermove="at = i">
+        <span class="tile"><icon :n="h.icon"></icon></span><span class="min-w-0 flex-1"><span class="block font-medium truncate">{{ h.name }}</span><span class="block text-dim truncate">{{ h.sub }}</span></span><span class="text-dim">{{ h.kind }}</span></li>
+        <li v-if="!hits.length" class="p-4 text-dim">Nothing called that.</li></ul>
+    </dialog>
+    <p v-if="said" role="status" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full px-5 py-2.5 font-medium" style="background:var(--ink);color:var(--page)">{{ said }}</p>
+  </div>
+</script>
+
+<script src="data.js"></script>
+<script src="graph.js"></script>
+<script src="ui.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
