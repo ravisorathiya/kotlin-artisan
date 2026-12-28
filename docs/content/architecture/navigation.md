@@ -1,10 +1,11 @@
 # Navigation
 
 ::: picture
-You tell a guest "the bathroom", not "eleven steps, then left". Move the bathroom, and the word still works.
+You tap a friend's @name, and their profile opens. You don't need to know where they live. They move to another city, and the @name
+still works.
 :::
 
-A **route** is that word. Screens say where they want to go, and one file, `routes.kt`, knows where that is.
+A **route** is that @name. Screens say where they want to go, and one file, `routes.kt`, knows where that is.
 
 ## The problem
 
@@ -23,7 +24,7 @@ opens empty. Another forgets the premium check, so the editor is free from there
 
 ## The command to remember
 
-One reads you every name in the house. The other puts a person at a door:
+One reads you every name in the app. The other puts a check in front of one, like the age check before a video:
 
 ```live
 route:list
@@ -39,7 +40,7 @@ Three small pieces, and each has one purpose:
 ```story
 The name | What everyone says. Any module can use it. | Routes.EDITOR
 The line on the map | Where it is, and what it takes to get in. | Routes.EDITOR opens EditorActivity::class
-The person at the door | One question, asked before the screen opens. | PremiumGuard.kt
+The check in front | One question, asked before the screen opens. | PremiumGuard.kt
 ```
 
 You rarely write the first two yourself: `make:feature` adds them with the feature. `make:guard` writes the third, and leaves you its
@@ -203,5 +204,5 @@ These are Laravel's PHP paths. The routes file is `src/routes/web.rs` in Laravel
 
 ## From here
 
-A screen behind a route is still one screen: [Screens](#/basics/screens) shows what's inside. A feature with walls of its own, and a
-route as its only door, is [a module](#/architecture/modules).
+A screen behind a route is still one screen: [Screens](#/basics/screens) shows what's inside. A feature in a box of its own, with a
+route as the only way in, is [a module](#/architecture/modules).

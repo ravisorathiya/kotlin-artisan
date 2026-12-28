@@ -5,11 +5,11 @@ PhotoCraft ships in 12 languages. The gallery and editor titles arrive in Englis
 :::
 
 ::: picture
-You move house, and every box still to unpack gets a red sticker. You always know how much is left, without opening one.
+Every chat you haven't read has a red dot. You always know how much is left, without opening one.
 :::
 
-Adding German to an app is that kind of move. Without stickers, nobody knows a month later which texts were translated and which
-are still English. `artisan make:lang` copies the strings and puts a sticker on every line it copies, so `check:strings` can
+Adding German to an app is an inbox like that. Without dots, nobody knows a month later which texts were translated and which
+are still English. `artisan make:lang` copies the strings and puts a dot on every line it copies, so `check:strings` can
 always tell you what's left, per module and per language.
 
 A `make:app` project already has 12 languages. This page first shows how the language reaches a screen, then adds
@@ -33,7 +33,7 @@ Keep an eye on `api_url`: it isn't text, and it shouldn't be translated. Every o
 
 ## The command to remember
 
-One puts the stickers on, one counts what's left, and one lets you walk through the new house:
+One puts the dots on, one counts what's left, and one shows you the app in the new language:
 
 ```live
 make:lang hi ar de
@@ -246,5 +246,5 @@ translate, you're close to [shipping](#/recipes/release).
 
 - One command: every language, every string, the locale config.
 - **Missing** is a bug; **waiting** is English still to translate.
-- Translate, then take the sticker off: delete the marker.
+- Translate, then take the dot off: delete the marker.
 - New string in `values/` → `artisan make:lang` again.

@@ -7,12 +7,12 @@ PhotoCraft has two features: `:feature:gallery` (with its own domain and data) a
 ## What it sets up
 
 ::: picture
-You can paint the kitchen while somebody sleeps in the bedroom, because there's a wall between them. And you go from one to the
-other through the hallway, not through the wall.
+One app updates while another one plays your music. They don't get in each other's way, because each app lives in its own box. And
+to get from one to the other, you tap a link.
 :::
 
-In a small app, one big room is fine. Later the build gets slow, and nobody can change the gallery without waking up the
-editor. A module is the wall, and a [route](#/architecture/navigation) is the hallway.
+In a small app, one big box is fine. Later the build gets slow, and nobody can change the gallery without breaking the
+editor. A module is the box, and a [route](#/architecture/navigation) is the link.
 
 `make:app` can write the app as one module (the default) or as **many modules**: `:app` is the launcher, each feature
 is its own module, and the shared business logic is in `:domain` and `:data`. `make:feature` adds a feature, and
@@ -81,7 +81,7 @@ Firebase). `domain` and `data` are this app's own logic.
 
 ## Run it
 
-A new room, with its walls and its door to the hallway:
+A new box, with a link that opens it:
 
 ```live
 make:feature editor
@@ -201,7 +201,7 @@ New modules only exist for Android Studio after a sync, so do it once, then run 
 
 ## Takeaways
 
-- Walls between features, one hallway for all: a feature depends on `:core:platform:bootstrap` and `:domain`, never on another feature.
+- Each feature in its own box: a feature depends on `:core:platform:bootstrap` and `:domain`, never on another feature.
 - Another module's screen opens with `open(Routes.X)`; a screen in the same module with `start<X>()`.
 - A dependency is a ViewModel constructor parameter; `screenViewModel { handle -> X(handle, Container.get()) }`
   passes it.

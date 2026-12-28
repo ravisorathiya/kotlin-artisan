@@ -1,11 +1,11 @@
 # House Rules
 
 ::: picture
-Visit a friend, and you follow the rules of the house without asking: shoes off, phone on silent. If you need an exception, you
-say so. Nobody rewrites the rules for one guest.
+Leave your phone alone, and the screen goes dark. Every app follows that rule. But play a video, and it stays on. The video app asked
+for that. You changed no setting, and no other app noticed.
 :::
 
-Screens in an artisan app live like that. The rules are the good defaults every screen starts with. A video player needs one
+Screens in an artisan app work exactly like that. The house rules are the good defaults every screen starts with. The player needs one
 exception, so it says so, in its own file:
 
 ```kotlin title="PlayerActivity.kt" {2-3}
@@ -41,7 +41,7 @@ And one wrong `!is` shows an ad over a payment.
 
 ## The command to remember
 
-You write an exception by hand, in the screen. Later you'll wonder who asked for what. The house keeps a list:
+You write an exception by hand, in the screen. Later you'll wonder who asked for what. artisan keeps a list:
 
 ```live
 list:pipes
@@ -97,7 +97,7 @@ A search | The keyboard is there already. | copy(keyboard = Keyboard.SHOW_ON_OPE
 Everything else | Asks for nothing. The rules are what a normal screen wants. |
 ```
 
-A wish that isn't there yet? [`artisan make:pipe`](#/architecture/pipeline) teaches the house a new one.
+A wish that isn't there yet? [`artisan make:pipe`](#/architecture/pipeline) adds a new one.
 
 ## What you win
 

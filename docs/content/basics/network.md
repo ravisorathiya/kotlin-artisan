@@ -5,12 +5,11 @@ PhotoCraft's More Apps card loads through this module. If PhotoCraft later fetch
 :::
 
 ::: picture
-You send somebody for a parcel. They always come back: with the parcel, or with a note that says why not. They never just
-disappear.
+You send a message. It gets its ticks, or a red mark that says it didn't go. The one thing you can't stand is not knowing.
 :::
 
-A plain request does disappear. No internet, a slow server, an answer you didn't expect: each one is an exception, and each one
-crashes the app if you miss it. `:core:foundation:network` sends somebody better. It sets up Retrofit, OkHttp and Gson once for
+A plain request has no red mark. No internet, a slow server, an answer you didn't expect: each one is an exception, and each one
+crashes the app if you miss it. `:core:foundation:network` always gives you an answer. It sets up Retrofit, OkHttp and Gson once for
 every module, and wraps each call in `safeCall { }`: you get the data, or the reason, and never an exception. `make:app` and `make:ads` already write it. In
 any other project, add it with:
 

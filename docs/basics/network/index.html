@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/network.md 4821abaf8bfa -->
+  <!-- written by site/pages.js from content/basics/network.md e24b3cb3de8e -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Retrofit API calls that never throw · kotlin-artisan</title>
@@ -56,13 +56,12 @@
 
 <div class="picture"><p class="picture-label">Picture this</p>
 
-<p>You send somebody for a parcel. They always come back: with the parcel, or with a note that says why not. They never just
-disappear.</p>
+<p>You send a message. It gets its ticks, or a red mark that says it didn&#39;t go. The one thing you can&#39;t stand is not knowing.</p>
 </div>
 
 
-<p>A plain request does disappear. No internet, a slow server, an answer you didn&#39;t expect: each one is an exception, and each one
-crashes the app if you miss it. <code>:core:foundation:network</code> sends somebody better. It sets up Retrofit, OkHttp and Gson once for
+<p>A plain request has no red mark. No internet, a slow server, an answer you didn&#39;t expect: each one is an exception, and each one
+crashes the app if you miss it. <code>:core:foundation:network</code> always gives you an answer. It sets up Retrofit, OkHttp and Gson once for
 every module, and wraps each call in <code>safeCall { }</code>: you get the data, or the reason, and never an exception. <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> and <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a> already write it. In
 any other project, add it with:</p>
 <div class="live"></div><h2 id="how-it-connects">How it connects</h2><div class="walk is-ordered"><div class="walk-row"><div class="walk-words"><strong>A screen needs something</strong><p>Its ViewModel asks the repository.</p></div><div class="walk-code"><code>repository.today()</code></div></div><div class="walk-row"><div class="walk-words"><strong>The repository makes the call</strong><p>One client and one Retrofit per address, made once and kept.</p></div><div class="walk-code"><code>Network.api&lt;QuotesApi&gt;(baseUrl)</code></div></div><div class="walk-row"><div class="walk-words"><strong>Something goes wrong, maybe</strong><p>No internet is answered at once. A timeout or a server error is tried again, twice.</p></div><div class="walk-code"><code>safeCall(&quot;Quotes.today&quot;) { }</code></div></div><div class="walk-row"><div class="walk-words"><strong>You always get an answer</strong><p>Never an exception.</p></div><div class="walk-code"><code>ApiResult.Success · Failure</code></div></div><div class="walk-row"><div class="walk-words"><strong>The screen shows it</strong><p>Data, or a message that says what to do.</p></div><div class="walk-code"><code>_state.value = ...</code></div></div></div><h2 id="use-it">Use it</h2><p>Let&#39;s follow one call from the server to the screen: a quote of the day. First, describe what the server sends and where

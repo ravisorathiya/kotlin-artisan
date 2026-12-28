@@ -1,8 +1,8 @@
 # The Container
 
 ::: picture
-You ask the kitchen for tea, and a cup arrives. You don't know which shelf the leaves are on. If the kitchen changes the brand,
-you still just ask for tea.
+You order a burger in an app, and it arrives. You don't know who made it, or where the buns came from. If the kitchen changes the
+baker, you still just order a burger.
 :::
 
 PhotoCraft's `EditorViewModel` does the same. It asks for an `EditorRepository`, and never knows how one is made. The kitchen is the
@@ -67,7 +67,7 @@ private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Con
 ```
 
 `Container.get()` doesn't say what it wants. It doesn't have to: Kotlin reads it from the ViewModel's constructor. And the ViewModel just
-gets its cup of tea:
+gets its burger:
 
 ```kotlin title="EditorViewModel.kt" {3}
 class EditorViewModel(

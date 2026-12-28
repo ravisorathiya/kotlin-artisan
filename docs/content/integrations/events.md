@@ -5,17 +5,18 @@ PhotoCraft logs `gallery_photo_click`, `editor_save_click` and `preview_export_c
 :::
 
 ::: picture
-There's a guest book by the door. It only helps if everybody writes in it the same way: who came, and what they did.
+Three friends post the same trip: *#goa2026*, *#GoaTrip*, *#goa_trip*. Now nobody can find all the photos. One tag, written the same
+way, and they're all in one place.
 :::
 
-You shipped a button. Does anyone tap it? One line in the book, where the user acts, answers that:
+You shipped a button. Does anyone tap it? One tag, where the user acts, answers that:
 
 ```kotlin
 firebaseEvent("editor_save_click")
 firebaseEvent("gallery_photo_click", bundleOf("source" to "grid"))
 ```
 
-A year later the book has two hundred of those lines. Which button was `editor_save_click` again, and does it still exist? So
+A year later the app has two hundred of those tags. Which button was `editor_save_click` again, and does it still exist? So
 every event is written down in one file, and a sheet for product and QA is made from it. artisan keeps the code, the file
 and the sheet in sync:
 
@@ -27,13 +28,13 @@ ai/src/main/java/ai/event/
 
 ## The command to remember
 
-Did everybody write in the book the same way? Ask it:
+Did everybody write the tags the same way? Ask:
 
 ```live
 check:events
 ```
 
-An event in the code that isn't in the book shows up here, with its file.
+An event in the code that isn't in the file shows up here, with its file.
 
 ## Name rules
 

@@ -5,8 +5,8 @@ The console turns the editor's native ad on and off with `showEditorNativeAd`, w
 :::
 
 ::: picture
-You're on holiday, and the heating is on at home. You turn it down from your phone. And if your phone can't reach it, the heating
-keeps the number it has.
+A game has a double-points weekend, and you didn't update anything. They changed one number, and everybody's game got it. No internet?
+Then your game keeps the number it had.
 :::
 
 The app is on a million phones, and you want one value different. A new release takes days, and half the users won't update. So

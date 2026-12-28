@@ -108,7 +108,7 @@ class DocsLinksTest {
         assertEquals(emptyList(), (names + titles).filter(::wrong), "Title Case, please")
     }
 
-    /** `::: picture` teaches an idea with something from home: short, and without code. */
+    /** `::: picture` teaches an idea with something from daily life: short, and without code. */
     @Test
     fun `every picture is short and has no code in it`() {
         val block = Regex("""(?ms)^::: picture[^\r\n]*\r?\n(.*?)^:::""")

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/building-blocks.md fcee914ddaac -->
+  <!-- written by site/pages.js from content/architecture/building-blocks.md e9fd28829764 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Where does this Android code go? · kotlin-artisan</title>
@@ -50,92 +50,92 @@
   <main class="doc prose"><h1 id="building-blocks">Building Blocks</h1><p>Every app grows the same knots: the base class full of <code>if</code>s, the switch nobody flipped before the release, the ad code
 copied into nine screens. An artisan app has one small block for each of them. A block answers two questions for good:
 <strong>where does this code go</strong>, and <strong>how do I see all of it</strong> without opening ten files.</p>
-<div class="live"></div><h2 id="where-does-this-go">Where does this go?</h2><p>Find your sentence. The same answer holds for you, your teammate and your agent. The second column is the same idea at
-home: one house, so you only learn it once.</p>
+<div class="live"></div><h2 id="where-does-this-go">Where does this go?</h2><p>Find your sentence. The same answer holds for you, your teammate and your agent. The second column is the same idea on
+your phone, so you know it already.</p>
 <div class="table-wrap is-wide"><table>
 <thead>
 <tr>
 <th>I want to…</th>
-<th>In the house, that&#39;s…</th>
+<th>On your phone, that&#39;s…</th>
 <th>It goes in</th>
 <th>See them all</th>
 </tr>
 </thead>
 <tbody><tr>
 <td>Make a screen behave differently</td>
-<td>Asking for an exception</td>
+<td>The video that keeps your phone awake</td>
 <td>The screen&#39;s <code>screenConfig</code>: <a href="#one-screen-is-different-house-rules">House Rules</a></td>
 <td><code>artisan list:pipes</code></td>
 </tr>
 <tr>
 <td>Teach every screen a new behaviour</td>
-<td>A job on the fridge list</td>
+<td>A step in bedtime mode</td>
 <td><a href="#the-base-class-that-knows-every-screen-pipes">a pipe</a></td>
 <td><code>artisan list:pipes</code></td>
 </tr>
 <tr>
 <td>Open a screen from another module</td>
-<td>Saying &quot;the bathroom&quot;, not the way there</td>
+<td>Tapping an @name</td>
 <td><a href="#modules-that-cant-see-each-other-routes">a route</a></td>
 <td><code>artisan route:list</code></td>
 </tr>
 <tr>
 <td>Ask something before a screen opens</td>
-<td>The person at the door</td>
+<td>The age check before a video</td>
 <td><a href="#the-same-check-at-every-button-guards">a guard</a></td>
 <td><code>artisan route:list</code></td>
 </tr>
 <tr>
 <td>Change how the app is built</td>
-<td>The fuse box</td>
+<td>Swiping down to the switches</td>
 <td><a href="#the-switch-nobody-flipped-the-config-folder">a config file</a></td>
 <td><code>artisan config:show</code></td>
 </tr>
 <tr>
 <td>Ship a feature before it&#39;s finished</td>
-<td>A new room, door still shut</td>
+<td>The new feature your friend has, and you don&#39;t yet</td>
 <td><a href="#half-a-feature-blocks-the-release-flags">a flag</a></td>
 <td><code>artisan app:flag</code></td>
 </tr>
 <tr>
 <td>Start something with the app</td>
-<td>The morning routine</td>
+<td>What starts when you turn the phone on</td>
 <td><a href="#the-200-line-application-boot">a boot file</a></td>
 <td>Open <code>boot/<wbr>AppBoot.<wbr>kt</code></td>
 </tr>
 <tr>
 <td>Share one object with many screens</td>
-<td>A recipe card in the kitchen</td>
+<td>The recipe for the burger you ordered</td>
 <td><a href="#who-creates-this-providers">a provider</a></td>
 <td><code>artisan about</code> counts them; open <code>Providers.<wbr>kt</code></td>
 </tr>
 <tr>
 <td>Be able to change an SDK later</td>
-<td>The company behind the socket</td>
+<td>The bank behind your tap to pay</td>
 <td><a href="#the-sdk-that-got-everywhere-drivers">a driver</a></td>
 <td><code>artisan config:show</code></td>
 </tr>
 <tr>
 <td>Know what users do</td>
-<td>A line in the guest book</td>
+<td>A hashtag, written the same way every time</td>
 <td><a href="#names-nobody-trusts-events">an event</a></td>
 <td><code>artisan check:events</code></td>
 </tr>
 <tr>
 <td>Change a value without a release</td>
-<td>Turning the heating down from your phone</td>
+<td>A double-points weekend, with no update</td>
 <td><a href="#a-release-to-change-one-number-remote-keys">a remote key</a></td>
 <td>Open <code>AdsConstant.<wbr>kt</code></td>
 </tr>
 <tr>
 <td>Show an ad</td>
-<td>A picture frame on the wall</td>
+<td>The ad spot in a video</td>
 <td><a href="#the-ad-code-copied-nine-times-placements">a placement</a></td>
 <td>Open <code>AdPlacements.<wbr>kt</code></td>
 </tr>
 <tr>
 <td>Call a server</td>
-<td>Somebody who always comes back</td>
+<td>The ticks, or the red mark</td>
 <td><a href="#a-try-catch-around-every-request-safecall"><code>safeCall</code></a></td>
 <td>No list: it&#39;s one call in a repository</td>
 </tr>

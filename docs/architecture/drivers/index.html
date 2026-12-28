@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/drivers.md 0be662c1ee5d -->
+  <!-- written by site/pages.js from content/architecture/drivers.md 4cf4e080d632 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Swap an SDK with one line in Android · kotlin-artisan</title>
@@ -49,12 +49,13 @@
 <noscript>
   <main class="doc prose"><h1 id="swap-a-driver">Swap a Driver</h1><div class="picture"><p class="picture-label">Picture this</p>
 
-<p>You plug in a lamp and never ask which company makes the electricity. Change the company, and the lamp doesn&#39;t notice.</p>
+<p>You tap your phone to pay for a coffee. The café never asks which bank you have. Next month you change banks, and at the café you
+still just tap.</p>
 </div>
 
 
-<p>Your app plugs into things too: a store that takes the money, a database that keeps the photos. The interface is the socket. The
-<strong>driver</strong> is the company behind it.</p>
+<p>Your app works with outside companies too: a store that takes the money, a server that keeps the photos. The interface is the tap, and it
+stays the same. The <strong>driver</strong> is the bank behind it.</p>
 <h2 id="the-problem">The problem</h2><p>PhotoCraft sells a Pro version, and Google Play takes the money. The quick way is to call Google wherever you need it:</p>
 <div class="code-block"><div class="code-title" title="Three files that know Google Play">Three files that know Google Play</div><div class="code-body"><pre><code class="hljs language-kotlin">billing.launchBillingFlow(this, params)                                    // PaywallActivity.kt
 billing.queryPurchasesAsync(params) { _, purchases -&gt; restore(purchases) } // SettingsActivity.kt
@@ -64,9 +65,9 @@ all three with real purchases.</p>
 <h2 id="the-line-to-remember">The line to remember</h2><p>This is the whole change, once the store is a driver:</p>
 <div class="code-block is-diff"><div class="code-title" title="config/.../billing.kt">config/.../billing.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">object BillingConfig {    val DRIVER = PaymentDriver.PLAY    val DRIVER = PaymentDriver.REVENUE_CAT</code></pre></div></div><p>There&#39;s no command for this one. artisan doesn&#39;t generate payments, so this code is yours. But the places it goes are the ones every
 artisan app has already, and they&#39;re always the same.</p>
-<p>Hear &quot;we may change that one day&quot;? Give it a socket.</p>
+<p>Hear &quot;we may change that one day&quot;? Put a promise in front of it.</p>
 <h2 id="what-it-adds">What it adds</h2><p>Four small pieces, and each has one purpose:</p>
-<div class="walk"><div class="walk-row"><div class="walk-words"><strong>The socket</strong><p>What the app needs, in the app's own words.</p></div><div class="walk-code"><code>interface Payments</code></div></div><div class="walk-row"><div class="walk-words"><strong>The companies</strong><p>One class each. The only place that knows an SDK.</p></div><div class="walk-code"><code>PlayPayments · RevenueCatPayments</code></div></div><div class="walk-row"><div class="walk-words"><strong>The switch</strong><p>Which one is on.</p></div><div class="walk-code"><code>BillingConfig.DRIVER</code></div></div><div class="walk-row"><div class="walk-words"><strong>The wire</strong><p>Joins the switch to the class.</p></div><div class="walk-code"><code>singleton&lt;Payments&gt; { when (BillingConfig.DRIVER) { … } }</code></div></div></div><p>You know the last two: they&#39;re <a href="/kotlin-artisan/architecture/configuration/">the config folder</a> and <a href="/kotlin-artisan/architecture/container/">the container</a>.</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>The promise</strong><p>What the app needs, in the app's own words.</p></div><div class="walk-code"><code>interface Payments</code></div></div><div class="walk-row"><div class="walk-words"><strong>The companies</strong><p>One class each. The only place that knows an SDK.</p></div><div class="walk-code"><code>PlayPayments · RevenueCatPayments</code></div></div><div class="walk-row"><div class="walk-words"><strong>The switch</strong><p>Which one is on.</p></div><div class="walk-code"><code>BillingConfig.DRIVER</code></div></div><div class="walk-row"><div class="walk-words"><strong>The wire</strong><p>Joins the switch to the class.</p></div><div class="walk-code"><code>singleton&lt;Payments&gt; { when (BillingConfig.DRIVER) { … } }</code></div></div></div><p>You know the last two: they&#39;re <a href="/kotlin-artisan/architecture/configuration/">the config folder</a> and <a href="/kotlin-artisan/architecture/container/">the container</a>.</p>
 <h2 id="how-it-connects">How it connects</h2><p>The screen says what it wants, and it never learns who does it:</p>
 <div class="code-block"><div class="code-title" title="PaywallViewModel.kt">PaywallViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">if (payments.buy(&quot;pro&quot;)) _event.trySend(PaywallEvent.Bought)</code></pre></div></div><p>If you know Laravel, you&#39;ve seen this before. <code>Cache::get('user')</code> doesn&#39;t say where the cache lives either. One line of config
 does. Here are both, side by side:</p>

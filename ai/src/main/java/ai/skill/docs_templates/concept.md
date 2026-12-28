@@ -1,7 +1,7 @@
 # {{title}}
 
 ::: picture
-Something everybody has done at home, in two to four short sentences. No code words.
+Something every developer does on their phone, in two to four short sentences. No code words.
 :::
 
 The bridge: who is who, in one or two sentences.

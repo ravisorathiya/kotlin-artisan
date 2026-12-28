@@ -1,23 +1,23 @@
 # The Structure
 
 ::: picture
-Your bedroom needs the wiring in the cellar. The cellar doesn't need your bedroom. So you can redo the bedroom whenever you
-like, and the lights stay on.
+Your apps need the phone's camera. The camera doesn't need your apps. So you can delete one app and install ten others, and the camera
+still works.
 :::
 
-An artisan app is built like that house. Your screens are upstairs, and they use what's below them. What's below never knows
-who lives upstairs.
+An artisan app is built like that. Your screens are on the top floor, and they use what's below them. What's below never knows
+who is on top.
 
 ## The problem
 
-Most apps start as one big room. The gallery calls the ads, the ads ask which screen is open, and the theme knows about both.
+Most apps start as one big pile. The gallery calls the ads, the ads ask which screen is open, and the theme knows about both.
 It works, until you change one of them and something breaks on the other side of the app.
 
 What makes that app hard to change isn't its code. It's that **everything knows about everything**.
 
 ## The command to remember
 
-You could draw the floors yourself and hope everybody respects them. Or you let one command build the house:
+You could draw the floors yourself and hope everybody respects them. Or you let one command build them:
 
 ```live
 make:app --color purple
@@ -36,7 +36,7 @@ The outside world | Ads, Firebase, the Play Store: one small module each. | core
 Small tools | Clicks, colours, animations, saved settings. | core/foundation/
 ```
 
-And next to the stairs hangs the fuse box, [`config/`](#/architecture/configuration): the switches, which any floor may read.
+And next to them is [`config/`](#/architecture/configuration): the switches, which any floor may read.
 
 ## How it connects
 
@@ -78,7 +78,7 @@ By problem, with the code before and after: [Building Blocks](#/architecture/bui
 
 ## To look things up
 
-You don't need these to understand the house. Come back when you're looking for something.
+You don't need these to understand the floors. Come back when you're looking for something.
 
 ::: details Which module has the function I need?
 | Module | Ask it for | Guide |
@@ -131,6 +131,6 @@ A multi-module app (`make:app --multi`) adds `feature/main/` (Main), `domain/` a
 
 ## From here
 
-One house, one app. When the app gets several features, each one gets walls of its own:
+That's one app. When it gets several features, each one gets a box of its own:
 [Modules and Features](#/architecture/modules). And if you wonder whether all this order pays off,
 [Why the Artisan Way](#/guide/artisan-way) follows one app for a year.

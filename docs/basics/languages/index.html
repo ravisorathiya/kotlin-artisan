@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/languages.md 96a3f2dc04ca -->
+  <!-- written by site/pages.js from content/basics/languages.md 64fb1bb03239 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android app localization · kotlin-artisan</title>
@@ -56,12 +56,12 @@
 
 <div class="picture"><p class="picture-label">Picture this</p>
 
-<p>You move house, and every box still to unpack gets a red sticker. You always know how much is left, without opening one.</p>
+<p>Every chat you haven&#39;t read has a red dot. You always know how much is left, without opening one.</p>
 </div>
 
 
-<p>Adding German to an app is that kind of move. Without stickers, nobody knows a month later which texts were translated and which
-are still English. <code>artisan make:lang</code> copies the strings and puts a sticker on every line it copies, so <code>check:strings</code> can
+<p>Adding German to an app is an inbox like that. Without dots, nobody knows a month later which texts were translated and which
+are still English. <code>artisan make:lang</code> copies the strings and puts a dot on every line it copies, so <code>check:strings</code> can
 always tell you what&#39;s left, per module and per language.</p>
 <p>A <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> project already has 12 languages. This page first shows how the language reaches a screen, then adds
 languages to an app that has none. Its <code>app/src/main/res/values/strings.xml</code> looks like this:</p>
@@ -76,7 +76,7 @@ languages to an app that has none. Its <code>app/src/main/res/values/strings.xml
     &lt;/plurals&gt;
     &lt;string name=&quot;api_url&quot; translatable=&quot;false&quot;&gt;https://api.example.com&lt;/string&gt;
 &lt;/resources&gt;</code></pre></div></div><p>Keep an eye on <code>api_url</code>: it isn&#39;t text, and it shouldn&#39;t be translated. Every output below is real.</p>
-<h2 id="the-command-to-remember">The command to remember</h2><p>One puts the stickers on, one counts what&#39;s left, and one lets you walk through the new house:</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>One puts the dots on, one counts what&#39;s left, and one shows you the app in the new language:</p>
 <div class="live"></div><p>In that order, every time.</p>
 <h2 id="how-it-connects">How it connects</h2><div class="walk is-ordered"><div class="walk-row"><div class="walk-words"><strong>The user picks a language</strong><p>On the first launch, in Settings, or in Android's own settings (13+).</p></div><div class="walk-code"><code>LanguageActivity</code></div></div><div class="walk-row"><div class="walk-words"><strong>It's remembered</strong><p>One saved value.</p></div><div class="walk-code"><code>AppPrefs.language</code></div></div><div class="walk-row"><div class="walk-words"><strong>Every screen opens in it</strong><p>Before its first frame: no restart, no flash.</p></div><div class="walk-code"><code>AppLocale.wrap</code></div></div></div><p>So a new language is three things: its texts (<code>values-xx/strings.xml</code>), its <code>&lt;locale&gt;</code> in <code>locales_config.xml</code>, and its row
 in <code>AppLanguage.all</code>, which is what the Language screen lists. <code>make:lang</code> writes the first two. The row is yours to add.</p>
@@ -178,7 +178,7 @@ translate, you&#39;re close to <a href="/kotlin-artisan/recipes/release/">shippi
 <h2 id="takeaways">Takeaways</h2><ul>
 <li>One command: every language, every string, the locale config.</li>
 <li><strong>Missing</strong> is a bug; <strong>waiting</strong> is English still to translate.</li>
-<li>Translate, then take the sticker off: delete the marker.</li>
+<li>Translate, then take the dot off: delete the marker.</li>
 <li>New string in <code>values/</code> → <code>artisan make:lang</code> again.</li>
 </ul>
 </main>

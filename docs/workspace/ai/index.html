@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/workspace/ai.md 20a9fc56ab7e -->
+  <!-- written by site/pages.js from content/workspace/ai.md 2f8b6cc389f9 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI agent workspace for Android · kotlin-artisan</title>
@@ -49,11 +49,11 @@
 <noscript>
   <main class="doc prose"><h1 id="ai-agent-workspace">AI Agent Workspace</h1><div class="picture"><p class="picture-label">Picture this</p>
 
-<p>Every day a different house-sitter comes, and none of them knows what happened yesterday. So you leave a note on the table.</p>
+<p>You open a new AI chat, and it forgot everything from yesterday. So you keep a note with what matters, and it reads that first.</p>
 </div>
 
 
-<p>An AI agent is that house-sitter. It starts every session without knowing what you decided last week, or which bug is half fixed. Give
+<p>An AI agent in your project is the same. It starts every session without knowing what you decided last week, or which bug is half fixed. Give
 it a place to read that, and to write it down for the next one.</p>
 <p><code>artisan make:ai</code> adds an <code>:ai</code> Gradle module with a workspace in <code>ai/src/main/java/ai/</code>. It&#39;s visible in Android Studio and never shipped. It&#39;s plain Markdown, so people and AI coding agents read the same files.</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:ai                 # create it (or add what's missing to an existing one)artisan make:ai 1.0 alpha       # start at workflow/v_1_0_alpha/artisan make:ai --refresh-skills</code></pre></div></div><p>It asks only for the version folder (Enter keeps the suggestion). No Firebase yet? It says so in one line:

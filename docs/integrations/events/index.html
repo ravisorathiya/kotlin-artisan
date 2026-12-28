@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/integrations/events.md 4b27ac3d849b -->
+  <!-- written by site/pages.js from content/integrations/events.md 641f54738dcd -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Firebase Analytics events for Android · kotlin-artisan</title>
@@ -56,17 +56,18 @@
 
 <div class="picture"><p class="picture-label">Picture this</p>
 
-<p>There&#39;s a guest book by the door. It only helps if everybody writes in it the same way: who came, and what they did.</p>
+<p>Three friends post the same trip: <em>#goa2026</em>, <em>#GoaTrip</em>, <em>#goa_trip</em>. Now nobody can find all the photos. One tag, written the same
+way, and they&#39;re all in one place.</p>
 </div>
 
 
-<p>You shipped a button. Does anyone tap it? One line in the book, where the user acts, answers that:</p>
+<p>You shipped a button. Does anyone tap it? One tag, where the user acts, answers that:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">firebaseEvent(&quot;editor_save_click&quot;)
-firebaseEvent(&quot;gallery_photo_click&quot;, bundleOf(&quot;source&quot; to &quot;grid&quot;))</code></pre></div></div><p>A year later the book has two hundred of those lines. Which button was <code>editor_save_click</code> again, and does it still exist? So
+firebaseEvent(&quot;gallery_photo_click&quot;, bundleOf(&quot;source&quot; to &quot;grid&quot;))</code></pre></div></div><p>A year later the app has two hundred of those tags. Which button was <code>editor_save_click</code> again, and does it still exist? So
 every event is written down in one file, and a sheet for product and QA is made from it. artisan keeps the code, the file
 and the sheet in sync:</p>
-<div class="tree-d"><div class="td-name td-root is-dir"><span>ai/src/main/java/ai/event/</span></div><div class="td-name"><span>event.md</span></div><div class="td-note">One table per screen: event, fired from, when</div><div class="td-name"><span>event_sheet.xlsx</span></div><div class="td-note">No., Event Name, Description, one colour per screen (generated, never edited by hand)</div></div><h2 id="the-command-to-remember">The command to remember</h2><p>Did everybody write in the book the same way? Ask it:</p>
-<div class="live"></div><p>An event in the code that isn&#39;t in the book shows up here, with its file.</p>
+<div class="tree-d"><div class="td-name td-root is-dir"><span>ai/src/main/java/ai/event/</span></div><div class="td-name"><span>event.md</span></div><div class="td-note">One table per screen: event, fired from, when</div><div class="td-name"><span>event_sheet.xlsx</span></div><div class="td-note">No., Event Name, Description, one colour per screen (generated, never edited by hand)</div></div><h2 id="the-command-to-remember">The command to remember</h2><p>Did everybody write the tags the same way? Ask:</p>
+<div class="live"></div><p>An event in the code that isn&#39;t in the file shows up here, with its file.</p>
 <h2 id="name-rules">Name rules</h2><p>A list of two hundred names is only useful when you can guess a name before you look it up. These rules make that work:</p>
 <div class="table-wrap"><table>
 <thead>

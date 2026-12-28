@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/database.md b30511fe10cd -->
+  <!-- written by site/pages.js from content/basics/database.md 813974bf3f62 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Room database setup in Kotlin · kotlin-artisan</title>
@@ -57,21 +57,21 @@ table. One command writes both, and the editor&#39;s repository takes <code>Phot
 
 <div class="picture"><p class="picture-label">Picture this</p>
 
-<p>A cupboard with labelled drawers: photos in one, albums in the next. When you add a drawer, you don&#39;t throw away what&#39;s in the
-others.</p>
+<p>Your gallery has albums: trips, food, screenshots. You close the app, and tomorrow they&#39;re all still there. You add a new album, and
+the old ones don&#39;t lose a single photo.</p>
 </div>
 
 
-<p>What the user makes belongs in one, so it&#39;s still there tomorrow, with or without internet. On Android that cupboard is Room, and it&#39;s
-a lot of carpentry before the first row is saved: an entity, a DAO, a database class, a singleton that&#39;s safe between threads,
-and a <strong>migration</strong> for every drawer you add later.</p>
+<p>What the user makes belongs in a place like that, so it&#39;s still there tomorrow, with or without internet. On Android that place is Room, and it&#39;s
+a lot of work before the first row is saved: an entity, a DAO, a database class, a singleton that&#39;s safe between threads,
+and a <strong>migration</strong> for every table you add later.</p>
 <p><code>make:database</code> asks what you want to keep and writes all of it, as <code>:core:foundation:database</code>:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:database</code></pre></div></div><div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">Database name? [photo_craft.db] ›
 Tables? (comma separated, e.g. photo, album) › photos, albums
 Columns for photo? (name or name:type, types string/int/long/bool/float/double/date) › title, path, sizeBytes:long, favourite:bool
 Columns for album? › name, cover:string?</code></pre></div></div><p>Those four answers are the whole setup. If you&#39;d rather not be asked, for a script or an agent, give them up front:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:database --name photos --tables photo,album --columns &quot;photo=title,path,sizeBytes:long;album=name&quot;</code></pre></div></div><p>It needs the <a href="/kotlin-artisan/architecture/modules/">multi-module app</a>, because the database is handed out through <code>:domain</code> and <code>:data</code>.</p>
-<h2 id="the-command-to-remember">The command to remember</h2><p>A new cupboard is one line. So is the next drawer:</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>A new database is one line. So is the next table:</p>
 <div class="live"></div><p>Hear &quot;it should still be there tomorrow&quot;? Your fingers type <code>make:database</code>.</p>
 <h2 id="what-it-writes">What it writes</h2><p>Each table gets a folder with its entity and its DAO. The rest is written once for the whole app:</p>
 <div class="tree-d"><div class="td-name td-root is-dir"><span>core/foundation/database/</span></div><div class="td-name"><span>build.gradle.kts</span></div><div class="td-note">Room + KSP, in your build's style (catalog or not, Kotlin or Groovy DSL)</div><div class="td-name is-dir"><span>schemas/</span></div><div class="td-note">Each version's schema, written by Room on build: commit it</div><div class="td-name is-dir"><span>src/main/java/&lt;app&gt;/database/</span></div><div class="td-note"></div><div class="td-name"><span>AppDatabase.kt</span></div><div class="td-note">The tables, the version, create() and inMemory()</div><div class="td-name"><span>Converters.kt</span></div><div class="td-note">Date ↔ Long (yours: add more)</div><div class="td-name"><span>migrations/Migrations.kt</span></div><div class="td-note">Every schema change, in order (yours)</div><div class="td-name"><span>photo/Photo.kt</span></div><div class="td-note">@Entity: id, your columns, createdAt</div><div class="td-name"><span>photo/PhotoDao.kt</span></div><div class="td-note">all(): Flow, byId, save (@Upsert), delete, clear</div><div class="td-name"><span>album/…</span></div><div class="td-note"></div><div class="td-name td-root is-dir"><span>config/…/database.kt</span><span class="td-note">DatabaseConfig: NAME, DESTRUCTIVE_IN_DEBUG</span></div><div class="td-name td-root is-dir"><span>data/…/DatabaseServiceProvider.kt</span><span class="td-note">ONE AppDatabase (singleton), a bind per DAO</span></div><div class="td-name td-root is-dir"><span>app/…/Providers.kt</span><span class="td-note">+ DatabaseServiceProvider(app),</span></div></div><h2 id="how-it-connects">How it connects</h2><div class="walk is-ordered"><div class="walk-row"><div class="walk-words"><strong>The app starts</strong><p>The database is registered. Nothing opens yet, so the start stays fast.</p></div><div class="walk-code"><code>Container.boot(Providers.all(app))</code></div></div><div class="walk-row"><div class="walk-words"><strong>Something asks for photos</strong><p>Now the database is made, once, and kept.</p></div><div class="walk-code"><code>singleton&lt;AppDatabase&gt; { }</code></div></div><div class="walk-row"><div class="walk-words"><strong>The repository gets its DAO</strong><p>As a constructor parameter. It never sees the database.</p></div><div class="walk-code"><code>PhotoRepositoryImpl(dao = get())</code></div></div><div class="walk-row"><div class="walk-words"><strong>The ViewModel listens</strong><p><code>all()</code> is a Flow: it speaks up on every change.</p></div><div class="walk-code"><code>dao.all()</code></div></div><div class="walk-row"><div class="walk-words"><strong>The user saves, the list updates</strong><p>By itself. Nobody calls refresh.</p></div><div class="walk-code"><code>dao.save(photo)</code></div></div></div><p>There&#39;s one database for the whole app, and this is the file that makes sure of it. <a href="/kotlin-artisan/architecture/container/">The Container</a>

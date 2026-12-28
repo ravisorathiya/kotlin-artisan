@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/preferences.md 5223078d4131 -->
+  <!-- written by site/pages.js from content/basics/preferences.md ac7b3c005ba3 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SharedPreferences in Kotlin, typed · kotlin-artisan</title>
@@ -56,11 +56,11 @@
 
 <div class="picture"><p class="picture-label">Picture this</p>
 
-<p>A note on the fridge: <em>back at six</em>. One line, and whoever comes in later can read it.</p>
+<p>You set a game to hard, and turn the music off. Next week you open it again, and it remembers.</p>
 </div>
 
 
-<p>An app has a few notes like that: the language, the theme, whether the first-run screen was shown. On plain Android, each one is
+<p>An app remembers a few things like that: the language, the theme, whether the first-run screen was shown. On plain Android, each one is
 a key, a default, a Context to open the file with, and an <code>apply()</code> that&#39;s easy to forget.</p>
 <p>In an artisan app, each one is a line in <code>AppPrefs</code>. The line holds the key, the type and the default, and the rest of
 your code sees an ordinary variable. It comes with <code>:core:foundation:prefs</code>, which <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> writes.</p>

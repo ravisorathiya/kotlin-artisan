@@ -1,7 +1,8 @@
 # The Config Folder
 
 ::: picture
-The lights go out, and you don't open the walls. You go to the fuse box: every switch in one place, each with its label.
+Wi-Fi off, dark mode on, do not disturb. You don't open ten apps for that. You swipe down, and every switch is right there, with its
+name.
 :::
 
 "Where do I turn the ads off?" has the same kind of answer here. Every switch of the app lives in one folder, `config/`, one file
@@ -23,7 +24,7 @@ goes to the store with test ads.
 
 ## The command to remember
 
-You can open the fuse box, or have it read to you:
+You can open the folder, or have it read to you:
 
 ```live
 config:show app
@@ -86,7 +87,7 @@ Not for everybody yet | A flag, which can change without a new version. | val NE
 A new concern | A file of its own. | config/billing.kt
 ```
 
-Four habits keep the fuse box easy to read:
+Four habits keep the switches easy to read:
 
 - One switch per line, in capitals, so Gradle can read it too.
 - Only values here. The code that acts on them lives with its feature.

@@ -5,10 +5,11 @@ A banner under the gallery, a native in the editor, an interstitial before the p
 :::
 
 ::: picture
-You choose where the picture frame hangs. Somebody else changes the picture. And a frame with nothing in it comes off the wall.
+A video has a spot for an ad. The creator picks where it goes. Somebody else picks the ad. And when there's no ad today, the video
+just plays on.
 :::
 
-That's all a screen should know about ads. The frame is a **placement**. What's in it is work: a shimmer while it loads, a
+That's all a screen should know about ads. The spot is a **placement**. What's in it is work: a shimmer while it loads, a
 fallback when it fails, a switch in the console, an event for each step, a clean-up when the screen closes.
 `:core:integration:ads` does that work once, for every screen. It covers banner, native, interstitial, app open and splash ads, plus
 **More Apps**: your own apps, shown where a Google ad didn't come. It uses Google Mobile Ads (the next-gen SDK) and stands
@@ -19,7 +20,7 @@ event.
 
 ## The command to remember
 
-The frames, and the work behind them, are one command:
+The spots, and the work behind them, are one command:
 
 ```live
 make:ads

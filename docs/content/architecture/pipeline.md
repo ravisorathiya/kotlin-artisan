@@ -1,12 +1,12 @@
 # The Screen Pipeline
 
 ::: picture
-There's a list on the fridge. *Morning: open the curtains, water the plants. Leaving: lights off.* Each job is small, and anyone
-can read the list and know what happens when.
+Your phone has a bedtime mode. *At eleven: silent, dark, alarm on. In the morning: sound back on.* Each step is small, and anyone can
+read the list and know what happens when.
 :::
 
 A screen has jobs like that too: stay awake, hide the bars, block screenshots. In an artisan app each job is one small file, called
-a **pipe**, and `pipeline.kt` is the list on the fridge.
+a **pipe**, and `pipeline.kt` is that list.
 
 ## The problem
 

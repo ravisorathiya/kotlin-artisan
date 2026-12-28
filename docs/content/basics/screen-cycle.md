@@ -8,21 +8,60 @@ You tap Save. The Activity saves the photo, shows a spinner, hides it, shows a t
 the spinner is gone, the save is running for a screen that no longer exists, and the toast shows twice or never.
 
 ::: picture
-A lamp stays on, and whoever walks in sees it. A doorbell rings once.
+You order food on your phone. You tap *Order* once. The status says *Preparing*, however often you look. And when it's at your door, the
+phone buzzes: once, not every time you open the app.
 :::
 
-The spinner is a lamp: turn the phone, and it should still be lit. That's **State**. The toast is a doorbell: one ring, never
-two. That's an **Event**. Give each its own way to the screen, and let everything move in one direction only.
+A screen works like that order. The tap is an **Action**. *Preparing* is **State**: it's there whenever you look. The buzz is an **Event**: it
+happens once. And the app on your phone doesn't cook. It sends your tap, and shows what comes back.
 
 ## The command to remember
 
-You never build the lamp and the doorbell yourself. Every new screen comes with both:
+You never set this up yourself. One command writes the whole order, five files:
 
 ```live
 make:screen preview
 ```
 
-State and Event are two of those five files.
+## Five files, five jobs
+
+Each file answers one question about the screen. That's why there are five, and not one big one:
+
+| The file | In the food app | The question it answers | What never goes in |
+|---|---|---|---|
+| `EditorAction.kt` | You tap *Order* | What can the user do here? | How it's done |
+| `EditorViewModel.kt` | The restaurant takes the order and decides | What happens then? | A view, a colour, a text |
+| `EditorState.kt` | *Preparing* | What does the screen look like now? | Something that happens once |
+| `EditorEvent.kt` | The buzz | What happens once? | Something that has to stay |
+| `EditorActivity.kt` | The app in your hand | How do I show it, and what was tapped? | A decision |
+
+And the cook? That's the **Repository**. A screen that only shows things doesn't need one, so it isn't one of the five.
+
+Three of the files are so short that you can read a whole screen in them, before you open any other code:
+
+```kotlin title="EditorAction.kt · EditorState.kt · EditorEvent.kt"
+// what the user can do
+sealed interface EditorAction {
+    data class Brightness(val value: Float) : EditorAction
+    data object Save : EditorAction
+}
+
+// what the screen looks like now
+data class EditorState(
+    val photoId: Long = 0,
+    val brightness: Float = 0f,
+    val saving: Boolean = false,
+)
+
+// what happens once
+sealed interface EditorEvent {
+    data object Saved : EditorEvent
+    data object SaveFailed : EditorEvent
+}
+```
+
+Read it like a menu: *you can change the brightness and save. While it saves, you see that. Then it worked, or it didn't.* You know this screen
+now, and you haven't seen a single view.
 
 ## The whole loop
 
@@ -70,14 +109,7 @@ The Activity doesn't save anything. It says what happened, and that's all it doe
 binding.editorSave.onClick { viewModel.onAction(EditorAction.Save) }
 ```
 
-`EditorAction` is the list of everything a user can do on this screen, so you can read the screen without opening its layout:
-
-```kotlin title="EditorAction.kt"
-sealed interface EditorAction {
-    data class Brightness(val value: Float) : EditorAction
-    data object Save : EditorAction
-}
-```
+You placed the order. You don't walk into the kitchen.
 
 ### The ViewModel decides
 
@@ -136,7 +168,7 @@ Now the ViewModel has something to say, and it says it in two ways:
 ```kotlin title="EditorViewModel.kt" {2,4-5}
 private suspend fun save() {
     _state.update { it.copy(saving = true) }
-    val saved = repository.save(state.value.photoId, state.value.brightness)
+    val saved = repository.save(_state.value.photoId, _state.value.brightness)
     _state.update { it.copy(saving = false) }
     _event.trySend(if (saved) EditorEvent.Saved else EditorEvent.SaveFailed)
 }
@@ -178,20 +210,109 @@ lifecycleScope.launch {
 `make:screen` writes this block for you. You only add lines to the `when`.
 :::
 
+## The same tap, moment by moment
+
+Now watch the two answers while the user does what users do: they turn the phone, twice, at the worst time.
+
+| The moment | State: `saving` | Event | What the user sees |
+|---|---|---|---|
+| The screen opens | `false` | | The photo, and a Save button |
+| They tap Save | `true` | | A spinner. Save is grey, so nobody taps it twice |
+| They turn the phone | `true` | | A new Activity, and the same spinner |
+| The photo is written | `false` | `Saved` | The spinner goes, and "Saved" shows |
+| They turn it again | `false` | | The photo. No second "Saved" |
+| Next time, the disk is full | `false` | `SaveFailed` | "Couldn't save". Save works again |
+
+Nobody wrote a line of code for the rotation. The State was simply still there, and the Event was already used up.
+
+## Your turn: a Share button
+
+The best way to learn the five files is to walk through them once with something new. The user wants to share the edited photo. Making the
+copy takes a second, and then Android's share sheet opens. Always go in the same order:
+
+::: steps
+### Action: what did they do?
+
+```kotlin title="EditorAction.kt" diff
+  data object Save : EditorAction
++ data object Share : EditorAction
+```
+
+Now the project doesn't build. That's good: the `when` in the ViewModel tells you what's missing, so you can't forget it.
+
+### State: what do they see while they wait?
+
+```kotlin title="EditorState.kt" diff
+  val saving: Boolean = false,
++ val sharing: Boolean = false,
+```
+
+### Event: what happens once?
+
+The share sheet opens one time. If it were State, it would open again each time the phone turns:
+
+```kotlin title="EditorEvent.kt" diff
+  data object SaveFailed : EditorEvent
++ data class OpenShareSheet(val photo: String) : EditorEvent
++ data object ShareFailed : EditorEvent
+```
+
+An Event can carry something. This one brings the address of the copy.
+
+### ViewModel: what happens then?
+
+`export()` is a new line in the Repository. It makes the copy, and returns its address, or `null` when it didn't work:
+
+```kotlin title="EditorViewModel.kt" diff
+  EditorAction.Save -> viewModelScope.launch { save() }
++ EditorAction.Share -> viewModelScope.launch { share() }
+  ...
++ private suspend fun share() {
++     _state.update { it.copy(sharing = true) }
++     val edit = _state.value
++     val photo = repository.export(edit.photoId, edit.brightness)
++     _state.update { it.copy(sharing = false) }
++     _event.trySend(
++         if (photo != null) EditorEvent.OpenShareSheet(photo)
++         else EditorEvent.ShareFailed
++     )
++ }
+```
+
+It's the same shape as `save()`: say you're busy, do the work, say you're done, tell the result.
+
+### Activity: send it, draw it, do it
+
+```kotlin title="EditorActivity.kt" diff
++ binding.editorShare.onClick { viewModel.onAction(EditorAction.Share) }
+  ...
++ binding.editorShare.isEnabled = !state.sharing
+  ...
++ is EditorEvent.OpenShareSheet -> openShareSheet(event.photo)
++ EditorEvent.ShareFailed -> toast(R.string.editor_share_failed)
+```
+
+One line to send, one to draw, and one for each thing that happens once. `openShareSheet` is your own small function, with a normal Android
+`Intent.ACTION_SEND` in it. It lives in the Activity, because only a screen can open another one.
+:::
+
+**Action, State, Event, ViewModel, Activity.** Every feature you ever add to a screen is this same walk. Not every feature needs all five: a slider has no
+Event, and a Back button has no State.
+
 ## Why a Channel
 
 Couldn't "Saved" be a field in the State too? Try it: `EditorState(message = "Saved")`. The toast shows. Then the user turns the phone,
 the new Activity draws the State again, and the toast shows a second time.
 
-A State is a picture on the wall: whoever walks in sees it. An Event is a letter: one person opens it, once. `BaseViewModel` has a
-letterbox for it, and that's the Channel:
+A State is the order's status: whoever looks sees it. An Event is the buzz: once. But what if nobody has the phone in their hand right then? It has to
+wait somewhere. `BaseViewModel` has an inbox for that, the Channel:
 
 ```kotlin title="core/platform/base/.../BaseViewModel.kt"
 protected val _event = Channel<E>(Channel.BUFFERED)
 val event: Flow<E> = _event.receiveAsFlow()
 ```
 
-`trySend` puts the letter in and moves on. `collect` takes it out. `BUFFERED` means it can wait in between, and that matters more than it
+`trySend` puts the Event in and moves on. `collect` takes it out. `BUFFERED` means it can wait in between, and that matters more than it
 looks:
 
 ```story in order

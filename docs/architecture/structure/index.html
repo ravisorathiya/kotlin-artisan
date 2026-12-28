@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/structure.md 4eb4f2708581 -->
+  <!-- written by site/pages.js from content/architecture/structure.md 51c9c1e265c3 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android modular project structure · kotlin-artisan</title>
@@ -49,20 +49,20 @@
 <noscript>
   <main class="doc prose"><h1 id="the-structure">The Structure</h1><div class="picture"><p class="picture-label">Picture this</p>
 
-<p>Your bedroom needs the wiring in the cellar. The cellar doesn&#39;t need your bedroom. So you can redo the bedroom whenever you
-like, and the lights stay on.</p>
+<p>Your apps need the phone&#39;s camera. The camera doesn&#39;t need your apps. So you can delete one app and install ten others, and the camera
+still works.</p>
 </div>
 
 
-<p>An artisan app is built like that house. Your screens are upstairs, and they use what&#39;s below them. What&#39;s below never knows
-who lives upstairs.</p>
-<h2 id="the-problem">The problem</h2><p>Most apps start as one big room. The gallery calls the ads, the ads ask which screen is open, and the theme knows about both.
+<p>An artisan app is built like that. Your screens are on the top floor, and they use what&#39;s below them. What&#39;s below never knows
+who is on top.</p>
+<h2 id="the-problem">The problem</h2><p>Most apps start as one big pile. The gallery calls the ads, the ads ask which screen is open, and the theme knows about both.
 It works, until you change one of them and something breaks on the other side of the app.</p>
 <p>What makes that app hard to change isn&#39;t its code. It&#39;s that <strong>everything knows about everything</strong>.</p>
-<h2 id="the-command-to-remember">The command to remember</h2><p>You could draw the floors yourself and hope everybody respects them. Or you let one command build the house:</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>You could draw the floors yourself and hope everybody respects them. Or you let one command build them:</p>
 <div class="live"></div><p>The floors are there before your first screen is.</p>
 <h2 id="what-it-adds">What it adds</h2><p>Four floors. From the top, the way you&#39;d walk through them:</p>
-<div class="walk"><div class="walk-row"><div class="walk-words"><strong>Your screens</strong><p>Gallery, editor, settings. What your users see, and what you write.</p></div><div class="walk-code"><code>app/ · feature/</code></div></div><div class="walk-row"><div class="walk-words"><strong>How screens behave</strong><p>What every screen starts with, and what it can do.</p></div><div class="walk-code"><code>core/platform/</code></div></div><div class="walk-row"><div class="walk-words"><strong>The outside world</strong><p>Ads, Firebase, the Play Store: one small module each.</p></div><div class="walk-code"><code>core/integration/</code></div></div><div class="walk-row"><div class="walk-words"><strong>Small tools</strong><p>Clicks, colours, animations, saved settings.</p></div><div class="walk-code"><code>core/foundation/</code></div></div></div><p>And next to the stairs hangs the fuse box, <a href="/kotlin-artisan/architecture/configuration/"><code>config/</code></a>: the switches, which any floor may read.</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>Your screens</strong><p>Gallery, editor, settings. What your users see, and what you write.</p></div><div class="walk-code"><code>app/ · feature/</code></div></div><div class="walk-row"><div class="walk-words"><strong>How screens behave</strong><p>What every screen starts with, and what it can do.</p></div><div class="walk-code"><code>core/platform/</code></div></div><div class="walk-row"><div class="walk-words"><strong>The outside world</strong><p>Ads, Firebase, the Play Store: one small module each.</p></div><div class="walk-code"><code>core/integration/</code></div></div><div class="walk-row"><div class="walk-words"><strong>Small tools</strong><p>Clicks, colours, animations, saved settings.</p></div><div class="walk-code"><code>core/foundation/</code></div></div></div><p>And next to them is <a href="/kotlin-artisan/architecture/configuration/"><code>config/</code></a>: the switches, which any floor may read.</p>
 <h2 id="how-it-connects">How it connects</h2><p>There&#39;s one rule, and it&#39;s the whole architecture: <strong>you may call down, never up.</strong> Watch it in PhotoCraft. The editor opens and
 wants an ad, so your screen says one line:</p>
 <div class="code-block"><div class="code-title" title="EditorActivity.kt">EditorActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">Ads.native(this, AdPlacements.editor, binding.editorAd)</code></pre></div></div><p>Each floor does its part: <code>ads</code> loads the ad, <code>firebase</code> logs it, <code>theme</code> gives it your colours.</p>
@@ -107,7 +107,7 @@ that was enough. That&#39;s how the dots connect, always downwards.</p>
 <li><strong>Would another app want it too?</strong> It&#39;s a tool: <code>core/foundation/</code>.</li>
 </ol>
 <p>By problem, with the code before and after: <a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a>.</p>
-<h2 id="to-look-things-up">To look things up</h2><p>You don&#39;t need these to understand the house. Come back when you&#39;re looking for something.</p>
+<h2 id="to-look-things-up">To look things up</h2><p>You don&#39;t need these to understand the floors. Come back when you&#39;re looking for something.</p>
 <details class="custom-block details"><summary>Which module has the function I need?</summary>
 
 <div class="table-wrap is-wide"><table>
@@ -205,7 +205,7 @@ Never add <code>project(&quot;:core:integration:ads&quot;)</code> to the app or 
 </details>
 
 
-<h2 id="from-here">From here</h2><p>One house, one app. When the app gets several features, each one gets walls of its own:
+<h2 id="from-here">From here</h2><p>That&#39;s one app. When it gets several features, each one gets a box of its own:
 <a href="/kotlin-artisan/architecture/modules/">Modules and Features</a>. And if you wonder whether all this order pays off,
 <a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a> follows one app for a year.</p>
 </main>

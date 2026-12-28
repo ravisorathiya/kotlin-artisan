@@ -40,17 +40,17 @@ from its Markdown. Search engines read `docs/<section>/<page>/index.html`, which
   the idea (picture) → **The problem** → **The command to remember** (terminal) → **What it adds** → **How it connects**
   (follow one real tap or value through it) → **What you win** (back to the problem, now solved). Then what to look up, folded in
   `::: details`. One new thing per section: never show thirteen modules before saying why.
-- **A concept starts in the house.** `architecture/override.md` (House Rules) is the model, and the user's favourite:
-  1. The picture, in a `::: picture` block (set like a quote, in the page's own font, never italic or serif): two to four short sentences about something everybody has done at
-     home. No code words: `DocsLinksTest` checks. The bridge goes under it, outside the block.
-  2. The bridge: one sentence that says who is who ("A route is that word").
+- **A concept starts on the reader's phone.** Readers are Gen Z developers and older (the user, 2026-12-28). `architecture/override.md` (House Rules) is the model, and the user's favourite:
+  1. The picture, in a `::: picture` block (set like a quote, in the page's own font, never italic or serif): two to four short sentences about something they do
+     every day: chats, chargers, games, food apps. Realistic and simple, never plumbing or furniture. No code words: `DocsLinksTest` checks. The bridge goes under it, outside the block.
+  2. The bridge: one sentence that says who is who ("A route is that @name").
   3. The smallest real code, straight after. Read it aloud in the picture's words when that sounds right.
   4. The quote stands alone: no animation and no drawing under it. The user had them removed (2026-12-28). A drawing
      further down is fine when it shows the idea: the sinking developer in `dont-reinvent.md` (inline SVG, CSS only, still under reduced motion).
   5. `## The command to remember`: one sentence in the picture's words, a ```live with one to three commands, one sentence after. The
      concept and the fingers learn it together. No command for it? No section.
   - It replaces the explanation, it doesn't come on top. Once at the top, at most once more in Takeaways; tables stay plain.
-  - It must be true to the code: check the template. One house for all pages; "Where does this go?" in Building Blocks lists the pictures.
+  - It must be true to the code: check the template. One world for all pages, the phone and its apps; "Where does this go?" in Building Blocks lists the pictures.
   - No picture for commands, recipes, installation, or a page that already has a story.
 - **Code blocks:** `title="path/File.kt"` says where it goes. `{3,5-6}` after the language shades the lines the sentence is
   about. `diff` shows a change. Comments in the code only when the sentence can't say it.

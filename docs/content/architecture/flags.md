@@ -6,12 +6,12 @@ share of users, with no new release. Your phone can try it first.
 :::
 
 ::: picture
-You're building a new room, and the family still lives in the house. So the door stays shut while you work. When the room is ready
-you open it, for a few guests first, then for everybody.
+Your friend's app has a new feature, and yours doesn't. It's already on your phone, just switched off. They turn it on for a few
+people first, then for everybody.
 :::
 
-A flag is that door. PhotoCraft's new editor is half done, and a crash fix has to go out today: ship both, with the editor's
-door shut.
+A flag is that switch. PhotoCraft's new editor is half done, and a crash fix has to go out today: ship both, with the editor
+switched off.
 
 Laravel has Pennant for this. An artisan app has `FeaturesConfig`, in the config folder next to every other switch:
 
@@ -41,7 +41,7 @@ No library and no setup: the config module has `flag()`, and `Analytics.init` co
 
 ## The command to remember
 
-The door is shut for everybody. Open it on your own phone, and walk in first:
+It's off for everybody. Turn it on for your own phone, and try it first:
 
 ```live
 app:flag new_editor on

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/modules.md 083056efb914 -->
+  <!-- written by site/pages.js from content/architecture/modules.md 20e6feeed45c -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android feature modules · kotlin-artisan</title>
@@ -55,13 +55,13 @@
 
 <h2 id="what-it-sets-up">What it sets up</h2><div class="picture"><p class="picture-label">Picture this</p>
 
-<p>You can paint the kitchen while somebody sleeps in the bedroom, because there&#39;s a wall between them. And you go from one to the
-other through the hallway, not through the wall.</p>
+<p>One app updates while another one plays your music. They don&#39;t get in each other&#39;s way, because each app lives in its own box. And
+to get from one to the other, you tap a link.</p>
 </div>
 
 
-<p>In a small app, one big room is fine. Later the build gets slow, and nobody can change the gallery without waking up the
-editor. A module is the wall, and a <a href="/kotlin-artisan/architecture/navigation/">route</a> is the hallway.</p>
+<p>In a small app, one big box is fine. Later the build gets slow, and nobody can change the gallery without breaking the
+editor. A module is the box, and a <a href="/kotlin-artisan/architecture/navigation/">route</a> is the link.</p>
 <p><a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> can write the app as one module (the default) or as <strong>many modules</strong>: <code>:app</code> is the launcher, each feature
 is its own module, and the shared business logic is in <code>:domain</code> and <code>:data</code>. <a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature</code></a> adds a feature, and
 <a class="term" href="/kotlin-artisan/basics/screens/#add-a-screen"><code>make:screen</code></a> adds one screen to a module you pick. No module depends on another feature or on the app: screens
@@ -81,7 +81,7 @@ open each other <strong>by route</strong>, and repositories come from the <stron
 
 <p>Why <code>:domain</code> and <code>:data</code> aren&#39;t under <code>core/</code>: core is infrastructure that&#39;s the same in every app (theme, ads,
 Firebase). <code>domain</code> and <code>data</code> are this app&#39;s own logic.</p>
-<h2 id="run-it">Run it</h2><p>A new room, with its walls and its door to the hallway:</p>
+<h2 id="run-it">Run it</h2><p>A new box, with a link that opens it:</p>
 <div class="live"></div><p>You decide once, when you create the app. After that, each feature is one command:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:app                          # asks the colour, then &quot;Multi-module?&quot; (Enter = no)artisan make:app --multi                  # multi-module, no questionartisan make:feature editor               # a feature: its module (or feature/editor in a one-module app)artisan make:feature &quot;photo editor&quot;       # :feature:photo-editor, PhotoEditorActivity, Routes.PHOTO_EDITORartisan make:feature editor --layers      # feature/editor/: :presentation, :domain and :data side by sideartisan make:screen preview               # one screen, in the module you pickartisan make:screen gallery --context     # its ViewModel gets the Application</code></pre></div></div><p>With no name, <code>make:feature</code> and <code>make:screen</code> ask for one. Every form of a name works: <code>photo editor</code>,
 <code>PhotoEditor</code>, <code>photo-editor</code>, <code>photo_editor</code>.</p>
@@ -175,7 +175,7 @@ the ViewModel&#39;s constructor. More in <a href="/kotlin-artisan/architecture/c
 <code>// artisan make:feature adds a route here</code> and <code>// artisan adds a provider here</code>. Keep them.</li>
 </ul>
 <h2 id="takeaways">Takeaways</h2><ul>
-<li>Walls between features, one hallway for all: a feature depends on <code>:core:platform:bootstrap</code> and <code>:domain</code>, never on another feature.</li>
+<li>Each feature in its own box: a feature depends on <code>:core:platform:bootstrap</code> and <code>:domain</code>, never on another feature.</li>
 <li>Another module&#39;s screen opens with <code>open(Routes.X)</code>; a screen in the same module with <code>start&lt;X&gt;()</code>.</li>
 <li>A dependency is a ViewModel constructor parameter; <code>screenViewModel { handle -&gt; X(handle, Container.get()) }</code>
 passes it.</li>

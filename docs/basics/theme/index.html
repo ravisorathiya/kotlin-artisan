@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/theme.md 6cc52b3ba402 -->
+  <!-- written by site/pages.js from content/basics/theme.md 0857df5c186a -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android dark mode and theme colours · kotlin-artisan</title>
@@ -56,13 +56,14 @@
 
 <div class="picture"><p class="picture-label">Picture this</p>
 
-<p>Write &quot;walls&quot; on the paint tin, not &quot;blue&quot;. Next year you change what&#39;s in the tin, and nobody has to relabel the house.</p>
+<p>You give your game character a new skin. It&#39;s still the same character, with the same moves. Only the look changed, and it changed
+everywhere.</p>
 </div>
 
 
-<p>In an artisan app a layout never names a colour either. It names a role: this is a card, this is body text. The role finds the right
+<p>An artisan app changes its look like that. A layout never names a colour, it names a role: this is a card, this is body text. The role finds the right
 colour for the mode the phone is in, so one layout is right in light and dark. No white card shines out of a black screen at
-night, and one file holds what&#39;s in the tins.</p>
+night, and one file holds all the colours.</p>
 <p><code>artisan make:app</code> writes all of this as <code>:core:foundation:theme</code>, from the colour you pick. <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a> adds it to an
 older project, because the ads read their colours from it too.</p>
 <div class="tree-d"><div class="td-name td-root is-dir"><span>core/foundation/theme/src/main/</span></div><div class="td-name"><span>res/values/attrs.xml</span></div><div class="td-note">The scheme: appPrimary, appCard, appTextPrimary, ... (17 roles)</div><div class="td-name"><span>res/values/app_colors.xml</span></div><div class="td-note">The palette: the brand once, light_* / dark_* surfaces. Rebrand here (yours)</div><div class="td-name"><span>res/values/themes.xml</span></div><div class="td-note">Base.AppTheme (Material mapped onto the scheme, once) and AppTheme (light)</div><div class="td-name"><span>res/values-night/themes.xml</span></div><div class="td-note">AppTheme with the dark values</div><div class="td-name is-dir"><span>java/&lt;pkg&gt;/theme/</span></div><div class="td-note"></div><div class="td-name"><span>AppTheme.kt</span></div><div class="td-note">color(ctx, attr), isDark, light / dark / current(ctx), switchTo(activity, mode)</div><div class="td-name"><span>ThemeSwap.kt</span></div><div class="td-note">The crossfade when the mode changes</div></div><h2 id="the-command-to-remember">The command to remember</h2><p>Is every tin labelled? Turn the lights off and look:</p>

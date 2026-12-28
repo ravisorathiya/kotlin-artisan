@@ -1,10 +1,10 @@
 # AI Agent Workspace
 
 ::: picture
-Every day a different house-sitter comes, and none of them knows what happened yesterday. So you leave a note on the table.
+You open a new AI chat, and it forgot everything from yesterday. So you keep a note with what matters, and it reads that first.
 :::
 
-An AI agent is that house-sitter. It starts every session without knowing what you decided last week, or which bug is half fixed. Give
+An AI agent in your project is the same. It starts every session without knowing what you decided last week, or which bug is half fixed. Give
 it a place to read that, and to write it down for the next one.
 
 `artisan make:ai` adds an `:ai` Gradle module with a workspace in `ai/src/main/java/ai/`. It's visible in Android Studio and never shipped. It's plain Markdown, so people and AI coding agents read the same files.

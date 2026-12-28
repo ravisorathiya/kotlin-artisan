@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/screen-cycle.md f63e550c7f36 -->
+  <!-- written by site/pages.js from content/basics/screen-cycle.md 46fecc716512 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>State, Action, Event and Channel in an Android ViewModel · kotlin-artisan</title>
@@ -57,14 +57,76 @@
 the spinner is gone, the save is running for a screen that no longer exists, and the toast shows twice or never.</p>
 <div class="picture"><p class="picture-label">Picture this</p>
 
-<p>A lamp stays on, and whoever walks in sees it. A doorbell rings once.</p>
+<p>You order food on your phone. You tap <em>Order</em> once. The status says <em>Preparing</em>, however often you look. And when it&#39;s at your door, the
+phone buzzes: once, not every time you open the app.</p>
 </div>
 
 
-<p>The spinner is a lamp: turn the phone, and it should still be lit. That&#39;s <strong>State</strong>. The toast is a doorbell: one ring, never
-two. That&#39;s an <strong>Event</strong>. Give each its own way to the screen, and let everything move in one direction only.</p>
-<h2 id="the-command-to-remember">The command to remember</h2><p>You never build the lamp and the doorbell yourself. Every new screen comes with both:</p>
-<div class="live"></div><p>State and Event are two of those five files.</p>
+<p>A screen works like that order. The tap is an <strong>Action</strong>. <em>Preparing</em> is <strong>State</strong>: it&#39;s there whenever you look. The buzz is an <strong>Event</strong>: it
+happens once. And the app on your phone doesn&#39;t cook. It sends your tap, and shows what comes back.</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>You never set this up yourself. One command writes the whole order, five files:</p>
+<div class="live"></div><h2 id="five-files-five-jobs">Five files, five jobs</h2><p>Each file answers one question about the screen. That&#39;s why there are five, and not one big one:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>The file</th>
+<th>In the food app</th>
+<th>The question it answers</th>
+<th>What never goes in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>EditorAction.<wbr>kt</code></td>
+<td>You tap <em>Order</em></td>
+<td>What can the user do here?</td>
+<td>How it&#39;s done</td>
+</tr>
+<tr>
+<td><code>EditorViewModel.<wbr>kt</code></td>
+<td>The restaurant takes the order and decides</td>
+<td>What happens then?</td>
+<td>A view, a colour, a text</td>
+</tr>
+<tr>
+<td><code>EditorState.<wbr>kt</code></td>
+<td><em>Preparing</em></td>
+<td>What does the screen look like now?</td>
+<td>Something that happens once</td>
+</tr>
+<tr>
+<td><code>EditorEvent.<wbr>kt</code></td>
+<td>The buzz</td>
+<td>What happens once?</td>
+<td>Something that has to stay</td>
+</tr>
+<tr>
+<td><code>EditorActivity.<wbr>kt</code></td>
+<td>The app in your hand</td>
+<td>How do I show it, and what was tapped?</td>
+<td>A decision</td>
+</tr>
+</tbody></table>
+</div><p>And the cook? That&#39;s the <strong>Repository</strong>. A screen that only shows things doesn&#39;t need one, so it isn&#39;t one of the five.</p>
+<p>Three of the files are so short that you can read a whole screen in them, before you open any other code:</p>
+<div class="code-block"><div class="code-title" title="EditorAction.kt · EditorState.kt · EditorEvent.kt">EditorAction.kt · EditorState.kt · EditorEvent.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">// what the user can do
+sealed interface EditorAction {
+    data class Brightness(val value: Float) : EditorAction
+    data object Save : EditorAction
+}
+
+// what the screen looks like now
+data class EditorState(
+    val photoId: Long = 0,
+    val brightness: Float = 0f,
+    val saving: Boolean = false,
+)
+
+// what happens once
+sealed interface EditorEvent {
+    data object Saved : EditorEvent
+    data object SaveFailed : EditorEvent
+}</code></pre></div></div><p>Read it like a menu: <em>you can change the brightness and save. While it saves, you see that. Then it worked, or it didn&#39;t.</em> You know this screen
+now, and you haven&#39;t seen a single view.</p>
 <h2 id="the-whole-loop">The whole loop</h2><div class="sw-box sw-life cy">
 
 <p class="sw-cap">Down: a wish. Up: an answer. The box on the Event's line is the Channel, where an Event waits until the screen is there to take it.</p>
@@ -108,11 +170,8 @@ two. That&#39;s an <strong>Event</strong>. Give each its own way to the screen, 
 </div><h2 id="follow-one-tap">Follow one tap</h2><div class="steps">
 
 <h3 id="the-user-taps-an-action">The user taps: an Action</h3><p>The Activity doesn&#39;t save anything. It says what happened, and that&#39;s all it does:</p>
-<div class="code-block"><div class="code-title" title="feature/editor/.../EditorActivity.kt">feature/editor/.../EditorActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">binding.editorSave.onClick { viewModel.onAction(EditorAction.Save) }</code></pre></div></div><p><code>EditorAction</code> is the list of everything a user can do on this screen, so you can read the screen without opening its layout:</p>
-<div class="code-block"><div class="code-title" title="EditorAction.kt">EditorAction.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">sealed interface EditorAction {
-    data class Brightness(val value: Float) : EditorAction
-    data object Save : EditorAction
-}</code></pre></div></div><h3 id="the-viewmodel-decides">The ViewModel decides</h3><p>Every Action arrives in one function, <code>onAction()</code>. A quick one, like the slider, changes the State right away. Saving takes time,
+<div class="code-block"><div class="code-title" title="feature/editor/.../EditorActivity.kt">feature/editor/.../EditorActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">binding.editorSave.onClick { viewModel.onAction(EditorAction.Save) }</code></pre></div></div><p>You placed the order. You don&#39;t walk into the kitchen.</p>
+<h3 id="the-viewmodel-decides">The ViewModel decides</h3><p>Every Action arrives in one function, <code>onAction()</code>. A quick one, like the slider, changes the State right away. Saving takes time,
 so it gets a coroutine:</p>
 <div class="code-block"><div class="code-title" title="EditorViewModel.kt">EditorViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">override fun onAction(action: EditorAction) {
     when (action) {
@@ -144,7 +203,7 @@ other is <a href="/kotlin-artisan/architecture/container/">the container</a>&#39
 <h3 id="the-answer-comes-back">The answer comes back</h3><p>Now the ViewModel has something to say, and it says it in two ways:</p>
 <div class="code-block"><div class="code-title" title="EditorViewModel.kt">EditorViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">private suspend fun save() {
     _state.update { it.copy(saving = true) }
-    val saved = repository.save(state.value.photoId, state.value.brightness)
+    val saved = repository.save(_state.value.photoId, _state.value.brightness)
     _state.update { it.copy(saving = false) }
     _event.trySend(if (saved) EditorEvent.Saved else EditorEvent.SaveFailed)
 }</code></pre></div></div><p><code>saving</code> is <strong>State</strong>: it&#39;s true for a while, and the screen has to look like it. <code>Saved</code> is an <strong>Event</strong>: it happens, and then it&#39;s
@@ -168,12 +227,76 @@ over. The ViewModel says <em>what</em> happened, and leaves the words to the scr
 </div>
 
 
+<h2 id="the-same-tap-moment-by-moment">The same tap, moment by moment</h2><p>Now watch the two answers while the user does what users do: they turn the phone, twice, at the worst time.</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>The moment</th>
+<th>State: <code>saving</code></th>
+<th>Event</th>
+<th>What the user sees</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The screen opens</td>
+<td><code>false</code></td>
+<td></td>
+<td>The photo, and a Save button</td>
+</tr>
+<tr>
+<td>They tap Save</td>
+<td><code>true</code></td>
+<td></td>
+<td>A spinner. Save is grey, so nobody taps it twice</td>
+</tr>
+<tr>
+<td>They turn the phone</td>
+<td><code>true</code></td>
+<td></td>
+<td>A new Activity, and the same spinner</td>
+</tr>
+<tr>
+<td>The photo is written</td>
+<td><code>false</code></td>
+<td><code>Saved</code></td>
+<td>The spinner goes, and &quot;Saved&quot; shows</td>
+</tr>
+<tr>
+<td>They turn it again</td>
+<td><code>false</code></td>
+<td></td>
+<td>The photo. No second &quot;Saved&quot;</td>
+</tr>
+<tr>
+<td>Next time, the disk is full</td>
+<td><code>false</code></td>
+<td><code>SaveFailed</code></td>
+<td>&quot;Couldn&#39;t save&quot;. Save works again</td>
+</tr>
+</tbody></table>
+</div><p>Nobody wrote a line of code for the rotation. The State was simply still there, and the Event was already used up.</p>
+<h2 id="your-turn-a-share-button">Your turn: a Share button</h2><p>The best way to learn the five files is to walk through them once with something new. The user wants to share the edited photo. Making the
+copy takes a second, and then Android&#39;s share sheet opens. Always go in the same order:</p>
+<div class="steps">
+
+<h3 id="action-what-did-they-do">Action: what did they do?</h3><div class="code-block is-diff"><div class="code-title" title="EditorAction.kt">EditorAction.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">data object Save : EditorActiondata object Share : EditorAction</code></pre></div></div><p>Now the project doesn&#39;t build. That&#39;s good: the <code>when</code> in the ViewModel tells you what&#39;s missing, so you can&#39;t forget it.</p>
+<h3 id="state-what-do-they-see-while-they-wait">State: what do they see while they wait?</h3><div class="code-block is-diff"><div class="code-title" title="EditorState.kt">EditorState.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">val saving: Boolean = false,val sharing: Boolean = false,</code></pre></div></div><h3 id="event-what-happens-once">Event: what happens once?</h3><p>The share sheet opens one time. If it were State, it would open again each time the phone turns:</p>
+<div class="code-block is-diff"><div class="code-title" title="EditorEvent.kt">EditorEvent.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">data object SaveFailed : EditorEventdata class OpenShareSheet(val photo: String) : EditorEventdata object ShareFailed : EditorEvent</code></pre></div></div><p>An Event can carry something. This one brings the address of the copy.</p>
+<h3 id="viewmodel-what-happens-then">ViewModel: what happens then?</h3><p><code>export()</code> is a new line in the Repository. It makes the copy, and returns its address, or <code>null</code> when it didn&#39;t work:</p>
+<div class="code-block is-diff"><div class="code-title" title="EditorViewModel.kt">EditorViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">EditorAction.Save -&gt; viewModelScope.launch { save() }EditorAction.Share -&gt; viewModelScope.launch { share() }...private suspend fun share() {    _state.update { it.copy(sharing = true) }    val edit = _state.value    val photo = repository.export(edit.photoId, edit.brightness)    _state.update { it.copy(sharing = false) }    _event.trySend(        if (photo != null) EditorEvent.OpenShareSheet(photo)        else EditorEvent.ShareFailed    )}</code></pre></div></div><p>It&#39;s the same shape as <code>save()</code>: say you&#39;re busy, do the work, say you&#39;re done, tell the result.</p>
+<h3 id="activity-send-it-draw-it-do-it">Activity: send it, draw it, do it</h3><div class="code-block is-diff"><div class="code-title" title="EditorActivity.kt">EditorActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">binding.editorShare.onClick { viewModel.onAction(EditorAction.Share) }...binding.editorShare.isEnabled = !state.sharing...is EditorEvent.OpenShareSheet -&gt; openShareSheet(event.photo)EditorEvent.ShareFailed -&gt; toast(R.string.editor_share_failed)</code></pre></div></div><p>One line to send, one to draw, and one for each thing that happens once. <code>openShareSheet</code> is your own small function, with a normal Android
+<code>Intent.ACTION_SEND</code> in it. It lives in the Activity, because only a screen can open another one.</p>
+</div>
+
+
+<p><strong>Action, State, Event, ViewModel, Activity.</strong> Every feature you ever add to a screen is this same walk. Not every feature needs all five: a slider has no
+Event, and a Back button has no State.</p>
 <h2 id="why-a-channel">Why a Channel</h2><p>Couldn&#39;t &quot;Saved&quot; be a field in the State too? Try it: <code>EditorState(message = &quot;Saved&quot;)</code>. The toast shows. Then the user turns the phone,
 the new Activity draws the State again, and the toast shows a second time.</p>
-<p>A State is a picture on the wall: whoever walks in sees it. An Event is a letter: one person opens it, once. <a class="term" href="/kotlin-artisan/basics/screens/"><code>BaseViewModel</code></a> has a
-letterbox for it, and that&#39;s the Channel:</p>
+<p>A State is the order&#39;s status: whoever looks sees it. An Event is the buzz: once. But what if nobody has the phone in their hand right then? It has to
+wait somewhere. <a class="term" href="/kotlin-artisan/basics/screens/"><code>BaseViewModel</code></a> has an inbox for that, the Channel:</p>
 <div class="code-block"><div class="code-title" title="core/platform/base/.../BaseViewModel.kt">core/platform/base/.../BaseViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">protected val _event = Channel&lt;E&gt;(Channel.BUFFERED)
-val event: Flow&lt;E&gt; = _event.receiveAsFlow()</code></pre></div></div><p><code>trySend</code> puts the letter in and moves on. <code>collect</code> takes it out. <code>BUFFERED</code> means it can wait in between, and that matters more than it
+val event: Flow&lt;E&gt; = _event.receiveAsFlow()</code></pre></div></div><p><code>trySend</code> puts the Event in and moves on. <code>collect</code> takes it out. <code>BUFFERED</code> means it can wait in between, and that matters more than it
 looks:</p>
 <div class="walk is-ordered"><div class="walk-row"><div class="walk-words"><strong>The save is running</strong><p>The user presses Home. The screen stops collecting.</p></div><div class="walk-code"><code>repeatOnLifecycle</code></div></div><div class="walk-row"><div class="walk-words"><strong>The save is done</strong><p>Nobody is there. The Event waits in the Channel.</p></div><div class="walk-code"><code>_event.trySend(EditorEvent.Saved)</code></div></div><div class="walk-row"><div class="walk-words"><strong>The user comes back</strong><p>The screen collects again, and the toast shows.</p></div><div class="walk-code"><code>viewModel.event.collect</code></div></div><div class="walk-row"><div class="walk-words"><strong>The phone is rotated</strong><p>The Channel is empty, so nothing shows twice.</p></div><div class="walk-code"></div></div></div><p>The other two you&#39;ll meet each get one of those moments wrong:</p>
 <div class="table-wrap is-wide"><table>

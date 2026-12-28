@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/container.md f2e5392716ee -->
+  <!-- written by site/pages.js from content/architecture/container.md 9b7c8003d18b -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android dependency injection without Hilt · kotlin-artisan</title>
@@ -49,8 +49,8 @@
 <noscript>
   <main class="doc prose"><h1 id="the-container">The Container</h1><div class="picture"><p class="picture-label">Picture this</p>
 
-<p>You ask the kitchen for tea, and a cup arrives. You don&#39;t know which shelf the leaves are on. If the kitchen changes the brand,
-you still just ask for tea.</p>
+<p>You order a burger in an app, and it arrives. You don&#39;t know who made it, or where the buns came from. If the kitchen changes the
+baker, you still just order a burger.</p>
 </div>
 
 
@@ -74,7 +74,7 @@ database three times. And when <code>EditorRepositoryImpl</code> needs one more 
     }
 }</code></pre></div></div><p>The screen asks, in the one place where its ViewModel is made:</p>
 <div class="code-block"><div class="code-title" title="EditorActivity.kt">EditorActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">private val viewModel by screenViewModel { handle -&gt; EditorViewModel(handle, Container.get()) }</code></pre></div></div><p><code>Container.get()</code> doesn&#39;t say what it wants. It doesn&#39;t have to: Kotlin reads it from the ViewModel&#39;s constructor. And the ViewModel just
-gets its cup of tea:</p>
+gets its burger:</p>
 <div class="code-block"><div class="code-title" title="EditorViewModel.kt">EditorViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class EditorViewModel(
     private val handle: SavedStateHandle,
     private val repository: EditorRepository,

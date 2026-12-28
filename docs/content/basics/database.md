@@ -6,13 +6,13 @@ table. One command writes both, and the editor's repository takes `PhotoDao` as 
 :::
 
 ::: picture
-A cupboard with labelled drawers: photos in one, albums in the next. When you add a drawer, you don't throw away what's in the
-others.
+Your gallery has albums: trips, food, screenshots. You close the app, and tomorrow they're all still there. You add a new album, and
+the old ones don't lose a single photo.
 :::
 
-What the user makes belongs in one, so it's still there tomorrow, with or without internet. On Android that cupboard is Room, and it's
-a lot of carpentry before the first row is saved: an entity, a DAO, a database class, a singleton that's safe between threads,
-and a **migration** for every drawer you add later.
+What the user makes belongs in a place like that, so it's still there tomorrow, with or without internet. On Android that place is Room, and it's
+a lot of work before the first row is saved: an entity, a DAO, a database class, a singleton that's safe between threads,
+and a **migration** for every table you add later.
 
 `make:database` asks what you want to keep and writes all of it, as `:core:foundation:database`:
 
@@ -37,7 +37,7 @@ It needs the [multi-module app](#/architecture/modules), because the database is
 
 ## The command to remember
 
-A new cupboard is one line. So is the next drawer:
+A new database is one line. So is the next table:
 
 ```live
 make:database --tables photo

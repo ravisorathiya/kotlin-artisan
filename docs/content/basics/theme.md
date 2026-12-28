@@ -5,12 +5,13 @@ PhotoCraft is Purple: one brand colour, the same in light and dark, with only th
 :::
 
 ::: picture
-Write "walls" on the paint tin, not "blue". Next year you change what's in the tin, and nobody has to relabel the house.
+You give your game character a new skin. It's still the same character, with the same moves. Only the look changed, and it changed
+everywhere.
 :::
 
-In an artisan app a layout never names a colour either. It names a role: this is a card, this is body text. The role finds the right
+An artisan app changes its look like that. A layout never names a colour, it names a role: this is a card, this is body text. The role finds the right
 colour for the mode the phone is in, so one layout is right in light and dark. No white card shines out of a black screen at
-night, and one file holds what's in the tins.
+night, and one file holds all the colours.
 
 `artisan make:app` writes all of this as `:core:foundation:theme`, from the colour you pick. `make:ads` adds it to an
 older project, because the ads read their colours from it too.

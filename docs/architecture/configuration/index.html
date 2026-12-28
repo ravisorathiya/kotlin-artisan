@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/configuration.md 8187533d4429 -->
+  <!-- written by site/pages.js from content/architecture/configuration.md 1e63185ae5fb -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android app config in one folder · kotlin-artisan</title>
@@ -49,7 +49,8 @@
 <noscript>
   <main class="doc prose"><h1 id="the-config-folder">The Config Folder</h1><div class="picture"><p class="picture-label">Picture this</p>
 
-<p>The lights go out, and you don&#39;t open the walls. You go to the fuse box: every switch in one place, each with its label.</p>
+<p>Wi-Fi off, dark mode on, do not disturb. You don&#39;t open ten apps for that. You swipe down, and every switch is right there, with its
+name.</p>
 </div>
 
 
@@ -61,7 +62,7 @@ val showLoader = true                         // LanguageActivity.kt
 private const val TEST_ADS = true             // AdsManager.kt: TODO false before release!!!
 animator.duration = 300 * 2                   // PhotoAdapter.kt: slower, the boss asked</code></pre></div></div><p><em>What do I have to change before a release?</em> Nobody can say, so somebody greps for &quot;TODO&quot; and hopes. One missed line, and the app
 goes to the store with test ads.</p>
-<h2 id="the-command-to-remember">The command to remember</h2><p>You can open the fuse box, or have it read to you:</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>You can open the folder, or have it read to you:</p>
 <div class="live"></div><p>The day before a release, this is the one to run. Its note says what each switch should be.</p>
 <h2 id="what-it-adds">What it adds</h2><p>One small file per concern, so the file&#39;s name is the answer to &quot;where is it?&quot;:</p>
 <div class="walk"><div class="walk-row"><div class="walk-words"><strong>The release</strong><p>The two switches to flip before the store.</p></div><div class="walk-code"><code>config/app.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>Ads</strong><p>On or off, your app id, which test ads.</p></div><div class="walk-code"><code>config/ads.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>The splash</strong><p>How long it waits, how long it shows.</p></div><div class="walk-code"><code>config/splash.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>The language screen</strong><p>On first launch or not, and its loader.</p></div><div class="walk-code"><code>config/language.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>Motion</strong><p>On or off, how fast, how lists come in.</p></div><div class="walk-code"><code>config/anim.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>New features</strong><p>Built, but not open to everybody yet.</p></div><div class="walk-code"><code>config/features.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>The consent form</strong><p>How it behaves while you test.</p></div><div class="walk-code"><code>config/gdpr.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>Logs</strong><p>What goes to logcat, and how much.</p></div><div class="walk-code"><code>config/logging.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>Crashes and Remote Config</strong><p>When they report and fetch.</p></div><div class="walk-code"><code>config/firebase.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>The event box</strong><p>What testers see, and for how long.</p></div><div class="walk-code"><code>config/events.kt</code></div></div></div><p>You don&#39;t create them. <a class="term" href="/kotlin-artisan/guide/first-app/"><code>artisan make:app</code></a> does, each switch with a comment that says what it does.</p>
@@ -71,7 +72,7 @@ line when it builds the app. Flip <code>LIVE_ADS</code> to <code>true</code> and
 ads, and the manifest gets your app id instead of the test one. Nobody typed it twice, so they can&#39;t disagree.</p>
 <h2 id="add-as-many-as-you-like">Add as many as you like</h2><p>The files are yours, so a switch of your own is one more line, in the file of its concern:</p>
 <div class="code-block"><div class="code-title" title="config/language.kt">config/language.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">const val LOADER_HAPTIC = true</code></pre></div></div><p>The rest of the app reads it as <code>LanguageConfig.LOADER_HAPTIC</code>. Which kind do you need?</p>
-<div class="walk"><div class="walk-row"><div class="walk-words"><strong>Yes or no</strong><p>The most common one.</p></div><div class="walk-code"><code>const val SHOW_FIRST_LAUNCH = true</code></div></div><div class="walk-row"><div class="walk-words"><strong>How much</strong><p>A time, a speed, a size.</p></div><div class="walk-code"><code>const val MIN_MILLIS = 2000L</code></div></div><div class="walk-row"><div class="walk-words"><strong>Which one</strong><p>More than two choices: an enum.</p></div><div class="walk-code"><code>val LOADER = LangLoader.NONE</code></div></div><div class="walk-row"><div class="walk-words"><strong>Not for everybody yet</strong><p>A flag, which can change without a new version.</p></div><div class="walk-code"><code>val NEW_EDITOR by flag(false)</code></div></div><div class="walk-row"><div class="walk-words"><strong>A new concern</strong><p>A file of its own.</p></div><div class="walk-code"><code>config/billing.kt</code></div></div></div><p>Four habits keep the fuse box easy to read:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>Yes or no</strong><p>The most common one.</p></div><div class="walk-code"><code>const val SHOW_FIRST_LAUNCH = true</code></div></div><div class="walk-row"><div class="walk-words"><strong>How much</strong><p>A time, a speed, a size.</p></div><div class="walk-code"><code>const val MIN_MILLIS = 2000L</code></div></div><div class="walk-row"><div class="walk-words"><strong>Which one</strong><p>More than two choices: an enum.</p></div><div class="walk-code"><code>val LOADER = LangLoader.NONE</code></div></div><div class="walk-row"><div class="walk-words"><strong>Not for everybody yet</strong><p>A flag, which can change without a new version.</p></div><div class="walk-code"><code>val NEW_EDITOR by flag(false)</code></div></div><div class="walk-row"><div class="walk-words"><strong>A new concern</strong><p>A file of its own.</p></div><div class="walk-code"><code>config/billing.kt</code></div></div></div><p>Four habits keep the switches easy to read:</p>
 <ul>
 <li>One switch per line, in capitals, so Gradle can read it too.</li>
 <li>Only values here. The code that acts on them lives with its feature.</li>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/flags.md dec38ccccd05 -->
+  <!-- written by site/pages.js from content/architecture/flags.md 10b4f0584fd7 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android feature flags in Kotlin · kotlin-artisan</title>
@@ -57,13 +57,13 @@ share of users, with no new release. Your phone can try it first.</p>
 
 <div class="picture"><p class="picture-label">Picture this</p>
 
-<p>You&#39;re building a new room, and the family still lives in the house. So the door stays shut while you work. When the room is ready
-you open it, for a few guests first, then for everybody.</p>
+<p>Your friend&#39;s app has a new feature, and yours doesn&#39;t. It&#39;s already on your phone, just switched off. They turn it on for a few
+people first, then for everybody.</p>
 </div>
 
 
-<p>A flag is that door. PhotoCraft&#39;s new editor is half done, and a crash fix has to go out today: ship both, with the editor&#39;s
-door shut.</p>
+<p>A flag is that switch. PhotoCraft&#39;s new editor is half done, and a crash fix has to go out today: ship both, with the editor
+switched off.</p>
 <p>Laravel has Pennant for this. An artisan app has <code>FeaturesConfig</code>, in the config folder next to every other switch:</p>
 <div class="code-block"><div class="code-title" title="config/.../config/features.kt">config/.../config/features.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">object FeaturesConfig {
     val NEW_EDITOR by flag(false)
@@ -74,7 +74,7 @@ the console already has another name. Anywhere in the app, ask the flag:</p>
 <div class="code-block"><div class="code-title" title="Anywhere in the app">Anywhere in the app</div><div class="code-body"><pre><code class="hljs language-kotlin">if (FeaturesConfig.NEW_EDITOR.isOn) openNewEditor() else openEditor()
 binding.btnShare.isVisible = FeaturesConfig.SHARE_SHEET.isOn</code></pre></div></div><p>A whole screen behind a flag needs no <code>if</code> at all: one word in <a href="/kotlin-artisan/architecture/navigation/">navigation/routes.kt</a>.</p>
 <div class="code-block"><div class="code-title" title="app/src/main/java/&lt;pkg&gt;/navigation/routes.kt">app/src/main/java/&lt;pkg&gt;/navigation/routes.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">Routes.FILTERS opens FiltersActivity::class onlyWhen FeaturesConfig.NEW_FILTERS</code></pre></div></div><p>No library and no setup: the config module has <code>flag()</code>, and <code>Analytics.init</code> connects it to Remote Config.</p>
-<h2 id="the-command-to-remember">The command to remember</h2><p>The door is shut for everybody. Open it on your own phone, and walk in first:</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>It&#39;s off for everybody. Turn it on for your own phone, and try it first:</p>
 <div class="live"></div><p>Hear &quot;can I see it already?&quot; Your fingers type <code>app:flag</code>.</p>
 <h2 id="who-decides">Who decides</h2><p>So who says if the flag is on? Four places can. The first one that answers wins:</p>
 <div class="table-wrap is-wide"><table>

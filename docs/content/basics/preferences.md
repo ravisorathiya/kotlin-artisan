@@ -5,10 +5,10 @@ PhotoCraft keeps the language and the theme in `AppPrefs`. Its own setting, the 
 :::
 
 ::: picture
-A note on the fridge: *back at six*. One line, and whoever comes in later can read it.
+You set a game to hard, and turn the music off. Next week you open it again, and it remembers.
 :::
 
-An app has a few notes like that: the language, the theme, whether the first-run screen was shown. On plain Android, each one is
+An app remembers a few things like that: the language, the theme, whether the first-run screen was shown. On plain Android, each one is
 a key, a default, a Context to open the file with, and an `apply()` that's easy to forget.
 
 In an artisan app, each one is a line in `AppPrefs`. The line holds the key, the type and the default, and the rest of

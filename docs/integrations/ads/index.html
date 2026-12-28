@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/integrations/ads.md 3f8cd5b1ae22 -->
+  <!-- written by site/pages.js from content/integrations/ads.md 3dbd7494586a -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AdMob ads for Android in Kotlin · kotlin-artisan</title>
@@ -56,18 +56,19 @@
 
 <div class="picture"><p class="picture-label">Picture this</p>
 
-<p>You choose where the picture frame hangs. Somebody else changes the picture. And a frame with nothing in it comes off the wall.</p>
+<p>A video has a spot for an ad. The creator picks where it goes. Somebody else picks the ad. And when there&#39;s no ad today, the video
+just plays on.</p>
 </div>
 
 
-<p>That&#39;s all a screen should know about ads. The frame is a <strong>placement</strong>. What&#39;s in it is work: a shimmer while it loads, a
+<p>That&#39;s all a screen should know about ads. The spot is a <strong>placement</strong>. What&#39;s in it is work: a shimmer while it loads, a
 fallback when it fails, a switch in the console, an event for each step, a clean-up when the screen closes.
 <code>:core:integration:ads</code> does that work once, for every screen. It covers banner, native, interstitial, app open and splash ads, plus
 <strong>More Apps</strong>: your own apps, shown where a Google ad didn&#39;t come. It uses Google Mobile Ads (the next-gen SDK) and stands
 on the <a href="/kotlin-artisan/integrations/firebase/">Firebase module</a>, so every ad unit is a key the console can change, and every ad logs an
 event.</p>
 <p><a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> writes it. In an app you already have, <code>artisan make:ads</code> creates it, once the Firebase module is there.</p>
-<h2 id="the-command-to-remember">The command to remember</h2><p>The frames, and the work behind them, are one command:</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>The spots, and the work behind them, are one command:</p>
 <div class="live"></div><p>After that, a new ad is a line in <code>AdPlacements.kt</code> and one call in the screen.</p>
 <h2 id="how-it-connects">How it connects</h2><div class="walk is-ordered"><div class="walk-row"><div class="walk-words"><strong>You name the place</strong><p>One line: its unit and its switch.</p></div><div class="walk-code"><code>AdPlacements.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>A screen makes one call</strong><p>That's all it knows about ads.</p></div><div class="walk-code"><code>Ads.native(this, AdPlacements.main, binding.mainNative)</code></div></div><div class="walk-row"><div class="walk-words"><strong>A shimmer holds the space</strong><p>So nothing jumps when the ad lands.</p></div><div class="walk-code"><code>shimmer</code></div></div><div class="walk-row"><div class="walk-words"><strong>The ad arrives, in your colours</strong><p>Light and dark.</p></div><div class="walk-code"><code>setColors { }</code></div></div><div class="walk-row"><div class="walk-words"><strong>No ad today?</strong><p>Your own apps show there instead. If there are none, the space closes.</p></div><div class="walk-code"><code>More Apps</code></div></div></div><h2 id="what-you-write">What you write</h2><p>Each part of an ad has one place, and you only touch four:</p>
 <div class="table-wrap is-wide"><table>

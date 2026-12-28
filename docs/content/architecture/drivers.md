@@ -1,11 +1,12 @@
 # Swap a Driver
 
 ::: picture
-You plug in a lamp and never ask which company makes the electricity. Change the company, and the lamp doesn't notice.
+You tap your phone to pay for a coffee. The café never asks which bank you have. Next month you change banks, and at the café you
+still just tap.
 :::
 
-Your app plugs into things too: a store that takes the money, a database that keeps the photos. The interface is the socket. The
-**driver** is the company behind it.
+Your app works with outside companies too: a store that takes the money, a server that keeps the photos. The interface is the tap, and it
+stays the same. The **driver** is the bank behind it.
 
 ## The problem
 
@@ -35,14 +36,14 @@ This is the whole change, once the store is a driver:
 There's no command for this one. artisan doesn't generate payments, so this code is yours. But the places it goes are the ones every
 artisan app has already, and they're always the same.
 
-Hear "we may change that one day"? Give it a socket.
+Hear "we may change that one day"? Put a promise in front of it.
 
 ## What it adds
 
 Four small pieces, and each has one purpose:
 
 ```story
-The socket | What the app needs, in the app's own words. | interface Payments
+The promise | What the app needs, in the app's own words. | interface Payments
 The companies | One class each. The only place that knows an SDK. | PlayPayments · RevenueCatPayments
 The switch | Which one is on. | BillingConfig.DRIVER
 The wire | Joins the switch to the class. | singleton<Payments> { when (BillingConfig.DRIVER) { … } }

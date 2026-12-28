@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/navigation.md fd0dd9fc4260 -->
+  <!-- written by site/pages.js from content/architecture/navigation.md 63266c29eb27 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android navigation between modules · kotlin-artisan</title>
@@ -49,21 +49,22 @@
 <noscript>
   <main class="doc prose"><h1 id="navigation">Navigation</h1><div class="picture"><p class="picture-label">Picture this</p>
 
-<p>You tell a guest &quot;the bathroom&quot;, not &quot;eleven steps, then left&quot;. Move the bathroom, and the word still works.</p>
+<p>You tap a friend&#39;s @name, and their profile opens. You don&#39;t need to know where they live. They move to another city, and the @name
+still works.</p>
 </div>
 
 
-<p>A <strong>route</strong> is that word. Screens say where they want to go, and one file, <code>routes.kt</code>, knows where that is.</p>
+<p>A <strong>route</strong> is that @name. Screens say where they want to go, and one file, <code>routes.kt</code>, knows where that is.</p>
 <h2 id="the-problem">The problem</h2><p>Tapping a photo opens the editor. That&#39;s three lines, and they&#39;re easy to write:</p>
 <div class="code-block"><div class="code-title" title="GalleryActivity.kt, finding its own way">GalleryActivity.kt, finding its own way</div><div class="code-body"><pre><code class="hljs language-kotlin">val intent = Intent(this, EditorActivity::class.java)
 intent.putExtra(&quot;photo_id&quot;, photo.id)
 if (Premium.active) startActivity(intent) else startActivity(Intent(this, PaywallActivity::class.java))</code></pre></div></div><p>Then the search opens the editor too, and the notification, and the preview. Four copies. One of them writes <code>&quot;photoId&quot;</code>, so the editor
 opens empty. Another forgets the premium check, so the editor is free from there.</p>
 <p><em>What do I need to open the editor?</em> No file answers that. You&#39;d have to read all four.</p>
-<h2 id="the-command-to-remember">The command to remember</h2><p>One reads you every name in the house. The other puts a person at a door:</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>One reads you every name in the app. The other puts a check in front of one, like the age check before a video:</p>
 <div class="live"></div><p>Hear &quot;only for paying users&quot;? Your fingers type <code>make:guard</code>.</p>
 <h2 id="what-it-adds">What it adds</h2><p>Three small pieces, and each has one purpose:</p>
-<div class="walk"><div class="walk-row"><div class="walk-words"><strong>The name</strong><p>What everyone says. Any module can use it.</p></div><div class="walk-code"><code>Routes.EDITOR</code></div></div><div class="walk-row"><div class="walk-words"><strong>The line on the map</strong><p>Where it is, and what it takes to get in.</p></div><div class="walk-code"><code>Routes.EDITOR opens EditorActivity::class</code></div></div><div class="walk-row"><div class="walk-words"><strong>The person at the door</strong><p>One question, asked before the screen opens.</p></div><div class="walk-code"><code>PremiumGuard.kt</code></div></div></div><p>You rarely write the first two yourself: <a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature</code></a> adds them with the feature. <code>make:guard</code> writes the third, and leaves you its
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>The name</strong><p>What everyone says. Any module can use it.</p></div><div class="walk-code"><code>Routes.EDITOR</code></div></div><div class="walk-row"><div class="walk-words"><strong>The line on the map</strong><p>Where it is, and what it takes to get in.</p></div><div class="walk-code"><code>Routes.EDITOR opens EditorActivity::class</code></div></div><div class="walk-row"><div class="walk-words"><strong>The check in front</strong><p>One question, asked before the screen opens.</p></div><div class="walk-code"><code>PremiumGuard.kt</code></div></div></div><p>You rarely write the first two yourself: <a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature</code></a> adds them with the feature. <code>make:guard</code> writes the third, and leaves you its
 one question.</p>
 <h2 id="how-it-connects">How it connects</h2><p>The gallery says the word, and what it brings:</p>
 <div class="code-block"><div class="code-title" title="GalleryActivity.kt">GalleryActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">open(Routes.EDITOR, &quot;id&quot; to photo.id)</code></pre></div></div><p>The map says the rest. Read it aloud: <em>editor opens EditorActivity, needs an id, behind the premium guard.</em></p>
@@ -218,8 +219,8 @@ feature can say <code>open(Routes.EDITOR)</code> without seeing the editor. <cod
 </details>
 
 
-<h2 id="from-here">From here</h2><p>A screen behind a route is still one screen: <a href="/kotlin-artisan/basics/screens/">Screens</a> shows what&#39;s inside. A feature with walls of its own, and a
-route as its only door, is <a href="/kotlin-artisan/architecture/modules/">a module</a>.</p>
+<h2 id="from-here">From here</h2><p>A screen behind a route is still one screen: <a href="/kotlin-artisan/basics/screens/">Screens</a> shows what&#39;s inside. A feature in a box of its own, with a
+route as the only way in, is <a href="/kotlin-artisan/architecture/modules/">a module</a>.</p>
 </main>
   <nav aria-label="All pages">
     <p>Getting Started</p>

@@ -12,24 +12,24 @@ config:show app
 
 ## Where does this go?
 
-Find your sentence. The same answer holds for you, your teammate and your agent. The second column is the same idea at
-home: one house, so you only learn it once.
+Find your sentence. The same answer holds for you, your teammate and your agent. The second column is the same idea on
+your phone, so you know it already.
 
-| I want to… | In the house, that's… | It goes in | See them all |
+| I want to… | On your phone, that's… | It goes in | See them all |
 |---|---|---|---|
-| Make a screen behave differently | Asking for an exception | The screen's `screenConfig`: [House Rules](#one-screen-is-different-house-rules) | `artisan list:pipes` |
-| Teach every screen a new behaviour | A job on the fridge list | [a pipe](#the-base-class-that-knows-every-screen-pipes) | `artisan list:pipes` |
-| Open a screen from another module | Saying "the bathroom", not the way there | [a route](#modules-that-cant-see-each-other-routes) | `artisan route:list` |
-| Ask something before a screen opens | The person at the door | [a guard](#the-same-check-at-every-button-guards) | `artisan route:list` |
-| Change how the app is built | The fuse box | [a config file](#the-switch-nobody-flipped-the-config-folder) | `artisan config:show` |
-| Ship a feature before it's finished | A new room, door still shut | [a flag](#half-a-feature-blocks-the-release-flags) | `artisan app:flag` |
-| Start something with the app | The morning routine | [a boot file](#the-200-line-application-boot) | Open `boot/AppBoot.kt` |
-| Share one object with many screens | A recipe card in the kitchen | [a provider](#who-creates-this-providers) | `artisan about` counts them; open `Providers.kt` |
-| Be able to change an SDK later | The company behind the socket | [a driver](#the-sdk-that-got-everywhere-drivers) | `artisan config:show` |
-| Know what users do | A line in the guest book | [an event](#names-nobody-trusts-events) | `artisan check:events` |
-| Change a value without a release | Turning the heating down from your phone | [a remote key](#a-release-to-change-one-number-remote-keys) | Open `AdsConstant.kt` |
-| Show an ad | A picture frame on the wall | [a placement](#the-ad-code-copied-nine-times-placements) | Open `AdPlacements.kt` |
-| Call a server | Somebody who always comes back | [`safeCall`](#a-try-catch-around-every-request-safecall) | No list: it's one call in a repository |
+| Make a screen behave differently | The video that keeps your phone awake | The screen's `screenConfig`: [House Rules](#one-screen-is-different-house-rules) | `artisan list:pipes` |
+| Teach every screen a new behaviour | A step in bedtime mode | [a pipe](#the-base-class-that-knows-every-screen-pipes) | `artisan list:pipes` |
+| Open a screen from another module | Tapping an @name | [a route](#modules-that-cant-see-each-other-routes) | `artisan route:list` |
+| Ask something before a screen opens | The age check before a video | [a guard](#the-same-check-at-every-button-guards) | `artisan route:list` |
+| Change how the app is built | Swiping down to the switches | [a config file](#the-switch-nobody-flipped-the-config-folder) | `artisan config:show` |
+| Ship a feature before it's finished | The new feature your friend has, and you don't yet | [a flag](#half-a-feature-blocks-the-release-flags) | `artisan app:flag` |
+| Start something with the app | What starts when you turn the phone on | [a boot file](#the-200-line-application-boot) | Open `boot/AppBoot.kt` |
+| Share one object with many screens | The recipe for the burger you ordered | [a provider](#who-creates-this-providers) | `artisan about` counts them; open `Providers.kt` |
+| Be able to change an SDK later | The bank behind your tap to pay | [a driver](#the-sdk-that-got-everywhere-drivers) | `artisan config:show` |
+| Know what users do | A hashtag, written the same way every time | [an event](#names-nobody-trusts-events) | `artisan check:events` |
+| Change a value without a release | A double-points weekend, with no update | [a remote key](#a-release-to-change-one-number-remote-keys) | Open `AdsConstant.kt` |
+| Show an ad | The ad spot in a video | [a placement](#the-ad-code-copied-nine-times-placements) | Open `AdPlacements.kt` |
+| Call a server | The ticks, or the red mark | [`safeCall`](#a-try-catch-around-every-request-safecall) | No list: it's one call in a repository |
 
 Four of these have no command that lists them: boot files, providers, remote keys and placements. Each has one file
 that names them all, so that's the one file to open.
