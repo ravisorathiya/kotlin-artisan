@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/dont-reinvent.md 46f96d43212c -->
+  <!-- written by site/pages.js from content/architecture/dont-reinvent.md d6c58f45cd17 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Simple Android code over clever code · kotlin-artisan</title>
@@ -49,18 +49,18 @@
 <noscript>
   <main class="doc prose"><h1 id="don-t-reinvent-android">Don’t Reinvent Android</h1><div class="picture"><p class="picture-label">Picture this</p>
 
-<p>Your new flat has a tap. Somebody builds a pump, a tank and a control panel next to it. It took a month, and it looks clever. It&#39;s
-the same water, and now only one person can fix it.</p>
+<p>You&#39;re in a fancy hotel, and you just want a shower. There&#39;s no normal tap. There&#39;s a glass panel with six buttons and no words. It looks great. And you
+stand there, cold, calling the front desk.</p>
 </div>
 
 
-<p>Android is the tap. It already opens screens, starts them, pads them and prints your logs, and every Android developer knows how.
+<p>Android is the normal tap. It already opens screens, starts them, pads them and prints your logs, and every Android developer knows how.
 artisan doesn&#39;t build a second one. <strong>It takes the work you repeat in every app, gives it one place and one name, and leaves the rest
 to Android.</strong></p>
 <blockquote>
 <p><strong>Use</strong> what Android has. <strong>Generate</strong> what you repeat. <strong>Invent</strong> only what&#39;s missing.</p>
 </blockquote>
-<h2 id="no-purpose-code">No-Purpose Code</h2><p>The pump has a name here: <strong>No-Purpose Code</strong>. Fancy syntax that solves no real issue. <strong>It looks great on day one, and it ends in a
+<h2 id="no-purpose-code">No-Purpose Code</h2><p>That glass panel has a name here: <strong>No-Purpose Code</strong>. Fancy syntax that solves no real issue. <strong>It looks great on day one, and it ends in a
 rewrite.</strong></p>
 <p><strong>artisan is strictly against it.</strong> It does write boilerplate, and every line of that has a purpose you can say in one sentence:</p>
 <div class="table-wrap is-wide"><table>
