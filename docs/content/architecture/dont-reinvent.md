@@ -1,11 +1,11 @@
 # Don’t Reinvent Android
 
 ::: picture
-You're in a fancy hotel, and you just want a shower. There's no normal tap. There's a glass panel with six buttons and no words. It looks great. And you
-stand there, cold, calling the front desk.
+Your phone is at 2%. Five friends around you have a charger, all USB-C. But your phone has its own special plug, because somebody thought it looked cool.
+It's the same electricity. And your phone just died.
 :::
 
-Android is the normal tap. It already opens screens, starts them, pads them and prints your logs, and every Android developer knows how.
+Android is the USB-C. It already opens screens, starts them, pads them and prints your logs, and every Android developer knows how.
 artisan doesn't build a second one. **It takes the work you repeat in every app, gives it one place and one name, and leaves the rest
 to Android.**
 
@@ -13,7 +13,7 @@ to Android.**
 
 ## No-Purpose Code
 
-That glass panel has a name here: **No-Purpose Code**. Fancy syntax that solves no real issue. **It looks great on day one, and it ends in a
+That special plug has a name here: **No-Purpose Code**. Fancy syntax that solves no real issue. **It looks great on day one, and it ends in a
 rewrite.**
 
 **artisan is strictly against it.** It does write boilerplate, and every line of that has a purpose you can say in one sentence:
