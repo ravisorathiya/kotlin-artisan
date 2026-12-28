@@ -1,4 +1,4 @@
-# Convention over configuration
+# Convention over Configuration
 
 ::: tip The artisan for Android developers
 **kotlin-artisan** brings Laravel's ideas to Kotlin and Android, batteries included: one front door, generators that
@@ -52,13 +52,16 @@ ready on day one, made to work together. An Android app deserves the same start:
 
 And a battery can be changed. In Laravel, moving the cache from the database to Redis is one line of config. An artisan
 app has one way to do that too, the same for payments, a database or anything else you put behind an interface:
-[Swap a driver](#/architecture/drivers).
+[Swap a Driver](#/architecture/drivers).
 
 ## Not a library, on purpose
 
 artisan writes plain code into your project, then steps away. Need it different? Override that part, or edit the file:
 it's yours. Rails and Laravel generators work the same way, and so does shadcn/ui. Why that beats one more dependency:
-[Not another library](#/architecture/not-a-library).
+[Not Another Library](#/architecture/not-a-library).
+
+It doesn't rebuild Android either. `onCreate` stays `onCreate`, and good tools are set up, not copied:
+[Don't Reinvent Android](#/architecture/dont-reinvent).
 
 ## Who we learn from
 
@@ -121,7 +124,7 @@ artisan tells you how to do certain things, and it says so. It is not neutral.
 |---|---|---|
 | A screen is five files: Activity, ViewModel, State, Action, Event | Every screen reads the same | Write the extra files you need next to them |
 | State is a data class, and the ViewModel loads it in `onStart()` | No `savedInstanceState` checks in the Activity | One line of `viewModelConfig`, or override `state` |
-| A screen that differs overrides one setting: [The Override](#/architecture/override) | Base classes never check `this is SomeScreen` | Override the member itself (`state`, `onCreate`) |
+| A screen that differs asks for one exception: [House Rules](#/architecture/override) | Base classes never check `this is SomeScreen` | Override the member itself (`state`, `onCreate`) |
 | A new screen behaviour is a pipe: `artisan make:pipe` ([the Screen Pipeline](#/architecture/pipeline)) | `BaseActivity` never grows; one file per behaviour | A one-off for one screen goes in its `onCreate` |
 | One-time things (a toast, a navigation) are events | They fire once, not on every rotation | None needed |
 | Logs go through `logDebug`, never `Log.d` | Release builds stay clean | None needed |

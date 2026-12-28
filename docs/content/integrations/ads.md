@@ -4,19 +4,32 @@
 A banner under the gallery, a native in the editor, an interstitial before the preview: two keys, one line and one call each. Built in [step 3](#/build/ads).
 :::
 
-An ad looks like one line in a tutorial. In a real app it's a shimmer while it loads, a fallback when it fails, a switch in the
-console, an event for each step, and a clean-up when the screen closes. Then the same again on the next screen.
+::: picture
+You choose where the picture frame hangs. Somebody else changes the picture. And a frame with nothing in it comes off the wall.
+:::
 
-`:core:integration:ads` does all of that once. It covers banner, native, interstitial, app open and splash ads, plus
+That's all a screen should know about ads. The frame is a **placement**. What's in it is work: a shimmer while it loads, a
+fallback when it fails, a switch in the console, an event for each step, a clean-up when the screen closes.
+`:core:integration:ads` does that work once, for every screen. It covers banner, native, interstitial, app open and splash ads, plus
 **More Apps**: your own apps, shown where a Google ad didn't come. It uses Google Mobile Ads (the next-gen SDK) and stands
 on the [Firebase module](#/integrations/firebase), so every ad unit is a key the console can change, and every ad logs an
 event.
 
 `make:app` writes it. In an app you already have, `artisan make:ads` creates it, once the Firebase module is there.
 
+## The command to remember
+
+The frames, and the work behind them, are one command:
+
+```live
+make:ads
+```
+
+After that, a new ad is a line in `AdPlacements.kt` and one call in the screen.
+
 ## How it connects
 
-```story
+```story in order
 You name the place | One line: its unit and its switch. | AdPlacements.kt
 A screen makes one call | That's all it knows about ads. | Ads.native(this, AdPlacements.main, binding.mainNative)
 A shimmer holds the space | So nothing jumps when the ad lands. | shimmer

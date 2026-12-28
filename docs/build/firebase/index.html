@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/build/firebase.md 0cade465a2dc -->
+  <!-- written by site/pages.js from content/build/firebase.md 035131349a7f -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Add Firebase events and Remote Config · kotlin-artisan</title>
@@ -56,66 +56,85 @@ console and the editor&#39;s native is gone on its next show, with no new build.
 </div></div>
 
 
-<ol class="story"><li class="st-step"><span class="st-dot">1</span><div class="st-words"><strong>Someone taps Save</strong><p>One line says so.</p></div><code class="st-code">firebaseEvent(&quot;editor_save_click&quot;)</code></li><li class="st-step"><span class="st-dot">2</span><div class="st-words"><strong>You see it</strong><p>In Firebase, and in the event box on the phone.</p></div><code class="st-code">the event box</code></li><li class="st-step"><span class="st-dot">3</span><div class="st-words"><strong>The list stays true</strong><p>The code and <code>event.md</code> are compared, both ways.</p></div><code class="st-code">artisan check:events</code></li><li class="st-step"><span class="st-dot">4</span><div class="st-words"><strong>You turn an ad off, from your desk</strong><p>No new version.</p></div><code class="st-code">showEditorNativeAd = &quot;no&quot;</code></li></ol><div class="steps">
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>Someone taps Save</strong><p>One line says so.</p></div><div class="walk-code"><code>firebaseEvent(&quot;editor_save_click&quot;)</code></div></div><div class="walk-row"><div class="walk-words"><strong>You see it</strong><p>In Firebase, and in the event box on the phone.</p></div><div class="walk-code"><code>the event box</code></div></div><div class="walk-row"><div class="walk-words"><strong>The list stays true</strong><p>The code and <code>event.md</code> are compared, both ways.</p></div><div class="walk-code"><code>artisan check:events</code></div></div><div class="walk-row"><div class="walk-words"><strong>You turn an ad off, from your desk</strong><p>No new version.</p></div><div class="walk-code"><code>showEditorNativeAd = &quot;no&quot;</code></div></div></div><div class="steps">
 
 <h3 id="log-the-three-taps">Log the three taps</h3><p>One call where the user acts. The name is <code>&lt;screen&gt;_&lt;thing&gt;_&lt;action&gt;</code>:</p>
 <div class="code-block"><div class="code-title" title="GalleryViewModel.kt">GalleryViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">is GalleryAction.Open -&gt; {
     firebaseEvent(&quot;gallery_photo_click&quot;)
     _event.trySend(GalleryEvent.OpenEditor(action.photo.id))
 }</code></pre></div></div><p>Save is the same idea in the editor:</p>
-<div class="code-block"><div class="code-title" title="EditorViewModel.kt">EditorViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">EditorAction.Save -&gt; { firebaseEvent(&quot;editor_save_click&quot;); _state.update { it.copy(saving = true) } }</code></pre></div></div><p>Export has no ViewModel work to do, so the Activity logs it where the button is:</p>
-<div class="code-block"><div class="code-title" title="PreviewActivity.kt">PreviewActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">binding.previewExport.onClick { firebaseEvent(&quot;preview_export_click&quot;); export() }</code></pre></div></div><h3 id="write-them-down">Write them down</h3><p>Each event gets a row in <code>ai/src/main/java/ai/event/event.md</code>, under its screen&#39;s table:</p>
+<div class="code-block"><div class="code-title" title="EditorViewModel.kt">EditorViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">EditorAction.Save -&gt; {
+    firebaseEvent(&quot;editor_save_click&quot;)
+    AppPrefs.brightness = _state.value.brightness
+    _event.trySend(EditorEvent.Saved)
+}</code></pre></div></div><p>Export has no ViewModel work to do, so the Activity logs it where the work starts:</p>
+<div class="code-block"><div class="code-title" title="PreviewActivity.kt">PreviewActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">private fun export() {
+    firebaseEvent(&quot;preview_export_click&quot;)
+    Ads.noAppOpen()
+    saveAs.launch(&quot;photocraft.png&quot;)
+}</code></pre></div></div><h3 id="write-them-down">Write them down</h3><p>Each event gets a row in <code>ai/src/main/java/ai/event/event.md</code>, under its screen&#39;s table:</p>
 <div class="code-block"><div class="code-title" title="event.md">event.md</div><div class="code-body"><pre><code class="hljs language-markdown">| Event name             | Fired from    | When           |
 |------------------------|---------------|----------------|
-| `editor_save_click`    | btn_save      | Save tapped    |</code></pre></div></div><h3 id="check-the-two-agree">Check the two agree</h3><p>You just wrote every name twice, so a typo is likely. Let artisan compare:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan check:events     # code vs event.md, both ways, and names that break the rules</code></pre></div></div><h3 id="switch-the-native-from-the-console">Switch the native from the console</h3><p><code>showEditorNativeAd</code> from step 3 is already a Remote Config key: <code>AdPlacements.editor</code> reads it each time the ad
+| `editor_save_click`    | editor_save   | Save tapped    |</code></pre></div></div><h3 id="check-the-two-agree">Check the two agree</h3><p>You just wrote every name twice, so a typo is likely. Let artisan compare:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan check:events     # code vs event.md, both ways, and names that break the rules</code></pre></div></div><p>Forgot one? It says which, and where it&#39;s fired:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">== event.md vs code ==
+Problem          Event                 Where
+not in event.md  preview_export_click  PreviewActivity</code></pre></div></div><h3 id="switch-the-native-from-the-console">Switch the native from the console</h3><p><code>showEditorNativeAd</code> from step 3 is already a Remote Config key: <code>AdPlacements.editor</code> reads it each time the ad
 shows. Publish the keys once from <code>ai/src/main/java/ai/assets/remote_config.json</code> (or add them in the console), then
 change the value there.</p>
 </div>
 
 
-<p>Next: <a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a>.</p>
-<p><strong>Go deeper:</strong> <a href="/kotlin-artisan/integrations/firebase/">Firebase</a> (events, Crashlytics, Remote Config, logging, the event box).</p>
+<h2 id="check-it">Check it</h2><p>Tap a photo, Save, Export. All three names appear in the event box, in that order. In the Firebase console they take
+longer: reports can be hours behind, so use DebugView there while you test.</p>
+<h2 id="what-it-affects">What it affects</h2><p>An event changes nothing in the app, but its name is a promise: rename it after a release and its history in Firebase
+starts again from zero. A Remote Config key is the opposite. It changes the app for everyone who has it, without a new
+version, so try the value on your own phone first.</p>
+<h2 id="from-here">From here</h2><p>PhotoCraft works, earns and counts, in English. <a href="/kotlin-artisan/build/ship/">Step 5</a> gets it into the other eleven languages and out of the
+door. Crashes, logging and the event box are on <a href="/kotlin-artisan/integrations/firebase/">Firebase</a>.</p>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -134,23 +153,24 @@ change the value there.</p>
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -221,10 +241,12 @@ change the value there.</p>
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -289,7 +311,7 @@ change the value there.</p>
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -324,6 +346,12 @@ change the value there.</p>
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -351,12 +379,12 @@ change the value there.</p>
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -385,17 +413,17 @@ change the value there.</p>
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/drivers.md 2a7bb32dadb1 -->
+  <!-- written by site/pages.js from content/architecture/drivers.md 0be662c1ee5d -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Swap an SDK with one line in Android · kotlin-artisan</title>
@@ -21,7 +21,7 @@
   <meta name="twitter:description" id="tw-desc" content="Put payments, storage or any SDK behind a Kotlin interface, and swap Play Billing for RevenueCat with one line of config. The driver pattern for Android.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
   <script type="application/ld+json">
-  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Swap a driver","description":"Put payments, storage or any SDK behind a Kotlin interface, and swap Play Billing for RevenueCat with one line of config. The driver pattern for Android.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/drivers/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"Swap a driver","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/drivers/"}]}]
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Swap a Driver","description":"Put payments, storage or any SDK behind a Kotlin interface, and swap Play Billing for RevenueCat with one line of config. The driver pattern for Android.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/drivers/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"Swap a Driver","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/drivers/"}]}]
   </script>
   <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
 
@@ -47,18 +47,29 @@
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
 <noscript>
-  <main class="doc prose"><h1 id="swap-a-driver">Swap a driver</h1><div class="custom-block tip"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">The code on top stays. One line changes the layer below.</p>
+  <main class="doc prose"><h1 id="swap-a-driver">Swap a Driver</h1><div class="picture"><p class="picture-label">Picture this</p>
 
-<p>A <strong>driver</strong> is the class that does the real work behind an interface: which store takes the payment, which database
-keeps the photos. Wire every driver the same way, and swapping one never touches a screen.</p>
-</div></div>
+<p>You plug in a lamp and never ask which company makes the electricity. Change the company, and the lamp doesn&#39;t notice.</p>
+</div>
 
 
-<h2 id="the-idea-from-laravel">The idea, from Laravel</h2><p>Laravel is a web framework with the batteries included: cache, queues, mail and file storage come with it, each behind
-one simple call. Your code says <code>Cache::get('user')</code>. It doesn&#39;t say where the cache lives. That&#39;s one line of config,
-so you can start on the database and move to Redis later (once Redis is set up), and your code stays as it was.</p>
-<p>An artisan app has the same two parts, <a href="/kotlin-artisan/architecture/configuration/">the config folder</a> and
-<a href="/kotlin-artisan/architecture/container/">the container</a>, so you can wire yours like this too:</p>
+<p>Your app plugs into things too: a store that takes the money, a database that keeps the photos. The interface is the socket. The
+<strong>driver</strong> is the company behind it.</p>
+<h2 id="the-problem">The problem</h2><p>PhotoCraft sells a Pro version, and Google Play takes the money. The quick way is to call Google wherever you need it:</p>
+<div class="code-block"><div class="code-title" title="Three files that know Google Play">Three files that know Google Play</div><div class="code-body"><pre><code class="hljs language-kotlin">billing.launchBillingFlow(this, params)                                    // PaywallActivity.kt
+billing.queryPurchasesAsync(params) { _, purchases -&gt; restore(purchases) } // SettingsActivity.kt
+if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) export()   // ExportViewModel.kt</code></pre></div></div><p>Next year you want RevenueCat. Now it isn&#39;t &quot;change the store&quot;. It&#39;s &quot;change the paywall, the settings and the export&quot;, and test
+all three with real purchases.</p>
+<p>The export only wanted to know: <em>is this user Pro?</em></p>
+<h2 id="the-line-to-remember">The line to remember</h2><p>This is the whole change, once the store is a driver:</p>
+<div class="code-block is-diff"><div class="code-title" title="config/.../billing.kt">config/.../billing.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">object BillingConfig {    val DRIVER = PaymentDriver.PLAY    val DRIVER = PaymentDriver.REVENUE_CAT</code></pre></div></div><p>There&#39;s no command for this one. artisan doesn&#39;t generate payments, so this code is yours. But the places it goes are the ones every
+artisan app has already, and they&#39;re always the same.</p>
+<p>Hear &quot;we may change that one day&quot;? Give it a socket.</p>
+<h2 id="what-it-adds">What it adds</h2><p>Four small pieces, and each has one purpose:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>The socket</strong><p>What the app needs, in the app's own words.</p></div><div class="walk-code"><code>interface Payments</code></div></div><div class="walk-row"><div class="walk-words"><strong>The companies</strong><p>One class each. The only place that knows an SDK.</p></div><div class="walk-code"><code>PlayPayments · RevenueCatPayments</code></div></div><div class="walk-row"><div class="walk-words"><strong>The switch</strong><p>Which one is on.</p></div><div class="walk-code"><code>BillingConfig.DRIVER</code></div></div><div class="walk-row"><div class="walk-words"><strong>The wire</strong><p>Joins the switch to the class.</p></div><div class="walk-code"><code>singleton&lt;Payments&gt; { when (BillingConfig.DRIVER) { … } }</code></div></div></div><p>You know the last two: they&#39;re <a href="/kotlin-artisan/architecture/configuration/">the config folder</a> and <a href="/kotlin-artisan/architecture/container/">the container</a>.</p>
+<h2 id="how-it-connects">How it connects</h2><p>The screen says what it wants, and it never learns who does it:</p>
+<div class="code-block"><div class="code-title" title="PaywallViewModel.kt">PaywallViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">if (payments.buy(&quot;pro&quot;)) _event.trySend(PaywallEvent.Bought)</code></pre></div></div><p>If you know Laravel, you&#39;ve seen this before. <code>Cache::get('user')</code> doesn&#39;t say where the cache lives either. One line of config
+does. Here are both, side by side:</p>
 <div class="swap-row" role="img" aria-label="In Laravel, CACHE_STORE changes from database to redis and Cache::get stays the same. In an artisan app, DRIVER changes from PLAY to REVENUE_CAT and payments.buy stays the same.">
 <div class="swap">
 <p class="swap-name">Laravel (PHP)</p>
@@ -74,8 +85,41 @@ so you can start on the database and move to Redis later (once Redis is set up),
 </div>
 </div>
 
-<h2 id="the-one-way-to-do-it">The one way to do it</h2><p>Say PhotoCraft sells a Pro version. Today Google Play takes the money, but next year it may be RevenueCat. artisan doesn&#39;t generate payments, so this code is yours. The places it goes are
-the ones every artisan app has. It needs the multi-module app (<code>:domain</code> and <code>:data</code>, from <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app --multi</code></a>).</p>
+<h2 id="add-as-many-as-you-like">Add as many as you like</h2><p>The tenth driver is wired like the first, so whoever has seen one can add the next. An artisan app starts with a few
+choices like this, one line each:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>How lists come in</strong><p>Slide, pop, fade, or not at all.</p></div><div class="walk-code"><code>LIST_STYLE = ListStyle.POP</code></div></div><div class="walk-row"><div class="walk-words"><strong>What shows while a language ad loads</strong><p>The radar, or nothing.</p></div><div class="walk-code"><code>LOADER = LangLoader.NONE</code></div></div><div class="walk-row"><div class="walk-words"><strong>Whose ads</strong><p>Google's test ads, or yours.</p></div><div class="walk-code"><code>LIVE_ADS = true</code></div></div><div class="walk-row"><div class="walk-words"><strong>Who takes the money</strong><p>Yours to write, below.</p></div><div class="walk-code"><code>DRIVER = PaymentDriver.PLAY</code></div></div></div><h2 id="what-you-win">What you win</h2><p>With one store and no plan for a second, call it <code>Payments</code> and stop there: <code>singleton&lt;Payments&gt; { PlayPayments(app) }</code>. No switch,
+no <code>when</code>. The rest can wait for the day you need it:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Later</th>
+<th>The SDK in every screen</th>
+<th>A driver</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>You change the store</td>
+<td>Change every screen that sells</td>
+<td>One new class, and one line</td>
+</tr>
+<tr>
+<td>The SDK has a new version</td>
+<td>Three files break</td>
+<td>One file breaks</td>
+</tr>
+<tr>
+<td>A test needs a Pro user</td>
+<td>A real purchase</td>
+<td>A fake <code>Payments</code></td>
+</tr>
+<tr>
+<td>Someone adds a third store</td>
+<td>They copy a screen</td>
+<td>The build stops until the <code>when</code> knows it</td>
+</tr>
+</tbody></table>
+</div><p>It isn&#39;t a library either. Nothing from artisan is added to your build. It&#39;s four places and plain Kotlin, all of it yours.</p>
+<h2 id="write-your-first-one">Write your first one</h2><p>It needs the <a href="/kotlin-artisan/architecture/modules/">multi-module</a> app (<code>:domain</code> and <code>:data</code>, from <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app --multi</code></a>).</p>
 <div class="steps">
 
 
@@ -112,8 +156,9 @@ override fun register() {
 }</code></pre></div></div></div>
 
 
-<p>A ViewModel takes <code>Payments</code> in its constructor and never learns which one it got. From now on, this is the whole swap:</p>
-<div class="code-block is-diff"><div class="code-title" title="config/.../billing.kt">config/.../billing.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">object BillingConfig {    val DRIVER = PaymentDriver.PLAY    val DRIVER = PaymentDriver.REVENUE_CAT</code></pre></div></div><h2 id="what-a-swap-really-takes">What a swap really takes</h2><p>The code is one line. What sits behind it may need more, so plan for it:</p>
+<p>A ViewModel takes <code>Payments</code> in its constructor, and that&#39;s it. Settled on one store? Delete the other class and its dependency:
+both SDKs are in your app as long as both classes are.</p>
+<h2 id="what-a-swap-really-takes">What a swap really takes</h2><p>The code is one line. What sits behind it may need more, so plan for it:</p>
 <div class="table-wrap is-wide"><table>
 <thead>
 <tr>
@@ -151,64 +196,51 @@ If you may leave it one day, return plain data classes from <code>:domain</code>
 </div></div>
 
 
-<h2 id="why-it-scales">Why it scales</h2><ul>
-<li><strong>There is no driver library.</strong> Nothing from artisan is added to your build. It&#39;s a convention: four places, plain
-Kotlin, all of it yours. Want one part different? Change that file.</li>
-<li><strong>The tenth driver is wired like the first.</strong> Interface, class, config line, binding. A teammate or an agent who has
-seen one can add the next.</li>
-<li><strong>A mistake shows up at build time.</strong> Add a value to the enum, and <code>when</code> won&#39;t compile until it has a branch.</li>
-<li><strong>Tests need no SDK.</strong> Pass a fake <code>Payments</code> to the ViewModel.</li>
-<li><strong>Don&#39;t keep what you don&#39;t use.</strong> Both SDKs are in the build while both classes are. Once you&#39;ve settled, delete the
-other driver and its dependency.</li>
-</ul>
-<p>One driver and no plan for a second? Skip the config line and the <code>when</code>, and bind the class:
-<code>singleton&lt;Payments&gt; { PlayPayments(app) }</code>. Keep the interface; you can add the rest the day you need it.</p>
-<h2 id="takeaways">Takeaways</h2><ul>
-<li>Four steps, always the same: an interface in <code>:domain</code>, a class per driver in <code>:data</code>, a line in <code>:config</code>, a binding
-in the provider.</li>
-<li>An SDK&#39;s types stay inside its driver.</li>
-<li>The code swap is one line. Users&#39; data and store accounts are a plan of their own.</li>
-</ul>
+<h2 id="from-here">From here</h2><p>The wire is a line in <a href="/kotlin-artisan/architecture/container/">the container</a>, and the switch is a line in
+<a href="/kotlin-artisan/architecture/configuration/">the config folder</a>. Who owns all this code? You do: <a href="/kotlin-artisan/architecture/not-a-library/">Not a Library</a>.</p>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -227,23 +259,24 @@ in the provider.</li>
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -314,10 +347,12 @@ in the provider.</li>
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -382,7 +417,7 @@ in the provider.</li>
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -417,6 +452,12 @@ in the provider.</li>
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -444,12 +485,12 @@ in the provider.</li>
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -478,17 +519,17 @@ in the provider.</li>
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

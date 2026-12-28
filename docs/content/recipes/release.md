@@ -1,4 +1,4 @@
-# Ship a release
+# Ship a Release
 
 ::: demo
 PhotoCraft's release: the two switches, the AdMob app id, the live units for the gallery banner and the editor native, then `make:aab`. The short version is [step 5](#/build/ship).
@@ -176,7 +176,7 @@ That takes 1.7 to 1.8 and raises the versionCode by one. The others:
 With a notes or `:ai` workspace, it also starts the next workflow folder (`workflow/v_1_8/`). Build again after the
 bump: `artisan make:aab --release` puts the bundle in the `:ai` workspace's `release/aab/`, named
 `<YourName>_<App>_v_<versionName>_DD_MM_YYYY.aab`, signed with the key in `release/` (the first run creates or copies
-the key, and asks your name once: it's kept in `release/developer.properties`).
+the key, and asks your name once: [Build an APK or AAB](#/recipes/build)).
 
 ### R8 rules and obfuscation
 

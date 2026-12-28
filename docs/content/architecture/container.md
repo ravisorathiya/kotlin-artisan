@@ -1,67 +1,58 @@
-# The container
+# The Container
 
-PhotoCraft's editor needs an `EditorRepository`. The repository needs a Context, and maybe the database. If
-`EditorViewModel` builds all of that itself, it has to know how each piece is made, and a test can't give it a fake.
-
-So the ViewModel only says what it needs, as a constructor parameter, and something else hands it over. In a
-[multi-module](#/architecture/modules) artisan app, that something is the `Container`: one small class in `:domain`.
-Each module tells it what it makes, in its own `ServiceProvider`. It's the idea behind Laravel's service container,
-written by hand for Android: no Hilt, no Koin, no annotations, no generated code.
-
-```tree
-domain/src/main/java/com/example/photocraft/domain/
-└── Container.kt               Container · ServiceProvider · inject()
-data/src/main/java/com/example/photocraft/data/
-└── DataServiceProvider.kt     The shared repositories
-feature/editor/data/src/main/java/com/example/photocraft/feature/editor/data/
-└── EditorServiceProvider.kt   The editor's own repository (make:feature editor --layers)
-app/src/main/java/com/example/photocraft/
-├── Providers.kt               Every provider, one line each (artisan adds them)
-└── boot/AppBoot.kt            Container.boot(Providers.all(app))
-```
-
-## Run it
-
-You don't create any of these files by hand. A multi-module app starts with the container in it:
-
-```sh
-artisan make:app --multi
-```
-
-After that, each feature made with `--layers` brings its own provider, and artisan adds its line to `Providers.kt`:
-
-```sh
-artisan make:feature editor --layers
-```
-
-::: details An app made before the container (0.25 – 0.26, with `Locator`)
-It gets the container on its first `make:feature --layers`. Its `Locator` and the `XData.provide(this)` lines stay and
-keep working.
+::: picture
+You ask the kitchen for tea, and a cup arrives. You don't know which shelf the leaves are on. If the kitchen changes the brand,
+you still just ask for tea.
 :::
 
-## What it changed in your project
+PhotoCraft's `EditorViewModel` does the same. It asks for an `EditorRepository`, and never knows how one is made. The kitchen is the
+**container**: one small class that knows how to make things, so your screens don't have to.
 
-| File | What |
-|---|---|
-| `domain/.../Container.kt` | The container: `singleton`, `bind`, `get`, `boot`, `inject()`, `fake` |
-| `data/.../DataServiceProvider.kt` | The shared repositories' bindings (empty at first) |
-| `feature/<name>/data/.../<Name>ServiceProvider.kt` | `singleton<EditorRepository> { EditorRepositoryImpl(app) }` |
-| `app/.../Providers.kt` | `DataServiceProvider(app),` `EditorServiceProvider(app),` above `// artisan adds a provider here` |
-| `app/.../boot/AppBoot.kt` | `Container.boot(Providers.all(app))`, before the Bootstrap chain (App.kt in apps made before `boot/`) |
+## The problem
 
-## Wire it
+The editor needs a repository. The repository needs the database, and the database needs a `Context`. So the screen makes all of it:
 
-A dependency makes the same short trip every time: bound in its module, asked for in the screen, taken in a constructor.
-Let's follow the editor's repository.
+```kotlin title="EditorActivity.kt, making its own"
+val database = Room.databaseBuilder(applicationContext, AppDatabase::class.java, "photocraft.db").build()
+val repository = EditorRepositoryImpl(applicationContext, database.photoDao())
+val viewModel = EditorViewModel(repository)
+```
 
-::: steps
+It works. Then the gallery needs the same repository, and the export screen too, so these lines get copied. Now the app opens its
+database three times. And when `EditorRepositoryImpl` needs one more thing, you go and find every screen that makes one.
 
-### Bind a repository
+The editor only wanted to edit photos. It shouldn't know what a database is called.
 
-The interface, `EditorRepository`, lives in `domain`, where everyone can see it. The class that does the work lives in
-`data`, and no screen ever names it. The provider sits next to that class and joins the two:
+## The command to remember
 
-```kotlin title="feature/editor/data/.../EditorServiceProvider.kt" {3}
+Ask for the feature with its layers, and the kitchen comes with it:
+
+```live
+make:feature editor --layers
+```
+
+Hear "this screen needs data from somewhere"? Your fingers type `make:feature --layers`.
+
+It's for a [multi-module](#/architecture/modules) app, the kind `artisan make:app --multi` makes.
+
+## What it adds
+
+Four small pieces, and each has one purpose:
+
+```story
+The promise | What the editor can ask for. | interface EditorRepository
+The work | Who really does it. No screen ever names this class. | EditorRepositoryImpl
+The recipe card | How to make one. The only place that knows. | EditorServiceProvider
+The line on the list | The kitchen has this card now. | EditorServiceProvider(app)
+```
+
+artisan writes all four, and connects them. You write what the repository does.
+
+## How it connects
+
+The recipe card says: when someone asks for an `EditorRepository`, make this one.
+
+```kotlin title="EditorServiceProvider.kt" {3}
 class EditorServiceProvider(private val app: Context) : ServiceProvider {
     override fun register() {
         singleton<EditorRepository> { EditorRepositoryImpl(app) }
@@ -69,116 +60,137 @@ class EditorServiceProvider(private val app: Context) : ServiceProvider {
 }
 ```
 
-Read line 3 as "when someone asks for an `EditorRepository`, make this one". Nothing is made yet. The braces run the
-first time somebody asks, and `singleton` keeps the result for everyone after that.
+The screen asks, in the one place where its ViewModel is made:
 
-What if the implementation has a dependency of its own? Ask for it with `get()`, and the container finds it by type:
-
-```kotlin
-singleton<EditorRepository> { EditorRepositoryImpl(app, get()) }
-```
-
-### Ask for it in the screen
-
-The repository is bound, so now somebody has to ask for it. That happens in one place, the `screenViewModel { }` lambda,
-where the ViewModel is built:
-
-```kotlin title="feature/editor/presentation/.../EditorActivity.kt"
+```kotlin title="EditorActivity.kt"
 private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Container.get()) }
 ```
 
-`Container.get()` doesn't name a type, because Kotlin reads it from the constructor. Add a dependency later, and this
-line gets one more `Container.get()`.
+`Container.get()` doesn't say what it wants. It doesn't have to: Kotlin reads it from the ViewModel's constructor. And the ViewModel just
+gets its cup of tea:
 
-### Take it in the constructor
-
-On the other side, the ViewModel receives a plain parameter:
-
-```kotlin title="feature/editor/presentation/.../EditorViewModel.kt" {3}
+```kotlin title="EditorViewModel.kt" {3}
 class EditorViewModel(
     private val handle: SavedStateHandle,
     private val repository: EditorRepository,
 ) : BaseViewModel<EditorState, EditorAction, EditorEvent>(EditorState())
 ```
 
-Look at what isn't here: `EditorViewModel` never mentions the container, or `EditorRepositoryImpl`. A test calls the
-same constructor with a fake.
+Look at what isn't here: no container, no database, no `Impl`.
 
-### No constructor of your own? `inject()`
+Now the repository needs one more thing, a DAO. If every screen made its own repository, the gallery, the editor and the export would all
+have to change. Here it's one line on the recipe card, `EditorRepositoryImpl(app, get())`, and no screen notices.
 
-That works for every class you build yourself. But Android builds your Activities, Workers, Services and
-BroadcastReceivers, so you can't add a parameter to those. They ask with a delegate instead:
+## Add as many as you like
+
+Each new thing is one line on a recipe card, and you can read what the app is made of:
+
+```story
+One for the whole app | Made the first time somebody asks, then shared. | singleton<EditorRepository> { EditorRepositoryImpl(app) }
+One that needs another | It asks the kitchen too. | singleton<PhotoRepository> { PhotoRepositoryImpl(get()) }
+A fresh one each time | For something cheap that nobody should share. | bind<ExportSession> { ExportSession() }
+```
+
+And all the cards are on one list, so nothing is hidden:
+
+```kotlin title="app/.../boot/Providers.kt"
+return listOf(
+    DataServiceProvider(app),
+    GalleryServiceProvider(app),
+    EditorServiceProvider(app),
+    // artisan adds a provider here
+)
+```
+
+When the app starts, it reads the cards and makes nothing yet. So twenty of them don't slow the start down.
+
+## What you win
+
+For one screen with one repository, making it yourself is fine. Then the app grows:
+
+| Later | Each screen makes its own | The container makes it |
+|---|---|---|
+| A second screen wants it | Copy the lines | `Container.get()` |
+| The repository needs one more thing | Change every screen that makes one | Change one line |
+| You swap Room for something else | Search for every `Impl` | One line on the recipe card |
+| A test wants a fake | Start a real database | Pass the fake to the constructor |
+| Something isn't there | A crash, somewhere | A message that says which line to add |
+
+## To look things up
+
+::: details Android makes my class, so I have no constructor
+Activities, Workers, Services and BroadcastReceivers are made by Android. They ask with `inject()`:
 
 ```kotlin
 private val repository: EditorRepository by inject()
 ```
 
 It asks the first time you read `repository`, not when the class is made.
-
-### A module you add by hand
-
-artisan writes the provider for the modules it makes. For one of your own, write an `XServiceProvider` like the one in
-step 1, then list it, because a provider that isn't in this file never runs:
-
-```kotlin title="app/.../Providers.kt" {4}
-return listOf(
-    DataServiceProvider(app),
-    EditorServiceProvider(app),
-    FiltersServiceProvider(app),
-    // artisan adds a provider here
-)
-```
-
-Leave the comment where it is. It's how artisan finds the place for the next one.
-
 :::
 
-## How it works
+::: details I made a module myself
+Write an `XServiceProvider` like the one above, and add it to `Providers.kt`. A card that isn't on the list is never read. Leave the
+`// artisan adds a provider here` comment where it is: it's how artisan finds the place for the next one.
 
-When the app starts, `AppBoot.kt` calls `Container.boot(...)`. It runs every provider's `register()` first, and only then
-every `boot()`. So by the time a `boot()` runs, everything is bound, and the order of the list doesn't matter. Start-up
-stays fast too, because registering only stores the lambdas.
+Bind with the Application (`app`), never an Activity or a View. A singleton outlives them.
+:::
 
-You've met `singleton`, which makes one and keeps it. That's right for anything with state or a cost: a repository, the
-database, Retrofit. For something cheap that each user should have to themselves, `bind` makes a new one on every
-`get()`:
-
-```kotlin
-bind<ExportSession> { ExportSession() }
-```
-
-And when you ask for something nobody bound? The app stops, and the message says where to fix it:
+::: details Nothing bound for EditorRepository
+You asked for something no card makes. The app stops, and the message says where to fix it:
 
 ```text
 Nothing bound for EditorRepository: add singleton<EditorRepository> { ... } to its module's ServiceProvider, listed in Providers.kt
 ```
+:::
 
-A unit test doesn't need any of this, since it calls the constructor itself. A test that starts the real app can swap one
-binding, and clear them all when it's done:
+::: details How do I test with it?
+A unit test doesn't need the container. It calls the constructor, with a fake. A test that starts the real app can swap one
+thing, and clear everything when it's done:
 
 ```kotlin
 Container.fake<EditorRepository>(FakeEditorRepository())
 // ... the test ...
 Container.reset()
 ```
+:::
 
-Why by hand, and not Hilt or Koin? The container is short enough to read over a coffee, and it does what an app this size
-needs: one instance, wiring per module, fakes in tests. There's no annotation processor to slow the build. Every binding
-is a plain lambda, so R8 needs no keep rule and nothing breaks only in release.
+::: details In what order does it start?
+`boot/AppBoot.kt` calls `Container.boot(Providers.all(app))`. It runs every provider's `register()` first, and only then every
+`boot()`. So in a `boot()` everything is there already, and the order of the list doesn't matter.
+:::
+
+::: details Where is it on disk?
+```tree
+domain/src/main/java/com/demo/photocraft/domain/
+└── Container.kt               Container · ServiceProvider · inject()
+data/src/main/java/com/demo/photocraft/data/
+└── DataServiceProvider.kt     The shared repositories (empty at first)
+feature/editor/data/src/main/java/com/demo/photocraft/feature/editor/data/
+└── EditorServiceProvider.kt   The editor's own repository
+app/src/main/java/com/demo/photocraft/boot/
+├── Providers.kt               Every provider, one line each
+└── AppBoot.kt                 Container.boot(Providers.all(app))
+```
+:::
+
+::: details Why not Hilt or Koin?
+It's the idea behind Laravel's service container, written by hand for Android. It's short enough to read over a coffee, and it does what
+an app this size needs: one instance, wiring per module, fakes in tests. There's no annotation processor to slow the build,
+and every binding is a plain lambda, so R8 needs no keep rule.
+:::
+
+::: details An app made before the container (0.25 – 0.26, with Locator)
+It gets the container on its first `make:feature --layers`. Its `Locator` and the `XData.provide(this)` lines stay and keep
+working.
+:::
+
+::: details Take it out
+The container comes with `:domain`. `artisan purge feature editor` removes the editor's modules; take its line out of
+`Providers.kt` with them.
+:::
 
 ## From here
 
 The first thing you'll bind is probably a repository over the [Network](#/basics/network) or the
 [Database](#/basics/database), and `make:database` writes that line for you. When one interface has two
 implementations, and a config line should choose, that's [a driver](#/architecture/drivers).
-
-## Takeaways
-
-- A new dependency is one `singleton<Interface> { Impl(get()) }` line in its module's ServiceProvider.
-- Classes take dependencies in the constructor. Only `screenViewModel { }` and `by inject()` ask the container.
-- Bind with the Application (`app`), never an Activity or a View: a singleton outlives them.
-
-## Remove it
-
-The container comes with `:domain`. `artisan purge feature editor` removes the editor's modules; take its line out of
-`Providers.kt` with them.

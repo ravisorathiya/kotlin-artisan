@@ -12,7 +12,7 @@ force-update dialog, switched on from [Remote Config](#/integrations/remote-conf
 
 ## How it connects
 
-```story
+```story in order
 The user reaches Main | The app asks Play if there's something newer. | InAppUpdate.check(this)
 It downloads while they work | Then a bar offers a restart. | flexible update
 A happy moment | You ask for a review. Play decides whether the card shows. | InAppReview.request(this)

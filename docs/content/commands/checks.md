@@ -1,4 +1,4 @@
-# Checks and lists
+# Checks and Lists
 
 Is the app ready? Usually you find out by opening ten files. These commands open them for you, and answer in one table each.
 

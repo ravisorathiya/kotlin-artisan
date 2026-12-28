@@ -29,14 +29,22 @@ is GalleryAction.Open -> {
 
 Save is the same idea in the editor:
 
-```kotlin title="EditorViewModel.kt"
-EditorAction.Save -> { firebaseEvent("editor_save_click"); _state.update { it.copy(saving = true) } }
+```kotlin title="EditorViewModel.kt" {2}
+EditorAction.Save -> {
+    firebaseEvent("editor_save_click")
+    AppPrefs.brightness = _state.value.brightness
+    _event.trySend(EditorEvent.Saved)
+}
 ```
 
-Export has no ViewModel work to do, so the Activity logs it where the button is:
+Export has no ViewModel work to do, so the Activity logs it where the work starts:
 
-```kotlin title="PreviewActivity.kt"
-binding.previewExport.onClick { firebaseEvent("preview_export_click"); export() }
+```kotlin title="PreviewActivity.kt" {2}
+private fun export() {
+    firebaseEvent("preview_export_click")
+    Ads.noAppOpen()
+    saveAs.launch("photocraft.png")
+}
 ```
 
 ### Write them down
@@ -46,7 +54,7 @@ Each event gets a row in `ai/src/main/java/ai/event/event.md`, under its screen'
 ```markdown title="event.md"
 | Event name             | Fired from    | When           |
 |------------------------|---------------|----------------|
-| `editor_save_click`    | btn_save      | Save tapped    |
+| `editor_save_click`    | editor_save   | Save tapped    |
 ```
 
 ### Check the two agree
@@ -57,6 +65,14 @@ You just wrote every name twice, so a typo is likely. Let artisan compare:
 artisan check:events     # code vs event.md, both ways, and names that break the rules
 ```
 
+Forgot one? It says which, and where it's fired:
+
+```text
+== event.md vs code ==
+Problem          Event                 Where
+not in event.md  preview_export_click  PreviewActivity
+```
+
 ### Switch the native from the console
 
 `showEditorNativeAd` from step 3 is already a Remote Config key: `AdPlacements.editor` reads it each time the ad
@@ -64,6 +80,18 @@ shows. Publish the keys once from `ai/src/main/java/ai/assets/remote_config.json
 change the value there.
 :::
 
-Next: [5. Translate, test, ship](#/build/ship).
+## Check it
 
-**Go deeper:** [Firebase](#/integrations/firebase) (events, Crashlytics, Remote Config, logging, the event box).
+Tap a photo, Save, Export. All three names appear in the event box, in that order. In the Firebase console they take
+longer: reports can be hours behind, so use DebugView there while you test.
+
+## What it affects
+
+An event changes nothing in the app, but its name is a promise: rename it after a release and its history in Firebase
+starts again from zero. A Remote Config key is the opposite. It changes the app for everyone who has it, without a new
+version, so try the value on your own phone first.
+
+## From here
+
+PhotoCraft works, earns and counts, in English. [Step 5](#/build/ship) gets it into the other eleven languages and out of the
+door. Crashes, logging and the event box are on [Firebase](#/integrations/firebase).

@@ -1,4 +1,4 @@
-# Open, build, tools
+# Open, Build, Tools
 
 Writing the app is only part of the day. The rest is opening the right console, building a file for the testers, finding a key
 from last year. These commands are for that part.
@@ -42,59 +42,37 @@ artisan open:app                   # the app's info screen on the phone
 
 ## make:apk
 
-A tester wants the app today. Gradle builds an APK, somewhere deep in `build/`, called `app-release.apk` like all the others. This
-command puts it in the `:ai` workspace's `release/` folder, with your name, the app, the version and the date in its name. Then it
-offers to install it on the connected phone:
+Builds an APK, signs it, and puts it in `ai/src/main/java/ai/release/apk/` with your name, the app, the version and the date in
+its name. The whole walk, first question to last: [Build an APK or AAB](#/recipes/build).
 
 ```sh
-artisan make:apk --release         # signed with your key from release/
-artisan make:apk --debug           # no key needed
+artisan make:apk --release             # signed with your key from release/
+artisan make:apk --debug               # no key needed
 artisan make:apk --release --install   # install on the phone without asking
 ```
 
-Everything a release needs is in that one folder, the key too:
+The first `--release` changes these, once:
 
-```tree
-ai/src/main/java/ai/release/
-├── .gitignore            The key, signing.properties, apk/ and aab/ stay out of git
-├── README.md
-├── signing.properties    storeFile, storePassword, keyAlias, keyPassword
-├── upload.jks
-├── developer.properties                           Your name for the file names: asked once, git-ignored
-├── apk/Ravi_PhotoCraft_v_1.2.0_12_12_2026.apk          A debug build ends in _debug.apk
-└── aab/Ravi_PhotoCraft_v_1.2.0_12_12_2026.aab          Next to it: the same name, ending in _universal.apk
-```
-
-**The key.** The first `--release` build asks: **create a new key**, or **use one you have**. It writes `signing.properties`, and
-the app's build file gets a `signingConfigs` block that reads it. On a computer without that file, like your CI, the release
-builds unsigned, as before. A build file that already has its own `signingConfig` is left alone.
-
-**R8 rules.** R8 shrinks the app by removing and renaming code, and some libraries break when it goes too far. So a release build
-makes sure the app has `app/proguard-rules.pro` with the usual exceptions (Retrofit, Gson, enums, Lifecycle, Glide), and an
-obfuscation dictionary in `release/`. Your own rules are kept: artisan's then go next to them as `proguard-rules.pro.new`.
-
-**On the phone.** Android refuses an app signed with another key, like the debug build you had there. artisan offers to
-uninstall that one first, which removes its data on the phone. You also get the `adb install` line, to run yourself.
+- **The key:** creates one or copies yours into `release/`, with `signing.properties` next to it. Git ignores both.
+- **The app's build file:** gets a `signingConfigs` block that reads that key. On a computer without the key, like your CI, the
+  release builds unsigned. A build file with its own `signingConfig` is left alone.
+- **R8 rules:** `app/proguard-rules.pro` and the obfuscation dictionary, when the app has none. Your own rules are kept, and
+  artisan's go next to them as `proguard-rules.pro.new`.
 
 `artisan purge release` takes the signing lines out of the build file. The folder stays, since a lost key can't be made again.
 
-::: warning Back up the key
-`release/` is git-ignored on purpose. Copy the `.jks` and `signing.properties` somewhere safe: without the key, Play
-takes no more updates of the app.
-:::
-
 ## make:aab
 
-The Play Store wants a bundle, not an APK, and you can't install a bundle on a phone. So how do you test exactly what you
-upload? This command makes both: the bundle in `release/aab/`, and next to it a universal APK with the same key:
+Builds the bundle the Play Store wants into `release/aab/`. You can't install a bundle on a phone, so a universal APK with the same
+key goes next to it:
 
 ```sh
 artisan make:aab --release
 artisan make:aab --debug
 ```
 
-bundletool makes that APK. It's downloaded once, into artisan's own folder. Everything else a release needs is in
-[Ship a release](#/recipes/release).
+bundletool makes that APK. It's downloaded once, into artisan's own folder. What to check before you upload:
+[Ship a Release](#/recipes/release).
 
 ## Setup and updates
 
@@ -130,7 +108,7 @@ Each agent reads its own folder:
 | Codex, other `AGENTS.md` agents | `.agents/skills/artisan-<name>/SKILL.md` + the `<!-- artisan:skills -->` block in `AGENTS.md` |
 | Cursor | `.cursor/rules/artisan-<name>.mdc` |
 
-Which skill is for what, and how they reach your agent: [Agent skills](#/workspace/skills).
+Which skill is for what, and how they reach your agent: [Agent Skills](#/workspace/skills).
 
 Run it again after an update: unedited skills are refreshed, an edited one is kept and the new text goes next to it
 as `.new`. `make:app`, `make:ads`, `make:firebase` and `make:ai` refresh installed skills by themselves.
@@ -192,4 +170,4 @@ artisan hotkeys                    # Ctrl+g shortcuts
 artisan hooks install              # git hooks
 ```
 
-What each of them does: [In your terminal](#/guide/terminal).
+What each of them does: [In Your Terminal](#/guide/terminal).

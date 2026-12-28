@@ -1,4 +1,4 @@
-# All commands
+# All Commands
 
 You don't have to learn these. Say what you want, and artisan does it. Type in the terminal below, or pick a command and watch.
 
@@ -15,7 +15,7 @@ route:list
 config:show app
 ```
 
-Below is every command, by what you want to do. **Tap a name to copy it**, ready to paste. Grey options are optional:
+Below is every command, by what you want to do. **Tap a name to copy it**, ready to paste. Options in bold are required:
 leave a value out and artisan asks for it.
 
 ::: tip Search instead
@@ -158,7 +158,7 @@ More in [Phone](#/commands/phone).
 
 <!-- /commands -->
 
-More in [Checks and lists](#/commands/checks).
+More in [Checks and Lists](#/commands/checks).
 
 ## Open
 
@@ -183,7 +183,7 @@ More in [Checks and lists](#/commands/checks).
 
 <!-- /commands -->
 
-More in [Open, build, tools](#/commands/tools).
+More in [Open, Build, Tools](#/commands/tools).
 
 ## General
 

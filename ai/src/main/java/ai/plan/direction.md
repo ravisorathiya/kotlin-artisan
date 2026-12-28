@@ -77,6 +77,17 @@ artisan is opinionated on purpose, in the school of DHH (Rails) and Taylor Otwel
 Welcome: a command that sets up a whole job, or a first-party module (generated, never a library) with an intuitive API and a wiring-guide page,
 sent as a pull request (CONTRIBUTING.md has the steps).
 
+## Don't reinvent Android (2026-12-28)
+
+Use what Android has, and set up the tool that does one job well (Event Box, Room, Retrofit). Generate the wiring, never a rename or a copy. The docs call the
+opposite **No-Purpose Code**: fancy syntax that solves no real issue. artisan is strictly against it; its boilerplate always has a purpose.
+
+- Android's names stay: `onCreate`, never an `initView()`. A base class never asks for a method a screen would leave empty.
+- A helper does something Android doesn't (`open(Routes.X)` across modules), or it isn't written.
+- No global flags (`isFromSplash`). Every answer has one address: `AppPrefs`, `:config`, the screen's State, an extra, a guard.
+- A little boilerplate is fine when it's the same in every screen. Clever code that differs per screen isn't.
+- The page: `docs/content/architecture/dont-reinvent.md`.
+
 ## Batteries included, one way to swap (2026-12-24)
 
 The user's direction: kotlin-artisan works in Laravel's fashion. The common setups are in the box, and there is one

@@ -4,11 +4,13 @@
 PhotoCraft ships in 12 languages. The gallery and editor titles arrive in English in every folder, and `check:strings` lists them until they're translated. See [step 5](#/build/ship).
 :::
 
-Adding German to an app is easy to start and hard to finish. You make a folder, copy the strings, and a month later nobody
-knows which ones were translated, which are still English, and which were added since.
+::: picture
+You move house, and every box still to unpack gets a red sticker. You always know how much is left, without opening one.
+:::
 
-`artisan make:lang` does the copying, and marks every line it copies. So at any moment `check:strings` can tell you what's
-left, per module and per language.
+Adding German to an app is that kind of move. Without stickers, nobody knows a month later which texts were translated and which
+are still English. `artisan make:lang` copies the strings and puts a sticker on every line it copies, so `check:strings` can
+always tell you what's left, per module and per language.
 
 A `make:app` project already has 12 languages. This page first shows how the language reaches a screen, then adds
 languages to an app that has none. Its `app/src/main/res/values/strings.xml` looks like this:
@@ -29,9 +31,21 @@ languages to an app that has none. Its `app/src/main/res/values/strings.xml` loo
 
 Keep an eye on `api_url`: it isn't text, and it shouldn't be translated. Every output below is real.
 
+## The command to remember
+
+One puts the stickers on, one counts what's left, and one lets you walk through the new house:
+
+```live
+make:lang hi ar de
+check:strings
+app:lang hi
+```
+
+In that order, every time.
+
 ## How it connects
 
-```story
+```story in order
 The user picks a language | On the first launch, in Settings, or in Android's own settings (13+). | LanguageActivity
 It's remembered | One saved value. | AppPrefs.language
 Every screen opens in it | Before its first frame: no restart, no flash. | AppLocale.wrap
@@ -191,7 +205,7 @@ Module  Lang  Status  Strings added
 ### Try it on the phone
 
 Translating is half of it. Long German words and right-to-left Arabic are what break layouts, so look at those first, with a
-large font on top ([QA on a phone](#/recipes/qa)):
+large font on top ([QA on a Phone](#/recipes/qa)):
 
 ```sh
 artisan app:lang de
@@ -232,5 +246,5 @@ translate, you're close to [shipping](#/recipes/release).
 
 - One command: every language, every string, the locale config.
 - **Missing** is a bug; **waiting** is English still to translate.
-- Translate, then delete the marker.
+- Translate, then take the sticker off: delete the marker.
 - New string in `values/` → `artisan make:lang` again.

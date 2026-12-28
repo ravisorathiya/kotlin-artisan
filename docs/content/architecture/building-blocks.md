@@ -1,4 +1,4 @@
-# Building blocks
+# Building Blocks
 
 Every app grows the same knots: the base class full of `if`s, the switch nobody flipped before the release, the ad code
 copied into nine screens. An artisan app has one small block for each of them. A block answers two questions for good:
@@ -12,23 +12,24 @@ config:show app
 
 ## Where does this go?
 
-Find your sentence. The same answer holds for you, your teammate and your agent.
+Find your sentence. The same answer holds for you, your teammate and your agent. The second column is the same idea at
+home: one house, so you only learn it once.
 
-| I want to… | It goes in | See them all |
-|---|---|---|
-| Make a screen behave differently | The screen's `screenConfig`: [the Override](#one-screen-is-different-the-override) | `artisan list:pipes` |
-| Teach every screen a new behaviour | [a pipe](#the-base-class-that-knows-every-screen-pipes) | `artisan list:pipes` |
-| Open a screen from another module | [a route](#modules-that-cant-see-each-other-routes) | `artisan route:list` |
-| Ask something before a screen opens | [a guard](#the-same-check-at-every-button-guards) | `artisan route:list` |
-| Change how the app is built | [a config file](#the-switch-nobody-flipped-the-config-folder) | `artisan config:show` |
-| Ship a feature before it's finished | [a flag](#half-a-feature-blocks-the-release-flags) | `artisan app:flag` |
-| Start something with the app | [a boot file](#the-200-line-application-boot) | Open `boot/AppBoot.kt` |
-| Share one object with many screens | [a provider](#who-creates-this-providers) | `artisan about` counts them; open `Providers.kt` |
-| Be able to change an SDK later | [a driver](#the-sdk-that-got-everywhere-drivers) | `artisan config:show` |
-| Know what users do | [an event](#names-nobody-trusts-events) | `artisan check:events` |
-| Change a value without a release | [a remote key](#a-release-to-change-one-number-remote-keys) | Open `AdsConstant.kt` |
-| Show an ad | [a placement](#the-ad-code-copied-nine-times-placements) | Open `AdPlacements.kt` |
-| Call a server | [`safeCall`](#a-try-catch-around-every-request-safecall) | No list: it's one call in a repository |
+| I want to… | In the house, that's… | It goes in | See them all |
+|---|---|---|---|
+| Make a screen behave differently | Asking for an exception | The screen's `screenConfig`: [House Rules](#one-screen-is-different-house-rules) | `artisan list:pipes` |
+| Teach every screen a new behaviour | A job on the fridge list | [a pipe](#the-base-class-that-knows-every-screen-pipes) | `artisan list:pipes` |
+| Open a screen from another module | Saying "the bathroom", not the way there | [a route](#modules-that-cant-see-each-other-routes) | `artisan route:list` |
+| Ask something before a screen opens | The person at the door | [a guard](#the-same-check-at-every-button-guards) | `artisan route:list` |
+| Change how the app is built | The fuse box | [a config file](#the-switch-nobody-flipped-the-config-folder) | `artisan config:show` |
+| Ship a feature before it's finished | A new room, door still shut | [a flag](#half-a-feature-blocks-the-release-flags) | `artisan app:flag` |
+| Start something with the app | The morning routine | [a boot file](#the-200-line-application-boot) | Open `boot/AppBoot.kt` |
+| Share one object with many screens | A recipe card in the kitchen | [a provider](#who-creates-this-providers) | `artisan about` counts them; open `Providers.kt` |
+| Be able to change an SDK later | The company behind the socket | [a driver](#the-sdk-that-got-everywhere-drivers) | `artisan config:show` |
+| Know what users do | A line in the guest book | [an event](#names-nobody-trusts-events) | `artisan check:events` |
+| Change a value without a release | Turning the heating down from your phone | [a remote key](#a-release-to-change-one-number-remote-keys) | Open `AdsConstant.kt` |
+| Show an ad | A picture frame on the wall | [a placement](#the-ad-code-copied-nine-times-placements) | Open `AdPlacements.kt` |
+| Call a server | Somebody who always comes back | [`safeCall`](#a-try-catch-around-every-request-safecall) | No list: it's one call in a repository |
 
 Four of these have no command that lists them: boot files, providers, remote keys and placements. Each has one file
 that names them all, so that's the one file to open.
@@ -58,7 +59,7 @@ $ artisan list:pipes
 
 What runs, when, and who asked for it: three questions, no file opened. More: [The Screen Pipeline](#/architecture/pipeline).
 
-### One screen is different: the Override
+### One screen is different: House Rules
 
 A setting for one screen shouldn't touch the others. The screen says it, in its own file:
 
@@ -67,7 +68,7 @@ override val screenConfig get() = super.screenConfig.copy(keepScreenOn = true)
 ```
 
 Delete the screen, and its setting goes with it. The "Used by" column above is made of these lines. More:
-[The Override](#/architecture/override).
+[House Rules](#/architecture/override).
 
 ### Modules that can't see each other: routes
 
@@ -118,7 +119,7 @@ $ artisan config:show app
  LIVE_ADS    false   release: set true
 ```
 
-More: [The config folder](#/architecture/configuration).
+More: [The Config Folder](#/architecture/configuration).
 
 ### Half a feature blocks the release: flags
 
@@ -129,7 +130,7 @@ val NEW_EDITOR by flag(false)
 ```
 
 `artisan app:flag` lists every flag with its default and what your phone has. `artisan app:flag new_editor on` turns it on
-for you alone, and Remote Config turns it on for everyone when it's ready. More: [Feature flags](#/architecture/flags).
+for you alone, and Remote Config turns it on for everyone when it's ready. More: [Feature Flags](#/architecture/flags).
 
 ### A release to change one number: remote keys
 
@@ -155,7 +156,7 @@ Every SDK wants a few lines at start, and they all land in one class, in an orde
 ```
 
 Each concern has its own small file in `boot/`, and `AppBoot.kt` reads as the list of steps. More:
-[The lifecycle](#/architecture/lifecycle).
+[The Lifecycle](#/architecture/lifecycle).
 
 ### Who creates this? Providers
 
@@ -165,7 +166,7 @@ A repository made in three places is three repositories. The module that owns a 
 singleton<GalleryRepository> { GalleryRepositoryImpl(app) }
 ```
 
-Everyone else takes it as a constructor parameter, so a test can hand in a fake. More: [The container](#/architecture/container).
+Everyone else takes it as a constructor parameter, so a test can hand in a fake. More: [The Container](#/architecture/container).
 
 ### The SDK that got everywhere: drivers
 
@@ -176,7 +177,7 @@ The payment SDK is imported in fourteen screens, so nobody can replace it. Put y
 + class PaywallViewModel(private val payments: Payments)
 ```
 
-Which one stands behind `Payments` is one line in `config/`, so `config:show` tells you. More: [Swap a driver](#/architecture/drivers).
+Which one stands behind `Payments` is one line in `config/`, so `config:show` tells you. More: [Swap a Driver](#/architecture/drivers).
 
 ## The outside world
 
@@ -219,7 +220,7 @@ Ask what the code is about, not where you happen to be typing:
 
 - **It's about one screen.** It stays in that screen, in [its ViewModel](#/basics/screens).
 - **It's about many screens.** It's one of the blocks above.
-- **It's about no screen at all.** It's a module of its own ([Modules and features](#/architecture/modules)), or a
+- **It's about no screen at all.** It's a module of its own ([Modules and Features](#/architecture/modules)), or a
   [helper](#/basics/helpers).
 
 And ask artisan first: `artisan find <what you want>` searches the commands in everyday words, and

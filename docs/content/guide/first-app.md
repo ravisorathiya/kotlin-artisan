@@ -14,8 +14,8 @@ from the toolbar. Back on Main opens the exit sheet. A bubble shows every event 
 In Android Studio: **File → New → New Project → Empty Views Activity**. Name it **PhotoCraft**, package
 `com.demo.photocraft`, language Kotlin. Let it sync once.
 
-`make:app` only works on a fresh project. On an app you already have, use [make:firebase](#/integrations/firebase)
-and [make:ads](#/integrations/ads) instead.
+`make:app` only works on a fresh project. Do you have an app already? [Add Artisan to Your App](#/guide/existing-app)
+says what works there.
 
 ### Run make:app
 
@@ -61,7 +61,20 @@ artisan app:install
 2. Run `artisan make:firebase`. It adds the google-services and Crashlytics plugins and leaves the rest alone.
 :::
 
-Next: [2. Gallery, editor, preview](#/build/screens).
+## Check it
+
+The app opens on the splash, asks for a language once, and lands on Main. If it doesn't:
+
+| You see | Do this |
+|---|---|
+| `adb not found on PATH` or `No device connected` | Plug the phone in with USB debugging on, then `artisan doctor` |
+| `Execution failed` in Android Studio, right after `make:app` | Sync Gradle first: Studio doesn't know the new modules yet |
+| No ads in the first seconds | They're test ads and need the internet. The event box shows each one's `load` and `fail` |
+
+## What it affects
+
+Everything, once: `make:app` replaced Studio's empty screen, its theme and its build settings. From now on it's the other
+way round. The screens, `config/` and `boot/` are yours, and artisan [never touches them again](#/architecture/conventions#artisans-files-and-yours).
 
 ::: details What changed in the project
 | File | What changed |
@@ -76,3 +89,9 @@ Every version is the latest stable, fetched when you run it. When the newest Fir
 your project has, artisan steps down to the newest one that compiles; when a library needs a compileSdk above 36, it
 steps that library down too. `--no-verify` skips the build at the end.
 :::
+
+## From here
+
+The app runs, and Main is empty: it's waiting for your first screens. That's
+[step 2, Gallery, editor, preview](#/build/screens). Curious what just happened between the icon and Main?
+[The Lifecycle](#/architecture/lifecycle) goes through it, moment by moment.

@@ -1,29 +1,59 @@
 # {{title}}
 
-The problem the reader already has, in two or three plain sentences.
+::: picture
+Something everybody has done at home, in two to four short sentences. No code words.
+:::
 
-The idea that solves it, and what it saves you. In code, it's one line:
+The bridge: who is who, in one or two sentences.
 
-```kotlin title="feature/editor/.../EditorActivity.kt"
-theIdeaInOneLine()
+## The problem
+
+What people write without this, in real code:
+
+```kotlin title="SomeActivity.kt, the quick way"
+theMess()
 ```
 
-Say what to notice in that line. End on the question the next section answers.
+What goes wrong when the app grows. End on a question nobody can answer from that code.
 
-## How it works
+## The command to remember
 
-```flow
-"what you write" --> "what artisan's code does" --> "what the user sees"
+```live
+make:something
 ```
 
-## In PhotoCraft
+Hear "..."? Your fingers type `make:something`.
 
-One real example, with its file: a sentence before the code (why), a sentence after it (what to notice).
+## What it adds
 
-## Change it
+A few small pieces, and each has one purpose:
 
-What if the default doesn't fit? The default, then the line that overrides it.
+```story
+The name | What it's for, in one sentence. | theCode()
+```
 
-## Takeaways
+## How it connects
 
-- The one thing to remember.
+Follow one real tap or value through the pieces: a sentence before each code block (why), one after it (what to notice).
+
+## Add as many as you like
+
+What a real app's list looks like, with a purpose beside every line. A reader understands it without opening a file.
+
+## What you win
+
+Say when the quick way is fine. Then the app grows:
+
+| Later | The quick way | This way |
+|---|---|---|
+| A second screen wants it | ... | ... |
+
+## To look things up
+
+::: details The full table, the folders, the errors
+Reference goes here, folded.
+:::
+
+## From here
+
+The one or two pages this leads to, and why.

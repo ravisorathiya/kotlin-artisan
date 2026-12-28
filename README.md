@@ -26,6 +26,7 @@ Otwell. Ideas and pull requests welcome. Made by [@ravi__sorathiya](https://x.co
 
 > **A library hugs you, then it squeezes. artisan hands you the keys.**
 > [Why it's not another library](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/not-a-library)
+> · [Why it doesn't reinvent Android](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/dont-reinvent)
 
 **A code generator for Android apps, in your terminal.** One command writes a whole setup (a module and its
 wiring) into your project, the way you'd copy it from your last app, but without the copying.
@@ -89,7 +90,7 @@ artisan make:screen preview   # one screen in the module you pick
 ```
 
 Each screen comes with its manifest entry, its texts in every language and its analytics events. In a multi-module
-app, other modules open the feature with `open(Routes.EDITOR)`. Guide: [Modules and features](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/modules).
+app, other modules open the feature with `open(Routes.EDITOR)`. Guide: [Modules and Features](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/modules).
 
 **3. Add a setup to any project** (it doesn't have to come from `make:app`):
 
@@ -104,13 +105,13 @@ app, other modules open the feature with `open(Routes.EDITOR)`. Guide: [Modules 
 **Every switch in one folder.** Like Laravel's `config/`, the app's switches live in `:config`, one
 file per concern: `app.kt` (the two release flips), `ads.kt`, `splash.kt`, `language.kt`, `anim.kt` and more. Change
 one line, build: `LanguageConfig.LOADER = LangLoader.NONE`, `SplashConfig.MIN_MILLIS = 2000L`. Guide:
-[The config folder](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/configuration).
+[The Config Folder](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/configuration).
 
 **Dependencies by hand, like Laravel's container.** No Hilt, no Koin. Each data module binds what it makes in its own
 `ServiceProvider` (`singleton<EditorRepository> { EditorRepositoryImpl(app, get()) }`), `Providers.kt` lists them
 (artisan adds the line), and `boot/AppBoot.kt` boots them once. A screen passes `Container.get()` to its ViewModel; a test passes
-a fake. Guide: [The container](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/container). To change what's
-behind an interface with one line: [Swap a driver](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/drivers).
+a fake. Guide: [The Container](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/container). To change what's
+behind an interface with one line: [Swap a Driver](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/drivers).
 
 **4. Keep it current.** Run a generator again after an artisan update: it refreshes the files artisan owns and
 never touches the ones your app owns. `artisan purge <name>` takes a setup out again; `artisan purge undo` brings it
@@ -133,12 +134,10 @@ artisan make:apk --release   # or --debug
 artisan make:aab --release   # the bundle for Play, + a universal APK to install
 ```
 
-The build goes in the `:ai` workspace's `release/` folder (`apk/`, `aab/`), named
-`<YourName>_<App>_v_<versionName>_<DD_MM_YYYY>.apk` (your name is asked once). The signing key and its passwords (`signing.properties`) are in the
-same folder: the first release build creates a key or copies yours in, and the app's build file reads it from there.
-The folder's `.gitignore` keeps the key, the passwords and the builds out of git, so back them up yourself. Then it
-prints `adb install -r "<path>"` and offers to install the build on the connected phone. A release also gets the
-app's R8 rules (`app/proguard-rules.pro`) and an obfuscation dictionary in `release/`, if the app has none.
+Then look in `ai/src/main/java/ai/release/`: `<YourName>_<App>_v_<versionName>_<DD_MM_YYYY>.apk`, signed. The first release asks
+your name and creates a key (or copies yours in). After that it's one line, and it offers to install the build on the connected
+phone. The signing config and the app's ProGuard (R8) rules are written when the app has none. Git ignores the key, the passwords
+and the builds, so back up the key yourself. [The whole walk](https://ravisorathiya.github.io/kotlin-artisan/#/recipes/build).
 
 ## AI agents
 

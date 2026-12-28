@@ -1,4 +1,4 @@
-# Agent skills
+# Agent Skills
 
 ::: tip The code is for you, the skills are for your agent
 Both come from the same artisan, so they never disagree. Update artisan, and the next generator or `install:skills` teaches
@@ -11,7 +11,7 @@ Ask an agent for a new [screen](#/basics/screens) and it starts typing files. Wi
 **look for a command before writing by hand.** It applies whenever you ask it to make, scaffold, show, check, manage
 or remove something.
 
-```story
+```story in order
 You ask, in your own words | "Add a database for photos." |
 The agent looks before it writes | Is there a command for that? | artisan find database
 The command does the setup | The same way as in every app. | artisan make:database
@@ -91,7 +91,6 @@ $ artisan install:skills
   artisan-wire-ad/SKILL.md: updated (unchanged by you)
   artisan-network.mdc: you edited it: a .new is next to it
     merge, then delete the .new
-  Re-run after artisan updates; files you edited are kept.
 ```
 :::
 
@@ -178,7 +177,7 @@ run, artisan keeps your edit and shows the new artisan text as `.new`, so nothin
 ## From here
 
 Skills teach an agent *how*. The [`:ai` workspace](#/workspace/ai) tells it *what*: the plans, the events, what's done
-and what's next. You and your agent then drive on the same road: [The steering wheel](#/guide/steering-wheel).
+and what's next. You and your agent then drive on the same road: [The Steering Wheel](#/guide/steering-wheel).
 
 ## Takeaways
 

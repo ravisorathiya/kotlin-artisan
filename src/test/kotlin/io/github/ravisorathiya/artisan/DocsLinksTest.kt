@@ -3,6 +3,7 @@ package io.github.ravisorathiya.artisan
 import java.io.File
 import java.security.MessageDigest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Every link between docs pages arrives: the page exists, and so does the heading after the second `#`. */
@@ -92,5 +93,28 @@ class DocsLinksTest {
             .map { it.groupValues[1] }.filter { ':' in it || it in setOf("find", "about") }.toSet()
         assertTrue(named.size > 5, "no commands found on the page")
         assertTrue((named - names).isEmpty(), "Not artisan commands: ${named - names}")
+    }
+
+    /** "Keep a Project Up to Date": the sidebar's names and groups, and the title of each page. */
+    @Test
+    fun `every title is in title case`() {
+        val small = setOf("a", "an", "the", "and", "or", "to", "of", "in", "on", "for", "with", "over", "by", "at", "from", "as", "but")
+        fun wrong(title: String) = title.split(" ").withIndex().any { (i, w) -> w.first().isLowerCase() && (i == 0 || w !in small) }
+        val js = File("docs/app.js").readText().substringAfter("const SIDEBAR").substringBefore("const PAGES")
+        val names = Regex("""text: '([^']+)'""").findAll(js).map { it.groupValues[1] }.toList()
+        val titles = File("docs/content").walk().filter { it.extension == "md" }
+            .map { it.readLines().first { l -> l.startsWith("# ") }.removePrefix("# ") }.toList()
+        assertTrue(names.size > 40 && titles.size > 40, "SIDEBAR or the pages moved")
+        assertEquals(emptyList(), (names + titles).filter(::wrong), "Title Case, please")
+    }
+
+    /** `::: picture` teaches an idea with something from home: short, and without code. */
+    @Test
+    fun `every picture is short and has no code in it`() {
+        val block = Regex("""(?ms)^::: picture[^\r\n]*\r?\n(.*?)^:::""")
+        val pictures = File("docs/content").walk().filter { it.extension == "md" }
+            .flatMap { f -> block.findAll(f.readText()).map { f.name to it.groupValues[1].trim() } }.toList()
+        assertTrue(pictures.size >= 18, "Only ${pictures.size} pictures found")
+        assertEquals(emptyList(), pictures.filter { (_, text) -> '`' in text || text.split(Regex("\\s+")).size > 50 })
     }
 }

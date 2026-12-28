@@ -1,4 +1,4 @@
-# In your terminal
+# In Your Terminal
 
 artisan has more than seventy commands, and you shouldn't have to remember any. So it can live in your shell: suggestions as you type, Tab completion, hotkeys, project status in the prompt, and git hooks.
 

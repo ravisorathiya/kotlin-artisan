@@ -392,5 +392,5 @@ in `boot/AppBoot.kt`. The module's colours, guide texts (12 languages) and `res/
 ## From here
 
 Every duration and switch here lives in `config/anim.kt`, one file of [the config folder](#/architecture/configuration).
-The transition between two screens is a line of [the Override](#/architecture/override), and the colours that move come
+The transition between two screens is a line of the screen's [House Rules](#/architecture/override), and the colours that move come
 from the [Theme](#/basics/theme).

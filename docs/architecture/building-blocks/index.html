@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/building-blocks.md 754ac9a25151 -->
+  <!-- written by site/pages.js from content/architecture/building-blocks.md fcee914ddaac -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Where does this Android code go? · kotlin-artisan</title>
@@ -21,7 +21,7 @@
   <meta name="twitter:description" id="tw-desc" content="Common Android problems and the one place that solves each: pipes, routes, guards, flags, remote keys, providers, drivers, events and ad placements.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
   <script type="application/ld+json">
-  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Building blocks","description":"Common Android problems and the one place that solves each: pipes, routes, guards, flags, remote keys, providers, drivers, events and ad placements.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/building-blocks/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"Building blocks","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/building-blocks/"}]}]
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Building Blocks","description":"Common Android problems and the one place that solves each: pipes, routes, guards, flags, remote keys, providers, drivers, events and ad placements.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/building-blocks/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"Building Blocks","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/building-blocks/"}]}]
   </script>
   <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
 
@@ -47,80 +47,95 @@
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
 <noscript>
-  <main class="doc prose"><h1 id="building-blocks">Building blocks</h1><p>Every app grows the same knots: the base class full of <code>if</code>s, the switch nobody flipped before the release, the ad code
+  <main class="doc prose"><h1 id="building-blocks">Building Blocks</h1><p>Every app grows the same knots: the base class full of <code>if</code>s, the switch nobody flipped before the release, the ad code
 copied into nine screens. An artisan app has one small block for each of them. A block answers two questions for good:
 <strong>where does this code go</strong>, and <strong>how do I see all of it</strong> without opening ten files.</p>
-<div class="live"></div><h2 id="where-does-this-go">Where does this go?</h2><p>Find your sentence. The same answer holds for you, your teammate and your agent.</p>
+<div class="live"></div><h2 id="where-does-this-go">Where does this go?</h2><p>Find your sentence. The same answer holds for you, your teammate and your agent. The second column is the same idea at
+home: one house, so you only learn it once.</p>
 <div class="table-wrap is-wide"><table>
 <thead>
 <tr>
 <th>I want to…</th>
+<th>In the house, that&#39;s…</th>
 <th>It goes in</th>
 <th>See them all</th>
 </tr>
 </thead>
 <tbody><tr>
 <td>Make a screen behave differently</td>
-<td>The screen&#39;s <code>screenConfig</code>: <a href="#one-screen-is-different-the-override">the Override</a></td>
+<td>Asking for an exception</td>
+<td>The screen&#39;s <code>screenConfig</code>: <a href="#one-screen-is-different-house-rules">House Rules</a></td>
 <td><code>artisan list:pipes</code></td>
 </tr>
 <tr>
 <td>Teach every screen a new behaviour</td>
+<td>A job on the fridge list</td>
 <td><a href="#the-base-class-that-knows-every-screen-pipes">a pipe</a></td>
 <td><code>artisan list:pipes</code></td>
 </tr>
 <tr>
 <td>Open a screen from another module</td>
+<td>Saying &quot;the bathroom&quot;, not the way there</td>
 <td><a href="#modules-that-cant-see-each-other-routes">a route</a></td>
 <td><code>artisan route:list</code></td>
 </tr>
 <tr>
 <td>Ask something before a screen opens</td>
+<td>The person at the door</td>
 <td><a href="#the-same-check-at-every-button-guards">a guard</a></td>
 <td><code>artisan route:list</code></td>
 </tr>
 <tr>
 <td>Change how the app is built</td>
+<td>The fuse box</td>
 <td><a href="#the-switch-nobody-flipped-the-config-folder">a config file</a></td>
 <td><code>artisan config:show</code></td>
 </tr>
 <tr>
 <td>Ship a feature before it&#39;s finished</td>
+<td>A new room, door still shut</td>
 <td><a href="#half-a-feature-blocks-the-release-flags">a flag</a></td>
 <td><code>artisan app:flag</code></td>
 </tr>
 <tr>
 <td>Start something with the app</td>
+<td>The morning routine</td>
 <td><a href="#the-200-line-application-boot">a boot file</a></td>
 <td>Open <code>boot/<wbr>AppBoot.<wbr>kt</code></td>
 </tr>
 <tr>
 <td>Share one object with many screens</td>
+<td>A recipe card in the kitchen</td>
 <td><a href="#who-creates-this-providers">a provider</a></td>
 <td><code>artisan about</code> counts them; open <code>Providers.<wbr>kt</code></td>
 </tr>
 <tr>
 <td>Be able to change an SDK later</td>
+<td>The company behind the socket</td>
 <td><a href="#the-sdk-that-got-everywhere-drivers">a driver</a></td>
 <td><code>artisan config:show</code></td>
 </tr>
 <tr>
 <td>Know what users do</td>
+<td>A line in the guest book</td>
 <td><a href="#names-nobody-trusts-events">an event</a></td>
 <td><code>artisan check:events</code></td>
 </tr>
 <tr>
 <td>Change a value without a release</td>
+<td>Turning the heating down from your phone</td>
 <td><a href="#a-release-to-change-one-number-remote-keys">a remote key</a></td>
 <td>Open <code>AdsConstant.<wbr>kt</code></td>
 </tr>
 <tr>
 <td>Show an ad</td>
+<td>A picture frame on the wall</td>
 <td><a href="#the-ad-code-copied-nine-times-placements">a placement</a></td>
 <td>Open <code>AdPlacements.<wbr>kt</code></td>
 </tr>
 <tr>
 <td>Call a server</td>
+<td>Somebody who always comes back</td>
 <td><a href="#a-try-catch-around-every-request-safecall"><code>safeCall</code></a></td>
 <td>No list: it&#39;s one call in a repository</td>
 </tr>
@@ -134,9 +149,9 @@ that names them all, so that&#39;s the one file to open.</p>
  OrientationPipe   onCreate  orientation   GalleryActivity, PlayerActivity
  KeepScreenOnPipe  onCreate  keepScreenOn  PlayerActivity
  PipPipe           onLeave   pip           PlayerActivity</code></pre></div></div><p>What runs, when, and who asked for it: three questions, no file opened. More: <a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a>.</p>
-<h3 id="one-screen-is-different-the-override">One screen is different: the Override</h3><p>A setting for one screen shouldn&#39;t touch the others. The screen says it, in its own file:</p>
+<h3 id="one-screen-is-different-house-rules">One screen is different: House Rules</h3><p>A setting for one screen shouldn&#39;t touch the others. The screen says it, in its own file:</p>
 <div class="code-block"><div class="code-title" title="PlayerActivity.kt">PlayerActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">override val screenConfig get() = super.screenConfig.copy(keepScreenOn = true)</code></pre></div></div><p>Delete the screen, and its setting goes with it. The &quot;Used by&quot; column above is made of these lines. More:
-<a href="/kotlin-artisan/architecture/override/">The Override</a>.</p>
+<a href="/kotlin-artisan/architecture/override/">House Rules</a>.</p>
 <h3 id="modules-that-cant-see-each-other-routes">Modules that can&#39;t see each other: routes</h3><p>The gallery opens the editor, but a feature module can&#39;t import another one&#39;s Activity. So it says a name:</p>
 <div class="code-block is-diff"><div class="code-title" title="GalleryActivity.kt">GalleryActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">startActivity(Intent(this, EditorActivity::class.java).putExtra(&quot;id&quot;, photo.id))open(Routes.EDITOR, &quot;id&quot; to photo.id)</code></pre></div></div><p><a class="term" href="/kotlin-artisan/architecture/navigation/"><code>navigation/routes.kt</code></a> knows who answers to it, and what they need:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">$ artisan route:list
@@ -154,20 +169,20 @@ file per concern, and artisan knows what a release needs:</p>
  config/app.kt  AppConfig
  Switch      Value   Note
  EVENT_BOX   true    release: set false
- LIVE_ADS    false   release: set true</code></pre></div></div><p>More: <a href="/kotlin-artisan/architecture/configuration/">The config folder</a>.</p>
+ LIVE_ADS    false   release: set true</code></pre></div></div><p>More: <a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a>.</p>
 <h3 id="half-a-feature-blocks-the-release-flags">Half a feature blocks the release: flags</h3><p>The new editor isn&#39;t done, and the crash fix has to go out today. Put it behind a flag, and ship both:</p>
 <div class="code-block"><div class="code-title" title="config/features.kt">config/features.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">val NEW_EDITOR by flag(false)</code></pre></div></div><p><a class="term" href="/kotlin-artisan/architecture/flags/"><code>artisan app:flag</code></a> lists every flag with its default and what your phone has. <code>artisan app:flag new_editor on</code> turns it on
-for you alone, and Remote Config turns it on for everyone when it&#39;s ready. More: <a href="/kotlin-artisan/architecture/flags/">Feature flags</a>.</p>
+for you alone, and Remote Config turns it on for everyone when it&#39;s ready. More: <a href="/kotlin-artisan/architecture/flags/">Feature Flags</a>.</p>
 <h3 id="a-release-to-change-one-number-remote-keys">A release to change one number: remote keys</h3><p>An ad shows too often. Without a remote key, that&#39;s a new version and days of waiting for users to update.</p>
 <div class="code-block is-diff"><div class="code-title" title="AdsConstant.kt">AdsConstant.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">const val INTER_GAP_SECONDS = 30var interGapSeconds by remoteLong(30L)</code></pre></div></div><p>Now the console decides, and the code has the default. In a debug build, the <code>RemoteConfigAudit</code> table in logcat shows
 each key: the default, the console&#39;s value and the one in use. More: <a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a>.</p>
 <h2 id="wiring">Wiring</h2><h3 id="the-200-line-application-boot">The 200-line Application: boot</h3><p>Every SDK wants a few lines at start, and they all land in one class, in an order nobody dares to touch.</p>
 <div class="code-block is-diff"><div class="code-title" title="App.kt">App.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">FirebaseApp.initializeApp(this); setUpTimber(); MobileAds.initialize(this); /* 200 lines more */Bootstrap.inject(this)</code></pre></div></div><p>Each concern has its own small file in <a class="term" href="/kotlin-artisan/architecture/lifecycle/"><code>boot/</code></a>, and <code>AppBoot.kt</code> reads as the list of steps. More:
-<a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a>.</p>
+<a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a>.</p>
 <h3 id="who-creates-this-providers">Who creates this? Providers</h3><p>A repository made in three places is three repositories. The module that owns a class says once how to make it:</p>
-<div class="code-block"><div class="code-title" title="GalleryServiceProvider.kt">GalleryServiceProvider.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">singleton&lt;GalleryRepository&gt; { GalleryRepositoryImpl(app) }</code></pre></div></div><p>Everyone else takes it as a constructor parameter, so a test can hand in a fake. More: <a href="/kotlin-artisan/architecture/container/">The container</a>.</p>
+<div class="code-block"><div class="code-title" title="GalleryServiceProvider.kt">GalleryServiceProvider.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">singleton&lt;GalleryRepository&gt; { GalleryRepositoryImpl(app) }</code></pre></div></div><p>Everyone else takes it as a constructor parameter, so a test can hand in a fake. More: <a href="/kotlin-artisan/architecture/container/">The Container</a>.</p>
 <h3 id="the-sdk-that-got-everywhere-drivers">The SDK that got everywhere: drivers</h3><p>The payment SDK is imported in fourteen screens, so nobody can replace it. Put your own words in front of it:</p>
-<div class="code-block is-diff"><div class="code-title" title="PaywallViewModel.kt">PaywallViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class PaywallViewModel(private val billing: BillingClient)class PaywallViewModel(private val payments: Payments)</code></pre></div></div><p>Which one stands behind <code>Payments</code> is one line in <code>config/</code>, so <a class="term" href="/kotlin-artisan/commands/checks/"><code>config:show</code></a> tells you. More: <a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a>.</p>
+<div class="code-block is-diff"><div class="code-title" title="PaywallViewModel.kt">PaywallViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class PaywallViewModel(private val billing: BillingClient)class PaywallViewModel(private val payments: Payments)</code></pre></div></div><p>Which one stands behind <code>Payments</code> is one line in <code>config/</code>, so <a class="term" href="/kotlin-artisan/commands/checks/"><code>config:show</code></a> tells you. More: <a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a>.</p>
 <h2 id="the-outside-world">The outside world</h2><h3 id="a-try-catch-around-every-request-safecall">A try/catch around every request: <code>safeCall</code></h3><p>Every screen handles &quot;no internet&quot; in its own way, and one of them forgot.</p>
 <div class="code-block is-diff"><div class="code-title" title="QuotesRepository.kt">QuotesRepository.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">try { api.today() } catch (e: IOException) { null } catch (e: HttpException) { null }safeCall(&quot;Quotes.today&quot;) { api.today() }</code></pre></div></div><p>It never throws, it tries again when that helps, and the answer says what went wrong. More: <a href="/kotlin-artisan/basics/network/">Network</a>.</p>
 <h3 id="names-nobody-trusts-events">Names nobody trusts: events</h3><p><code>Save_Clicked</code>, <code>saveClick</code> and <code>btn_save</code> are the same button in three versions of the app. One rule for names, and one
@@ -179,7 +194,7 @@ list that has to match the code:</p>
 <ul>
 <li><strong>It&#39;s about one screen.</strong> It stays in that screen, in <a href="/kotlin-artisan/basics/screens/">its ViewModel</a>.</li>
 <li><strong>It&#39;s about many screens.</strong> It&#39;s one of the blocks above.</li>
-<li><strong>It&#39;s about no screen at all.</strong> It&#39;s a module of its own (<a href="/kotlin-artisan/architecture/modules/">Modules and features</a>), or a
+<li><strong>It&#39;s about no screen at all.</strong> It&#39;s a module of its own (<a href="/kotlin-artisan/architecture/modules/">Modules and Features</a>), or a
 <a href="/kotlin-artisan/basics/helpers/">helper</a>.</li>
 </ul>
 <p>And ask artisan first: <code>artisan find &lt;what you want&gt;</code> searches the commands in everyday words, and
@@ -192,44 +207,47 @@ list that has to match the code:</p>
 </ul>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -248,23 +266,24 @@ list that has to match the code:</p>
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -335,10 +354,12 @@ list that has to match the code:</p>
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -403,7 +424,7 @@ list that has to match the code:</p>
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -438,6 +459,12 @@ list that has to match the code:</p>
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -465,12 +492,12 @@ list that has to match the code:</p>
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -499,17 +526,17 @@ list that has to match the code:</p>
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

@@ -1,7 +1,11 @@
-# AI agent workspace
+# AI Agent Workspace
 
-An AI agent starts every session knowing nothing: not what you decided last week, not which bug is half fixed. So give it a place
-to read that, and to write it down.
+::: picture
+Every day a different house-sitter comes, and none of them knows what happened yesterday. So you leave a note on the table.
+:::
+
+An AI agent is that house-sitter. It starts every session without knowing what you decided last week, or which bug is half fixed. Give
+it a place to read that, and to write it down for the next one.
 
 `artisan make:ai` adds an `:ai` Gradle module with a workspace in `ai/src/main/java/ai/`. It's visible in Android Studio and never shipped. It's plain Markdown, so people and AI coding agents read the same files.
 
@@ -13,6 +17,16 @@ artisan make:ai --refresh-skills
 
 It asks only for the version folder (Enter keeps the suggestion). No Firebase yet? It says so in one line:
 `artisan make:firebase` adds it. `make:app` writes the workspace too.
+
+## The command to remember
+
+Put the table in the hall, once per project:
+
+```live
+make:ai
+```
+
+From then on, every new session starts by reading the notes.
 
 ## What's inside
 
@@ -38,7 +52,7 @@ The workspace README tells an agent where everything is, what to read first, and
 
 ### Follow a skill
 
-The skills an agent reads, and how they reach Claude Code, Codex and Cursor, are on [Agent skills](#/workspace/skills).
+The skills an agent reads, and how they reach Claude Code, Codex and Cursor, are on [Agent Skills](#/workspace/skills).
 
 When the task touches Firebase, ads, permissions or events, the matching `skill/*.md` explains how this project does it. An agent doesn't have to rediscover it.
 

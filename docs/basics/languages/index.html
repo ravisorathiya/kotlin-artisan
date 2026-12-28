@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/languages.md da69ef005de8 -->
+  <!-- written by site/pages.js from content/basics/languages.md 96a3f2dc04ca -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android app localization · kotlin-artisan</title>
@@ -21,7 +21,7 @@
   <meta name="twitter:description" id="tw-desc" content="Add languages to an Android app with one command: strings.xml for each language, per-app language in Android 13, and checks for missing translations.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
   <script type="application/ld+json">
-  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Languages","description":"Add languages to an Android app with one command: strings.xml for each language, per-app language in Android 13, and checks for missing translations.","url":"https://ravisorathiya.github.io/kotlin-artisan/basics/languages/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"The basics"},{"@type":"ListItem","position":3,"name":"Languages","item":"https://ravisorathiya.github.io/kotlin-artisan/basics/languages/"}]}]
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Languages","description":"Add languages to an Android app with one command: strings.xml for each language, per-app language in Android 13, and checks for missing translations.","url":"https://ravisorathiya.github.io/kotlin-artisan/basics/languages/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"The Basics"},{"@type":"ListItem","position":3,"name":"Languages","item":"https://ravisorathiya.github.io/kotlin-artisan/basics/languages/"}]}]
   </script>
   <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
 
@@ -53,10 +53,16 @@
 </div></div>
 
 
-<p>Adding German to an app is easy to start and hard to finish. You make a folder, copy the strings, and a month later nobody
-knows which ones were translated, which are still English, and which were added since.</p>
-<p><code>artisan make:lang</code> does the copying, and marks every line it copies. So at any moment <code>check:strings</code> can tell you what&#39;s
-left, per module and per language.</p>
+
+<div class="picture"><p class="picture-label">Picture this</p>
+
+<p>You move house, and every box still to unpack gets a red sticker. You always know how much is left, without opening one.</p>
+</div>
+
+
+<p>Adding German to an app is that kind of move. Without stickers, nobody knows a month later which texts were translated and which
+are still English. <code>artisan make:lang</code> copies the strings and puts a sticker on every line it copies, so <code>check:strings</code> can
+always tell you what&#39;s left, per module and per language.</p>
 <p>A <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> project already has 12 languages. This page first shows how the language reaches a screen, then adds
 languages to an app that has none. Its <code>app/src/main/res/values/strings.xml</code> looks like this:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-xml">&lt;resources&gt;
@@ -70,7 +76,9 @@ languages to an app that has none. Its <code>app/src/main/res/values/strings.xml
     &lt;/plurals&gt;
     &lt;string name=&quot;api_url&quot; translatable=&quot;false&quot;&gt;https://api.example.com&lt;/string&gt;
 &lt;/resources&gt;</code></pre></div></div><p>Keep an eye on <code>api_url</code>: it isn&#39;t text, and it shouldn&#39;t be translated. Every output below is real.</p>
-<h2 id="how-it-connects">How it connects</h2><ol class="story"><li class="st-step"><span class="st-dot">1</span><div class="st-words"><strong>The user picks a language</strong><p>On the first launch, in Settings, or in Android's own settings (13+).</p></div><code class="st-code">LanguageActivity</code></li><li class="st-step"><span class="st-dot">2</span><div class="st-words"><strong>It's remembered</strong><p>One saved value.</p></div><code class="st-code">AppPrefs.language</code></li><li class="st-step"><span class="st-dot">3</span><div class="st-words"><strong>Every screen opens in it</strong><p>Before its first frame: no restart, no flash.</p></div><code class="st-code">AppLocale.wrap</code></li></ol><p>So a new language is three things: its texts (<code>values-xx/strings.xml</code>), its <code>&lt;locale&gt;</code> in <code>locales_config.xml</code>, and its row
+<h2 id="the-command-to-remember">The command to remember</h2><p>One puts the stickers on, one counts what&#39;s left, and one lets you walk through the new house:</p>
+<div class="live"></div><p>In that order, every time.</p>
+<h2 id="how-it-connects">How it connects</h2><div class="walk is-ordered"><div class="walk-row"><div class="walk-words"><strong>The user picks a language</strong><p>On the first launch, in Settings, or in Android's own settings (13+).</p></div><div class="walk-code"><code>LanguageActivity</code></div></div><div class="walk-row"><div class="walk-words"><strong>It's remembered</strong><p>One saved value.</p></div><div class="walk-code"><code>AppPrefs.language</code></div></div><div class="walk-row"><div class="walk-words"><strong>Every screen opens in it</strong><p>Before its first frame: no restart, no flash.</p></div><div class="walk-code"><code>AppLocale.wrap</code></div></div></div><p>So a new language is three things: its texts (<code>values-xx/strings.xml</code>), its <code>&lt;locale&gt;</code> in <code>locales_config.xml</code>, and its row
 in <code>AppLanguage.all</code>, which is what the Language screen lists. <code>make:lang</code> writes the first two. The row is yours to add.</p>
 <div class="steps">
 
@@ -149,7 +157,7 @@ Module  Lang  Status  Strings added
 :app    bn    filled  1
 :app    de    filled  1
 ...</code></pre></div></div><h3 id="try-it-on-the-phone">Try it on the phone</h3><p>Translating is half of it. Long German words and right-to-left Arabic are what break layouts, so look at those first, with a
-large font on top (<a href="/kotlin-artisan/recipes/qa/">QA on a phone</a>):</p>
+large font on top (<a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a>):</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan app:lang deartisan app:font 1.3artisan app:shot de_homeartisan app:lang reset</code></pre></div></div><p><code>app:lang</code> changes this app only, not the phone, on Android 13 and up. <code>app:font</code> is the phone&#39;s setting, so put it back with
 <code>artisan app:font reset</code>. <code>app:shot</code> saves a screenshot into the notes, and <code>app:lang reset</code> goes back to the
 phone&#39;s language. Your users do the same thing in Settings → Apps → PhotoCraft → Language.</p>
@@ -170,49 +178,52 @@ translate, you&#39;re close to <a href="/kotlin-artisan/recipes/release/">shippi
 <h2 id="takeaways">Takeaways</h2><ul>
 <li>One command: every language, every string, the locale config.</li>
 <li><strong>Missing</strong> is a bug; <strong>waiting</strong> is English still to translate.</li>
-<li>Translate, then delete the marker.</li>
+<li>Translate, then take the sticker off: delete the marker.</li>
 <li>New string in <code>values/</code> → <code>artisan make:lang</code> again.</li>
 </ul>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -231,23 +242,24 @@ translate, you&#39;re close to <a href="/kotlin-artisan/recipes/release/">shippi
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -318,10 +330,12 @@ translate, you&#39;re close to <a href="/kotlin-artisan/recipes/release/">shippi
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -386,7 +400,7 @@ translate, you&#39;re close to <a href="/kotlin-artisan/recipes/release/">shippi
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -421,6 +435,12 @@ translate, you&#39;re close to <a href="/kotlin-artisan/recipes/release/">shippi
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -448,12 +468,12 @@ translate, you&#39;re close to <a href="/kotlin-artisan/recipes/release/">shippi
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -482,17 +502,17 @@ translate, you&#39;re close to <a href="/kotlin-artisan/recipes/release/">shippi
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

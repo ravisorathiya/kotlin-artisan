@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/configuration.md eabe65552df0 -->
+  <!-- written by site/pages.js from content/architecture/configuration.md 8187533d4429 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android app config in one folder · kotlin-artisan</title>
@@ -21,7 +21,7 @@
   <meta name="twitter:description" id="tw-desc" content="Keep every build-time switch of an Android app in one config module: ads, logging, splash, languages, animations, and the release flags Gradle checks.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
   <script type="application/ld+json">
-  [{"@context":"https://schema.org","@type":"TechArticle","headline":"The config folder","description":"Keep every build-time switch of an Android app in one config module: ads, logging, splash, languages, animations, and the release flags Gradle checks.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/configuration/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"The config folder","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/configuration/"}]}]
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"The Config Folder","description":"Keep every build-time switch of an Android app in one config module: ads, logging, splash, languages, animations, and the release flags Gradle checks.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/configuration/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"The Config Folder","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/configuration/"}]}]
   </script>
   <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
 
@@ -47,11 +47,74 @@
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
 <noscript>
-  <main class="doc prose"><h1 id="the-config-folder">The config folder</h1><p>&quot;Where do I turn the ads off?&quot; In most apps the answer is a search through four files, and a hope that you found them all.</p>
-<p>In an artisan app every switch lives in one module, <code>:config</code>, one file per concern. It&#39;s Laravel&#39;s <code>config/</code> folder for
-Android, and it sits at the root of the project next to <code>app/</code> and <code>ai/</code>. Open the file named after the thing you want to
-change, change one line, build:</p>
-<div class="tree-d"><div class="td-name td-root is-dir"><span>config/src/main/java/com/example/app/config/</span></div><div class="td-name"><span>app.kt</span></div><div class="td-note"><code>AppConfig</code> The two release flips: EVENT_BOX, LIVE_ADS</div><div class="td-name"><span>ads.kt</span></div><div class="td-note"><code>AdsConfig</code> Ads on or off, the AdMob app id, which test units, the wait loader</div><div class="td-name"><span>splash.kt</span></div><div class="td-note"><code>SplashConfig</code> How long the splash waits for its ad, the shortest it shows</div><div class="td-name"><span>language.kt</span></div><div class="td-note"><code>LanguageConfig</code> First launch, the native preload, the loader</div><div class="td-name"><span>anim.kt</span></div><div class="td-note"><code>AnimConfig</code> Motion on/off by kind, speed, the list entrance</div><div class="td-name"><span>gdpr.kt</span></div><div class="td-note"><code>GdprConfig</code> The consent form while testing</div><div class="td-name"><span>logging.kt</span></div><div class="td-note"><code>LoggingConfig</code> Logcat: Timber, volume, tags, the raw-log check</div><div class="td-name"><span>firebase.kt</span></div><div class="td-note"><code>FirebaseConfig</code> Crashlytics and Remote Config</div><div class="td-name"><span>events.kt</span></div><div class="td-note"><code>EventsConfig</code> The event box: session, which events it hides</div><div class="td-name"><span>features.kt</span></div><div class="td-note"><code>FeaturesConfig</code> Feature flags: val NEW_EDITOR by flag(false)</div></div><h2 id="flip-a-switch-see-what-changes">Flip a switch, see what changes</h2><p>One line in one file is enough, because the module that owns the feature reads it, and Gradle reads the same file at build time:</p>
+  <main class="doc prose"><h1 id="the-config-folder">The Config Folder</h1><div class="picture"><p class="picture-label">Picture this</p>
+
+<p>The lights go out, and you don&#39;t open the walls. You go to the fuse box: every switch in one place, each with its label.</p>
+</div>
+
+
+<p>&quot;Where do I turn the ads off?&quot; has the same kind of answer here. Every switch of the app lives in one folder, <code>config/</code>, one file
+per concern. You open the file named after the thing you want to change.</p>
+<h2 id="the-problem">The problem</h2><p>Settings like to hide where they&#39;re used. Each of these looked fine on the day it was written:</p>
+<div class="code-block"><div class="code-title" title="Four files, four switches nobody can find">Four files, four switches nobody can find</div><div class="code-body"><pre><code class="hljs language-kotlin">delay(3000)                                   // SplashViewModel.kt: wait for the ad
+val showLoader = true                         // LanguageActivity.kt
+private const val TEST_ADS = true             // AdsManager.kt: TODO false before release!!!
+animator.duration = 300 * 2                   // PhotoAdapter.kt: slower, the boss asked</code></pre></div></div><p><em>What do I have to change before a release?</em> Nobody can say, so somebody greps for &quot;TODO&quot; and hopes. One missed line, and the app
+goes to the store with test ads.</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>You can open the fuse box, or have it read to you:</p>
+<div class="live"></div><p>The day before a release, this is the one to run. Its note says what each switch should be.</p>
+<h2 id="what-it-adds">What it adds</h2><p>One small file per concern, so the file&#39;s name is the answer to &quot;where is it?&quot;:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>The release</strong><p>The two switches to flip before the store.</p></div><div class="walk-code"><code>config/app.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>Ads</strong><p>On or off, your app id, which test ads.</p></div><div class="walk-code"><code>config/ads.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>The splash</strong><p>How long it waits, how long it shows.</p></div><div class="walk-code"><code>config/splash.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>The language screen</strong><p>On first launch or not, and its loader.</p></div><div class="walk-code"><code>config/language.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>Motion</strong><p>On or off, how fast, how lists come in.</p></div><div class="walk-code"><code>config/anim.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>New features</strong><p>Built, but not open to everybody yet.</p></div><div class="walk-code"><code>config/features.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>The consent form</strong><p>How it behaves while you test.</p></div><div class="walk-code"><code>config/gdpr.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>Logs</strong><p>What goes to logcat, and how much.</p></div><div class="walk-code"><code>config/logging.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>Crashes and Remote Config</strong><p>When they report and fetch.</p></div><div class="walk-code"><code>config/firebase.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>The event box</strong><p>What testers see, and for how long.</p></div><div class="walk-code"><code>config/events.kt</code></div></div></div><p>You don&#39;t create them. <a class="term" href="/kotlin-artisan/guide/first-app/"><code>artisan make:app</code></a> does, each switch with a comment that says what it does.</p>
+<h2 id="how-it-connects">How it connects</h2><p>Say the loader on the language screen feels slow. This is the whole change:</p>
+<div class="code-block is-diff"><div class="code-title" title="config/src/main/java/&lt;app&gt;/config/language.kt">config/src/main/java/&lt;app&gt;/config/language.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">object LanguageConfig {    const val SHOW_FIRST_LAUNCH = true    const val PRELOAD_AD = true    val LOADER = LangLoader.RADAR    val LOADER = LangLoader.NONE    const val LOADER_MAX_MILLIS = 3000L}</code></pre></div></div><p>You didn&#39;t open the language screen. It reads the switch itself. And your code isn&#39;t the only reader: Gradle reads the same
+line when it builds the app. Flip <code>LIVE_ADS</code> to <code>true</code> and both change together: your code loads your ads instead of Google&#39;s test
+ads, and the manifest gets your app id instead of the test one. Nobody typed it twice, so they can&#39;t disagree.</p>
+<h2 id="add-as-many-as-you-like">Add as many as you like</h2><p>The files are yours, so a switch of your own is one more line, in the file of its concern:</p>
+<div class="code-block"><div class="code-title" title="config/language.kt">config/language.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">const val LOADER_HAPTIC = true</code></pre></div></div><p>The rest of the app reads it as <code>LanguageConfig.LOADER_HAPTIC</code>. Which kind do you need?</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>Yes or no</strong><p>The most common one.</p></div><div class="walk-code"><code>const val SHOW_FIRST_LAUNCH = true</code></div></div><div class="walk-row"><div class="walk-words"><strong>How much</strong><p>A time, a speed, a size.</p></div><div class="walk-code"><code>const val MIN_MILLIS = 2000L</code></div></div><div class="walk-row"><div class="walk-words"><strong>Which one</strong><p>More than two choices: an enum.</p></div><div class="walk-code"><code>val LOADER = LangLoader.NONE</code></div></div><div class="walk-row"><div class="walk-words"><strong>Not for everybody yet</strong><p>A flag, which can change without a new version.</p></div><div class="walk-code"><code>val NEW_EDITOR by flag(false)</code></div></div><div class="walk-row"><div class="walk-words"><strong>A new concern</strong><p>A file of its own.</p></div><div class="walk-code"><code>config/billing.kt</code></div></div></div><p>Four habits keep the fuse box easy to read:</p>
+<ul>
+<li>One switch per line, in capitals, so Gradle can read it too.</li>
+<li>Only values here. The code that acts on them lives with its feature.</li>
+<li>Change a switch in its file, never in the code that reads it.</li>
+<li>Two features share it? Then it goes in <code>app.kt</code>.</li>
+</ul>
+<h2 id="what-you-win">What you win</h2><p>For an app with one setting, a constant in the screen is fine. Then the app grows:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Later</th>
+<th>Settings where they&#39;re used</th>
+<th>The config folder</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Release day</td>
+<td>Search for &quot;TODO&quot;, and hope</td>
+<td><code>artisan config:show</code>, and it says what isn&#39;t ready</td>
+</tr>
+<tr>
+<td>&quot;Make the splash shorter&quot;</td>
+<td>Find the right <code>3000</code></td>
+<td><code>config/<wbr>splash.<wbr>kt</code></td>
+</tr>
+<tr>
+<td>A demo without ads</td>
+<td>Comment out calls</td>
+<td><code>ADS_ENABLED = false</code></td>
+</tr>
+<tr>
+<td>The manifest needs it too</td>
+<td>Write it twice</td>
+<td>Gradle reads the same line</td>
+</tr>
+<tr>
+<td>Somebody new joins</td>
+<td>They ask you</td>
+<td>They read ten short files</td>
+</tr>
+</tbody></table>
+</div><h2 id="to-look-things-up">To look things up</h2><details class="custom-block details"><summary>What happens when I flip...</summary>
+
 <div class="table-wrap is-wide"><table>
 <thead>
 <tr>
@@ -96,19 +159,13 @@ change, change one line, build:</p>
 <td>No ads at all: no SDK, no requests, no consent form; the splash goes straight on</td>
 </tr>
 </tbody></table>
-</div><p>Say the loader on the language screen feels slow. This is the whole change:</p>
-<div class="code-block is-diff"><div class="code-title" title="config/src/main/java/&lt;app&gt;/config/language.kt">config/src/main/java/&lt;app&gt;/config/language.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">object LanguageConfig {    const val SHOW_FIRST_LAUNCH = true    const val PRELOAD_AD = true    val LOADER = LangLoader.RADAR    val LOADER = LangLoader.NONE    const val LOADER_MAX_MILLIS = 3000L}</code></pre></div></div><h2 id="who-reads-it">Who reads it</h2><p>Why are these plain <code>const val</code> lines and not something smarter? Because two very different readers share them:</p>
-<ul>
-<li><strong>Kotlin.</strong> Config is the lowest module: <code>common</code>, <code>anim</code>, <code>firebase</code>, <code>ads</code> and the features all see it (Firebase
-and Bootstrap re-export it as <code>api</code>). <code>Anim</code> reads <code>AnimConfig</code> itself; <code>AdsConstant.APP_ID</code> is <code>AdsConfig.APP_ID</code>.</li>
-<li><strong>Gradle.</strong> <code>debug_config.gradle</code> (applied by the app) reads every <code>config/*.kt</code> as text, so the manifest gets
-<code>${admobAppId}</code> and every release build checks <code>AppConfig.EVENT_BOX</code>, <code>AppConfig.LIVE_ADS</code>, <code>AdsConfig.APP_ID_LIVE</code>,
-<code>AdsConfig.ADS_ENABLED</code> and <code>FirebaseConfig.REMOTE_AUDIT_IN_RELEASE</code>. It also puts every flag of <code>features.kt</code> in
-<code>remote_config.json</code>. That&#39;s why each switch is a one-line <code>const val</code>.</li>
-</ul>
-<ol class="story"><li class="st-step"><span class="st-dot">1</span><div class="st-words"><strong>You flip a switch</strong><p>One line, in plain Kotlin.</p></div><code class="st-code">config/app.kt</code></li><li class="st-step"><span class="st-dot">2</span><div class="st-words"><strong>The code reads it</strong><p>In every module, as a constant.</p></div><code class="st-code">AppConfig.LIVE_ADS</code></li><li class="st-step"><span class="st-dot">3</span><div class="st-words"><strong>The build reads it too</strong><p>For the manifest's ad id, and to warn you before a release.</p></div><code class="st-code">debug_config.gradle</code></li></ol><p>An app made with 0.26.0 has the module at <code>:core:foundation:config</code>. It stays there: every command finds it in either place.</p>
-<h2 id="the-files">The files</h2><p>You don&#39;t need to read these now. Come back when you&#39;re looking for one switch.</p>
-<h3 id="app-kt-the-release">app.kt: the release</h3><div class="table-wrap is-wide"><table>
+</div></details>
+
+
+
+<details class="custom-block details"><summary>app.kt: the release</summary>
+
+<div class="table-wrap is-wide"><table>
 <thead>
 <tr>
 <th>Switch</th>
@@ -127,8 +184,14 @@ and Bootstrap re-export it as <code>api</code>). <code>Anim</code> reads <code>A
 <td><code>false</code>: Google&#39;s test units and app id. <code>true</code>: your live units and <code>AdsConfig.<wbr>APP_ID_LIVE</code></td>
 </tr>
 </tbody></table>
-</div><p>These two are the release: <code>EVENT_BOX = false</code>, <code>LIVE_ADS = true</code>. See <a href="/kotlin-artisan/recipes/release/">Ship a release</a>.</p>
-<h3 id="ads-kt">ads.kt</h3><div class="table-wrap is-wide"><table>
+</div><p>These two are the release: <code>EVENT_BOX = false</code>, <code>LIVE_ADS = true</code>. See <a href="/kotlin-artisan/recipes/release/">Ship a Release</a>.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>ads.kt</summary>
+
+<div class="table-wrap is-wide"><table>
 <thead>
 <tr>
 <th>Switch</th>
@@ -164,9 +227,13 @@ and Bootstrap re-export it as <code>api</code>). <code>Anim</code> reads <code>A
 </tbody></table>
 </div><p><code>ADS_ENABLED</code> is the build&#39;s switch. A premium user is the app&#39;s own rule, set at run time:
 <code>Bootstrap.setAds { setEnabled { !Premium.active } }</code>. Ads show only when both say yes.</p>
-<h3 id="features-kt-feature-flags">features.kt: feature flags</h3><p>One line per flag: <code>val NEW_EDITOR by flag(false)</code>, read with <code>FeaturesConfig.NEW_EDITOR.isOn</code>. Remote Config can
-turn it on for everyone and <a class="term" href="/kotlin-artisan/architecture/flags/"><code>artisan app:flag</code></a> on your phone. See <a href="/kotlin-artisan/architecture/flags/">Feature flags</a>.</p>
-<h3 id="splash-kt">splash.kt</h3><div class="table-wrap is-wide"><table>
+</details>
+
+
+
+<details class="custom-block details"><summary>splash.kt</summary>
+
+<div class="table-wrap is-wide"><table>
 <thead>
 <tr>
 <th>Switch</th>
@@ -195,7 +262,13 @@ turn it on for everyone and <a class="term" href="/kotlin-artisan/architecture/f
 <td>The shortest it shows. <code>0</code> = off</td>
 </tr>
 </tbody></table>
-</div><h3 id="language-kt">language.kt</h3><div class="table-wrap is-wide"><table>
+</div></details>
+
+
+
+<details class="custom-block details"><summary>language.kt</summary>
+
+<div class="table-wrap is-wide"><table>
 <thead>
 <tr>
 <th>Switch</th>
@@ -224,7 +297,13 @@ turn it on for everyone and <a class="term" href="/kotlin-artisan/architecture/f
 <td>The longest the loader shows</td>
 </tr>
 </tbody></table>
-</div><h3 id="anim-kt">anim.kt</h3><div class="table-wrap is-wide"><table>
+</div></details>
+
+
+
+<details class="custom-block details"><summary>anim.kt</summary>
+
+<div class="table-wrap is-wide"><table>
 <thead>
 <tr>
 <th>Switch</th>
@@ -253,25 +332,53 @@ turn it on for everyone and <a class="term" href="/kotlin-artisan/architecture/f
 <td>How list rows come in: <code>FADE</code>, <code>SLIDE_UP</code>, <code>SLIDE_START</code>, <code>POP</code>, <code>ZOOM</code>, <code>NONE</code></td>
 </tr>
 </tbody></table>
-</div><h3 id="gdpr-kt-logging-kt-firebase-kt-events-kt">gdpr.kt, logging.kt, firebase.kt, events.kt</h3><p>The consent form while testing (<code>DEBUG_GEOGRAPHY</code>, <code>RESET_ON_START</code>); logcat (<code>TIMBER</code>, <code>VOLUME</code>, the tags,
+</div></details>
+
+
+
+<details class="custom-block details"><summary>gdpr.kt, logging.kt, firebase.kt and events.kt</summary>
+
+<p>The consent form while testing (<code>DEBUG_GEOGRAPHY</code>, <code>RESET_ON_START</code>); logcat (<code>TIMBER</code>, <code>VOLUME</code>, the tags,
 <code>FAIL_RELEASE_ON_RAW_LOGS</code>); Crashlytics and Remote Config (<code>CRASHLYTICS_IN_DEBUG</code>, <code>REMOTE_LIVE_UPDATES</code>,
 <code>AWAIT_REMOTE_FETCH_MILLIS</code>, <code>REMOTE_AUDIT_IN_RELEASE</code>, ...); the event box (<code>BOX_SESSION_HOURS</code>, <code>BOX_BYPASS</code>, the
 bypass lists). Each file says what every line does. The module&#39;s own <code>README.md</code> has the full table.</p>
-<h2 id="a-new-switch">A new switch</h2><p>The files are yours, so a switch of your own is one more line, in the file of its concern and the region it belongs to:</p>
-<div class="code-block"><div class="code-title" title="config/language.kt">config/language.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">// region 🌐 Loader
-val LOADER = LangLoader.RADAR
-const val LOADER_MAX_MILLIS = 3000L
-const val LOADER_HAPTIC = true
-// endregion</code></pre></div></div><p>That&#39;s all. The rest of the app reads it as <code>LanguageConfig.LOADER_HAPTIC</code>. Three habits keep the folder easy to read:</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>Who reads it, exactly?</summary>
+
 <ul>
-<li><code>const val NAME</code> in capitals, one per line, so Gradle can read it too.</li>
-<li>A choice of more than two is an enum next to it (<code>LangLoader</code>, <code>ListStyle</code>): a new kind is one value and one
-<code>when</code> branch. The same line can pick a whole implementation: <a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a>.</li>
-<li>A new concern gets a new file: <code>config/billing.kt</code> with <code>object BillingConfig</code>.</li>
+<li><strong>Kotlin.</strong> Config is the lowest module: <code>common</code>, <code>anim</code>, <code>firebase</code>, <code>ads</code> and the features all see it (Firebase
+and Bootstrap re-export it as <code>api</code>). <code>Anim</code> reads <code>AnimConfig</code> itself; <code>AdsConstant.APP_ID</code> is <code>AdsConfig.APP_ID</code>.</li>
+<li><strong>Gradle.</strong> <code>debug_config.gradle</code> (applied by the app) reads every <code>config/*.kt</code> as text, so the manifest gets
+<code>${admobAppId}</code> and every release build checks <code>AppConfig.EVENT_BOX</code>, <code>AppConfig.LIVE_ADS</code>, <code>AdsConfig.APP_ID_LIVE</code>,
+<code>AdsConfig.ADS_ENABLED</code> and <code>FirebaseConfig.REMOTE_AUDIT_IN_RELEASE</code>. It also puts every flag of <code>features.kt</code> in
+<code>remote_config.json</code>. That&#39;s why each switch is a one-line <code>const val</code>.</li>
 </ul>
-<p>The files are yours: artisan writes each one once and never changes a value. When a newer artisan adds a switch,
-<a class="term" href="/kotlin-artisan/integrations/firebase/"><code>make:firebase</code></a> / <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a> add it at the end of the file in a <code>➕ Added by artisan</code> region.</p>
-<h2 id="from-appswitches">From AppSwitches</h2><p>Before 0.26.0 every switch was in one <code>AppSwitches.kt</code> in the Firebase module. <code>make:firebase</code> or <code>make:ads</code> on such an
+</details>
+
+
+
+<details class="custom-block details"><summary>Where is it on disk?</summary>
+
+<div class="tree-d"><div class="td-name td-root is-dir"><span>config/src/main/java/com/demo/photocraft/config/</span></div><div class="td-name"><span>app.kt</span></div><div class="td-note">AppConfig</div><div class="td-name"><span>ads.kt</span></div><div class="td-note">AdsConfig</div><div class="td-name"><span>splash.kt</span></div><div class="td-note">SplashConfig</div><div class="td-name"><span>…</span></div><div class="td-note">One object per file, named after it</div></div><p>It&#39;s a module of its own, <code>:config</code>, next to <code>app/</code> and <code>ai/</code>: Laravel&#39;s <code>config/</code> folder, for Android. An app made with 0.26.0 has it
+at <code>:core:foundation:config</code>. It stays there: every command finds it in either place.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>What does a newer artisan do to my values?</summary>
+
+<p>Nothing. artisan writes each file once and never changes a value. When a newer artisan has a new switch, <a class="term" href="/kotlin-artisan/integrations/firebase/"><code>make:firebase</code></a> and
+<a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a> add it at the end of the file, in a <code>➕ Added by artisan</code> region.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>My app still has AppSwitches.kt</summary>
+
+<p>Before 0.26.0 every switch was in one <code>AppSwitches.kt</code> in the Firebase module. <code>make:firebase</code> or <code>make:ads</code> on such an
 app makes the config module, moves every value to its file, rewrites each <code>AppSwitches.X</code> in your code with its import,
 then deletes <code>AppSwitches.kt</code>. A switch of your own goes to <code>config/app.kt</code>. A second run changes nothing.</p>
 <div class="table-wrap"><table>
@@ -318,51 +425,54 @@ then deletes <code>AppSwitches.kt</code>. A switch of your own goes to <code>con
 <td><code>EventsConfig.<wbr>BOX_SESSION_HOURS</code>, <code>BOX_BYPASS</code>, <code>BYPASS_*</code>, <code>ALWAYS_SHOW</code></td>
 </tr>
 </tbody></table>
-</div><h2 id="rules">Rules</h2><ul>
-<li>Change a switch in its file, never in the code that reads it.</li>
-<li>One concern, one file. A switch two features share goes in <code>app.kt</code>.</li>
-<li>No logic here: values only. The code that acts on a value lives in the module that owns the feature.</li>
-</ul>
+</div></details>
+
+
+<h2 id="from-here">From here</h2><p>A switch that changes without a new version is <a href="/kotlin-artisan/architecture/flags/">a feature flag</a>. And when one line should pick a whole
+implementation, you <a href="/kotlin-artisan/architecture/drivers/">swap a driver</a>.</p>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -381,23 +491,24 @@ then deletes <code>AppSwitches.kt</code>. A switch of your own goes to <code>con
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -468,10 +579,12 @@ then deletes <code>AppSwitches.kt</code>. A switch of your own goes to <code>con
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -536,7 +649,7 @@ then deletes <code>AppSwitches.kt</code>. A switch of your own goes to <code>con
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -571,6 +684,12 @@ then deletes <code>AppSwitches.kt</code>. A switch of your own goes to <code>con
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -598,12 +717,12 @@ then deletes <code>AppSwitches.kt</code>. A switch of your own goes to <code>con
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -632,17 +751,17 @@ then deletes <code>AppSwitches.kt</code>. A switch of your own goes to <code>con
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

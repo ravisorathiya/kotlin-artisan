@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/database.md dce4d548e311 -->
+  <!-- written by site/pages.js from content/basics/database.md b30511fe10cd -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Room database setup in Kotlin · kotlin-artisan</title>
@@ -21,7 +21,7 @@
   <meta name="twitter:description" id="tw-desc" content="Generate a Room database for Android: entities, DAOs with Flow, migrations, one shared instance, and an in-memory database for tests.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
   <script type="application/ld+json">
-  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Database","description":"Generate a Room database for Android: entities, DAOs with Flow, migrations, one shared instance, and an in-memory database for tests.","url":"https://ravisorathiya.github.io/kotlin-artisan/basics/database/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"The basics"},{"@type":"ListItem","position":3,"name":"Database","item":"https://ravisorathiya.github.io/kotlin-artisan/basics/database/"}]}]
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Database","description":"Generate a Room database for Android: entities, DAOs with Flow, migrations, one shared instance, and an in-memory database for tests.","url":"https://ravisorathiya.github.io/kotlin-artisan/basics/database/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"The Basics"},{"@type":"ListItem","position":3,"name":"Database","item":"https://ravisorathiya.github.io/kotlin-artisan/basics/database/"}]}]
   </script>
   <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
 
@@ -54,17 +54,27 @@ table. One command writes both, and the editor&#39;s repository takes <code>Phot
 </div></div>
 
 
-<p>What the user makes should still be there tomorrow, with or without internet. On Android that means Room, and Room means a
-lot of typing before the first row is saved: an entity, a DAO, a database class, a singleton that&#39;s safe between threads,
-and a migration for every change.</p>
+
+<div class="picture"><p class="picture-label">Picture this</p>
+
+<p>A cupboard with labelled drawers: photos in one, albums in the next. When you add a drawer, you don&#39;t throw away what&#39;s in the
+others.</p>
+</div>
+
+
+<p>What the user makes belongs in one, so it&#39;s still there tomorrow, with or without internet. On Android that cupboard is Room, and it&#39;s
+a lot of carpentry before the first row is saved: an entity, a DAO, a database class, a singleton that&#39;s safe between threads,
+and a <strong>migration</strong> for every drawer you add later.</p>
 <p><code>make:database</code> asks what you want to keep and writes all of it, as <code>:core:foundation:database</code>:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:database</code></pre></div></div><div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">Database name? [photo_craft.db] ›
 Tables? (comma separated, e.g. photo, album) › photos, albums
 Columns for photo? (name or name:type, types string/int/long/bool/float/double/date) › title, path, sizeBytes:long, favourite:bool
 Columns for album? › name, cover:string?</code></pre></div></div><p>Those four answers are the whole setup. If you&#39;d rather not be asked, for a script or an agent, give them up front:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:database --name photos --tables photo,album --columns &quot;photo=title,path,sizeBytes:long;album=name&quot;</code></pre></div></div><p>It needs the <a href="/kotlin-artisan/architecture/modules/">multi-module app</a>, because the database is handed out through <code>:domain</code> and <code>:data</code>.</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>A new cupboard is one line. So is the next drawer:</p>
+<div class="live"></div><p>Hear &quot;it should still be there tomorrow&quot;? Your fingers type <code>make:database</code>.</p>
 <h2 id="what-it-writes">What it writes</h2><p>Each table gets a folder with its entity and its DAO. The rest is written once for the whole app:</p>
-<div class="tree-d"><div class="td-name td-root is-dir"><span>core/foundation/database/</span></div><div class="td-name"><span>build.gradle.kts</span></div><div class="td-note">Room + KSP, in your build's style (catalog or not, Kotlin or Groovy DSL)</div><div class="td-name is-dir"><span>schemas/</span></div><div class="td-note">Each version's schema, written by Room on build: commit it</div><div class="td-name is-dir"><span>src/main/java/&lt;app&gt;/database/</span></div><div class="td-note"></div><div class="td-name"><span>AppDatabase.kt</span></div><div class="td-note">The tables, the version, create() and inMemory()</div><div class="td-name"><span>Converters.kt</span></div><div class="td-note">Date ↔ Long (yours: add more)</div><div class="td-name"><span>migrations/Migrations.kt</span></div><div class="td-note">Every schema change, in order (yours)</div><div class="td-name"><span>photo/Photo.kt</span></div><div class="td-note">@Entity: id, your columns, createdAt</div><div class="td-name"><span>photo/PhotoDao.kt</span></div><div class="td-note">all(): Flow, byId, save (@Upsert), delete, clear</div><div class="td-name"><span>album/…</span></div><div class="td-note"></div><div class="td-name td-root is-dir"><span>config/…/database.kt</span><span class="td-note">DatabaseConfig: NAME, DESTRUCTIVE_IN_DEBUG</span></div><div class="td-name td-root is-dir"><span>data/…/DatabaseServiceProvider.kt</span><span class="td-note">ONE AppDatabase (singleton), a bind per DAO</span></div><div class="td-name td-root is-dir"><span>app/…/Providers.kt</span><span class="td-note">+ DatabaseServiceProvider(app),</span></div></div><h2 id="how-it-connects">How it connects</h2><ol class="story"><li class="st-step"><span class="st-dot">1</span><div class="st-words"><strong>The app starts</strong><p>The database is registered. Nothing opens yet, so the start stays fast.</p></div><code class="st-code">Container.boot(Providers.all(app))</code></li><li class="st-step"><span class="st-dot">2</span><div class="st-words"><strong>Something asks for photos</strong><p>Now the database is made, once, and kept.</p></div><code class="st-code">singleton&lt;AppDatabase&gt; { }</code></li><li class="st-step"><span class="st-dot">3</span><div class="st-words"><strong>The repository gets its DAO</strong><p>As a constructor parameter. It never sees the database.</p></div><code class="st-code">PhotoRepositoryImpl(dao = get())</code></li><li class="st-step"><span class="st-dot">4</span><div class="st-words"><strong>The ViewModel listens</strong><p><code>all()</code> is a Flow: it speaks up on every change.</p></div><code class="st-code">dao.all()</code></li><li class="st-step"><span class="st-dot">5</span><div class="st-words"><strong>The user saves, the list updates</strong><p>By itself. Nobody calls refresh.</p></div><code class="st-code">dao.save(photo)</code></li></ol><p>There&#39;s one database for the whole app, and this is the file that makes sure of it. <a href="/kotlin-artisan/architecture/container/">The container</a>
+<div class="tree-d"><div class="td-name td-root is-dir"><span>core/foundation/database/</span></div><div class="td-name"><span>build.gradle.kts</span></div><div class="td-note">Room + KSP, in your build's style (catalog or not, Kotlin or Groovy DSL)</div><div class="td-name is-dir"><span>schemas/</span></div><div class="td-note">Each version's schema, written by Room on build: commit it</div><div class="td-name is-dir"><span>src/main/java/&lt;app&gt;/database/</span></div><div class="td-note"></div><div class="td-name"><span>AppDatabase.kt</span></div><div class="td-note">The tables, the version, create() and inMemory()</div><div class="td-name"><span>Converters.kt</span></div><div class="td-note">Date ↔ Long (yours: add more)</div><div class="td-name"><span>migrations/Migrations.kt</span></div><div class="td-note">Every schema change, in order (yours)</div><div class="td-name"><span>photo/Photo.kt</span></div><div class="td-note">@Entity: id, your columns, createdAt</div><div class="td-name"><span>photo/PhotoDao.kt</span></div><div class="td-note">all(): Flow, byId, save (@Upsert), delete, clear</div><div class="td-name"><span>album/…</span></div><div class="td-note"></div><div class="td-name td-root is-dir"><span>config/…/database.kt</span><span class="td-note">DatabaseConfig: NAME, DESTRUCTIVE_IN_DEBUG</span></div><div class="td-name td-root is-dir"><span>data/…/DatabaseServiceProvider.kt</span><span class="td-note">ONE AppDatabase (singleton), a bind per DAO</span></div><div class="td-name td-root is-dir"><span>app/…/Providers.kt</span><span class="td-note">+ DatabaseServiceProvider(app),</span></div></div><h2 id="how-it-connects">How it connects</h2><div class="walk is-ordered"><div class="walk-row"><div class="walk-words"><strong>The app starts</strong><p>The database is registered. Nothing opens yet, so the start stays fast.</p></div><div class="walk-code"><code>Container.boot(Providers.all(app))</code></div></div><div class="walk-row"><div class="walk-words"><strong>Something asks for photos</strong><p>Now the database is made, once, and kept.</p></div><div class="walk-code"><code>singleton&lt;AppDatabase&gt; { }</code></div></div><div class="walk-row"><div class="walk-words"><strong>The repository gets its DAO</strong><p>As a constructor parameter. It never sees the database.</p></div><div class="walk-code"><code>PhotoRepositoryImpl(dao = get())</code></div></div><div class="walk-row"><div class="walk-words"><strong>The ViewModel listens</strong><p><code>all()</code> is a Flow: it speaks up on every change.</p></div><div class="walk-code"><code>dao.all()</code></div></div><div class="walk-row"><div class="walk-words"><strong>The user saves, the list updates</strong><p>By itself. Nobody calls refresh.</p></div><div class="walk-code"><code>dao.save(photo)</code></div></div></div><p>There&#39;s one database for the whole app, and this is the file that makes sure of it. <a href="/kotlin-artisan/architecture/container/">The Container</a>
 runs the <code>singleton</code> line the first time something asks, and hands out the same database after that:</p>
 <div class="code-block"><div class="code-title" title="data/.../DatabaseServiceProvider.kt">data/.../DatabaseServiceProvider.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class DatabaseServiceProvider(private val app: Context) : ServiceProvider {
     override fun register() {
@@ -173,44 +183,47 @@ put it behind an interface so you can <a href="/kotlin-artisan/architecture/driv
 the Room and KSP plugins when nothing else uses them. It stops while your code still uses the database.</p>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -229,23 +242,24 @@ the Room and KSP plugins when nothing else uses them. It stops while your code s
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -316,10 +330,12 @@ the Room and KSP plugins when nothing else uses them. It stops while your code s
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -384,7 +400,7 @@ the Room and KSP plugins when nothing else uses them. It stops while your code s
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -419,6 +435,12 @@ the Room and KSP plugins when nothing else uses them. It stops while your code s
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -446,12 +468,12 @@ the Room and KSP plugins when nothing else uses them. It stops while your code s
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -480,17 +502,17 @@ the Room and KSP plugins when nothing else uses them. It stops while your code s
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

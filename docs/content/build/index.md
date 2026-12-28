@@ -5,8 +5,8 @@ command or two and a few lines of your own code. Every other page in these docs 
 there is what you built here.
 
 ::: demo PhotoCraft in one look
-A photo editor in 12 languages, light and dark, with ads, events, Remote Config and a signed release. About thirty
-lines of it are yours. artisan writes the rest.
+A photo editor in 12 languages, light and dark, with ads, events, Remote Config and a signed release. About two hundred
+lines of it are yours, half of them layouts. artisan writes the rest, and every line you type is on these pages.
 :::
 
 ## The screens
@@ -24,7 +24,7 @@ Three screens are the app itself, and each shows an ad and logs one tap that mat
 |---|---|---|---|
 | Gallery | The phone's photos, in a grid | A banner | `gallery_photo_click` |
 | Editor | The photo, a brightness slider, Save | A native, switched from Remote Config | `editor_save_click` |
-| Preview | The result, Export and Share | An interstitial before it opens | `preview_export_click` |
+| Preview | The result, and Export to save it | An interstitial before it opens | `preview_export_click` |
 
 ## The project
 

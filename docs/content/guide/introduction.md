@@ -6,7 +6,7 @@ brings them to Kotlin and Android. Learned from DHH and Taylor Otwell. Ideas and
 
 ::: tip A steering wheel for your code
 Think of artisan as a steering wheel: you or your agent drive, and artisan keeps the code on one road.
-[The steering wheel](#/guide/steering-wheel).
+[The Steering Wheel](#/guide/steering-wheel).
 :::
 
 Think of your last Android app. How many days went by before you wrote the first line that made it *that* app? Firebase, ads, a
@@ -37,7 +37,7 @@ Before you create a file by hand, ask artisan. There's a verb for most of what y
 | **See** what the app has | `artisan about` | `route:list`, `config:show`, `list:pipes`, `list:todo` |
 | **Check** it before a commit | `artisan check:` | `check:strings`, `check:events`, `doctor` |
 | **Try** it on a phone | `artisan app:` | `app:install`, `app:dark`, `app:shot`, `app:logcat` |
-| **Ship** it | `artisan make:aab` | `bump`, `make:apk --release` |
+| [**Ship** it](#/recipes/build) | `artisan make:aab` | `bump`, `make:apk --release` |
 | **Take it out** again | `artisan purge` | `purge ads`, `purge undo` |
 
 Don't know the name? Type `artisan` and start typing what you want, or `artisan find dark`. Your agent works the same
@@ -64,7 +64,7 @@ Here's what you no longer build yourself:
 
 ::: steps
 ### Getting started
-[Install it](#/guide/installation).
+[Install it](#/guide/installation). Do you have an app already? [Add artisan to it](#/guide/existing-app), one module at a time.
 
 ### Build PhotoCraft
 [Five short steps](#/build/) build one real app, a photo editor: screens, ads, events, a signed release. Every other

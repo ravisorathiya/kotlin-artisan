@@ -1,12 +1,17 @@
-# Feature flags
+# Feature Flags
 
 ::: tip Ship it off, turn it on later.
 A flag is one line in `config/features.kt`. The code checks `.isOn`. Remote Config turns it on for everyone, or for a
 share of users, with no new release. Your phone can try it first.
 :::
 
-The new editor is half done, and a crash fix has to go out today. You could keep them on two branches and merge for a week.
-Or you ship both, with the editor switched off.
+::: picture
+You're building a new room, and the family still lives in the house. So the door stays shut while you work. When the room is ready
+you open it, for a few guests first, then for everybody.
+:::
+
+A flag is that door. PhotoCraft's new editor is half done, and a crash fix has to go out today: ship both, with the editor's
+door shut.
 
 Laravel has Pennant for this. An artisan app has `FeaturesConfig`, in the config folder next to every other switch:
 
@@ -33,6 +38,16 @@ Routes.FILTERS opens FiltersActivity::class onlyWhen FeaturesConfig.NEW_FILTERS
 ```
 
 No library and no setup: the config module has `flag()`, and `Analytics.init` connects it to Remote Config.
+
+## The command to remember
+
+The door is shut for everybody. Open it on your own phone, and walk in first:
+
+```live
+app:flag new_editor on
+```
+
+Hear "can I see it already?" Your fingers type `app:flag`.
 
 ## Who decides
 
@@ -86,7 +101,7 @@ artisan about                  # the flags, in the artisan section
 - A flag guards a whole feature at its entry: the button, [the route](#/architecture/navigation), the screen. Not a hundred `if`s inside it.
 - Test both values: `Flags.fake(flag, true)` and `Flags.fake(flag, false)`.
 - When it's on for everyone and staying, delete the flag, its `if`s and its Remote Config key.
-- Ads have their own master switch, `AdsConfig.ADS_ENABLED` ([The config folder](#/architecture/configuration)):
+- Ads have their own master switch, `AdsConfig.ADS_ENABLED` ([The Config Folder](#/architecture/configuration)):
   a flag is for a feature, not for ads.
 
 ## From here

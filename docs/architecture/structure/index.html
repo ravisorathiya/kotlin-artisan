@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/structure.md 375058683ec7 -->
+  <!-- written by site/pages.js from content/architecture/structure.md 4eb4f2708581 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android modular project structure · kotlin-artisan</title>
@@ -21,7 +21,7 @@
   <meta name="twitter:description" id="tw-desc" content="A layered module structure for Android apps in Kotlin: foundation, integration and platform modules, what each one owns, and which may depend on which.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
   <script type="application/ld+json">
-  [{"@context":"https://schema.org","@type":"TechArticle","headline":"The structure","description":"A layered module structure for Android apps in Kotlin: foundation, integration and platform modules, what each one owns, and which may depend on which.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/structure/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"The structure","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/structure/"}]}]
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"The Structure","description":"A layered module structure for Android apps in Kotlin: foundation, integration and platform modules, what each one owns, and which may depend on which.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/structure/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"The Structure","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/structure/"}]}]
   </script>
   <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
 
@@ -47,153 +47,210 @@
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
 <noscript>
-  <main class="doc prose"><h1 id="the-structure">The structure</h1><p>In a year this app will have thirty screens and four SDKs. What decides if it&#39;s still easy to change is not the code in each
-part. It&#39;s which part knows about which.</p>
-<p>A <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> project is the app, <a class="term" href="/kotlin-artisan/architecture/configuration/"><code>:config</code></a> (every switch) and eleven core modules in three layers, with one rule. <strong>A module
-depends only on its own layer or the ones below it</strong>: platform → integration → foundation. That keeps every module small, and
-lets you take the same <code>core/</code> folder to your next app:</p>
-<div class="layers"><section><header><strong>Your app</strong><span>screens and features. It asks for one module, <code>bootstrap</code>, and gets the rest</span></header><div><p><code>:app</code>the launcher, <code>boot/</code>, your screens</p><p><code>:config</code>every switch, one file per concern</p></div></section><section><header><strong>Platform</strong><span>what every screen plugs into</span></header><div><p><code>base</code><code>BaseActivity</code>, <code>BaseViewModel</code>, routes</p><p><code>pipeline</code>what a screen can do, one pipe each</p><p><code>bootstrap</code>starts everything, once</p></div></section><section><header><strong>Integration</strong><span>one SDK each, wrapped</span></header><div><p><code>firebase</code>events, logs, crashes, Remote Config</p><p><code>ads</code>every ad format</p><p><code>playstore</code>in-app update and review</p></div></section><section><header><strong>Foundation</strong><span>no SDK of ads or Firebase in here</span></header><div><p><code>common</code>small helpers</p><p><code>prefs</code>saved settings</p><p><code>anim</code>every animation</p><p><code>theme</code>the colours, light and dark</p><p><code>network</code>HTTP that never throws</p></div></section></div><p>Read it from the top: each layer may use the ones under it, never the ones above.</p>
-<p>What goes <em>inside</em> them, problem by problem: <a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a>.</p>
-<h2 id="the-modules">The modules</h2><p>Looking for a function and not sure who owns it? This table answers that:</p>
+  <main class="doc prose"><h1 id="the-structure">The Structure</h1><div class="picture"><p class="picture-label">Picture this</p>
+
+<p>Your bedroom needs the wiring in the cellar. The cellar doesn&#39;t need your bedroom. So you can redo the bedroom whenever you
+like, and the lights stay on.</p>
+</div>
+
+
+<p>An artisan app is built like that house. Your screens are upstairs, and they use what&#39;s below them. What&#39;s below never knows
+who lives upstairs.</p>
+<h2 id="the-problem">The problem</h2><p>Most apps start as one big room. The gallery calls the ads, the ads ask which screen is open, and the theme knows about both.
+It works, until you change one of them and something breaks on the other side of the app.</p>
+<p>What makes that app hard to change isn&#39;t its code. It&#39;s that <strong>everything knows about everything</strong>.</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>You could draw the floors yourself and hope everybody respects them. Or you let one command build the house:</p>
+<div class="live"></div><p>The floors are there before your first screen is.</p>
+<h2 id="what-it-adds">What it adds</h2><p>Four floors. From the top, the way you&#39;d walk through them:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>Your screens</strong><p>Gallery, editor, settings. What your users see, and what you write.</p></div><div class="walk-code"><code>app/ · feature/</code></div></div><div class="walk-row"><div class="walk-words"><strong>How screens behave</strong><p>What every screen starts with, and what it can do.</p></div><div class="walk-code"><code>core/platform/</code></div></div><div class="walk-row"><div class="walk-words"><strong>The outside world</strong><p>Ads, Firebase, the Play Store: one small module each.</p></div><div class="walk-code"><code>core/integration/</code></div></div><div class="walk-row"><div class="walk-words"><strong>Small tools</strong><p>Clicks, colours, animations, saved settings.</p></div><div class="walk-code"><code>core/foundation/</code></div></div></div><p>And next to the stairs hangs the fuse box, <a href="/kotlin-artisan/architecture/configuration/"><code>config/</code></a>: the switches, which any floor may read.</p>
+<h2 id="how-it-connects">How it connects</h2><p>There&#39;s one rule, and it&#39;s the whole architecture: <strong>you may call down, never up.</strong> Watch it in PhotoCraft. The editor opens and
+wants an ad, so your screen says one line:</p>
+<div class="code-block"><div class="code-title" title="EditorActivity.kt">EditorActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">Ads.native(this, AdPlacements.editor, binding.editorAd)</code></pre></div></div><p>Each floor does its part: <code>ads</code> loads the ad, <code>firebase</code> logs it, <code>theme</code> gives it your colours.</p>
+<p>Your screen doesn&#39;t know which ad SDK is behind that line. And <code>ads</code> has no idea there&#39;s an editor: it got a place to fill, and
+that was enough. That&#39;s how the dots connect, always downwards.</p>
+<h2 id="what-you-win">What you win</h2><p>Now go back to the problem, and change something:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>You change</th>
+<th>You touch</th>
+<th>What stays as it was</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The editor</td>
+<td>Its own files</td>
+<td>Everything below</td>
+</tr>
+<tr>
+<td>The ad SDK</td>
+<td>The <code>ads</code> module</td>
+<td>Every screen</td>
+</tr>
+<tr>
+<td>The brand colour</td>
+<td>One file in <code>theme</code></td>
+<td>Every layout</td>
+</tr>
+<tr>
+<td>The whole app: you start a second one</td>
+<td>Your screens</td>
+<td>All of <code>core/<wbr></code></td>
+</tr>
+</tbody></table>
+</div><p>The lower the floor, the more people live above it. So take the most care at the bottom.</p>
+<h2 id="where-does-mine-go">Where does mine go?</h2><p>You&#39;re about to write something new. Ask from the top, and stop at the first yes:</p>
+<ol>
+<li><strong>Is it about photos</strong>, or whatever this app is for? It&#39;s yours: <a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature</code></a> or <a class="term" href="/kotlin-artisan/basics/screens/#add-a-screen"><code>make:screen</code></a>.</li>
+<li><strong>Could any screen want it?</strong> It&#39;s a behaviour: <a href="/kotlin-artisan/architecture/pipeline/"><code>make:pipe</code></a>.</li>
+<li><strong>Does it talk to somebody else&#39;s SDK?</strong> Give it a module of its own in <code>core/integration/</code>, and start it from <a class="term" href="/kotlin-artisan/architecture/lifecycle/"><code>Bootstrap</code></a>.</li>
+<li><strong>Would another app want it too?</strong> It&#39;s a tool: <code>core/foundation/</code>.</li>
+</ol>
+<p>By problem, with the code before and after: <a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a>.</p>
+<h2 id="to-look-things-up">To look things up</h2><p>You don&#39;t need these to understand the house. Come back when you&#39;re looking for something.</p>
+<details class="custom-block details"><summary>Which module has the function I need?</summary>
+
 <div class="table-wrap is-wide"><table>
 <thead>
 <tr>
 <th>Module</th>
-<th>Package</th>
-<th>What it owns</th>
-<th>Page</th>
+<th>Ask it for</th>
+<th>Guide</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><code>:config</code></td>
-<td><code>&lt;app&gt;.<wbr>config</code></td>
-<td>Every switch: <code>app.<wbr>kt</code>, <code>ads.<wbr>kt</code>, <code>splash.<wbr>kt</code>, <code>language.<wbr>kt</code>, <code>anim.<wbr>kt</code>, ... (<code>AppConfig</code>, <code>AdsConfig</code>, ...)</td>
-<td><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></td>
+<td><code>bootstrap</code></td>
+<td><code>Bootstrap</code>: starts the others and connects them</td>
+<td><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></td>
 </tr>
 <tr>
-<td><code>:core:foundation:common</code></td>
-<td><code>&lt;app&gt;.<wbr>common</code></td>
-<td><code>onClick</code>, <code>toast</code>, <code>16.<wbr>dp</code>, <code>start&lt;X&gt;(<wbr>)</code>, <code>edgeToEdge</code>, <code>isOnline</code>, <code>themeColor</code></td>
-<td><a href="/kotlin-artisan/basics/helpers/">Helpers</a></td>
+<td><code>base</code></td>
+<td><code>BaseActivity</code>, <code>BaseViewModel</code>, <code>screenViewModel { }</code>, <code>ScreenConfig</code>, <code>Routes</code>, <code>AppLocale</code></td>
+<td><a href="/kotlin-artisan/basics/screens/">Screens</a></td>
 </tr>
 <tr>
-<td><code>:core:foundation:prefs</code></td>
-<td><code>&lt;app&gt;.<wbr>prefs</code></td>
-<td><code>PrefStore</code>, <code>AppPrefs</code></td>
-<td><a href="/kotlin-artisan/basics/preferences/">Preferences</a></td>
+<td><code>pipeline</code></td>
+<td>The pipes, and <code>pipeline.<wbr>kt</code>, which says when each one runs</td>
+<td><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></td>
 </tr>
 <tr>
-<td><code>:core:foundation:anim</code></td>
-<td><code>&lt;app&gt;.<wbr>anim</code></td>
-<td><code>fadeIn</code>, <code>pulse</code>, <code>startWith</code>, <code>animateItems</code>, the guide tour, <code>RadarLoader</code></td>
-<td><a href="/kotlin-artisan/basics/animation/">Animation</a></td>
-</tr>
-<tr>
-<td><code>:core:foundation:network</code></td>
-<td><code>&lt;app&gt;.<wbr>network</code></td>
-<td><code>Network.<wbr>api&lt;T&gt;(<wbr>baseUrl)</code>, <code>safeCall { }</code>, <code>ApiResult</code> (Retrofit, OkHttp, Gson)</td>
-<td><a href="/kotlin-artisan/basics/network/">Network</a></td>
-</tr>
-<tr>
-<td><code>:core:foundation:theme</code></td>
-<td><code>&lt;app&gt;.<wbr>theme</code></td>
-<td>The <code>?attr/<wbr>app*</code> scheme, <code>app_colors.<wbr>xml</code>, <code>AppTheme</code></td>
-<td><a href="/kotlin-artisan/basics/theme/">Theme</a></td>
-</tr>
-<tr>
-<td><code>:core:integration:firebase</code></td>
-<td><code>&lt;app&gt;.<wbr>firebase</code></td>
+<td><code>firebase</code></td>
 <td><code>firebaseEvent</code>, <code>logging</code>, <code>Crash</code>, <code>RemoteConfig</code>, <code>AdsConstant</code></td>
 <td><a href="/kotlin-artisan/integrations/firebase/">Firebase</a></td>
 </tr>
 <tr>
-<td><code>:core:integration:ads</code></td>
-<td><code>&lt;app&gt;.<wbr>ads</code></td>
-<td><code>Ads.<wbr>*</code>, <code>AdPlacements</code>, the exit sheet, GDPR, More Apps, <code>AppActions</code></td>
+<td><code>ads</code></td>
+<td><code>Ads</code>, <code>AdPlacements</code>, the exit sheet, GDPR, More Apps, <code>AppActions</code></td>
 <td><a href="/kotlin-artisan/integrations/ads/">Ads</a></td>
 </tr>
 <tr>
-<td><code>:core:integration:playstore</code></td>
-<td><code>&lt;app&gt;.<wbr>playstore</code></td>
+<td><code>playstore</code></td>
 <td><code>InAppUpdate</code>, <code>InAppReview</code></td>
 <td><a href="/kotlin-artisan/integrations/playstore/">Play Store</a></td>
 </tr>
 <tr>
-<td><code>:core:platform:base</code></td>
-<td><code>&lt;app&gt;.<wbr>base</code></td>
-<td><code>BaseActivity</code>, <code>BaseViewModel</code>, <code>BaseAndroidViewModel</code>, <code>screenViewModel { }</code>, <code>ScreenConfig</code>, <code>AppLocale</code>, the routes (<code>Navigator</code>, <code>Routes</code>)</td>
-<td><a href="/kotlin-artisan/basics/screens/">Screens</a></td>
+<td><code>common</code></td>
+<td><code>onClick</code>, <code>toast</code>, <code>16.<wbr>dp</code>, <code>start&lt;X&gt;(<wbr>)</code>, <code>edgeToEdge</code>, <code>isOnline</code>, <code>themeColor</code></td>
+<td><a href="/kotlin-artisan/basics/helpers/">Helpers</a></td>
 </tr>
 <tr>
-<td><code>:core:platform:pipeline</code></td>
-<td><code>&lt;app&gt;.<wbr>pipeline</code></td>
-<td>The screen pipes (<code>object XPipe : ScreenPipe</code>), <code>pipeline.<wbr>kt</code> (when each runs), the window verbs</td>
-<td><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></td>
+<td><code>theme</code></td>
+<td>The <code>?attr/<wbr>app*</code> colours, <code>app_colors.<wbr>xml</code>, <code>AppTheme</code></td>
+<td><a href="/kotlin-artisan/basics/theme/">Theme</a></td>
 </tr>
 <tr>
-<td><code>:core:platform:bootstrap</code></td>
-<td><code>&lt;app&gt;.<wbr>bootstrap</code></td>
-<td><code>Bootstrap</code>: starts and connects the others</td>
-<td><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></td>
+<td><code>anim</code></td>
+<td><code>fadeIn</code>, <code>pulse</code>, <code>startWith</code>, <code>animateItems</code>, the guide tour, <code>RadarLoader</code></td>
+<td><a href="/kotlin-artisan/basics/animation/">Animation</a></td>
+</tr>
+<tr>
+<td><code>prefs</code></td>
+<td><code>AppPrefs</code>, <code>PrefStore</code></td>
+<td><a href="/kotlin-artisan/basics/preferences/">Preferences</a></td>
+</tr>
+<tr>
+<td><code>network</code></td>
+<td><code>Network.<wbr>api&lt;T&gt;(<wbr>baseUrl)</code>, <code>safeCall { }</code>, <code>ApiResult</code> (Retrofit, OkHttp, Gson)</td>
+<td><a href="/kotlin-artisan/basics/network/">Network</a></td>
+</tr>
+<tr>
+<td><code>:config</code></td>
+<td><code>AppConfig</code>, <code>AdsConfig</code>, <code>SplashConfig</code>, ... one object per file</td>
+<td><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></td>
 </tr>
 </tbody></table>
-</div><p>The Kotlin package is <code>&lt;app&gt;.&lt;module&gt;</code>. The Gradle namespace (where <code>R</code> and the bindings live) is
-<code>&lt;app&gt;.core.&lt;module&gt;</code>. In <code>boot/</code> the theme&#39;s R is imported as <code>ThemeR</code>.</p>
-<h2 id="the-folders">The folders</h2><p>On disk, the folders follow the layers:</p>
+</div><p>A name tells you the rest. <code>theme</code> is the Gradle module <code>:core:foundation:theme</code>, and its code is in <code>&lt;app&gt;.theme</code>. Its <code>R</code> and
+bindings are in <code>&lt;app&gt;.core.theme</code>, which is why <code>boot/</code> imports that one as <code>ThemeR</code>.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>Where is it on disk?</summary>
+
 <div class="tree-d"><div class="td-name td-root is-dir"><span>PhotoCraft/</span></div><div class="td-name is-dir"><span>app/src/main/java/&lt;pkg&gt;/</span></div><div class="td-note"></div><div class="td-name"><span>App.kt</span></div><div class="td-note">One line: Bootstrap.inject(this)</div><div class="td-name is-dir"><span>boot/</span></div><div class="td-note">The start, one file per concern (AppBoot runs them)</div><div class="td-name is-dir"><span>feature/</span></div><div class="td-note">Splash, language, main, settings, update</div><div class="td-name is-dir"><span>config/</span></div><div class="td-note">Every switch, one file per concern (app.kt, ads.kt, splash.kt...)</div><div class="td-name is-dir"><span>core/</span></div><div class="td-note"></div><div class="td-name is-dir"><span>foundation/</span></div><div class="td-note">Common, prefs, anim, theme, network</div><div class="td-name is-dir"><span>integration/</span></div><div class="td-note">Firebase, ads, playstore</div><div class="td-name is-dir"><span>platform/</span></div><div class="td-note">Base, pipeline, bootstrap</div><div class="td-name is-dir"><span>ai/</span></div><div class="td-note">The agent workspace (skills, plans, event.md, assets/remote_config.json)</div><div class="td-name"><span>settings.gradle.kts</span></div><div class="td-note">The modules, grouped by layer</div></div><p>Each core module has a <code>README.md</code> in its folder: the same reference as its page here, next to the code.</p>
-<p>A multi-module app (<code>make:app --multi</code>) adds <code>feature/main/</code> (Main), <code>domain/</code> and <code>data/</code> next to <code>core/</code>, and
-<a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature</code></a> adds a folder under <code>feature/</code> for each feature. See <a href="/kotlin-artisan/architecture/modules/">Modules and features</a>.</p>
-<h2 id="three-rules">Three rules</h2><p>The layers only hold while everybody keeps to them. Three habits are enough:</p>
+<p>A multi-module app (<a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app --multi</code></a>) adds <code>feature/main/</code> (Main), <code>domain/</code> and <code>data/</code> next to <code>core/</code>, and
+<code>make:feature</code> adds a folder under <code>feature/</code> for each feature.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>What may depend on what, exactly?</summary>
+
 <ul>
-<li><strong>The app has one core dependency.</strong> <code>:core:platform:bootstrap</code> declares the others as <code>api</code>, so every import works
-in <code>:app</code>. Never add <code>project(&quot;:core:integration:ads&quot;)</code> to the app. A feature module does the same: it depends on
-bootstrap only.</li>
-<li><strong>No setup in screens.</strong> Everything is set up once, in <code>boot/</code> and <code>Bootstrap</code>. Screens only call.</li>
-<li><strong>A new SDK gets a module.</strong> Wrap it in <code>core/integration/&lt;name&gt;</code>, start it from <code>Bootstrap</code>, and call it from
-screens. Never add an SDK to <code>:app</code> directly.</li>
+<li><strong>Your screens depend on one core module</strong>, <code>:core:platform:bootstrap</code>. It declares the others as <code>api</code>, so every import works.
+Never add <code>project(&quot;:core:integration:ads&quot;)</code> to the app or to a feature.</li>
+<li><strong>Never add an SDK to <code>:app</code> directly.</strong> Wrap it in <code>core/integration/&lt;name&gt;</code>, and call that.</li>
+<li><strong>No setup in screens.</strong> Everything starts once, in <code>boot/</code> and <code>Bootstrap</code>. Screens only call.</li>
 </ul>
-<h2 id="from-here">From here</h2><p>The rules above keep modules apart. <a href="/kotlin-artisan/architecture/modules/">Modules and features</a> adds yours next to them, and
-<a href="/kotlin-artisan/architecture/container/">the container</a> hands each one what it needs.</p>
+</details>
+
+
+<h2 id="from-here">From here</h2><p>One house, one app. When the app gets several features, each one gets walls of its own:
+<a href="/kotlin-artisan/architecture/modules/">Modules and Features</a>. And if you wonder whether all this order pays off,
+<a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a> follows one app for a year.</p>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -212,23 +269,24 @@ screens. Never add an SDK to <code>:app</code> directly.</li>
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -299,10 +357,12 @@ screens. Never add an SDK to <code>:app</code> directly.</li>
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -367,7 +427,7 @@ screens. Never add an SDK to <code>:app</code> directly.</li>
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -402,6 +462,12 @@ screens. Never add an SDK to <code>:app</code> directly.</li>
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -429,12 +495,12 @@ screens. Never add an SDK to <code>:app</code> directly.</li>
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -463,17 +529,17 @@ screens. Never add an SDK to <code>:app</code> directly.</li>
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

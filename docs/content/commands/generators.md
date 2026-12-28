@@ -50,7 +50,7 @@ It also makes a few choices for you. They're easy to change, and good to know ab
 
 After the colour it asks **Multi-module?** Enter means no, and everything above lands in `:app`. Say yes when the app will grow
 features that shouldn't know each other. Then `:app` is only the launcher, Main moves to `:feature:main`, and `:domain` and
-`:data` hold what the features share. [Modules and features](#/architecture/modules) shows how they talk.
+`:data` hold what the features share. [Modules and Features](#/architecture/modules) shows how they talk.
 
 Already have an app? `make:app` refuses it, so it can't overwrite your work. Use `make:firebase` and `make:ads` there. To see it done
 step by step, follow [Your first app](#/guide/first-app).
@@ -186,7 +186,7 @@ and [Ads](#/integrations/ads). These flags change how they're written:
 
 **On a project that already has the module**, the same command updates it. Files you didn't touch are replaced. A file you
 changed is kept, with the new version next to it as `.new`. `AdPlacements.kt` and your values in `AdsConstant` are never changed;
-only missing keys are added. [Keep a project up to date](#/recipes/update) walks through one.
+only missing keys are added. [Keep a Project Up to Date](#/recipes/update) walks through one.
 
 **It guards your release.** `make:firebase` adds one line to the app's build file, which applies `debug_config.gradle`. From then
 on a release build warns when test ads or the event box are still on (`checkReleaseSwitches`), and fails on `android.util.Log`,
@@ -299,7 +299,7 @@ artisan make:phase "Login fixes"   # the next phase_<n>.md + its overview row
 artisan make:bug --shot            # a bug line in the latest phase, with a screenshot
 ```
 
-How they fit together: [Notes workspace](#/workspace/notes).
+How they fit together: [Notes Workspace](#/workspace/notes).
 
 ## From here
 

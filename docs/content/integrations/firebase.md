@@ -14,7 +14,7 @@ once you've wired in its libraries, its plugins and its start-up code, in every 
 - **Logging** that's loud while you work and silent in a release.
 - **The switches.** `:config` holds what you decide when you build, and `AdsConstant` holds what the console can change.
 
-`make:app` writes it. In an app you already have, one command creates it and wires it into every module:
+`make:app` writes it. In [an app you already have](#/guide/existing-app), one command creates it and wires it into every module:
 
 ```sh
 artisan make:firebase

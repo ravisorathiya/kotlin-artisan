@@ -4,9 +4,12 @@
 PhotoCraft keeps the language and the theme in `AppPrefs`. Its own setting, the last brightness, would be one more line there.
 :::
 
-Every app has a few things to remember between two launches: the language, the theme, whether the first-run screen was
-shown. On plain Android, each one is a key, a default, a Context to open the file with, and an `apply()` that's easy to
-forget.
+::: picture
+A note on the fridge: *back at six*. One line, and whoever comes in later can read it.
+:::
+
+An app has a few notes like that: the language, the theme, whether the first-run screen was shown. On plain Android, each one is
+a key, a default, a Context to open the file with, and an `apply()` that's easy to forget.
 
 In an artisan app, each one is a line in `AppPrefs`. The line holds the key, the type and the default, and the rest of
 your code sees an ordinary variable. It comes with `:core:foundation:prefs`, which `make:app` writes.

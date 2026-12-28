@@ -1,38 +1,56 @@
-# The config folder
+# The Config Folder
 
-"Where do I turn the ads off?" In most apps the answer is a search through four files, and a hope that you found them all.
+::: picture
+The lights go out, and you don't open the walls. You go to the fuse box: every switch in one place, each with its label.
+:::
 
-In an artisan app every switch lives in one module, `:config`, one file per concern. It's Laravel's `config/` folder for
-Android, and it sits at the root of the project next to `app/` and `ai/`. Open the file named after the thing you want to
-change, change one line, build:
+"Where do I turn the ads off?" has the same kind of answer here. Every switch of the app lives in one folder, `config/`, one file
+per concern. You open the file named after the thing you want to change.
 
-```tree
-config/src/main/java/com/example/app/config/
-├── app.kt        AppConfig        The two release flips: EVENT_BOX, LIVE_ADS
-├── ads.kt        AdsConfig        Ads on or off, the AdMob app id, which test units, the wait loader
-├── splash.kt     SplashConfig     How long the splash waits for its ad, the shortest it shows
-├── language.kt   LanguageConfig   First launch, the native preload, the loader
-├── anim.kt       AnimConfig       Motion on/off by kind, speed, the list entrance
-├── gdpr.kt       GdprConfig       The consent form while testing
-├── logging.kt    LoggingConfig    Logcat: Timber, volume, tags, the raw-log check
-├── firebase.kt   FirebaseConfig   Crashlytics and Remote Config
-├── events.kt     EventsConfig     The event box: session, which events it hides
-└── features.kt   FeaturesConfig   Feature flags: val NEW_EDITOR by flag(false)
+## The problem
+
+Settings like to hide where they're used. Each of these looked fine on the day it was written:
+
+```kotlin title="Four files, four switches nobody can find"
+delay(3000)                                   // SplashViewModel.kt: wait for the ad
+val showLoader = true                         // LanguageActivity.kt
+private const val TEST_ADS = true             // AdsManager.kt: TODO false before release!!!
+animator.duration = 300 * 2                   // PhotoAdapter.kt: slower, the boss asked
 ```
 
-## Flip a switch, see what changes
+*What do I have to change before a release?* Nobody can say, so somebody greps for "TODO" and hopes. One missed line, and the app
+goes to the store with test ads.
 
-One line in one file is enough, because the module that owns the feature reads it, and Gradle reads the same file at build time:
+## The command to remember
 
-| You change | Who reads it | What you see |
-|---|---|---|
-| `LanguageConfig.LOADER = LangLoader.NONE` | `LanguageActivity.startLoader()` | The language list at once, no radar |
-| `LanguageConfig.SHOW_FIRST_LAUNCH = false` | `SplashViewModel` | The splash goes straight to Main; Settings › Language still opens the screen |
-| `SplashConfig.MIN_MILLIS = 2000L` | The splash | The splash shows for at least 2 s |
-| `AnimConfig.LIST_STYLE = ListStyle.POP` | `:core:foundation:anim` | Every list's items pop in |
-| `AppConfig.LIVE_ADS = true` | Gradle (the manifest's AdMob app id) and the ads module | Real ads, your ad units |
-| `AppConfig.EVENT_BOX = false` | `Analytics` in `:core:integration:firebase` | No event box for testers |
-| `AdsConfig.ADS_ENABLED = false` | The ads module | No ads at all: no SDK, no requests, no consent form; the splash goes straight on |
+You can open the fuse box, or have it read to you:
+
+```live
+config:show app
+```
+
+The day before a release, this is the one to run. Its note says what each switch should be.
+
+## What it adds
+
+One small file per concern, so the file's name is the answer to "where is it?":
+
+```story
+The release | The two switches to flip before the store. | config/app.kt
+Ads | On or off, your app id, which test ads. | config/ads.kt
+The splash | How long it waits, how long it shows. | config/splash.kt
+The language screen | On first launch or not, and its loader. | config/language.kt
+Motion | On or off, how fast, how lists come in. | config/anim.kt
+New features | Built, but not open to everybody yet. | config/features.kt
+The consent form | How it behaves while you test. | config/gdpr.kt
+Logs | What goes to logcat, and how much. | config/logging.kt
+Crashes and Remote Config | When they report and fetch. | config/firebase.kt
+The event box | What testers see, and for how long. | config/events.kt
+```
+
+You don't create them. `artisan make:app` does, each switch with a comment that says what it does.
+
+## How it connects
 
 Say the loader on the language screen feels slow. This is the whole change:
 
@@ -46,40 +64,71 @@ Say the loader on the language screen feels slow. This is the whole change:
   }
 ```
 
-## Who reads it
+You didn't open the language screen. It reads the switch itself. And your code isn't the only reader: Gradle reads the same
+line when it builds the app. Flip `LIVE_ADS` to `true` and both change together: your code loads your ads instead of Google's test
+ads, and the manifest gets your app id instead of the test one. Nobody typed it twice, so they can't disagree.
 
-Why are these plain `const val` lines and not something smarter? Because two very different readers share them:
+## Add as many as you like
 
-- **Kotlin.** Config is the lowest module: `common`, `anim`, `firebase`, `ads` and the features all see it (Firebase
-  and Bootstrap re-export it as `api`). `Anim` reads `AnimConfig` itself; `AdsConstant.APP_ID` is `AdsConfig.APP_ID`.
-- **Gradle.** `debug_config.gradle` (applied by the app) reads every `config/*.kt` as text, so the manifest gets
-  `${admobAppId}` and every release build checks `AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS`, `AdsConfig.APP_ID_LIVE`,
-  `AdsConfig.ADS_ENABLED` and `FirebaseConfig.REMOTE_AUDIT_IN_RELEASE`. It also puts every flag of `features.kt` in
-  `remote_config.json`. That's why each switch is a one-line `const val`.
+The files are yours, so a switch of your own is one more line, in the file of its concern:
 
-```story
-You flip a switch | One line, in plain Kotlin. | config/app.kt
-The code reads it | In every module, as a constant. | AppConfig.LIVE_ADS
-The build reads it too | For the manifest's ad id, and to warn you before a release. | debug_config.gradle
+```kotlin title="config/language.kt"
+const val LOADER_HAPTIC = true
 ```
 
-An app made with 0.26.0 has the module at `:core:foundation:config`. It stays there: every command finds it in either place.
+The rest of the app reads it as `LanguageConfig.LOADER_HAPTIC`. Which kind do you need?
 
-## The files
+```story
+Yes or no | The most common one. | const val SHOW_FIRST_LAUNCH = true
+How much | A time, a speed, a size. | const val MIN_MILLIS = 2000L
+Which one | More than two choices: an enum. | val LOADER = LangLoader.NONE
+Not for everybody yet | A flag, which can change without a new version. | val NEW_EDITOR by flag(false)
+A new concern | A file of its own. | config/billing.kt
+```
 
-You don't need to read these now. Come back when you're looking for one switch.
+Four habits keep the fuse box easy to read:
 
-### app.kt: the release
+- One switch per line, in capitals, so Gradle can read it too.
+- Only values here. The code that acts on them lives with its feature.
+- Change a switch in its file, never in the code that reads it.
+- Two features share it? Then it goes in `app.kt`.
 
+## What you win
+
+For an app with one setting, a constant in the screen is fine. Then the app grows:
+
+| Later | Settings where they're used | The config folder |
+|---|---|---|
+| Release day | Search for "TODO", and hope | `artisan config:show`, and it says what isn't ready |
+| "Make the splash shorter" | Find the right `3000` | `config/splash.kt` |
+| A demo without ads | Comment out calls | `ADS_ENABLED = false` |
+| The manifest needs it too | Write it twice | Gradle reads the same line |
+| Somebody new joins | They ask you | They read ten short files |
+
+## To look things up
+
+::: details What happens when I flip...
+| You change | Who reads it | What you see |
+|---|---|---|
+| `LanguageConfig.LOADER = LangLoader.NONE` | `LanguageActivity.startLoader()` | The language list at once, no radar |
+| `LanguageConfig.SHOW_FIRST_LAUNCH = false` | `SplashViewModel` | The splash goes straight to Main; Settings › Language still opens the screen |
+| `SplashConfig.MIN_MILLIS = 2000L` | The splash | The splash shows for at least 2 s |
+| `AnimConfig.LIST_STYLE = ListStyle.POP` | `:core:foundation:anim` | Every list's items pop in |
+| `AppConfig.LIVE_ADS = true` | Gradle (the manifest's AdMob app id) and the ads module | Real ads, your ad units |
+| `AppConfig.EVENT_BOX = false` | `Analytics` in `:core:integration:firebase` | No event box for testers |
+| `AdsConfig.ADS_ENABLED = false` | The ads module | No ads at all: no SDK, no requests, no consent form; the splash goes straight on |
+:::
+
+::: details app.kt: the release
 | Switch | Default | What it does |
 |---|---|---|
 | `EVENT_BOX` | `true` | The event box on every screen, in debug and release builds. Timber and full logging follow it |
 | `LIVE_ADS` | `false` | `false`: Google's test units and app id. `true`: your live units and `AdsConfig.APP_ID_LIVE` |
 
-These two are the release: `EVENT_BOX = false`, `LIVE_ADS = true`. See [Ship a release](#/recipes/release).
+These two are the release: `EVENT_BOX = false`, `LIVE_ADS = true`. See [Ship a Release](#/recipes/release).
+:::
 
-### ads.kt
-
+::: details ads.kt
 | Switch | Default | What it does |
 |---|---|---|
 | `ADS_ENABLED` | `true` | The master switch. `false`: no ads anywhere. The SDK isn't started, nothing loads, no consent form, no More Apps; every placement hides and the splash goes on. For a demo, a store video, or testing a flow without ads in the way. The release build and `artisan config:show` warn while it's off |
@@ -90,70 +139,70 @@ These two are the release: `EVENT_BOX = false`, `LIVE_ADS = true`. See [Ship a r
 
 `ADS_ENABLED` is the build's switch. A premium user is the app's own rule, set at run time:
 `Bootstrap.setAds { setEnabled { !Premium.active } }`. Ads show only when both say yes.
+:::
 
-### features.kt: feature flags
-
-One line per flag: `val NEW_EDITOR by flag(false)`, read with `FeaturesConfig.NEW_EDITOR.isOn`. Remote Config can
-turn it on for everyone and `artisan app:flag` on your phone. See [Feature flags](#/architecture/flags).
-
-### splash.kt
-
+::: details splash.kt
 | Switch | Default | What it does |
 |---|---|---|
 | `AD_WAIT_MILLIS` | `3000L` | The longest the splash waits for its ad |
 | `LOAD_DURING_FETCH` | `true` | Load the ad while Remote Config fetches |
 | `OFFLINE_MILLIS` | `1000L` | How long it shows with no network |
 | `MIN_MILLIS` | `0L` | The shortest it shows. `0` = off |
+:::
 
-### language.kt
-
+::: details language.kt
 | Switch | Default | What it does |
 |---|---|---|
 | `SHOW_FIRST_LAUNCH` | `true` | The language screen on first launch. `false` goes straight to Main |
 | `PRELOAD_AD` | `true` | Preload its native ad during the splash |
 | `LOADER` | `LangLoader.RADAR` | What shows while the native loads: `RADAR` or `NONE` |
 | `LOADER_MAX_MILLIS` | `3000L` | The longest the loader shows |
+:::
 
-### anim.kt
-
+::: details anim.kt
 | Switch | Default | What it does |
 |---|---|---|
 | `ENABLED` | `true` | Every animation. `false` = none |
 | `LIST` / `NAVIGATION` / `GUIDE` / `LOOPS` | `true` | One kind of motion each |
 | `SPEED` | `1.0f` | Scales every duration (`2.0f` is slow motion) |
 | `LIST_STYLE` | `ListStyle.SLIDE_UP` | How list rows come in: `FADE`, `SLIDE_UP`, `SLIDE_START`, `POP`, `ZOOM`, `NONE` |
+:::
 
-### gdpr.kt, logging.kt, firebase.kt, events.kt
-
+::: details gdpr.kt, logging.kt, firebase.kt and events.kt
 The consent form while testing (`DEBUG_GEOGRAPHY`, `RESET_ON_START`); logcat (`TIMBER`, `VOLUME`, the tags,
 `FAIL_RELEASE_ON_RAW_LOGS`); Crashlytics and Remote Config (`CRASHLYTICS_IN_DEBUG`, `REMOTE_LIVE_UPDATES`,
 `AWAIT_REMOTE_FETCH_MILLIS`, `REMOTE_AUDIT_IN_RELEASE`, ...); the event box (`BOX_SESSION_HOURS`, `BOX_BYPASS`, the
 bypass lists). Each file says what every line does. The module's own `README.md` has the full table.
+:::
 
-## A new switch
+::: details Who reads it, exactly?
+- **Kotlin.** Config is the lowest module: `common`, `anim`, `firebase`, `ads` and the features all see it (Firebase
+  and Bootstrap re-export it as `api`). `Anim` reads `AnimConfig` itself; `AdsConstant.APP_ID` is `AdsConfig.APP_ID`.
+- **Gradle.** `debug_config.gradle` (applied by the app) reads every `config/*.kt` as text, so the manifest gets
+  `${admobAppId}` and every release build checks `AppConfig.EVENT_BOX`, `AppConfig.LIVE_ADS`, `AdsConfig.APP_ID_LIVE`,
+  `AdsConfig.ADS_ENABLED` and `FirebaseConfig.REMOTE_AUDIT_IN_RELEASE`. It also puts every flag of `features.kt` in
+  `remote_config.json`. That's why each switch is a one-line `const val`.
+:::
 
-The files are yours, so a switch of your own is one more line, in the file of its concern and the region it belongs to:
-
-```kotlin title="config/language.kt"
-// region 🌐 Loader
-val LOADER = LangLoader.RADAR
-const val LOADER_MAX_MILLIS = 3000L
-const val LOADER_HAPTIC = true
-// endregion
+::: details Where is it on disk?
+```tree
+config/src/main/java/com/demo/photocraft/config/
+├── app.kt        AppConfig
+├── ads.kt        AdsConfig
+├── splash.kt     SplashConfig
+└── …             One object per file, named after it
 ```
 
-That's all. The rest of the app reads it as `LanguageConfig.LOADER_HAPTIC`. Three habits keep the folder easy to read:
+It's a module of its own, `:config`, next to `app/` and `ai/`: Laravel's `config/` folder, for Android. An app made with 0.26.0 has it
+at `:core:foundation:config`. It stays there: every command finds it in either place.
+:::
 
-- `const val NAME` in capitals, one per line, so Gradle can read it too.
-- A choice of more than two is an enum next to it (`LangLoader`, `ListStyle`): a new kind is one value and one
-  `when` branch. The same line can pick a whole implementation: [Swap a driver](#/architecture/drivers).
-- A new concern gets a new file: `config/billing.kt` with `object BillingConfig`.
+::: details What does a newer artisan do to my values?
+Nothing. artisan writes each file once and never changes a value. When a newer artisan has a new switch, `make:firebase` and
+`make:ads` add it at the end of the file, in a `➕ Added by artisan` region.
+:::
 
-The files are yours: artisan writes each one once and never changes a value. When a newer artisan adds a switch,
-`make:firebase` / `make:ads` add it at the end of the file in a `➕ Added by artisan` region.
-
-## From AppSwitches
-
+::: details My app still has AppSwitches.kt
 Before 0.26.0 every switch was in one `AppSwitches.kt` in the Firebase module. `make:firebase` or `make:ads` on such an
 app makes the config module, moves every value to its file, rewrites each `AppSwitches.X` in your code with its import,
 then deletes `AppSwitches.kt`. A switch of your own goes to `config/app.kt`. A second run changes nothing.
@@ -169,9 +218,9 @@ then deletes `AppSwitches.kt`. A switch of your own goes to `config/app.kt`. A s
 | `ENABLE_TIMBER`, `LOGGING_VOLUME`, `LOG_CALLER_LOCATION`, `TAG_*` | `LoggingConfig.TIMBER`, `VOLUME`, `CALLER_LOCATION`, `TAG_*` |
 | Crashlytics, `REMOTE_CONFIG_*` | `FirebaseConfig.*` (`REMOTE_LIVE_UPDATES`, `REMOTE_FETCH_INTERVAL_SECONDS`, `REMOTE_AUDIT_IN_RELEASE`) |
 | `EVENT_BOX_SESSION_HOURS`, `EVENT_BOX_BYPASS`, `BYPASS_*`, `ALWAYS_SHOW` | `EventsConfig.BOX_SESSION_HOURS`, `BOX_BYPASS`, `BYPASS_*`, `ALWAYS_SHOW` |
+:::
 
-## Rules
+## From here
 
-- Change a switch in its file, never in the code that reads it.
-- One concern, one file. A switch two features share goes in `app.kt`.
-- No logic here: values only. The code that acts on a value lives in the module that owns the feature.
+A switch that changes without a new version is [a feature flag](#/architecture/flags). And when one line should pick a whole
+implementation, you [swap a driver](#/architecture/drivers).

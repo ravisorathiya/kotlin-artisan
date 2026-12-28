@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/pipeline.md 1e87346e3953 -->
+  <!-- written by site/pages.js from content/architecture/pipeline.md e93c7011da09 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Keep BaseActivity small with pipes · kotlin-artisan</title>
@@ -47,89 +47,126 @@
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
 <noscript>
-  <main class="doc prose"><h1 id="the-screen-pipeline">The Screen Pipeline</h1><p>With <a href="/kotlin-artisan/architecture/override/">the Override</a>, a screen says what it wants in one line. This page is the other half: who
-does it, when, and how to teach every screen something new with one command.</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:pipe        # a new screen behaviour: its setting, its pipe, its line in the timetable</code></pre></div></div><div class="custom-block tip"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">The Override sets it, a pipe handles it.</p>
+  <main class="doc prose"><h1 id="the-screen-pipeline">The Screen Pipeline</h1><div class="picture"><p class="picture-label">Picture this</p>
 
-<p>Each setting has one small object, a pipe, that applies it in its <code>handle()</code>. One file, the timetable, says when each pipe runs.
-<a class="term" href="/kotlin-artisan/basics/screens/"><code>BaseActivity</code></a> only says &quot;now&quot; at each step of a screen&#39;s life, so it never grows, however many settings
-<code>ScreenConfig</code> gets.</p>
-</div></div>
+<p>There&#39;s a list on the fridge. <em>Morning: open the curtains, water the plants. Leaving: lights off.</em> Each job is small, and anyone
+can read the list and know what happens when.</p>
+</div>
 
 
-<p>So who does what the screen asked for? The pipes, and they have a module of their own, <code>:core:platform:pipeline</code>, so new behaviours never crowd the base module.
-Its <code>pipeline.kt</code>, the timetable, is the file to read first, the way <a class="term" href="/kotlin-artisan/architecture/navigation/"><code>navigation/routes.kt</code></a> is for screens. One
-sentence per pipe, in the order they run:</p>
-<div class="code-block"><div class="code-title" title="core/platform/pipeline/.../pipeline/pipeline.kt">core/platform/pipeline/.../pipeline/pipeline.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">val appPipeline = pipeline {
+<p>A screen has jobs like that too: stay awake, hide the bars, block screenshots. In an artisan app each job is one small file, called
+a <strong>pipe</strong>, and <code>pipeline.kt</code> is the list on the fridge.</p>
+<h2 id="the-problem">The problem</h2><p>Every app has a <a class="term" href="/kotlin-artisan/basics/screens/"><code>BaseActivity</code></a>, and it&#39;s the handy place to put things. The player must stay awake? One <code>if</code>. The payment screen
+must block screenshots? One more. Each of them is reasonable. A year later, the file looks like this:</p>
+<div class="code-block"><div class="code-title" title="BaseActivity.kt, with an if for everything">BaseActivity.kt, with an if for everything</div><div class="code-body"><pre><code class="hljs language-kotlin">override fun onCreate(savedInstanceState: Bundle?) {
+    if (this is CameraActivity || this is PlayerActivity) setTheme(R.style.Dark) // must be before super!
+    super.onCreate(savedInstanceState)
+    if (this is PlayerActivity || this is ReaderActivity) {
+        window.addFlags(FLAG_KEEP_SCREEN_ON)
+    }
+    if (this is PaymentActivity || (this is ProfileActivity &amp;&amp; !BuildConfig.DEBUG)) {
+        window.setFlags(FLAG_SECURE, FLAG_SECURE)
+    }
+    if (this !is SplashActivity &amp;&amp; this !is PlayerActivity) {
+        requestedOrientation = SCREEN_ORIENTATION_PORTRAIT
+    }
+}
 
-    ThemeLockPipe runs beforeCreate
-    OrientationPipe runs onCreate
-    KeyboardPipe runs onCreate
-    BrightnessPipe runs onCreate
-    KeepScreenOnPipe runs onCreate
-    SecurePipe runs onCreate
-    TransitionPipe runs onCreate
-    AppOpenAdPipe runs onCreate
-    InsetsPipe runs onContent
-    CutoutPipe runs onContent // after InsetsPipe: edge-to-edge sets its own cutout mode
-    SystemBarsPipe runs onResume
-    // artisan make:pipe adds a pipe here
-}</code></pre></div></div><p>A pipe that runs at two moments says so in its line: <code>IdleLockPipe runs onResume and onTouch</code>.</p>
-<p>Which moment does a behaviour need? Six to pick from:</p>
-<div class="table-wrap is-wide"><table>
+override fun onUserLeaveHint() {
+    super.onUserLeaveHint()
+    if (this is PlayerActivity &amp;&amp; Build.VERSION.SDK_INT &gt;= 26) enterPictureInPictureMode(pipParams())
+}</code></pre></div></div><p>Try to answer from it: <em>what does the player do that other screens don&#39;t?</em> It&#39;s in four places. <em>Can I delete the camera line?</em> Nobody
+dares. And every new screen has to open this file, so every new screen can break the others.</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>Give the job a name instead. One command puts it on the list, the other reads the list to you:</p>
+<div class="live"></div><p>Hear &quot;this screen should also…&quot;? Your fingers type <code>make:pipe</code>.</p>
+<h2 id="what-it-adds">What it adds</h2><p>Three small pieces, and each has one purpose:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>The wish</strong><p>What a screen can ask for. Off, until a screen asks.</p></div><div class="walk-code"><code>val pip: Boolean = false</code></div></div><div class="walk-row"><div class="walk-words"><strong>The job</strong><p>How it's done. The only place that knows.</p></div><div class="walk-code"><code>PipPipe.kt</code></div></div><div class="walk-row"><div class="walk-words"><strong>The line on the list</strong><p>When it's done.</p></div><div class="walk-code"><code>PipPipe runs onLeave</code></div></div></div><p><code>make:pipe</code> writes the wish, the line, and the job with its <code>if</code>. You write what the job does.</p>
+<h2 id="how-it-connects">How it connects</h2><p>The player asks, with one word. That&#39;s <a href="/kotlin-artisan/architecture/override/">House Rules</a>:</p>
+<div class="code-block"><div class="code-title" title="PlayerActivity.kt">PlayerActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">override val screenConfig get() = super.screenConfig.copy(pip = true)</code></pre></div></div><p>The list says when. Read it aloud:</p>
+<div class="code-block"><div class="code-title" title="pipeline.kt">pipeline.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">PipPipe runs onLeave</code></pre></div></div><p>And when the user leaves, the pipe does its job. It never asks <em>who are you?</em>, only <em>did you ask for this?</em></p>
+<div class="code-block"><div class="code-title" title="PipPipe.kt">PipPipe.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">object PipPipe : ScreenPipe {
+
+    override fun handle(screen: BaseActivity, config: ScreenConfig) {
+        if (config.pip) pip(screen)
+    }
+}</code></pre></div></div><p>What&#39;s left in <code>BaseActivity</code>? One line per moment, <code>flow(Moment.CREATE)</code>. It doesn&#39;t know any of the jobs, so it doesn&#39;t grow with
+them. With ifs, every new behaviour would land in this file, tangled with the others.</p>
+<h2 id="add-as-many-as-you-like">Add as many as you like</h2><p>This is where it gets nice. The tenth pipe is as easy to read as the first, because each one is a line with a purpose. Here&#39;s what
+every new app starts with. On the right is <code>pipeline.kt</code>, word for word:</p>
+<div class="walk"><p class="walk-part">Before the screen is made</p><div class="walk-row"><div class="walk-words"><strong>Stay dark, or light</strong><p>A camera that is always dark.</p></div><div class="walk-code"><code>ThemeLockPipe runs beforeCreate</code></div></div><p class="walk-part">When it opens</p><div class="walk-row"><div class="walk-words"><strong>Which way it turns</strong><p>A player that follows the phone.</p></div><div class="walk-code"><code>OrientationPipe runs onCreate</code></div></div><div class="walk-row"><div class="walk-words"><strong>Room for the keyboard</strong><p>A chat, a search.</p></div><div class="walk-code"><code>KeyboardPipe runs onCreate</code></div></div><div class="walk-row"><div class="walk-words"><strong>Full brightness</strong><p>A QR code, a ticket.</p></div><div class="walk-code"><code>BrightnessPipe runs onCreate</code></div></div><div class="walk-row"><div class="walk-words"><strong>Stay awake</strong><p>A player, a reader.</p></div><div class="walk-code"><code>KeepScreenOnPipe runs onCreate</code></div></div><div class="walk-row"><div class="walk-words"><strong>No screenshots</strong><p>A payment, private photos.</p></div><div class="walk-code"><code>SecurePipe runs onCreate</code></div></div><div class="walk-row"><div class="walk-words"><strong>How it slides in</strong><p>A preview that comes from below.</p></div><div class="walk-code"><code>TransitionPipe runs onCreate</code></div></div><div class="walk-row"><div class="walk-words"><strong>No ad on coming back</strong><p>The splash, the settings.</p></div><div class="walk-code"><code>AppOpenAdPipe runs onCreate</code></div></div><p class="walk-part">When its layout is there</p><div class="walk-row"><div class="walk-words"><strong>Room for the system bars</strong><p>Every screen, unless it says no.</p></div><div class="walk-code"><code>InsetsPipe runs onContent</code></div></div><div class="walk-row"><div class="walk-words"><strong>Around the camera hole</strong><p>A photo on the full screen.</p></div><div class="walk-code"><code>CutoutPipe runs onContent</code></div></div><p class="walk-part">Each time the user comes back</p><div class="walk-row"><div class="walk-words"><strong>Bars shown or hidden</strong><p>A video, a game.</p></div><div class="walk-code"><code>SystemBarsPipe runs onResume</code></div></div></div><p>You never opened a single pipe, and you know what this app&#39;s screens can do. So does the person who joins next month.</p>
+<p>Yours go under them. Some that apps often want:</p>
+<div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Moment</th>
-<th>When</th>
-<th>What goes there</th>
+<th>You hear</th>
+<th>You type</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><code>beforeCreate</code></td>
-<td>Before <code>super.<wbr>onCreate</code></td>
-<td>The theme, window features (no views yet)</td>
+<td>&quot;Back should ask first, or do nothing during a payment&quot;</td>
+<td><code>artisan make:pipe back press</code></td>
 </tr>
 <tr>
-<td><code>onCreate</code></td>
-<td>After <code>super.<wbr>onCreate</code></td>
-<td>Window flags, orientation, keyboard, back handling</td>
+<td>&quot;Lock the account after a quiet minute&quot;</td>
+<td><code>artisan make:pipe idle lock millis</code></td>
 </tr>
 <tr>
-<td><code>onContent</code></td>
-<td>After each <code>setContentView</code></td>
-<td>Insets, the cutout, the content view</td>
-</tr>
-<tr>
-<td><code>onResume</code></td>
-<td>Every <code>onResume</code></td>
-<td>The bars, what may have changed while away</td>
-</tr>
-<tr>
-<td><code>onLeave</code></td>
-<td><code>onUserLeaveHint</code> (Home, Recents)</td>
-<td>Picture-in-picture</td>
-</tr>
-<tr>
-<td><code>onTouch</code></td>
-<td>Any touch or key</td>
-<td>Idle timers</td>
+<td>&quot;Hide it in Recents, and block overlays&quot;</td>
+<td><code>artisan make:pipe privacy</code></td>
 </tr>
 </tbody></table>
-</div><p>In the project, the machinery and the behaviours are kept apart. The first is artisan&#39;s, the second is yours:</p>
-<div class="tree-d"><div class="td-name td-root is-dir"><span>core/platform/base/src/main/java/&lt;app&gt;/base/</span><span class="td-note">The engine (artisan's)</span></div><div class="td-name"><span>BaseActivity.kt</span></div><div class="td-note">One line per step: flow(Moment.CREATE) ...</div><div class="td-name"><span>ScreenConfig.kt</span></div><div class="td-note">The settings (the Override, yours)</div><div class="td-name is-dir"><span>screen/</span></div><div class="td-note"></div><div class="td-name"><span>ScreenPipe.kt</span></div><div class="td-note">Interface ScreenPipe { fun handle(screen, config) }</div><div class="td-name"><span>ScreenPipeline.kt</span></div><div class="td-note">The words the timetable is written in: pipeline { }, runs, and</div><div class="td-name td-root is-dir"><span>core/platform/pipeline/src/main/java/&lt;app&gt;/pipeline/</span><span class="td-note">The behaviours (yours)</span></div><div class="td-name"><span>pipeline.kt</span></div><div class="td-note">The timetable: which pipe runs when</div><div class="td-name"><span>Window.kt</span></div><div class="td-note">The verbs the pipes are written in: keepScreenOn(), turn(...), blockScreenshots()...</div><div class="td-name"><span>PipelineInitializer.kt</span></div><div class="td-note">Installs the timetable at start-up (App Startup): nothing to call</div><div class="td-name is-dir"><span>pipes/</span></div><div class="td-note"></div><div class="td-name"><span>ThemeLockPipe.kt</span></div><div class="td-note">themeLock</div><div class="td-name"><span>OrientationPipe.kt</span></div><div class="td-note">Orientation</div><div class="td-name"><span>…</span></div><div class="td-note"></div><div class="td-name"><span>SystemBarsPipe.kt</span></div><div class="td-note">systemBars, barIcons</div></div><p>The engine stays in base because <code>BaseActivity</code> calls it and <code>ScreenConfig</code> holds a screen&#39;s own pipes; the module
-only adds to it, the way <code>routes.kt</code> adds to the Navigator.</p>
-<p>A pipe says what, the timetable says when. One pipe is one <code>object</code> with one method, knows one thing, and reads
-aloud: &quot;if the config keeps the screen on, keep the screen on&quot;.</p>
-<div class="code-block"><div class="code-title" title="pipeline/pipes/KeepScreenOnPipe.kt">pipeline/pipes/KeepScreenOnPipe.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">object KeepScreenOnPipe : ScreenPipe {
-
-    override fun handle(screen: BaseActivity, config: ScreenConfig) {
-        if (config.keepScreenOn) screen.keepScreenOn()
-    }
-}</code></pre></div></div><p><code>handle</code> gets two things: <code>screen</code>, the screen it works on, and <code>config</code>, that screen&#39;s settings. The how (window
-flags, API levels) has a name of its own in <code>pipeline/Window.kt</code>, or in a private verb in the pipe&#39;s file.</p>
-<h2 id="a-new-behaviour-artisan-make-pipe-first">A new behaviour: <code>artisan make:pipe</code> first</h2><p>A new behaviour touches three places in a set order: the setting with its default, a pipe, and its line in the
-timetable. <code>make:pipe</code> writes all three, with the branches of the setting filled in, so you only write what
-each branch does. Five kinds of setting:</p>
+</div><h2 id="what-you-win">What you win</h2><p>A pipe is more files than an <code>if</code>, that&#39;s true. For one behaviour in a tiny app, the <code>if</code> wins. Then the app grows:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Later</th>
+<th>With ifs in BaseActivity</th>
+<th>With pipes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A second screen wants it</td>
+<td>One more <code>or</code> in the <code>if</code></td>
+<td>One word in that screen</td>
+</tr>
+<tr>
+<td>It breaks on a new Android</td>
+<td>Find every <code>if</code> that touches it</td>
+<td>Open one file</td>
+</tr>
+<tr>
+<td>&quot;Which screens block screenshots?&quot;</td>
+<td>Search, and hope</td>
+<td><code>artisan list:pipes</code></td>
+</tr>
+<tr>
+<td>Two behaviours fight</td>
+<td>Nobody knows who runs first</td>
+<td>The order is in the list</td>
+</tr>
+<tr>
+<td>Two people add one each</td>
+<td>They edit the same method</td>
+<td>Two new files</td>
+</tr>
+<tr>
+<td>You don&#39;t need it any more</td>
+<td>Nobody dares</td>
+<td><code>artisan purge pipe</code></td>
+</tr>
+</tbody></table>
+</div><p>You pay once, and the command pays most of it. The <code>if</code> looks free, and you pay each time somebody reads the file.</p>
+<h2 id="see-them-all-artisan-list-pipes">See them all: <code>artisan list:pipes</code></h2><p>After ten of them, who uses which? The code knows, so ask it:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">$ artisan list:pipes
+ Pipe                 Runs                  Setting          Used by
+ OrientationPipe      onCreate              orientation      GalleryActivity, PlayerActivity
+ KeepScreenOnPipe     onCreate              keepScreenOn     PlayerActivity
+ PipPipe              onLeave               pip              PlayerActivity
+ BackPressPipe        onCreate              backPress        CheckoutActivity, MainActivity
+ IdleLockMillisPipe   onResume and onTouch  idleLockMillis   AccountActivity
+ FullScreenVideoPipe  a screen's own        (opt-in)         PlayerActivity, TrailerActivity</code></pre></div></div><p>It reads the code each time, so it can&#39;t go stale: the order and the moments from <code>pipeline.kt</code>, and
+the screens from every <code>screenConfig.copy(...)</code>.</p>
+<h2 id="a-new-behaviour-artisan-make-pipe-first">A new behaviour: <code>artisan make:pipe</code> first</h2><p>The command asks what kind of wish it is. There are five, and here&#39;s each one with a real job in it:</p>
 <details class="custom-block details"><summary>On/off: picture-in-picture when the user leaves a player</summary>
 
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:pipe pip --kind on-off --when onLeave</code></pre></div></div><p>The command writes the setting, the line and the <code>if</code>. The body of <code>pip()</code> is yours:</p>
@@ -243,24 +280,58 @@ object FullScreenVideoPipe : ScreenPipe {
 // PlayerActivity, TrailerActivity: copy(pipes = pipeline { FullScreenVideoPipe runs onCreate })</code></pre></div></div></details>
 
 
-<p>Then each screen is still one line, however many behaviours the app has:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">class PlayerActivity : BaseActivity() {
-    override val screenConfig get() = super.screenConfig.copy(orientation = Orientation.SENSOR, keepScreenOn = true, pip = true)
-}
-class WalletActivity : BaseActivity() {
-    override val screenConfig get() = super.screenConfig.copy(
-        privacy = setOf(Privacy.NO_SCREENSHOTS), idleLockMillis = 60_000, backPress = BackPress.BLOCK,
-    )
-}</code></pre></div></div><h2 id="see-them-all-artisan-list-pipes">See them all: <code>artisan list:pipes</code></h2><p>After ten of them, who uses which? The code knows, so ask it:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">$ artisan list:pipes
- Pipe                 Runs                  Setting          Used by
- OrientationPipe      onCreate              orientation      GalleryActivity, PlayerActivity
- KeepScreenOnPipe     onCreate              keepScreenOn     PlayerActivity
- PipPipe              onLeave               pip              PlayerActivity
- BackPressPipe        onCreate              backPress        CheckoutActivity, MainActivity
- IdleLockMillisPipe   onResume and onTouch  idleLockMillis   AccountActivity
- FullScreenVideoPipe  a screen's own        (opt-in)         PlayerActivity, TrailerActivity</code></pre></div></div><p>It reads the code each time, so it can&#39;t go stale: the order and the moments from <code>pipeline.kt</code>, and
-the screens from every <code>screenConfig.copy(...)</code>.</p>
+
+<details class="custom-block details"><summary>Which moment does it need?</summary>
+
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Moment</th>
+<th>When</th>
+<th>What goes there</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>beforeCreate</code></td>
+<td>Before <code>super.<wbr>onCreate</code></td>
+<td>The theme, window features (no views yet)</td>
+</tr>
+<tr>
+<td><code>onCreate</code></td>
+<td>After <code>super.<wbr>onCreate</code></td>
+<td>Window flags, orientation, keyboard, back handling</td>
+</tr>
+<tr>
+<td><code>onContent</code></td>
+<td>After each <code>setContentView</code></td>
+<td>Insets, the cutout, the content view</td>
+</tr>
+<tr>
+<td><code>onResume</code></td>
+<td>Every <code>onResume</code></td>
+<td>The bars, what may have changed while away</td>
+</tr>
+<tr>
+<td><code>onLeave</code></td>
+<td><code>onUserLeaveHint</code> (Home, Recents)</td>
+<td>Picture-in-picture</td>
+</tr>
+<tr>
+<td><code>onTouch</code></td>
+<td>Any touch or key</td>
+<td>Idle timers</td>
+</tr>
+</tbody></table>
+</div><p>Two moments? Say so in the line: <code>IdleLockMillisPipe runs onResume and onTouch</code>.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>Where is it on disk?</summary>
+
+<div class="tree-d"><div class="td-name td-root is-dir"><span>core/platform/base/src/main/java/&lt;app&gt;/base/</span><span class="td-note">The engine (artisan's)</span></div><div class="td-name"><span>BaseActivity.kt</span></div><div class="td-note">One line per step: flow(Moment.CREATE) ...</div><div class="td-name"><span>ScreenConfig.kt</span></div><div class="td-note">The house rules (yours)</div><div class="td-name is-dir"><span>screen/</span></div><div class="td-note"></div><div class="td-name"><span>ScreenPipe.kt</span></div><div class="td-note">Interface ScreenPipe { fun handle(screen, config) }</div><div class="td-name"><span>ScreenPipeline.kt</span></div><div class="td-note">The words the timetable is written in: pipeline { }, runs, and</div><div class="td-name td-root is-dir"><span>core/platform/pipeline/src/main/java/&lt;app&gt;/pipeline/</span><span class="td-note">The behaviours (yours)</span></div><div class="td-name"><span>pipeline.kt</span></div><div class="td-note">The timetable: which pipe runs when</div><div class="td-name"><span>Window.kt</span></div><div class="td-note">The verbs the pipes are written in: keepScreenOn(), turn(...), blockScreenshots()...</div><div class="td-name"><span>PipelineInitializer.kt</span></div><div class="td-note">Installs the timetable at start-up (App Startup): nothing to call</div><div class="td-name is-dir"><span>pipes/</span></div><div class="td-note"></div><div class="td-name"><span>ThemeLockPipe.kt</span></div><div class="td-note">themeLock</div><div class="td-name"><span>OrientationPipe.kt</span></div><div class="td-note">Orientation</div><div class="td-name"><span>…</span></div><div class="td-note"></div><div class="td-name"><span>SystemBarsPipe.kt</span></div><div class="td-note">systemBars, barIcons</div></div></details>
+
+
 <h2 id="by-hand-and-taking-one-out">By hand, and taking one out</h2><p>Without the command it&#39;s the same three steps: a field in <code>ScreenConfig</code> with its default, a pipe in <code>pipeline/pipes/</code>,
 and its line in <code>pipeline.kt</code>. <a class="term" href="/kotlin-artisan/commands/tools/#remove-what-artisan-made"><code>artisan purge pipe privacy</code></a> undoes them; a screen that
 still sets <code>privacy</code> then won&#39;t compile, which shows you what to remove. A behaviour your app never uses: delete its
@@ -275,48 +346,75 @@ line and its file.</p>
 </ul>
 <p><code>ScreenConfig.kt</code> and <code>pipeline.kt</code> are your app&#39;s files: artisan writes them once and adds lines with
 <code>make:pipe</code>, never replaces them. The built-in pipes stay artisan&#39;s and are kept up to date.</p>
-<h2 id="from-here">From here</h2><p>The pipes run at the steps of a screen&#39;s life; <a href="/kotlin-artisan/basics/screens/">Screens</a> shows the screen they run on. Something that
+<h2 id="what-it-affects">What it affects</h2><div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>You change</th>
+<th>It also changes</th>
+<th>Look at it with</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What a pipe does</td>
+<td>Every screen that set it, and no other</td>
+<td><code>artisan list:pipes</code></td>
+</tr>
+<tr>
+<td>The order in <code>pipeline.<wbr>kt</code></td>
+<td>Pipes that touch the same thing, like <code>InsetsPipe</code> and <code>CutoutPipe</code></td>
+<td>The screen itself, on a phone with a notch</td>
+</tr>
+<tr>
+<td>A line taken out of <code>pipeline.<wbr>kt</code></td>
+<td>The setting still compiles, and does nothing any more</td>
+<td><code>artisan list:pipes</code></td>
+</tr>
+</tbody></table>
+</div><h2 id="from-here">From here</h2><p>The pipes run at the steps of a screen&#39;s life; <a href="/kotlin-artisan/basics/screens/">Screens</a> shows the screen they run on. Something that
 should happen <em>before</em> a screen opens isn&#39;t a pipe, it&#39;s a guard: <a href="/kotlin-artisan/architecture/navigation/">Navigation</a>.</p>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -335,23 +433,24 @@ should happen <em>before</em> a screen opens isn&#39;t a pipe, it&#39;s a guard:
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -422,10 +521,12 @@ should happen <em>before</em> a screen opens isn&#39;t a pipe, it&#39;s a guard:
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -490,7 +591,7 @@ should happen <em>before</em> a screen opens isn&#39;t a pipe, it&#39;s a guard:
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -525,6 +626,12 @@ should happen <em>before</em> a screen opens isn&#39;t a pipe, it&#39;s a guard:
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -552,12 +659,12 @@ should happen <em>before</em> a screen opens isn&#39;t a pipe, it&#39;s a guard:
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -586,17 +693,17 @@ should happen <em>before</em> a screen opens isn&#39;t a pipe, it&#39;s a guard:
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

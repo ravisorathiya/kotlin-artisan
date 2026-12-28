@@ -1,4 +1,4 @@
-# Modules and features
+# Modules and Features
 
 ::: demo
 PhotoCraft has two features: `:feature:gallery` (with its own domain and data) and `:feature:editor` (Editor and Preview). Main opens the gallery by route. Built in [step 2](#/build/screens).
@@ -6,8 +6,13 @@ PhotoCraft has two features: `:feature:gallery` (with its own domain and data) a
 
 ## What it sets up
 
-One module is fine for a small app. Then the build gets slow, the gallery reaches into the editor's classes, and nobody can
-change one without opening the other. Splitting the app helps, but the wiring between the parts is a week of work.
+::: picture
+You can paint the kitchen while somebody sleeps in the bedroom, because there's a wall between them. And you go from one to the
+other through the hallway, not through the wall.
+:::
+
+In a small app, one big room is fine. Later the build gets slow, and nobody can change the gallery without waking up the
+editor. A module is the wall, and a [route](#/architecture/navigation) is the hallway.
 
 `make:app` can write the app as one module (the default) or as **many modules**: `:app` is the launcher, each feature
 is its own module, and the shared business logic is in `:domain` and `:data`. `make:feature` adds a feature, and
@@ -75,6 +80,12 @@ Why `:domain` and `:data` aren't under `core/`: core is infrastructure that's th
 Firebase). `domain` and `data` are this app's own logic.
 
 ## Run it
+
+A new room, with its walls and its door to the hallway:
+
+```live
+make:feature editor
+```
 
 You decide once, when you create the app. After that, each feature is one command:
 
@@ -184,13 +195,13 @@ New modules only exist for Android Studio after a sync, so do it once, then run 
 - **The Container.** A map from an interface to its maker. Each data module binds its own in a `ServiceProvider`;
   `boot/Providers.kt` lists them, and `boot/AppBoot.kt` boots them once. A `singleton` is made the first time it's asked for, then
   kept. Nothing bound fails with a message naming the ServiceProvider. A test never touches it: it passes a fake to
-  the ViewModel's constructor. More in [The container](#/architecture/container).
+  the ViewModel's constructor. More in [The Container](#/architecture/container).
 - **The markers.** `make:feature` writes in `Routes.kt`, `navigation/routes.kt` and `boot/Providers.kt` before the lines
   `// artisan make:feature adds a route here` and `// artisan adds a provider here`. Keep them.
 
 ## Takeaways
 
-- A feature depends on `:core:platform:bootstrap` and `:domain`, never on another feature.
+- Walls between features, one hallway for all: a feature depends on `:core:platform:bootstrap` and `:domain`, never on another feature.
 - Another module's screen opens with `open(Routes.X)`; a screen in the same module with `start<X>()`.
 - A dependency is a ViewModel constructor parameter; `screenViewModel { handle -> X(handle, Container.get()) }`
   passes it.

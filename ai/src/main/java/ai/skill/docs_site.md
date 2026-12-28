@@ -19,10 +19,13 @@ from its Markdown. Search engines read `docs/<section>/<page>/index.html`, which
   step that builds it.
 - Focus: the result first; one job per page; lookup tables in `::: details` (keep the heading, so anchors work).
 - **Read it like a story.** Plain words first, the code beside them. Pick the block by what you're explaining:
-  - ```story: things that happen in order. `Title | one sentence | code` per line. The default for "how it works".
+  - ```story: plain words on the left, the code they are about on the right. `Title | one sentence | code` per line.
+    Never a timeline (dots, circles, a line down the side): the user dislikes them.
+    ```story in order numbers the rows: only when they happen one after the other.
   - ```screens: screens and the taps between them. `Main:main --a tap--> Gallery:grid`. What to draw: splash, list, main,
     settings, grid, editor, photo, dialog.
-  - ```layers: what stands on what. `# Name // what for`, then `module | what it gives`.
+  - ```layers: what stands on what. `# Name // what for`, then `module | what it gives | /its/page`; `↓ note` between two
+    layers. Say what a module does for the reader, not what is in it.
   - ```live: a terminal the reader can type in, one demo per line, from `DEMOS` in `docs/live.js`. Output lines are
     what artisan really prints: check the command's code.
 - **Connect the dots, like Laravel's docs.** `architecture/container.md` and `basics/preferences.md` are the models:
@@ -33,12 +36,34 @@ from its Markdown. Search engines read `docs/<section>/<page>/index.html`, which
   5. The smallest example first, then one new thing per example. Split a block that shows three ways.
   6. Reasons go in sentences. Bullets and tables are for looking up.
   7. At most one callout per section, only for what would bite the reader. Never invent a reason: check the template.
+- **Every page is the same walk** (the user's words, 2026-12-26; `architecture/structure.md` is the model):
+  the idea (picture) → **The problem** → **The command to remember** (terminal) → **What it adds** → **How it connects**
+  (follow one real tap or value through it) → **What you win** (back to the problem, now solved). Then what to look up, folded in
+  `::: details`. One new thing per section: never show thirteen modules before saying why.
+- **A concept starts in the house.** `architecture/override.md` (House Rules) is the model, and the user's favourite:
+  1. The picture, in a `::: picture` block (set like a quote, in the page's own font, never italic or serif): two to four short sentences about something everybody has done at
+     home. No code words: `DocsLinksTest` checks. The bridge goes under it, outside the block.
+  2. The bridge: one sentence that says who is who ("A route is that word").
+  3. The smallest real code, straight after. Read it aloud in the picture's words when that sounds right.
+  4. The quote stands alone: no animation and no drawing under it. The user had them removed (2026-12-28).
+  5. `## The command to remember`: one sentence in the picture's words, a ```live with one to three commands, one sentence after. The
+     concept and the fingers learn it together. No command for it? No section.
+  - It replaces the explanation, it doesn't come on top. Once at the top, at most once more in Takeaways; tables stay plain.
+  - It must be true to the code: check the template. One house for all pages; "Where does this go?" in Building Blocks lists the pictures.
+  - No picture for commands, recipes, installation, or a page that already has a story.
 - **Code blocks:** `title="path/File.kt"` says where it goes. `{3,5-6}` after the language shades the lines the sentence is
   about. `diff` shows a change. Comments in the code only when the sentence can't say it.
 - **Colour:** warm greys from the variables at the top of `docs/style.css`; never a hard-coded grey. Red (`--accent`) is for
   the heading's `#`, a warning's icon, the active page, and one thing per diagram. No glow, no red fill.
+- **Tables and code, like Tailwind's docs:** no box and no grey chip, only thin lines; the code carries the colour. `--code-a` (sky) is
+  for names: a table's first column, a command, the code beside a story. `--code-b` (violet) is for values: the other columns, options. So
+  put the thing the reader looks up in the first column. `code` in a sentence is ink, a little bolder. No box around a story, a flow or a tree either.
+- **Phases:** Install → Create → Build → Connect → Check → Ship → Update, above each page's title (`PHASES` in `docs/app.js`). A new page
+  outside `basics/`, `architecture/` and `integrations/` goes in its phase's `pages`, unless it belongs to none.
 - **Search:** every page has a line in `SEO` (`docs/app.js`): a title and a description in the words people type into Google.
   Never edit a generated `docs/<section>/<page>/index.html`. Write links as `#/basics/theme`: they become real addresses.
+- **Titles:** a page title, its sidebar name and its group are in Title Case: "Keep a Project Up to Date" (a, the, and, or, to, of, in,
+  on, over stay small). A link that quotes the title matches it. Headings inside a page are plain sentences. `DocsLinksTest` checks titles.
 - **Capitals:** a table cell, a bullet and a tree note start with a capital, unless they start with code or a name that is
   written small (`artisan`, `adb`, `dp`).
 - **Join the pages.** Link where the question comes up, and end a page with a short "From here". A known term in

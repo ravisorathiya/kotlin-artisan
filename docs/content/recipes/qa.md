@@ -1,4 +1,4 @@
-# QA on a phone
+# QA on a Phone
 
 ::: demo
 Check PhotoCraft's editor in German, in dark mode and at a large font, then screenshot what's wrong for the bug report.

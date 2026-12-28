@@ -5,9 +5,14 @@ PhotoCraft keeps its edits on the phone: a `photo` table (the file, its size, a 
 table. One command writes both, and the editor's repository takes `PhotoDao` as a constructor parameter.
 :::
 
-What the user makes should still be there tomorrow, with or without internet. On Android that means Room, and Room means a
-lot of typing before the first row is saved: an entity, a DAO, a database class, a singleton that's safe between threads,
-and a migration for every change.
+::: picture
+A cupboard with labelled drawers: photos in one, albums in the next. When you add a drawer, you don't throw away what's in the
+others.
+:::
+
+What the user makes belongs in one, so it's still there tomorrow, with or without internet. On Android that cupboard is Room, and it's
+a lot of carpentry before the first row is saved: an entity, a DAO, a database class, a singleton that's safe between threads,
+and a **migration** for every drawer you add later.
 
 `make:database` asks what you want to keep and writes all of it, as `:core:foundation:database`:
 
@@ -29,6 +34,16 @@ artisan make:database --name photos --tables photo,album --columns "photo=title,
 ```
 
 It needs the [multi-module app](#/architecture/modules), because the database is handed out through `:domain` and `:data`.
+
+## The command to remember
+
+A new cupboard is one line. So is the next drawer:
+
+```live
+make:database --tables photo
+```
+
+Hear "it should still be there tomorrow"? Your fingers type `make:database`.
 
 ## What it writes
 
@@ -52,7 +67,7 @@ app/…/Providers.kt   + DatabaseServiceProvider(app),
 
 ## How it connects
 
-```story
+```story in order
 The app starts | The database is registered. Nothing opens yet, so the start stays fast. | Container.boot(Providers.all(app))
 Something asks for photos | Now the database is made, once, and kept. | singleton<AppDatabase> { }
 The repository gets its DAO | As a constructor parameter. It never sees the database. | PhotoRepositoryImpl(dao = get())
@@ -60,7 +75,7 @@ The ViewModel listens | `all()` is a Flow: it speaks up on every change. | dao.a
 The user saves, the list updates | By itself. Nobody calls refresh. | dao.save(photo)
 ```
 
-There's one database for the whole app, and this is the file that makes sure of it. [The container](#/architecture/container)
+There's one database for the whole app, and this is the file that makes sure of it. [The Container](#/architecture/container)
 runs the `singleton` line the first time something asks, and hands out the same database after that:
 
 ```kotlin title="data/.../DatabaseServiceProvider.kt" {3}

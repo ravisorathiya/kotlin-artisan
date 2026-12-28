@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/commands/tools.md f3d32b0822b3 -->
+  <!-- written by site/pages.js from content/commands/tools.md 76a25235e8b0 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Build, sign, version and clean up · kotlin-artisan</title>
@@ -21,7 +21,7 @@
   <meta name="twitter:description" id="tw-desc" content="Build and sign an Android APK or AAB, raise the version, open the Firebase or Play console, and remove generated modules with one command.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
   <script type="application/ld+json">
-  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Open, build, tools","description":"Build and sign an Android APK or AAB, raise the version, open the Firebase or Play console, and remove generated modules with one command.","url":"https://ravisorathiya.github.io/kotlin-artisan/commands/tools/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Commands"},{"@type":"ListItem","position":3,"name":"Open, build, tools","item":"https://ravisorathiya.github.io/kotlin-artisan/commands/tools/"}]}]
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"Open, Build, Tools","description":"Build and sign an Android APK or AAB, raise the version, open the Firebase or Play console, and remove generated modules with one command.","url":"https://ravisorathiya.github.io/kotlin-artisan/commands/tools/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Commands"},{"@type":"ListItem","position":3,"name":"Open, Build, Tools","item":"https://ravisorathiya.github.io/kotlin-artisan/commands/tools/"}]}]
   </script>
   <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
 
@@ -47,7 +47,7 @@
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
 <noscript>
-  <main class="doc prose"><h1 id="open-build-tools">Open, build, tools</h1><p>Writing the app is only part of the day. The rest is opening the right console, building a file for the testers, finding a key
+  <main class="doc prose"><h1 id="open-build-tools">Open, Build, Tools</h1><p>Writing the app is only part of the day. The rest is opening the right console, building a file for the testers, finding a key
 from last year. These commands are for that part.</p>
 <h2 id="consoles">Consoles</h2><p>The page you need is always four clicks deep. These open it:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan open:firebase              # overviewartisan open:firebase crash        # Crashlyticsartisan open:firebase config       # Remote Configartisan open:firebase analytics    # Analyticsartisan open:play                  # Google Play Consoleartisan open:admob                 # AdMob console</code></pre></div></div><p><code>open:firebase</code> reads the project id from <code>app/google-services.json</code>, so it opens this app&#39;s project directly.</p>
@@ -92,30 +92,21 @@ from last year. These commands are for that part.</p>
 <td>The project folder</td>
 </tr>
 </tbody></table>
-</div><h2 id="make-apk">make:apk</h2><p>A tester wants the app today. Gradle builds an APK, somewhere deep in <code>build/</code>, called <code>app-release.apk</code> like all the others. This
-command puts it in the <a class="term" href="/kotlin-artisan/workspace/ai/"><code>:ai</code></a> workspace&#39;s <code>release/</code> folder, with your name, the app, the version and the date in its name. Then it
-offers to install it on the connected phone:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:apk --release         # signed with your key from release/artisan make:apk --debug           # no key neededartisan make:apk --release --install   # install on the phone without asking</code></pre></div></div><p>Everything a release needs is in that one folder, the key too:</p>
-<div class="tree-d"><div class="td-name td-root is-dir"><span>ai/src/main/java/ai/release/</span></div><div class="td-name"><span>.gitignore</span></div><div class="td-note">The key, signing.properties, apk/ and aab/ stay out of git</div><div class="td-name"><span>README.md</span></div><div class="td-note"></div><div class="td-name"><span>signing.properties</span></div><div class="td-note">storeFile, storePassword, keyAlias, keyPassword</div><div class="td-name"><span>upload.jks</span></div><div class="td-note"></div><div class="td-name"><span>developer.properties</span></div><div class="td-note">Your name for the file names: asked once, git-ignored</div><div class="td-name"><span>apk/Ravi_PhotoCraft_v_1.2.0_12_12_2026.apk</span></div><div class="td-note">A debug build ends in _debug.apk</div><div class="td-name"><span>aab/Ravi_PhotoCraft_v_1.2.0_12_12_2026.aab</span></div><div class="td-note">Next to it: the same name, ending in _universal.apk</div></div><p><strong>The key.</strong> The first <code>--release</code> build asks: <strong>create a new key</strong>, or <strong>use one you have</strong>. It writes <code>signing.properties</code>, and
-the app&#39;s build file gets a <code>signingConfigs</code> block that reads it. On a computer without that file, like your CI, the release
-builds unsigned, as before. A build file that already has its own <code>signingConfig</code> is left alone.</p>
-<p><strong>R8 rules.</strong> R8 shrinks the app by removing and renaming code, and some libraries break when it goes too far. So a release build
-makes sure the app has <code>app/proguard-rules.pro</code> with the usual exceptions (Retrofit, Gson, enums, Lifecycle, Glide), and an
-obfuscation dictionary in <code>release/</code>. Your own rules are kept: artisan&#39;s then go next to them as <code>proguard-rules.pro.new</code>.</p>
-<p><strong>On the phone.</strong> Android refuses an app signed with another key, like the debug build you had there. artisan offers to
-uninstall that one first, which removes its data on the phone. You also get the <code>adb install</code> line, to run yourself.</p>
+</div><h2 id="make-apk">make:apk</h2><p>Builds an APK, signs it, and puts it in <code>ai/src/main/java/ai/release/apk/</code> with your name, the app, the version and the date in
+its name. The whole walk, first question to last: <a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a>.</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:apk --release             # signed with your key from release/artisan make:apk --debug               # no key neededartisan make:apk --release --install   # install on the phone without asking</code></pre></div></div><p>The first <code>--release</code> changes these, once:</p>
+<ul>
+<li><strong>The key:</strong> creates one or copies yours into <code>release/</code>, with <code>signing.properties</code> next to it. Git ignores both.</li>
+<li><strong>The app&#39;s build file:</strong> gets a <code>signingConfigs</code> block that reads that key. On a computer without the key, like your CI, the
+release builds unsigned. A build file with its own <code>signingConfig</code> is left alone.</li>
+<li><strong>R8 rules:</strong> <code>app/proguard-rules.pro</code> and the obfuscation dictionary, when the app has none. Your own rules are kept, and
+artisan&#39;s go next to them as <code>proguard-rules.pro.new</code>.</li>
+</ul>
 <p><code>artisan purge release</code> takes the signing lines out of the build file. The folder stays, since a lost key can&#39;t be made again.</p>
-<div class="custom-block warning"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">Back up the key</p>
-
-<p><code>release/</code> is git-ignored on purpose. Copy the <code>.jks</code> and <code>signing.properties</code> somewhere safe: without the key, Play
-takes no more updates of the app.</p>
-</div></div>
-
-
-<h2 id="make-aab">make:aab</h2><p>The Play Store wants a bundle, not an APK, and you can&#39;t install a bundle on a phone. So how do you test exactly what you
-upload? This command makes both: the bundle in <code>release/aab/</code>, and next to it a universal APK with the same key:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:aab --releaseartisan make:aab --debug</code></pre></div></div><p>bundletool makes that APK. It&#39;s downloaded once, into artisan&#39;s own folder. Everything else a release needs is in
-<a href="/kotlin-artisan/recipes/release/">Ship a release</a>.</p>
+<h2 id="make-aab">make:aab</h2><p>Builds the bundle the Play Store wants into <code>release/aab/</code>. You can&#39;t install a bundle on a phone, so a universal APK with the same
+key goes next to it:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:aab --releaseartisan make:aab --debug</code></pre></div></div><p>bundletool makes that APK. It&#39;s downloaded once, into artisan&#39;s own folder. What to check before you upload:
+<a href="/kotlin-artisan/recipes/release/">Ship a Release</a>.</p>
 <h2 id="setup-and-updates">Setup and updates</h2><p>When a command doesn&#39;t work, or a new artisan is out:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan doctor                     # what's OK, what's missingartisan setup                      # adb on PATH, JAVA_HOME, Tab completionartisan self:update                # the latest release (-y skips the question)artisan version</code></pre></div></div><p>You don&#39;t have to remember to update. Before a generator, artisan asks <strong>Update first?</strong> when a newer release is out, because a
 newer artisan writes newer code. Enter updates and runs your command again (on Windows it prints the line to run). Say <code>n</code>, and it
@@ -143,9 +134,9 @@ Claude Code, Codex and Cursor look, for the modules the project has:</p>
 <td><code>.<wbr>cursor/<wbr>rules/<wbr>artisan-&lt;name&gt;.<wbr>mdc</code></td>
 </tr>
 </tbody></table>
-</div><p>Which skill is for what, and how they reach your agent: <a href="/kotlin-artisan/workspace/skills/">Agent skills</a>.</p>
+</div><p>Which skill is for what, and how they reach your agent: <a href="/kotlin-artisan/workspace/skills/">Agent Skills</a>.</p>
 <p>Run it again after an update: unedited skills are refreshed, an edited one is kept and the new text goes next to it
-as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a>, <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a>, <a class="term" href="/kotlin-artisan/integrations/firebase/"><code>make:firebase</code></a> and <code>make:ai</code> refresh installed skills by themselves.
+as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a>, <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a>, <a class="term" href="/kotlin-artisan/integrations/firebase/"><code>make:firebase</code></a> and <a class="term" href="/kotlin-artisan/workspace/ai/"><code>make:ai</code></a> refresh installed skills by themselves.
 <code>artisan purge skills</code> removes them.</p>
 <h2 id="remove-what-artisan-made">Remove what artisan made</h2><p>Changed your mind? What artisan wrote, it can take out again:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan purge                       # picker of what artisan made in this projectartisan purge ads firebase          # those two (ads first: it's built on the Firebase module)artisan purge ai --dry-run          # only show what would goartisan purge skills                # the agent skills install:skills wroteartisan purge allartisan purge feature editor        # a feature make:feature wrote (its module or package, route, events)artisan purge undo                  # put back what the last purge removed</code></pre></div></div><p>Each one removes the whole setup, not only the folder:</p>
@@ -203,47 +194,50 @@ as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><c
 <h2 id="find-a-command">Find a command</h2><p>You know what you want, not what it&#39;s called:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan                            # search every command as you typeartisan find dark                  # the same search, in one go</code></pre></div></div><p>It looks at names, words, initials and descriptions, and forgives typos.</p>
 <h2 id="your-terminal">Your terminal</h2><p>The commands get quicker to type once your shell knows them:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan completion --install       # Tab completionartisan hotkeys                    # Ctrl+g shortcutsartisan hooks install              # git hooks</code></pre></div></div><p>What each of them does: <a href="/kotlin-artisan/guide/terminal/">In your terminal</a>.</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan completion --install       # Tab completionartisan hotkeys                    # Ctrl+g shortcutsartisan hooks install              # git hooks</code></pre></div></div><p>What each of them does: <a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a>.</p>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -262,23 +256,24 @@ as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><c
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -349,10 +344,12 @@ as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><c
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -417,7 +414,7 @@ as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><c
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -452,6 +449,12 @@ as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><c
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -479,12 +482,12 @@ as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><c
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -513,17 +516,17 @@ as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><c
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

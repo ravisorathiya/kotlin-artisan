@@ -114,7 +114,7 @@ artisan app:flag new_editor reset    # back to Remote Config, else the default
 ```
 
 It writes the override in the app's own storage through `run-as`, so it works on a debug build only, and a release
-build ignores it. See [Feature flags](#/architecture/flags).
+build ignores it. See [Feature Flags](#/architecture/flags).
 
 ## Mirror
 

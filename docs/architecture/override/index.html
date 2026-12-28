@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/override.md b1e05bb53187 -->
+  <!-- written by site/pages.js from content/architecture/override.md 2e98ac60e123 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Per-screen settings in Android · kotlin-artisan</title>
@@ -21,7 +21,7 @@
   <meta name="twitter:description" id="tw-desc" content="Set orientation, brightness, keep-screen-on, screenshots or system bars for one Android screen in one line, with no checks in BaseActivity.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
   <script type="application/ld+json">
-  [{"@context":"https://schema.org","@type":"TechArticle","headline":"The Override","description":"Set orientation, brightness, keep-screen-on, screenshots or system bars for one Android screen in one line, with no checks in BaseActivity.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/override/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"The Override","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/override/"}]}]
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"House Rules","description":"Set orientation, brightness, keep-screen-on, screenshots or system bars for one Android screen in one line, with no checks in BaseActivity.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/override/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"House Rules","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/override/"}]}]
   </script>
   <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
 
@@ -47,44 +47,115 @@
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
 <noscript>
-  <main class="doc prose"><h1 id="the-override">The Override</h1><div class="custom-block tip"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">Defaults everywhere, one line where a screen differs.</p>
+  <main class="doc prose"><h1 id="house-rules">House Rules</h1><div class="picture"><p class="picture-label">Picture this</p>
 
-<p>Every screen starts from the same good defaults. A screen that needs something else says so in one line, in its
-own file. The base classes never ask &quot;which screen is this?&quot;.</p>
-</div></div>
+<p>Visit a friend, and you follow the rules of the house without asking: shoes off, phone on silent. If you need an exception, you
+say so. Nobody rewrites the rules for one guest.</p>
+</div>
 
 
-<p>Some screens act differently. The video player turns and keeps the screen on. The QR ticket goes to full brightness.
-The payment screen blocks screenshots. The splash shows no app-open ad. The usual way to handle that is with <code>if</code>s, and
-they grow until nobody wants to touch them:</p>
-<div class="code-block is-diff"><div class="code-title" title="Without the Override: the base class knows every screen">Without the Override: the base class knows every screen</div><div class="code-body"><pre><code class="hljs language-kotlin">open class BaseActivity : AppCompatActivity() {    override fun onCreate(savedInstanceState: Bundle?) {        super.onCreate(savedInstanceState)        if (this is PlayerActivity || this is GalleryActivity) requestedOrientation = SCREEN_ORIENTATION_SENSOR        if (this is PlayerActivity) window.addFlags(FLAG_KEEP_SCREEN_ON)        if (this is TicketActivity) window.attributes = window.attributes.apply { screenBrightness = 1f }        if (this is PaymentActivity) window.setFlags(FLAG_SECURE, FLAG_SECURE)        if (this !is SplashActivity &amp;&amp; this !is PaymentActivity) Ads.allowAppOpen(this)    }}</code></pre></div></div><p>Each new screen adds a branch to a file it shouldn&#39;t know about, and one wrong <code>!is</code> shows an ad over a payment.</p>
-<p>With the Override, the base class reads one setting per behaviour, and each screen sets only what it changes:</p>
-<div class="code-block"><div class="code-title" title="With the Override: each screen says what it needs">With the Override: each screen says what it needs</div><div class="code-body"><pre><code class="hljs language-kotlin">class PlayerActivity : BaseActivity() {
-    override val screenConfig get() = super.screenConfig.copy(
-        orientation = Orientation.SENSOR,
-        keepScreenOn = true,
-    )
-}
-
-class TicketActivity : BaseActivity() {
-    override val screenConfig get() = super.screenConfig.copy(brightness = Brightness.MAX)
+<p>Screens in an artisan app live like that. The rules are the good defaults every screen starts with. A video player needs one
+exception, so it says so, in its own file:</p>
+<div class="code-block"><div class="code-title" title="PlayerActivity.kt">PlayerActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class PlayerActivity : BaseActivity() {
+    override val screenConfig
+        get() = super.screenConfig.copy(keepScreenOn = true)
+}</code></pre></div></div><p>Read it aloud: <em>the house rules for me too, but keep the screen on.</em> That&#39;s the whole idea. You learn it once,
+here, and every screen you ever change is this same sentence with another word in it.</p>
+<h2 id="the-problem">The problem</h2><p>Without house rules, the base class makes the exceptions. The first one is a single <code>if</code>, and it&#39;s never the last. The player stays
+awake, the QR ticket goes to full brightness, the payment screen blocks screenshots:</p>
+<div class="code-block is-diff"><div class="code-title" title="BaseActivity.kt, a few months in">BaseActivity.kt, a few months in</div><div class="code-body"><pre><code class="hljs language-kotlin">open class BaseActivity : AppCompatActivity() {    override fun onCreate(savedInstanceState: Bundle?) {        super.onCreate(savedInstanceState)        if (this is PlayerActivity || this is GalleryActivity) requestedOrientation = SCREEN_ORIENTATION_SENSOR        if (this is PlayerActivity) window.addFlags(FLAG_KEEP_SCREEN_ON)        if (this is TicketActivity) window.attributes = window.attributes.apply { screenBrightness = 1f }        if (this is PaymentActivity) window.setFlags(FLAG_SECURE, FLAG_SECURE)        if (this !is SplashActivity &amp;&amp; this !is PaymentActivity) Ads.allowAppOpen(this)    }}</code></pre></div></div><p>Now the base class knows every screen in the app. To learn what the payment screen does, you read a file about all of them.
+And one wrong <code>!is</code> shows an ad over a payment.</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>You write an exception by hand, in the screen. Later you&#39;ll wonder who asked for what. The house keeps a list:</p>
+<div class="live"></div><p>&quot;Used by&quot; is every screen that asked.</p>
+<h2 id="what-it-adds">What it adds</h2><p>Nothing to install: it&#39;s <code>override</code>, plain Kotlin. Every artisan app has these three parts, and each has one purpose:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>The house rules</strong><p>What a normal screen wants.</p></div><div class="walk-code"><code>data class ScreenConfig(val keepScreenOn: Boolean = false)</code></div></div><div class="walk-row"><div class="walk-words"><strong>The exception</strong><p>A screen copies the rules, and changes what it names.</p></div><div class="walk-code"><code>super.screenConfig.copy(keepScreenOn = true)</code></div></div><div class="walk-row"><div class="walk-words"><strong>The housekeeper</strong><p>Does what the result says. It never asks which screen it's on.</p></div><div class="walk-code"><code>if (config.keepScreenOn) screen.keepScreenOn()</code></div></div></div><h2 id="how-it-connects">How it connects</h2><p>Each screen asks in its own file, and the base class knows no screen at all:</p>
+<div class="code-block"><div class="code-title" title="Each in its own file">Each in its own file</div><div class="code-body"><pre><code class="hljs language-kotlin">class TicketActivity : BaseActivity() {
+    override val screenConfig
+        get() = super.screenConfig.copy(brightness = Brightness.MAX)
 }
 
 class PaymentActivity : BaseActivity() {
-    override val screenConfig get() = super.screenConfig.copy(blockScreenshots = true, showAppOpenAd = false)
-}</code></pre></div></div><p><a class="term" href="/kotlin-artisan/basics/screens/"><code>BaseActivity</code></a> has no <code>if (this is ...)</code>. A new screen never touches it, and deleting a screen deletes its settings
-with it.</p>
-<h2 id="how-it-works">How it works</h2><ol>
-<li><strong>One data class of settings</strong>, every field with the default a plain screen wants: <code>ScreenConfig</code> for the Activity,
-<code>ViewModelConfig</code> for the ViewModel.</li>
-<li><strong>An <code>open val</code> on the base class</strong>, holding the defaults: <code>open val screenConfig = ScreenConfig()</code>.</li>
-<li><strong>The screen overrides it with <code>copy()</code></strong>, changing only the fields it names. Everything else keeps its default.</li>
-<li><strong>A pipe does the work</strong>, reading the setting, never the screen&#39;s type: <code>if (config.keepScreenOn) window.addFlags(...)</code>.
-The pipes live in <a href="/kotlin-artisan/architecture/pipeline/">the Screen Pipeline</a>, not in <code>BaseActivity</code>.</li>
-</ol>
-<p>Write the override with <code>get()</code>, as above. The base class reads it in its constructor or <code>onCreate</code>, before an
-initialiser (<code>= ...</code>) in the subclass would be set.</p>
-<h2 id="screenconfig-the-activity"><code>ScreenConfig</code>: the Activity</h2><div class="table-wrap is-wide"><table>
+    override val screenConfig
+        get() = super.screenConfig.copy(blockScreenshots = true, showAppOpenAd = false)
+}</code></pre></div></div><p>Open <code>PaymentActivity</code>, and you know what&#39;s special about it. Delete it, and its exceptions are gone too.</p>
+<p>It works in the other direction as well. One line in <code>CameraActivity</code>, and only the camera is dark. One new default in <code>ScreenConfig</code>,
+and every screen follows, except the one that asked for something else. That&#39;s the whole app changed in one line, so do it on purpose.</p>
+<div class="custom-block warning"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">Write it with get()</p>
+
+<p><code>override val screenConfig get() = ...</code>, not <code>= ...</code>. The base class can ask for the config before your screen&#39;s own fields are set.</p>
+</div></div>
+
+
+<h2 id="add-as-many-as-you-like">Add as many as you like</h2><p>One screen can ask for several things, and it&#39;s still one sentence. These are the exceptions screens ask for most:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>A player</strong><p>Stays awake, and turns with the phone.</p></div><div class="walk-code"><code>copy(keepScreenOn = true, orientation = Orientation.SENSOR)</code></div></div><div class="walk-row"><div class="walk-words"><strong>A camera</strong><p>Always dark, right up to the edges.</p></div><div class="walk-code"><code>copy(themeLock = ThemeLock.ALWAYS_DARK, insets = Insets.NONE)</code></div></div><div class="walk-row"><div class="walk-words"><strong>A ticket</strong><p>As bright as it goes.</p></div><div class="walk-code"><code>copy(brightness = Brightness.MAX)</code></div></div><div class="walk-row"><div class="walk-words"><strong>A payment</strong><p>No screenshots, and no ad on coming back.</p></div><div class="walk-code"><code>copy(blockScreenshots = true, showAppOpenAd = false)</code></div></div><div class="walk-row"><div class="walk-words"><strong>A search</strong><p>The keyboard is there already.</p></div><div class="walk-code"><code>copy(keyboard = Keyboard.SHOW_ON_OPEN)</code></div></div><div class="walk-row"><div class="walk-words"><strong>Everything else</strong><p>Asks for nothing. The rules are what a normal screen wants.</p></div><div class="walk-code"></div></div></div><p>A wish that isn&#39;t there yet? <a href="/kotlin-artisan/architecture/pipeline/"><code>artisan make:pipe</code></a> teaches the house a new one.</p>
+<h2 id="what-you-win">What you win</h2><p>With two screens, an <code>if</code> in the base class does no harm. Then the app grows:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Later</th>
+<th>With ifs in the base class</th>
+<th>With house rules</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Screen number thirty</td>
+<td>The file knows thirty screens</td>
+<td>It costs what screen two did</td>
+</tr>
+<tr>
+<td>&quot;What&#39;s special about the payment screen?&quot;</td>
+<td>Read a file about all of them</td>
+<td>Open <code>PaymentActivity</code></td>
+</tr>
+<tr>
+<td>You delete a screen</td>
+<td>Its <code>if</code> stays behind</td>
+<td>Its exceptions go with it</td>
+</tr>
+<tr>
+<td>You want another default for every screen</td>
+<td>Check every <code>if</code> first</td>
+<td>One line in <code>ScreenConfig.<wbr>kt</code></td>
+</tr>
+<tr>
+<td>Somebody new joins</td>
+<td>They learn your base class</td>
+<td>They know the sentence already</td>
+</tr>
+</tbody></table>
+</div><h2 id="the-same-move-everywhere">The same move, everywhere</h2><p>Once your hand knows it, it works in more than one place. A ViewModel says it the same way as an Activity:</p>
+<div class="code-block"><div class="code-title" title="ReportViewModel.kt">ReportViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">override val viewModelConfig
+    get() = super.viewModelConfig.copy(sharing = StateSharing.ONCE)</code></pre></div></div><p>And your own base classes can, too.</p>
+<details class="custom-block details"><summary>Show me: house rules for my bottom sheets</summary>
+
+<p>Say PhotoCraft gets three bottom sheets, and one of them opens at full height. Don&#39;t add a constructor flag or an <code>if</code>. Make the
+same three parts:</p>
+<div class="code-block"><div class="code-title" title="BaseSheet.kt">BaseSheet.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">data class SheetConfig(
+    val fullHeight: Boolean = false,
+    val canDismiss: Boolean = true,
+)
+
+abstract class BaseSheet : BottomSheetDialogFragment() {
+    open val sheetConfig get() = SheetConfig()
+
+    override fun onStart() {
+        super.onStart()
+        isCancelable = sheetConfig.canDismiss
+        if (sheetConfig.fullHeight)
+            (dialog as? BottomSheetDialog)?.behavior?.state = BottomSheetBehavior.STATE_EXPANDED
+    }
+}
+
+class FiltersSheet : BaseSheet() {
+    override val sheetConfig
+        get() = super.sheetConfig.copy(fullHeight = true)
+}</code></pre></div></div><p>Whoever opens <code>FiltersSheet</code> next year has seen this sentence a hundred times.</p>
+</details>
+
+
+<h2 id="to-look-things-up">To look things up</h2><details class="custom-block details"><summary>Everything a screen can ask for</summary>
+
+<div class="table-wrap is-wide"><table>
 <thead>
 <tr>
 <th>Setting</th>
@@ -158,7 +229,13 @@ initialiser (<code>= ...</code>) in the subclass would be set.</p>
 <td>The name in front of this screen&#39;s ad events</td>
 </tr>
 </tbody></table>
-</div><h2 id="viewmodelconfig-the-viewmodel"><code>ViewModelConfig</code>: the ViewModel</h2><div class="table-wrap is-wide"><table>
+</div></details>
+
+
+
+<details class="custom-block details"><summary>Everything a ViewModel can ask for</summary>
+
+<div class="table-wrap is-wide"><table>
 <thead>
 <tr>
 <th>Setting</th>
@@ -182,65 +259,67 @@ initialiser (<code>= ...</code>) in the subclass would be set.</p>
 <td><code>false</code>: a button loads, not the screen opening</td>
 </tr>
 </tbody></table>
-</div><p>A ViewModel says it the same way as an Activity:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">override val viewModelConfig get() = super.viewModelConfig.copy(sharing = StateSharing.ONCE)</code></pre></div></div><h2 id="who-does-the-work">Who does the work</h2><p>The screen only says what it wants. Each setting has one small object, a <strong>pipe</strong>, that applies it, and one file says
-when each pipe runs. So <code>BaseActivity</code> never grows, however many settings <code>ScreenConfig</code> gets. Want a behaviour that
-isn&#39;t in the table above? One command adds the setting and its pipe:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:pipe</code></pre></div></div><p>That is <a href="/kotlin-artisan/architecture/pipeline/">the Screen Pipeline</a>.</p>
-<h2 id="past-one-line">Past one line</h2><p>The Override covers the settings. When a screen needs more than that, override the member itself, which is the escape
-hatch:</p>
+</div></details>
+
+
+
+<details class="custom-block details"><summary>My screen wants something that isn't in the list</summary>
+
+<p>Pick the smallest thing that does it:</p>
 <ul>
-<li>A ViewModel that mixes another flow into its state overrides <code>state</code> (<a href="/kotlin-artisan/basics/screens/">Screens</a>);</li>
-<li>A behaviour other screens could use is a pipe (<code>artisan make:pipe</code>), even if one screen uses it today;</li>
-<li>A one-off for one screen, never reused, overrides <code>onCreate</code>, calls <code>super</code>, and adds its lines after.</li>
+<li><strong>Other screens could want it too.</strong> Teach it to all of them: <a href="/kotlin-artisan/architecture/pipeline/"><code>artisan make:pipe</code></a> adds the setting,
+even if one screen uses it today.</li>
+<li><strong>Only this screen, ever.</strong> Override <code>onCreate</code>, call <code>super</code>, and add your lines after it. That&#39;s plain Android, and it&#39;s fine.</li>
+<li><strong>A ViewModel that mixes another flow into its state.</strong> Override <code>state</code> itself (<a href="/kotlin-artisan/basics/screens/">Screens</a>).</li>
 </ul>
-<h2 id="takeaways">Takeaways</h2><ul>
-<li>A screen that differs says so in its own file: <code>super.screenConfig.copy(...)</code>, one line.</li>
-<li>Base classes read settings, never <code>this is SomeScreen</code>. A pipe per setting does the work; <code>BaseActivity</code> never grows.</li>
-<li>A new screen behaviour starts with <code>artisan make:pipe</code>. <code>artisan list:pipes</code> shows what&#39;s there.</li>
-<li>Every default is what a plain screen wants, so most screens override nothing.</li>
-<li>The same pattern works for your own base classes: a data class of settings, an <code>open val</code>, <code>copy()</code>.</li>
-</ul>
+</details>
+
+
+<h2 id="from-here">From here</h2><p>Why a screen is still a normal Activity, with no <code>initView()</code> to learn: <a href="/kotlin-artisan/architecture/dont-reinvent/">Don&#39;t Reinvent Android</a>.</p>
+<p>A screen says <em>what</em> it wants. <em>Who</em> does it, and when, is <a href="/kotlin-artisan/architecture/pipeline/">the Screen Pipeline</a>.</p>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -259,23 +338,24 @@ hatch:</p>
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -346,10 +426,12 @@ hatch:</p>
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -414,7 +496,7 @@ hatch:</p>
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -449,6 +531,12 @@ hatch:</p>
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -476,12 +564,12 @@ hatch:</p>
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -510,17 +598,17 @@ hatch:</p>
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

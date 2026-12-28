@@ -1,18 +1,65 @@
-# Swap a driver
+# Swap a Driver
 
-::: tip The code on top stays. One line changes the layer below.
-A **driver** is the class that does the real work behind an interface: which store takes the payment, which database
-keeps the photos. Wire every driver the same way, and swapping one never touches a screen.
+::: picture
+You plug in a lamp and never ask which company makes the electricity. Change the company, and the lamp doesn't notice.
 :::
 
-## The idea, from Laravel
+Your app plugs into things too: a store that takes the money, a database that keeps the photos. The interface is the socket. The
+**driver** is the company behind it.
 
-Laravel is a web framework with the batteries included: cache, queues, mail and file storage come with it, each behind
-one simple call. Your code says `Cache::get('user')`. It doesn't say where the cache lives. That's one line of config,
-so you can start on the database and move to Redis later (once Redis is set up), and your code stays as it was.
+## The problem
 
-An artisan app has the same two parts, [the config folder](#/architecture/configuration) and
-[the container](#/architecture/container), so you can wire yours like this too:
+PhotoCraft sells a Pro version, and Google Play takes the money. The quick way is to call Google wherever you need it:
+
+```kotlin title="Three files that know Google Play"
+billing.launchBillingFlow(this, params)                                    // PaywallActivity.kt
+billing.queryPurchasesAsync(params) { _, purchases -> restore(purchases) } // SettingsActivity.kt
+if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) export()   // ExportViewModel.kt
+```
+
+Next year you want RevenueCat. Now it isn't "change the store". It's "change the paywall, the settings and the export", and test
+all three with real purchases.
+
+The export only wanted to know: *is this user Pro?*
+
+## The line to remember
+
+This is the whole change, once the store is a driver:
+
+```kotlin title="config/.../billing.kt" diff
+  object BillingConfig {
+-     val DRIVER = PaymentDriver.PLAY
++     val DRIVER = PaymentDriver.REVENUE_CAT
+```
+
+There's no command for this one. artisan doesn't generate payments, so this code is yours. But the places it goes are the ones every
+artisan app has already, and they're always the same.
+
+Hear "we may change that one day"? Give it a socket.
+
+## What it adds
+
+Four small pieces, and each has one purpose:
+
+```story
+The socket | What the app needs, in the app's own words. | interface Payments
+The companies | One class each. The only place that knows an SDK. | PlayPayments · RevenueCatPayments
+The switch | Which one is on. | BillingConfig.DRIVER
+The wire | Joins the switch to the class. | singleton<Payments> { when (BillingConfig.DRIVER) { … } }
+```
+
+You know the last two: they're [the config folder](#/architecture/configuration) and [the container](#/architecture/container).
+
+## How it connects
+
+The screen says what it wants, and it never learns who does it:
+
+```kotlin title="PaywallViewModel.kt"
+if (payments.buy("pro")) _event.trySend(PaywallEvent.Bought)
+```
+
+If you know Laravel, you've seen this before. `Cache::get('user')` doesn't say where the cache lives either. One line of config
+does. Here are both, side by side:
 
 <div class="swap-row" role="img" aria-label="In Laravel, CACHE_STORE changes from database to redis and Cache::get stays the same. In an artisan app, DRIVER changes from PLAY to REVENUE_CAT and payments.buy stays the same.">
 <div class="swap">
@@ -29,10 +76,35 @@ An artisan app has the same two parts, [the config folder](#/architecture/config
 </div>
 </div>
 
-## The one way to do it
+## Add as many as you like
 
-Say PhotoCraft sells a Pro version. Today Google Play takes the money, but next year it may be RevenueCat. artisan doesn't generate payments, so this code is yours. The places it goes are
-the ones every artisan app has. It needs the multi-module app (`:domain` and `:data`, from `make:app --multi`).
+The tenth driver is wired like the first, so whoever has seen one can add the next. An artisan app starts with a few
+choices like this, one line each:
+
+```story
+How lists come in | Slide, pop, fade, or not at all. | LIST_STYLE = ListStyle.POP
+What shows while a language ad loads | The radar, or nothing. | LOADER = LangLoader.NONE
+Whose ads | Google's test ads, or yours. | LIVE_ADS = true
+Who takes the money | Yours to write, below. | DRIVER = PaymentDriver.PLAY
+```
+
+## What you win
+
+With one store and no plan for a second, call it `Payments` and stop there: `singleton<Payments> { PlayPayments(app) }`. No switch,
+no `when`. The rest can wait for the day you need it:
+
+| Later | The SDK in every screen | A driver |
+|---|---|---|
+| You change the store | Change every screen that sells | One new class, and one line |
+| The SDK has a new version | Three files break | One file breaks |
+| A test needs a Pro user | A real purchase | A fake `Payments` |
+| Someone adds a third store | They copy a screen | The build stops until the `when` knows it |
+
+It isn't a library either. Nothing from artisan is added to your build. It's four places and plain Kotlin, all of it yours.
+
+## Write your first one
+
+It needs the [multi-module](#/architecture/modules) app (`:domain` and `:data`, from `make:app --multi`).
 
 ::: steps
 
@@ -103,13 +175,8 @@ override fun register() {
 
 :::
 
-A ViewModel takes `Payments` in its constructor and never learns which one it got. From now on, this is the whole swap:
-
-```kotlin title="config/.../billing.kt" diff
-  object BillingConfig {
--     val DRIVER = PaymentDriver.PLAY
-+     val DRIVER = PaymentDriver.REVENUE_CAT
-```
+A ViewModel takes `Payments` in its constructor, and that's it. Settled on one store? Delete the other class and its dependency:
+both SDKs are in your app as long as both classes are.
 
 ## What a swap really takes
 
@@ -128,23 +195,7 @@ If you may leave it one day, return plain data classes from `:domain` and conver
 `:data` knows about Room.
 :::
 
-## Why it scales
+## From here
 
-- **There is no driver library.** Nothing from artisan is added to your build. It's a convention: four places, plain
-  Kotlin, all of it yours. Want one part different? Change that file.
-- **The tenth driver is wired like the first.** Interface, class, config line, binding. A teammate or an agent who has
-  seen one can add the next.
-- **A mistake shows up at build time.** Add a value to the enum, and `when` won't compile until it has a branch.
-- **Tests need no SDK.** Pass a fake `Payments` to the ViewModel.
-- **Don't keep what you don't use.** Both SDKs are in the build while both classes are. Once you've settled, delete the
-  other driver and its dependency.
-
-One driver and no plan for a second? Skip the config line and the `when`, and bind the class:
-`singleton<Payments> { PlayPayments(app) }`. Keep the interface; you can add the rest the day you need it.
-
-## Takeaways
-
-- Four steps, always the same: an interface in `:domain`, a class per driver in `:data`, a line in `:config`, a binding
-  in the provider.
-- An SDK's types stay inside its driver.
-- The code swap is one line. Users' data and store accounts are a plan of their own.
+The wire is a line in [the container](#/architecture/container), and the switch is a line in
+[the config folder](#/architecture/configuration). Who owns all this code? You do: [Not a Library](#/architecture/not-a-library).

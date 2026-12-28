@@ -14,7 +14,7 @@ so your files hold only what makes this screen different.
 
 ## How it connects
 
-```story
+```story in order
 The screen opens | Already in the user's language, before the first frame. | attachBaseContext
 It says how it's different | Most screens say nothing. | screenConfig
 The ViewModel loads | Once, the first time somebody is looking. | onStart()
@@ -79,7 +79,7 @@ class EditorViewModel(
 The ViewModel never touches a view. It copies the state with one thing changed, and the screen follows. `handle` already
 holds the Intent's extras, which is why the title can come from the screen that opened this one. `Nothing` says this
 screen has no one-time events, like a toast. A screen that has them, and a repository that answers, is followed step by step in
-[The screen cycle](#/basics/screen-cycle).
+[The Screen Cycle](#/basics/screen-cycle).
 
 What about data that has to be loaded first? Take a repository in the constructor, and override `onStart()`:
 
@@ -102,7 +102,7 @@ That raises a fair question: if it runs when the screen starts watching, does it
 the Activity? No. The state stays alive for 5 seconds after the screen stops watching, and a rebuild is over long before
 that:
 
-```story
+```story in order
 The screen opens | It starts watching the state, and `onStart()` runs. | onStart()
 The screen is rebuilt | A rotation, a new theme or language. It's back within 5 seconds, so nothing loads again.
 The user is away for longer | The state stops. A load that's still running is cancelled.
@@ -239,7 +239,7 @@ override val screenConfig get() = super.screenConfig.copy(
 ```
 
 There's nothing to undo when the screen closes, because each setting belongs to this screen only. This idea, a default
-everywhere and one line where a screen differs, is [The Override](#/architecture/override).
+everywhere and one line where a screen differs, is [House Rules](#/architecture/override).
 
 ::: details Every field
 | Field | Default | Values |

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/container.md 08c0319f8e32 -->
+  <!-- written by site/pages.js from content/architecture/container.md f2e5392716ee -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android dependency injection without Hilt · kotlin-artisan</title>
@@ -21,7 +21,7 @@
   <meta name="twitter:description" id="tw-desc" content="Manual dependency injection for Android in plain Kotlin: a small service container, service providers per module, and fakes in tests. No library.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
   <script type="application/ld+json">
-  [{"@context":"https://schema.org","@type":"TechArticle","headline":"The container","description":"Manual dependency injection for Android in plain Kotlin: a small service container, service providers per module, and fakes in tests. No library.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/container/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"The container","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/container/"}]}]
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"The Container","description":"Manual dependency injection for Android in plain Kotlin: a small service container, service providers per module, and fakes in tests. No library.","url":"https://ravisorathiya.github.io/kotlin-artisan/architecture/container/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Architecture"},{"@type":"ListItem","position":3,"name":"The Container","item":"https://ravisorathiya.github.io/kotlin-artisan/architecture/container/"}]}]
   </script>
   <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
 
@@ -47,151 +47,201 @@
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
 <noscript>
-  <main class="doc prose"><h1 id="the-container">The container</h1><p>PhotoCraft&#39;s editor needs an <code>EditorRepository</code>. The repository needs a Context, and maybe the database. If
-<code>EditorViewModel</code> builds all of that itself, it has to know how each piece is made, and a test can&#39;t give it a fake.</p>
-<p>So the ViewModel only says what it needs, as a constructor parameter, and something else hands it over. In a
-<a href="/kotlin-artisan/architecture/modules/">multi-module</a> artisan app, that something is the <code>Container</code>: one small class in <code>:domain</code>.
-Each module tells it what it makes, in its own <code>ServiceProvider</code>. It&#39;s the idea behind Laravel&#39;s service container,
-written by hand for Android: no Hilt, no Koin, no annotations, no generated code.</p>
-<div class="tree-d"><div class="td-name td-root is-dir"><span>domain/src/main/java/com/example/photocraft/domain/</span></div><div class="td-name"><span>Container.kt</span></div><div class="td-note">Container · ServiceProvider · inject()</div><div class="td-name td-root is-dir"><span>data/src/main/java/com/example/photocraft/data/</span></div><div class="td-name"><span>DataServiceProvider.kt</span></div><div class="td-note">The shared repositories</div><div class="td-name td-root is-dir"><span>feature/editor/data/src/main/java/com/example/photocraft/feature/editor/data/</span></div><div class="td-name"><span>EditorServiceProvider.kt</span></div><div class="td-note">The editor's own repository (make:feature editor --layers)</div><div class="td-name td-root is-dir"><span>app/src/main/java/com/example/photocraft/</span></div><div class="td-name"><span>Providers.kt</span></div><div class="td-note">Every provider, one line each (artisan adds them)</div><div class="td-name"><span>boot/AppBoot.kt</span></div><div class="td-note">Container.boot(Providers.all(app))</div></div><h2 id="run-it">Run it</h2><p>You don&#39;t create any of these files by hand. A multi-module app starts with the container in it:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:app --multi</code></pre></div></div><p>After that, each feature made with <code>--layers</code> brings its own provider, and artisan adds its line to <code>Providers.kt</code>:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:feature editor --layers</code></pre></div></div><details class="custom-block details"><summary>An app made before the container (0.25 – 0.26, with `Locator`)</summary>
+  <main class="doc prose"><h1 id="the-container">The Container</h1><div class="picture"><p class="picture-label">Picture this</p>
 
-<p>It gets the container on its first <a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature --layers</code></a>. Its <code>Locator</code> and the <code>XData.provide(this)</code> lines stay and
-keep working.</p>
-</details>
-
-
-<h2 id="what-it-changed-in-your-project">What it changed in your project</h2><div class="table-wrap"><table>
-<thead>
-<tr>
-<th>File</th>
-<th>What</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>domain/<wbr>...<wbr>/<wbr>Container.<wbr>kt</code></td>
-<td>The container: <code>singleton</code>, <code>bind</code>, <code>get</code>, <code>boot</code>, <code>inject(<wbr>)</code>, <code>fake</code></td>
-</tr>
-<tr>
-<td><code>data/<wbr>...<wbr>/<wbr>DataServiceProvider.<wbr>kt</code></td>
-<td>The shared repositories&#39; bindings (empty at first)</td>
-</tr>
-<tr>
-<td><code>feature/<wbr>&lt;name&gt;/<wbr>data/<wbr>...<wbr>/<wbr>&lt;Name&gt;ServiceProvider.<wbr>kt</code></td>
-<td><code>singleton&lt;EditorRepository&gt; { EditorRepositoryImpl(<wbr>app) }</code></td>
-</tr>
-<tr>
-<td><code>app/<wbr>...<wbr>/<wbr>Providers.<wbr>kt</code></td>
-<td><code>DataServiceProvider(<wbr>app),<wbr></code> <code>EditorServiceProvider(<wbr>app),<wbr></code> above <code>/<wbr>/<wbr> artisan adds a provider here</code></td>
-</tr>
-<tr>
-<td><code>app/<wbr>...<wbr>/<wbr>boot/<wbr>AppBoot.<wbr>kt</code></td>
-<td><code>Container.<wbr>boot(<wbr>Providers.<wbr>all(<wbr>app))</code>, before the Bootstrap chain (App.kt in apps made before <code>boot/<wbr></code>)</td>
-</tr>
-</tbody></table>
-</div><h2 id="wire-it">Wire it</h2><p>A dependency makes the same short trip every time: bound in its module, asked for in the screen, taken in a constructor.
-Let&#39;s follow the editor&#39;s repository.</p>
-<div class="steps">
-
-
-<h3 id="bind-a-repository">Bind a repository</h3><p>The interface, <code>EditorRepository</code>, lives in <code>domain</code>, where everyone can see it. The class that does the work lives in
-<code>data</code>, and no screen ever names it. The provider sits next to that class and joins the two:</p>
-<div class="code-block"><div class="code-title" title="feature/editor/data/.../EditorServiceProvider.kt">feature/editor/data/.../EditorServiceProvider.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class EditorServiceProvider(private val app: Context) : ServiceProvider {
-    override fun register() {
-        singleton&lt;EditorRepository&gt; { EditorRepositoryImpl(app) }
-    }
-}</code></pre></div></div><p>Read line 3 as &quot;when someone asks for an <code>EditorRepository</code>, make this one&quot;. Nothing is made yet. The braces run the
-first time somebody asks, and <code>singleton</code> keeps the result for everyone after that.</p>
-<p>What if the implementation has a dependency of its own? Ask for it with <code>get()</code>, and the container finds it by type:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">singleton&lt;EditorRepository&gt; { EditorRepositoryImpl(app, get()) }</code></pre></div></div><h3 id="ask-for-it-in-the-screen">Ask for it in the screen</h3><p>The repository is bound, so now somebody has to ask for it. That happens in one place, the <code>screenViewModel { }</code> lambda,
-where the ViewModel is built:</p>
-<div class="code-block"><div class="code-title" title="feature/editor/presentation/.../EditorActivity.kt">feature/editor/presentation/.../EditorActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">private val viewModel by screenViewModel { handle -&gt; EditorViewModel(handle, Container.get()) }</code></pre></div></div><p><code>Container.get()</code> doesn&#39;t name a type, because Kotlin reads it from the constructor. Add a dependency later, and this
-line gets one more <code>Container.get()</code>.</p>
-<h3 id="take-it-in-the-constructor">Take it in the constructor</h3><p>On the other side, the ViewModel receives a plain parameter:</p>
-<div class="code-block"><div class="code-title" title="feature/editor/presentation/.../EditorViewModel.kt">feature/editor/presentation/.../EditorViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class EditorViewModel(
-    private val handle: SavedStateHandle,
-    private val repository: EditorRepository,
-) : BaseViewModel&lt;EditorState, EditorAction, EditorEvent&gt;(EditorState())</code></pre></div></div><p>Look at what isn&#39;t here: <code>EditorViewModel</code> never mentions the container, or <code>EditorRepositoryImpl</code>. A test calls the
-same constructor with a fake.</p>
-<h3 id="no-constructor-of-your-own-inject">No constructor of your own? <code>inject()</code></h3><p>That works for every class you build yourself. But Android builds your Activities, Workers, Services and
-BroadcastReceivers, so you can&#39;t add a parameter to those. They ask with a delegate instead:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">private val repository: EditorRepository by inject()</code></pre></div></div><p>It asks the first time you read <code>repository</code>, not when the class is made.</p>
-<h3 id="a-module-you-add-by-hand">A module you add by hand</h3><p>artisan writes the provider for the modules it makes. For one of your own, write an <code>XServiceProvider</code> like the one in
-step 1, then list it, because a provider that isn&#39;t in this file never runs:</p>
-<div class="code-block"><div class="code-title" title="app/.../Providers.kt">app/.../Providers.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">return listOf(
-    DataServiceProvider(app),
-    EditorServiceProvider(app),
-    FiltersServiceProvider(app),
-    // artisan adds a provider here
-)</code></pre></div></div><p>Leave the comment where it is. It&#39;s how artisan finds the place for the next one.</p>
+<p>You ask the kitchen for tea, and a cup arrives. You don&#39;t know which shelf the leaves are on. If the kitchen changes the brand,
+you still just ask for tea.</p>
 </div>
 
 
-<h2 id="how-it-works">How it works</h2><p>When the app starts, <code>AppBoot.kt</code> calls <code>Container.boot(...)</code>. It runs every provider&#39;s <code>register()</code> first, and only then
-every <code>boot()</code>. So by the time a <code>boot()</code> runs, everything is bound, and the order of the list doesn&#39;t matter. Start-up
-stays fast too, because registering only stores the lambdas.</p>
-<p>You&#39;ve met <code>singleton</code>, which makes one and keeps it. That&#39;s right for anything with state or a cost: a repository, the
-database, Retrofit. For something cheap that each user should have to themselves, <code>bind</code> makes a new one on every
-<code>get()</code>:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">bind&lt;ExportSession&gt; { ExportSession() }</code></pre></div></div><p>And when you ask for something nobody bound? The app stops, and the message says where to fix it:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">Nothing bound for EditorRepository: add singleton&lt;EditorRepository&gt; { ... } to its module's ServiceProvider, listed in Providers.kt</code></pre></div></div><p>A unit test doesn&#39;t need any of this, since it calls the constructor itself. A test that starts the real app can swap one
-binding, and clear them all when it&#39;s done:</p>
+<p>PhotoCraft&#39;s <code>EditorViewModel</code> does the same. It asks for an <code>EditorRepository</code>, and never knows how one is made. The kitchen is the
+<strong>container</strong>: one small class that knows how to make things, so your screens don&#39;t have to.</p>
+<h2 id="the-problem">The problem</h2><p>The editor needs a repository. The repository needs the database, and the database needs a <code>Context</code>. So the screen makes all of it:</p>
+<div class="code-block"><div class="code-title" title="EditorActivity.kt, making its own">EditorActivity.kt, making its own</div><div class="code-body"><pre><code class="hljs language-kotlin">val database = Room.databaseBuilder(applicationContext, AppDatabase::class.java, &quot;photocraft.db&quot;).build()
+val repository = EditorRepositoryImpl(applicationContext, database.photoDao())
+val viewModel = EditorViewModel(repository)</code></pre></div></div><p>It works. Then the gallery needs the same repository, and the export screen too, so these lines get copied. Now the app opens its
+database three times. And when <code>EditorRepositoryImpl</code> needs one more thing, you go and find every screen that makes one.</p>
+<p>The editor only wanted to edit photos. It shouldn&#39;t know what a database is called.</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>Ask for the feature with its layers, and the kitchen comes with it:</p>
+<div class="live"></div><p>Hear &quot;this screen needs data from somewhere&quot;? Your fingers type <a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature --layers</code></a>.</p>
+<p>It&#39;s for a <a href="/kotlin-artisan/architecture/modules/">multi-module</a> app, the kind <a class="term" href="/kotlin-artisan/guide/first-app/"><code>artisan make:app --multi</code></a> makes.</p>
+<h2 id="what-it-adds">What it adds</h2><p>Four small pieces, and each has one purpose:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>The promise</strong><p>What the editor can ask for.</p></div><div class="walk-code"><code>interface EditorRepository</code></div></div><div class="walk-row"><div class="walk-words"><strong>The work</strong><p>Who really does it. No screen ever names this class.</p></div><div class="walk-code"><code>EditorRepositoryImpl</code></div></div><div class="walk-row"><div class="walk-words"><strong>The recipe card</strong><p>How to make one. The only place that knows.</p></div><div class="walk-code"><code>EditorServiceProvider</code></div></div><div class="walk-row"><div class="walk-words"><strong>The line on the list</strong><p>The kitchen has this card now.</p></div><div class="walk-code"><code>EditorServiceProvider(app)</code></div></div></div><p>artisan writes all four, and connects them. You write what the repository does.</p>
+<h2 id="how-it-connects">How it connects</h2><p>The recipe card says: when someone asks for an <code>EditorRepository</code>, make this one.</p>
+<div class="code-block"><div class="code-title" title="EditorServiceProvider.kt">EditorServiceProvider.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class EditorServiceProvider(private val app: Context) : ServiceProvider {
+    override fun register() {
+        singleton&lt;EditorRepository&gt; { EditorRepositoryImpl(app) }
+    }
+}</code></pre></div></div><p>The screen asks, in the one place where its ViewModel is made:</p>
+<div class="code-block"><div class="code-title" title="EditorActivity.kt">EditorActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">private val viewModel by screenViewModel { handle -&gt; EditorViewModel(handle, Container.get()) }</code></pre></div></div><p><code>Container.get()</code> doesn&#39;t say what it wants. It doesn&#39;t have to: Kotlin reads it from the ViewModel&#39;s constructor. And the ViewModel just
+gets its cup of tea:</p>
+<div class="code-block"><div class="code-title" title="EditorViewModel.kt">EditorViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class EditorViewModel(
+    private val handle: SavedStateHandle,
+    private val repository: EditorRepository,
+) : BaseViewModel&lt;EditorState, EditorAction, EditorEvent&gt;(EditorState())</code></pre></div></div><p>Look at what isn&#39;t here: no container, no database, no <code>Impl</code>.</p>
+<p>Now the repository needs one more thing, a DAO. If every screen made its own repository, the gallery, the editor and the export would all
+have to change. Here it&#39;s one line on the recipe card, <code>EditorRepositoryImpl(app, get())</code>, and no screen notices.</p>
+<h2 id="add-as-many-as-you-like">Add as many as you like</h2><p>Each new thing is one line on a recipe card, and you can read what the app is made of:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>One for the whole app</strong><p>Made the first time somebody asks, then shared.</p></div><div class="walk-code"><code>singleton&lt;EditorRepository&gt; { EditorRepositoryImpl(app) }</code></div></div><div class="walk-row"><div class="walk-words"><strong>One that needs another</strong><p>It asks the kitchen too.</p></div><div class="walk-code"><code>singleton&lt;PhotoRepository&gt; { PhotoRepositoryImpl(get()) }</code></div></div><div class="walk-row"><div class="walk-words"><strong>A fresh one each time</strong><p>For something cheap that nobody should share.</p></div><div class="walk-code"><code>bind&lt;ExportSession&gt; { ExportSession() }</code></div></div></div><p>And all the cards are on one list, so nothing is hidden:</p>
+<div class="code-block"><div class="code-title" title="app/.../boot/Providers.kt">app/.../boot/Providers.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">return listOf(
+    DataServiceProvider(app),
+    GalleryServiceProvider(app),
+    EditorServiceProvider(app),
+    // artisan adds a provider here
+)</code></pre></div></div><p>When the app starts, it reads the cards and makes nothing yet. So twenty of them don&#39;t slow the start down.</p>
+<h2 id="what-you-win">What you win</h2><p>For one screen with one repository, making it yourself is fine. Then the app grows:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Later</th>
+<th>Each screen makes its own</th>
+<th>The container makes it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A second screen wants it</td>
+<td>Copy the lines</td>
+<td><code>Container.<wbr>get(<wbr>)</code></td>
+</tr>
+<tr>
+<td>The repository needs one more thing</td>
+<td>Change every screen that makes one</td>
+<td>Change one line</td>
+</tr>
+<tr>
+<td>You swap Room for something else</td>
+<td>Search for every <code>Impl</code></td>
+<td>One line on the recipe card</td>
+</tr>
+<tr>
+<td>A test wants a fake</td>
+<td>Start a real database</td>
+<td>Pass the fake to the constructor</td>
+</tr>
+<tr>
+<td>Something isn&#39;t there</td>
+<td>A crash, somewhere</td>
+<td>A message that says which line to add</td>
+</tr>
+</tbody></table>
+</div><h2 id="to-look-things-up">To look things up</h2><details class="custom-block details"><summary>Android makes my class, so I have no constructor</summary>
+
+<p>Activities, Workers, Services and BroadcastReceivers are made by Android. They ask with <code>inject()</code>:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">private val repository: EditorRepository by inject()</code></pre></div></div><p>It asks the first time you read <code>repository</code>, not when the class is made.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>I made a module myself</summary>
+
+<p>Write an <code>XServiceProvider</code> like the one above, and add it to <code>Providers.kt</code>. A card that isn&#39;t on the list is never read. Leave the
+<code>// artisan adds a provider here</code> comment where it is: it&#39;s how artisan finds the place for the next one.</p>
+<p>Bind with the Application (<code>app</code>), never an Activity or a View. A singleton outlives them.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>Nothing bound for EditorRepository</summary>
+
+<p>You asked for something no card makes. The app stops, and the message says where to fix it:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">Nothing bound for EditorRepository: add singleton&lt;EditorRepository&gt; { ... } to its module's ServiceProvider, listed in Providers.kt</code></pre></div></div></details>
+
+
+
+<details class="custom-block details"><summary>How do I test with it?</summary>
+
+<p>A unit test doesn&#39;t need the container. It calls the constructor, with a fake. A test that starts the real app can swap one
+thing, and clear everything when it&#39;s done:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">Container.fake&lt;EditorRepository&gt;(FakeEditorRepository())
 // ... the test ...
-Container.reset()</code></pre></div></div><p>Why by hand, and not Hilt or Koin? The container is short enough to read over a coffee, and it does what an app this size
-needs: one instance, wiring per module, fakes in tests. There&#39;s no annotation processor to slow the build. Every binding
-is a plain lambda, so R8 needs no keep rule and nothing breaks only in release.</p>
+Container.reset()</code></pre></div></div></details>
+
+
+
+<details class="custom-block details"><summary>In what order does it start?</summary>
+
+<p><code>boot/AppBoot.kt</code> calls <code>Container.boot(Providers.all(app))</code>. It runs every provider&#39;s <code>register()</code> first, and only then every
+<code>boot()</code>. So in a <code>boot()</code> everything is there already, and the order of the list doesn&#39;t matter.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>Where is it on disk?</summary>
+
+<div class="tree-d"><div class="td-name td-root is-dir"><span>domain/src/main/java/com/demo/photocraft/domain/</span></div><div class="td-name"><span>Container.kt</span></div><div class="td-note">Container · ServiceProvider · inject()</div><div class="td-name td-root is-dir"><span>data/src/main/java/com/demo/photocraft/data/</span></div><div class="td-name"><span>DataServiceProvider.kt</span></div><div class="td-note">The shared repositories (empty at first)</div><div class="td-name td-root is-dir"><span>feature/editor/data/src/main/java/com/demo/photocraft/feature/editor/data/</span></div><div class="td-name"><span>EditorServiceProvider.kt</span></div><div class="td-note">The editor's own repository</div><div class="td-name td-root is-dir"><span>app/src/main/java/com/demo/photocraft/boot/</span></div><div class="td-name"><span>Providers.kt</span></div><div class="td-note">Every provider, one line each</div><div class="td-name"><span>AppBoot.kt</span></div><div class="td-note">Container.boot(Providers.all(app))</div></div></details>
+
+
+
+<details class="custom-block details"><summary>Why not Hilt or Koin?</summary>
+
+<p>It&#39;s the idea behind Laravel&#39;s service container, written by hand for Android. It&#39;s short enough to read over a coffee, and it does what
+an app this size needs: one instance, wiring per module, fakes in tests. There&#39;s no annotation processor to slow the build,
+and every binding is a plain lambda, so R8 needs no keep rule.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>An app made before the container (0.25 – 0.26, with Locator)</summary>
+
+<p>It gets the container on its first <code>make:feature --layers</code>. Its <code>Locator</code> and the <code>XData.provide(this)</code> lines stay and keep
+working.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>Take it out</summary>
+
+<p>The container comes with <code>:domain</code>. <a class="term" href="/kotlin-artisan/commands/tools/#remove-what-artisan-made"><code>artisan purge feature editor</code></a> removes the editor&#39;s modules; take its line out of
+<code>Providers.kt</code> with them.</p>
+</details>
+
+
 <h2 id="from-here">From here</h2><p>The first thing you&#39;ll bind is probably a repository over the <a href="/kotlin-artisan/basics/network/">Network</a> or the
 <a href="/kotlin-artisan/basics/database/">Database</a>, and <code>make:database</code> writes that line for you. When one interface has two
 implementations, and a config line should choose, that&#39;s <a href="/kotlin-artisan/architecture/drivers/">a driver</a>.</p>
-<h2 id="takeaways">Takeaways</h2><ul>
-<li>A new dependency is one <code>singleton&lt;Interface&gt; { Impl(get()) }</code> line in its module&#39;s ServiceProvider.</li>
-<li>Classes take dependencies in the constructor. Only <code>screenViewModel { }</code> and <code>by inject()</code> ask the container.</li>
-<li>Bind with the Application (<code>app</code>), never an Activity or a View: a singleton outlives them.</li>
-</ul>
-<h2 id="remove-it">Remove it</h2><p>The container comes with <code>:domain</code>. <a class="term" href="/kotlin-artisan/commands/tools/#remove-what-artisan-made"><code>artisan purge feature editor</code></a> removes the editor&#39;s modules; take its line out of
-<code>Providers.kt</code> with them.</p>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -210,23 +260,24 @@ implementations, and a config line should choose, that&#39;s <a href="/kotlin-ar
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -297,10 +348,12 @@ implementations, and a config line should choose, that&#39;s <a href="/kotlin-ar
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -365,7 +418,7 @@ implementations, and a config line should choose, that&#39;s <a href="/kotlin-ar
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -400,6 +453,12 @@ implementations, and a config line should choose, that&#39;s <a href="/kotlin-ar
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -427,12 +486,12 @@ implementations, and a config line should choose, that&#39;s <a href="/kotlin-ar
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -461,17 +520,17 @@ implementations, and a config line should choose, that&#39;s <a href="/kotlin-ar
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

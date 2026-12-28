@@ -1,97 +1,162 @@
 # The Screen Pipeline
 
-With [the Override](#/architecture/override), a screen says what it wants in one line. This page is the other half: who
-does it, when, and how to teach every screen something new with one command.
-
-```sh
-artisan make:pipe        # a new screen behaviour: its setting, its pipe, its line in the timetable
-```
-
-::: tip The Override sets it, a pipe handles it.
-Each setting has one small object, a pipe, that applies it in its `handle()`. One file, the timetable, says when each pipe runs.
-`BaseActivity` only says "now" at each step of a screen's life, so it never grows, however many settings
-`ScreenConfig` gets.
+::: picture
+There's a list on the fridge. *Morning: open the curtains, water the plants. Leaving: lights off.* Each job is small, and anyone
+can read the list and know what happens when.
 :::
 
-So who does what the screen asked for? The pipes, and they have a module of their own, `:core:platform:pipeline`, so new behaviours never crowd the base module.
-Its `pipeline.kt`, the timetable, is the file to read first, the way `navigation/routes.kt` is for screens. One
-sentence per pipe, in the order they run:
+A screen has jobs like that too: stay awake, hide the bars, block screenshots. In an artisan app each job is one small file, called
+a **pipe**, and `pipeline.kt` is the list on the fridge.
 
-```kotlin title="core/platform/pipeline/.../pipeline/pipeline.kt"
-val appPipeline = pipeline {
+## The problem
 
-    ThemeLockPipe runs beforeCreate
-    OrientationPipe runs onCreate
-    KeyboardPipe runs onCreate
-    BrightnessPipe runs onCreate
-    KeepScreenOnPipe runs onCreate
-    SecurePipe runs onCreate
-    TransitionPipe runs onCreate
-    AppOpenAdPipe runs onCreate
-    InsetsPipe runs onContent
-    CutoutPipe runs onContent // after InsetsPipe: edge-to-edge sets its own cutout mode
-    SystemBarsPipe runs onResume
-    // artisan make:pipe adds a pipe here
+Every app has a `BaseActivity`, and it's the handy place to put things. The player must stay awake? One `if`. The payment screen
+must block screenshots? One more. Each of them is reasonable. A year later, the file looks like this:
+
+```kotlin title="BaseActivity.kt, with an if for everything"
+override fun onCreate(savedInstanceState: Bundle?) {
+    if (this is CameraActivity || this is PlayerActivity) setTheme(R.style.Dark) // must be before super!
+    super.onCreate(savedInstanceState)
+    if (this is PlayerActivity || this is ReaderActivity) {
+        window.addFlags(FLAG_KEEP_SCREEN_ON)
+    }
+    if (this is PaymentActivity || (this is ProfileActivity && !BuildConfig.DEBUG)) {
+        window.setFlags(FLAG_SECURE, FLAG_SECURE)
+    }
+    if (this !is SplashActivity && this !is PlayerActivity) {
+        requestedOrientation = SCREEN_ORIENTATION_PORTRAIT
+    }
+}
+
+override fun onUserLeaveHint() {
+    super.onUserLeaveHint()
+    if (this is PlayerActivity && Build.VERSION.SDK_INT >= 26) enterPictureInPictureMode(pipParams())
 }
 ```
 
-A pipe that runs at two moments says so in its line: `IdleLockPipe runs onResume and onTouch`.
+Try to answer from it: *what does the player do that other screens don't?* It's in four places. *Can I delete the camera line?* Nobody
+dares. And every new screen has to open this file, so every new screen can break the others.
 
-Which moment does a behaviour need? Six to pick from:
+## The command to remember
 
-| Moment | When | What goes there |
-|---|---|---|
-| `beforeCreate` | Before `super.onCreate` | The theme, window features (no views yet) |
-| `onCreate` | After `super.onCreate` | Window flags, orientation, keyboard, back handling |
-| `onContent` | After each `setContentView` | Insets, the cutout, the content view |
-| `onResume` | Every `onResume` | The bars, what may have changed while away |
-| `onLeave` | `onUserLeaveHint` (Home, Recents) | Picture-in-picture |
-| `onTouch` | Any touch or key | Idle timers |
+Give the job a name instead. One command puts it on the list, the other reads the list to you:
 
-In the project, the machinery and the behaviours are kept apart. The first is artisan's, the second is yours:
-
-```tree
-core/platform/base/src/main/java/<app>/base/          The engine (artisan's)
-├── BaseActivity.kt          One line per step: flow(Moment.CREATE) ...
-├── ScreenConfig.kt          The settings (the Override, yours)
-└── screen/
-    ├── ScreenPipe.kt        Interface ScreenPipe { fun handle(screen, config) }
-    └── ScreenPipeline.kt    The words the timetable is written in: pipeline { }, runs, and
-
-core/platform/pipeline/src/main/java/<app>/pipeline/  The behaviours (yours)
-├── pipeline.kt              The timetable: which pipe runs when
-├── Window.kt                The verbs the pipes are written in: keepScreenOn(), turn(...), blockScreenshots()...
-├── PipelineInitializer.kt   Installs the timetable at start-up (App Startup): nothing to call
-└── pipes/
-    ├── ThemeLockPipe.kt       themeLock
-    ├── OrientationPipe.kt     Orientation
-    ├── …
-    └── SystemBarsPipe.kt      systemBars, barIcons
+```live
+make:pipe pip
+list:pipes
 ```
 
-The engine stays in base because `BaseActivity` calls it and `ScreenConfig` holds a screen's own pipes; the module
-only adds to it, the way `routes.kt` adds to the Navigator.
+Hear "this screen should also…"? Your fingers type `make:pipe`.
 
-A pipe says what, the timetable says when. One pipe is one `object` with one method, knows one thing, and reads
-aloud: "if the config keeps the screen on, keep the screen on".
+## What it adds
 
-```kotlin title="pipeline/pipes/KeepScreenOnPipe.kt"
-object KeepScreenOnPipe : ScreenPipe {
+Three small pieces, and each has one purpose:
+
+```story
+The wish | What a screen can ask for. Off, until a screen asks. | val pip: Boolean = false
+The job | How it's done. The only place that knows. | PipPipe.kt
+The line on the list | When it's done. | PipPipe runs onLeave
+```
+
+`make:pipe` writes the wish, the line, and the job with its `if`. You write what the job does.
+
+## How it connects
+
+The player asks, with one word. That's [House Rules](#/architecture/override):
+
+```kotlin title="PlayerActivity.kt"
+override val screenConfig get() = super.screenConfig.copy(pip = true)
+```
+
+The list says when. Read it aloud:
+
+```kotlin title="pipeline.kt"
+PipPipe runs onLeave
+```
+
+And when the user leaves, the pipe does its job. It never asks *who are you?*, only *did you ask for this?*
+
+```kotlin title="PipPipe.kt"
+object PipPipe : ScreenPipe {
 
     override fun handle(screen: BaseActivity, config: ScreenConfig) {
-        if (config.keepScreenOn) screen.keepScreenOn()
+        if (config.pip) pip(screen)
     }
 }
 ```
 
-`handle` gets two things: `screen`, the screen it works on, and `config`, that screen's settings. The how (window
-flags, API levels) has a name of its own in `pipeline/Window.kt`, or in a private verb in the pipe's file.
+What's left in `BaseActivity`? One line per moment, `flow(Moment.CREATE)`. It doesn't know any of the jobs, so it doesn't grow with
+them. With ifs, every new behaviour would land in this file, tangled with the others.
+
+## Add as many as you like
+
+This is where it gets nice. The tenth pipe is as easy to read as the first, because each one is a line with a purpose. Here's what
+every new app starts with. On the right is `pipeline.kt`, word for word:
+
+```story
+# Before the screen is made
+Stay dark, or light | A camera that is always dark. | ThemeLockPipe runs beforeCreate
+# When it opens
+Which way it turns | A player that follows the phone. | OrientationPipe runs onCreate
+Room for the keyboard | A chat, a search. | KeyboardPipe runs onCreate
+Full brightness | A QR code, a ticket. | BrightnessPipe runs onCreate
+Stay awake | A player, a reader. | KeepScreenOnPipe runs onCreate
+No screenshots | A payment, private photos. | SecurePipe runs onCreate
+How it slides in | A preview that comes from below. | TransitionPipe runs onCreate
+No ad on coming back | The splash, the settings. | AppOpenAdPipe runs onCreate
+# When its layout is there
+Room for the system bars | Every screen, unless it says no. | InsetsPipe runs onContent
+Around the camera hole | A photo on the full screen. | CutoutPipe runs onContent
+# Each time the user comes back
+Bars shown or hidden | A video, a game. | SystemBarsPipe runs onResume
+```
+
+You never opened a single pipe, and you know what this app's screens can do. So does the person who joins next month.
+
+Yours go under them. Some that apps often want:
+
+| You hear | You type |
+|---|---|
+| "Back should ask first, or do nothing during a payment" | `artisan make:pipe back press` |
+| "Lock the account after a quiet minute" | `artisan make:pipe idle lock millis` |
+| "Hide it in Recents, and block overlays" | `artisan make:pipe privacy` |
+
+## What you win
+
+A pipe is more files than an `if`, that's true. For one behaviour in a tiny app, the `if` wins. Then the app grows:
+
+| Later | With ifs in BaseActivity | With pipes |
+|---|---|---|
+| A second screen wants it | One more `or` in the `if` | One word in that screen |
+| It breaks on a new Android | Find every `if` that touches it | Open one file |
+| "Which screens block screenshots?" | Search, and hope | `artisan list:pipes` |
+| Two behaviours fight | Nobody knows who runs first | The order is in the list |
+| Two people add one each | They edit the same method | Two new files |
+| You don't need it any more | Nobody dares | `artisan purge pipe` |
+
+You pay once, and the command pays most of it. The `if` looks free, and you pay each time somebody reads the file.
+
+## See them all: `artisan list:pipes`
+
+After ten of them, who uses which? The code knows, so ask it:
+
+```sh
+$ artisan list:pipes
+ Pipe                 Runs                  Setting          Used by
+ OrientationPipe      onCreate              orientation      GalleryActivity, PlayerActivity
+ KeepScreenOnPipe     onCreate              keepScreenOn     PlayerActivity
+ PipPipe              onLeave               pip              PlayerActivity
+ BackPressPipe        onCreate              backPress        CheckoutActivity, MainActivity
+ IdleLockMillisPipe   onResume and onTouch  idleLockMillis   AccountActivity
+ FullScreenVideoPipe  a screen's own        (opt-in)         PlayerActivity, TrailerActivity
+```
+
+It reads the code each time, so it can't go stale: the order and the moments from `pipeline.kt`, and
+the screens from every `screenConfig.copy(...)`.
 
 ## A new behaviour: `artisan make:pipe` first
 
-A new behaviour touches three places in a set order: the setting with its default, a pipe, and its line in the
-timetable. `make:pipe` writes all three, with the branches of the setting filled in, so you only write what
-each branch does. Five kinds of setting:
+The command asks what kind of wish it is. There are five, and here's each one with a real job in it:
 
 ::: details On/off: picture-in-picture when the user leaves a player
 ```sh
@@ -232,36 +297,39 @@ object FullScreenVideoPipe : ScreenPipe {
 ```
 :::
 
-Then each screen is still one line, however many behaviours the app has:
+::: details Which moment does it need?
+| Moment | When | What goes there |
+|---|---|---|
+| `beforeCreate` | Before `super.onCreate` | The theme, window features (no views yet) |
+| `onCreate` | After `super.onCreate` | Window flags, orientation, keyboard, back handling |
+| `onContent` | After each `setContentView` | Insets, the cutout, the content view |
+| `onResume` | Every `onResume` | The bars, what may have changed while away |
+| `onLeave` | `onUserLeaveHint` (Home, Recents) | Picture-in-picture |
+| `onTouch` | Any touch or key | Idle timers |
 
-```kotlin
-class PlayerActivity : BaseActivity() {
-    override val screenConfig get() = super.screenConfig.copy(orientation = Orientation.SENSOR, keepScreenOn = true, pip = true)
-}
-class WalletActivity : BaseActivity() {
-    override val screenConfig get() = super.screenConfig.copy(
-        privacy = setOf(Privacy.NO_SCREENSHOTS), idleLockMillis = 60_000, backPress = BackPress.BLOCK,
-    )
-}
+Two moments? Say so in the line: `IdleLockMillisPipe runs onResume and onTouch`.
+:::
+
+::: details Where is it on disk?
+```tree
+core/platform/base/src/main/java/<app>/base/          The engine (artisan's)
+├── BaseActivity.kt          One line per step: flow(Moment.CREATE) ...
+├── ScreenConfig.kt          The house rules (yours)
+└── screen/
+    ├── ScreenPipe.kt        Interface ScreenPipe { fun handle(screen, config) }
+    └── ScreenPipeline.kt    The words the timetable is written in: pipeline { }, runs, and
+
+core/platform/pipeline/src/main/java/<app>/pipeline/  The behaviours (yours)
+├── pipeline.kt              The timetable: which pipe runs when
+├── Window.kt                The verbs the pipes are written in: keepScreenOn(), turn(...), blockScreenshots()...
+├── PipelineInitializer.kt   Installs the timetable at start-up (App Startup): nothing to call
+└── pipes/
+    ├── ThemeLockPipe.kt       themeLock
+    ├── OrientationPipe.kt     Orientation
+    ├── …
+    └── SystemBarsPipe.kt      systemBars, barIcons
 ```
-
-## See them all: `artisan list:pipes`
-
-After ten of them, who uses which? The code knows, so ask it:
-
-```sh
-$ artisan list:pipes
- Pipe                 Runs                  Setting          Used by
- OrientationPipe      onCreate              orientation      GalleryActivity, PlayerActivity
- KeepScreenOnPipe     onCreate              keepScreenOn     PlayerActivity
- PipPipe              onLeave               pip              PlayerActivity
- BackPressPipe        onCreate              backPress        CheckoutActivity, MainActivity
- IdleLockMillisPipe   onResume and onTouch  idleLockMillis   AccountActivity
- FullScreenVideoPipe  a screen's own        (opt-in)         PlayerActivity, TrailerActivity
-```
-
-It reads the code each time, so it can't go stale: the order and the moments from `pipeline.kt`, and
-the screens from every `screenConfig.copy(...)`.
+:::
 
 ## By hand, and taking one out
 
@@ -281,6 +349,14 @@ line and its file.
 
 `ScreenConfig.kt` and `pipeline.kt` are your app's files: artisan writes them once and adds lines with
 `make:pipe`, never replaces them. The built-in pipes stay artisan's and are kept up to date.
+
+## What it affects
+
+| You change | It also changes | Look at it with |
+|---|---|---|
+| What a pipe does | Every screen that set it, and no other | `artisan list:pipes` |
+| The order in `pipeline.kt` | Pipes that touch the same thing, like `InsetsPipe` and `CutoutPipe` | The screen itself, on a phone with a notch |
+| A line taken out of `pipeline.kt` | The setting still compiles, and does nothing any more | `artisan list:pipes` |
 
 ## From here
 

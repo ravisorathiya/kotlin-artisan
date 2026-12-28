@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/build/screens.md afe3833e505f -->
+  <!-- written by site/pages.js from content/build/screens.md 50af3f5b4107 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Add feature modules and screens · kotlin-artisan</title>
@@ -21,7 +21,7 @@
   <meta name="twitter:description" id="tw-desc" content="Tutorial, step 2: add gallery, editor and preview screens to a multi-module Android app with ViewModel, state, actions and routes between modules.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/.github/assets/banner.png">
   <script type="application/ld+json">
-  [{"@context":"https://schema.org","@type":"TechArticle","headline":"2. Gallery, editor, preview","description":"Tutorial, step 2: add gallery, editor and preview screens to a multi-module Android app with ViewModel, state, actions and routes between modules.","url":"https://ravisorathiya.github.io/kotlin-artisan/build/screens/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Build PhotoCraft"},{"@type":"ListItem","position":3,"name":"2. Gallery, editor, preview","item":"https://ravisorathiya.github.io/kotlin-artisan/build/screens/"}]}]
+  [{"@context":"https://schema.org","@type":"TechArticle","headline":"2. Gallery, Editor, Preview","description":"Tutorial, step 2: add gallery, editor and preview screens to a multi-module Android app with ViewModel, state, actions and routes between modules.","url":"https://ravisorathiya.github.io/kotlin-artisan/build/screens/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"kotlin-artisan","url":"https://ravisorathiya.github.io/kotlin-artisan/"},"author":{"@type":"Person","name":"ravisorathiya","url":"https://github.com/ravisorathiya"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"kotlin-artisan","item":"https://ravisorathiya.github.io/kotlin-artisan/"},{"@type":"ListItem","position":2,"name":"Build PhotoCraft"},{"@type":"ListItem","position":3,"name":"2. Gallery, Editor, Preview","item":"https://ravisorathiya.github.io/kotlin-artisan/build/screens/"}]}]
   </script>
   <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
 
@@ -47,111 +47,313 @@
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
 <noscript>
-  <main class="doc prose"><h1 id="2-gallery-editor-preview">2. Gallery, editor, preview</h1><p>PhotoCraft gets its three screens: two feature modules and one extra screen, opened from each other by route. Step 2
-of <a href="/kotlin-artisan/build/">Build PhotoCraft</a>.</p>
+  <main class="doc prose"><h1 id="2-gallery-editor-preview">2. Gallery, Editor, Preview</h1><p>PhotoCraft gets its three screens: two feature modules and one extra screen, opened from each other by route. Step 2
+of <a href="/kotlin-artisan/build/">Build PhotoCraft</a>, and the longest one: this is the code that makes it <em>your</em> app.</p>
 <div class="custom-block demo"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">What you'll see</p>
 
 <p>Main → tap <strong>Edit a photo</strong> → the gallery grid → tap a photo → the editor with a brightness slider and Save →
-<strong>Export</strong> opens the preview.</p>
+<strong>Export</strong> opens the preview, and the preview saves the picture.</p>
 </div></div>
 
 
 <div class="screens"><div class="sc-row"><figure><div class="sc-phone is-main" aria-hidden="true"><em></em><b class="sc-big"></b><s></s></div><figcaption>Main</figcaption></figure><span class="sc-go"><small><code>open(Routes.GALLERY)</code></small><i>→</i></span><figure><div class="sc-phone is-grid" aria-hidden="true"><em></em><span><b></b><b></b><b></b><b></b><b></b><b></b></span></div><figcaption>Gallery</figcaption></figure><span class="sc-go"><small><code>open(Routes.EDITOR)</code></small><i>→</i></span><figure><div class="sc-phone is-editor" aria-hidden="true"><em></em><b class="sc-big"></b><q></q><u></u></div><figcaption>Editor</figcaption></figure><span class="sc-go"><small><code>start&lt;PreviewActivity&gt;()</code></small><i>→</i></span><figure><div class="sc-phone is-photo" aria-hidden="true"><b class="sc-full"></b><u></u></div><figcaption>Preview</figcaption></figure></div></div><div class="steps">
 
-<h3 id="add-the-two-features">Add the two features</h3><p>The gallery reads photos from the phone, so it gets a domain and a data module too (<code>--layers</code>). The editor doesn&#39;t need them,
+<h3 id="add-the-three-screens">Add the three screens</h3><p>The gallery reads photos from the phone, so it gets a domain and a data module too (<code>--layers</code>). The editor doesn&#39;t need them,
 and the preview belongs to the editor:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:feature gallery --layers    # :feature:gallery:presentation, :domain and :dataartisan make:feature editor              # :feature:editorartisan make:screen preview --module :feature:editor</code></pre></div></div><p>Each screen comes as five files (Activity, ViewModel, State, Action, Event), a layout, its title in every language
-and its events in <a class="term" href="/kotlin-artisan/integrations/events/"><code>event.md</code></a>. <a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature</code></a> also adds <code>Routes.GALLERY</code> and <code>Routes.EDITOR</code>, and says which screen each opens in
-<a class="term" href="/kotlin-artisan/architecture/navigation/"><code>navigation/routes.kt</code></a>. Sync Gradle.</p>
-<h3 id="give-the-gallery-its-photos">Give the gallery its photos</h3><p>The interface in the feature&#39;s <code>domain</code>, the implementation in its <code>data</code>, bound once:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:feature gallery --layers    # :feature:gallery:presentation, :domain and :dataartisan make:feature editor              # :feature:editorartisan make:screen preview --module :feature:editor</code></pre></div></div><p>Sync Gradle. The app builds as it is: each screen is five files and a layout that shows its own name. <a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature</code></a> also
+added <code>Routes.GALLERY</code> and <code>Routes.EDITOR</code>, and said which screen each opens in <a class="term" href="/kotlin-artisan/architecture/navigation/"><code>navigation/routes.kt</code></a>.</p>
+<p>From here on, you replace that placeholder with PhotoCraft. Green lines are yours to add, red ones are artisan&#39;s
+placeholder to remove. Android Studio offers the imports (Alt+Enter).</p>
+<h3 id="say-what-the-gallery-needs">Say what the gallery needs</h3><p>Start with the question, not the answer. The gallery needs photos, and doesn&#39;t care where they come from:</p>
 <div class="code-block"><div class="code-title" title="feature/gallery/domain/.../GalleryRepository.kt">feature/gallery/domain/.../GalleryRepository.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">data class Photo(val id: Long, val uri: String)
 
-interface GalleryRepository { suspend fun photos(): List&lt;Photo&gt; }</code></pre></div></div><p>The first says what the gallery needs. The second says who does it, and it&#39;s the only place that knows:</p>
-<div class="code-block"><div class="code-title" title="feature/gallery/data/.../GalleryServiceProvider.kt">feature/gallery/data/.../GalleryServiceProvider.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">singleton&lt;GalleryRepository&gt; { GalleryRepositoryImpl(app) }   // reads MediaStore</code></pre></div></div><h3 id="the-gallerys-state-action-and-viewmodel">The gallery&#39;s State, Action and ViewModel</h3><p>Now the screen&#39;s logic. What it shows is the State, what the user can do is the Action, and opening the editor is an Event:</p>
-<div class="code-block"><div class="code-title" title="feature/gallery/presentation/.../GalleryViewModel.kt">feature/gallery/presentation/.../GalleryViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">data class GalleryState(val photos: List&lt;Photo&gt; = emptyList(), val loading: Boolean = true)
-sealed interface GalleryAction { data class Open(val photo: Photo) : GalleryAction }
-sealed interface GalleryEvent { data class OpenEditor(val id: Long) : GalleryEvent }
+interface GalleryRepository {
+    suspend fun photos(): List&lt;Photo&gt;
+}</code></pre></div></div><p><code>Photo</code> takes the place of artisan&#39;s sample, so delete <code>GalleryItem.kt</code> next to it.</p>
+<h3 id="read-the-phones-photos">Read the phone&#39;s photos</h3><p>Now the answer, in the <code>data</code> module. It&#39;s the only class that knows about Android&#39;s photo storage:</p>
+<div class="code-block"><div class="code-title" title="feature/gallery/data/.../GalleryRepositoryImpl.kt">feature/gallery/data/.../GalleryRepositoryImpl.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">/** The phone&#x27;s photos, newest first. */
+internal class GalleryRepositoryImpl(private val context: Context) : GalleryRepository {
 
-class GalleryViewModel(
-    private val handle: SavedStateHandle,
-    private val repo: GalleryRepository,
-) : BaseViewModel&lt;GalleryState, GalleryAction, GalleryEvent&gt;(GalleryState()) {
-    override suspend fun onStart() {
-        _state.update { it.copy(photos = repo.photos(), loading = false) }
+    override suspend fun photos(): List&lt;Photo&gt; = withContext(Dispatchers.IO) {
+        val photos = mutableListOf&lt;Photo&gt;()
+        context.contentResolver.query(
+            Media.EXTERNAL_CONTENT_URI, arrayOf(Media._ID), null, null, &quot;${Media.DATE_ADDED} DESC&quot;,
+        )?.use { rows -&gt;
+            while (rows.moveToNext()) {
+                val id = rows.getLong(0)
+                photos += Photo(id, ContentUris.withAppendedId(Media.EXTERNAL_CONTENT_URI, id).toString())
+            }
+        }
+        photos
+    }
+}</code></pre></div></div><p>You don&#39;t have to connect the two. <code>make:feature</code> did, in <code>GalleryServiceProvider.kt</code> next to this file: whoever asks
+<a href="/kotlin-artisan/architecture/container/">the container</a> for a <code>GalleryRepository</code> gets this class.</p>
+<p><code>Media</code> is <code>android.provider.MediaStore.Images.Media</code>: Android Studio offers a few others with that name.</p>
+<p>Android only hands out photos when the user agrees, so the module says it will ask:</p>
+<div class="code-block is-diff"><div class="code-title" title="feature/gallery/presentation/src/main/AndroidManifest.xml">feature/gallery/presentation/src/main/AndroidManifest.xml</div><div class="code-body"><pre><code class="hljs language-xml">&lt;uses-permission android:name=&quot;android.permission.READ_MEDIA_IMAGES&quot; /&gt;&lt;uses-permission    android:name=&quot;android.permission.READ_EXTERNAL_STORAGE&quot;    android:maxSdkVersion=&quot;32&quot; /&gt; &lt;application&gt;</code></pre></div></div><h3 id="decide-what-happens">Decide what happens</h3><p>What the gallery shows is its State, what the user can do is an Action, and opening the editor is an Event, because it
+happens once. Each is one line in its own file:</p>
+<div class="code-block is-diff"><div class="code-title" title="GalleryState.kt · GalleryAction.kt · GalleryEvent.kt">GalleryState.kt · GalleryAction.kt · GalleryEvent.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">data class GalleryState(    val loading: Boolean = false,    val message: String = &quot;&quot;,    val photos: List&lt;Photo&gt; = emptyList(),) sealed interface GalleryAction {    data object Refresh : GalleryAction    data class Open(val photo: Photo) : GalleryAction} sealed interface GalleryEvent {    data class Toast(val text: String) : GalleryEvent    data class OpenEditor(val id: Long) : GalleryEvent}</code></pre></div></div><p>The ViewModel joins them. It already loads something, so you change what it loads, and answer the new Action:</p>
+<div class="code-block is-diff"><div class="code-title" title="GalleryViewModel.kt">GalleryViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">override fun onAction(action: GalleryAction) {    when (action) {        GalleryAction.Refresh -&gt; viewModelScope.launch { load() }        is GalleryAction.Open -&gt; _event.trySend(GalleryEvent.OpenEditor(action.photo.id))    }} private suspend fun load() {    _state.update { it.copy(loading = true) }    val item = runCatching { repository.load() }.getOrNull()    _state.update { it.copy(loading = false, message = item?.title.orEmpty()) }    if (item == null) _event.trySend(GalleryEvent.Toast(&quot;Couldn&#x27;t load&quot;))    val photos = runCatching { repository.photos() }.getOrNull()    _state.update { it.copy(loading = false, photos = photos.orEmpty()) }    if (photos == null) _event.trySend(GalleryEvent.Toast(&quot;Couldn&#x27;t load&quot;))}</code></pre></div></div><p>Nobody calls <code>load()</code> from the Activity. It runs from <code>onStart()</code>, when the screen shows, so there&#39;s no load call to forget.</p>
+<h3 id="draw-the-grid">Draw the grid</h3><p>Loading pictures into a list, off the main thread and without running out of memory, is hard work that somebody has
+already done well. Take a library for it, in <code>feature/gallery/presentation</code> and in <code>feature/editor</code>:</p>
+<div class="code-block"><div class="code-title" title="build.gradle.kts, in both modules">build.gradle.kts, in both modules</div><div class="code-body"><pre><code class="hljs language-kotlin">implementation(&quot;io.coil-kt.coil3:coil:3.5.0&quot;)</code></pre></div></div><div class="custom-block warning"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">Not the newest Coil</p>
+
+<p>3.7.0 needs compileSdk 37.1, and <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> sets 36. The build says so, in a long message about &quot;AAR metadata&quot;.</p>
+</div></div>
+
+
+<p>The layout trades its text for a grid:</p>
+<div class="code-block is-diff"><div class="code-title" title="activity_gallery.xml, inside gallery_content">activity_gallery.xml, inside gallery_content</div><div class="code-body"><pre><code class="hljs language-xml">&lt;TextView android:id=&quot;@+id/gallery_message&quot; ... /&gt;&lt;androidx.recyclerview.widget.RecyclerView    android:id=&quot;@+id/gallery_photos&quot;    android:layout_width=&quot;match_parent&quot;    android:layout_height=&quot;match_parent&quot;    app:layoutManager=&quot;androidx.recyclerview.widget.GridLayoutManager&quot;    app:spanCount=&quot;3&quot; /&gt;</code></pre></div></div><p>One photo in that grid is an image that knows how to be tapped. Two new files:</p>
+<details class="custom-block details"><summary>PhotoAdapter.kt and item_photo.xml</summary>
+
+<div class="code-block"><div class="code-title" title="feature/gallery/presentation/.../PhotoAdapter.kt">feature/gallery/presentation/.../PhotoAdapter.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class PhotoAdapter(private val onPhoto: (Photo) -&gt; Unit) : ListAdapter&lt;Photo, PhotoAdapter.Holder&gt;(SamePhoto) {
+
+    class Holder(val item: ItemPhotoBinding) : RecyclerView.ViewHolder(item.root)
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+        Holder(ItemPhotoBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        val photo = getItem(position)
+        holder.item.photoImage.load(photo.uri)
+        holder.item.root.onClick { onPhoto(photo) }
     }
 
-    override fun onAction(action: GalleryAction) {
+    private object SamePhoto : DiffUtil.ItemCallback&lt;Photo&gt;() {
+        override fun areItemsTheSame(old: Photo, new: Photo) = old.id == new.id
+        override fun areContentsTheSame(old: Photo, new: Photo) = old == new
+    }
+}</code></pre></div></div><div class="code-block"><div class="code-title" title="feature/gallery/presentation/src/main/res/layout/item_photo.xml">feature/gallery/presentation/src/main/res/layout/item_photo.xml</div><div class="code-body"><pre><code class="hljs language-xml">&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;ImageView xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;
+    android:id=&quot;@+id/photo_image&quot;
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;120dp&quot;
+    android:layout_margin=&quot;2dp&quot;
+    android:contentDescription=&quot;@string/gallery_photo&quot;
+    android:scaleType=&quot;centerCrop&quot; /&gt;</code></pre></div></div><div class="code-block"><div class="code-title" title="feature/gallery/presentation/src/main/res/values/strings.xml">feature/gallery/presentation/src/main/res/values/strings.xml</div><div class="code-body"><pre><code class="hljs language-xml">&lt;string name=&quot;gallery_photo&quot;&gt;Photo&lt;/string&gt;</code></pre></div></div></details>
+
+
+<p>The Activity has two jobs, as always: send what the user did, draw what comes back. It also asks for the photos, and
+loads again once the user says yes:</p>
+<div class="code-block is-diff"><div class="code-title" title="GalleryActivity.kt">GalleryActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">private val viewModel by screenViewModel { handle -&gt; GalleryViewModel(handle, Container.get()) }private val adapter = PhotoAdapter { photo -&gt; viewModel.onAction(GalleryAction.Open(photo)) } private val photosPermission =    if (Build.VERSION.SDK_INT &gt;= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGEprivate val askForPhotos = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -&gt;    if (granted) viewModel.onAction(GalleryAction.Refresh)} override fun onCreate(savedInstanceState: Bundle?) {    ...    setContentView(binding.root)    binding.galleryPhotos.adapter = adapter    if (checkSelfPermission(photosPermission) != PackageManager.PERMISSION_GRANTED) askForPhotos.launch(photosPermission)</code></pre></div></div><p>Further down, the two places that listen to the ViewModel each change one line:</p>
+<div class="code-block is-diff"><div class="code-title" title="GalleryActivity.kt">GalleryActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">viewModel.state.flowWithLifecycle(lifecycle).onEach { state -&gt;    binding.galleryMessage.text = state.message    adapter.submitList(state.photos)}.launchIn(lifecycleScope)...when (event) {    is GalleryEvent.Toast -&gt; toast(event.text)    is GalleryEvent.OpenEditor -&gt; open(Routes.EDITOR, &quot;id&quot; to event.id)}</code></pre></div></div><h3 id="the-editor">The editor</h3><p>The editor is the same shape again, which is the point. It starts from the id the gallery sent, and from the last
+brightness the user saved:</p>
+<div class="code-block"><div class="code-title" title="feature/editor/.../EditorViewModel.kt">feature/editor/.../EditorViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">class EditorViewModel(private val handle: SavedStateHandle) : BaseViewModel&lt;EditorState, EditorAction, EditorEvent&gt;(
+    EditorState(photoId = handle[&quot;id&quot;] ?: 0L, brightness = AppPrefs.brightness)
+) {
+    override fun onAction(action: EditorAction) {
         when (action) {
-            is GalleryAction.Open -&gt; _event.trySend(GalleryEvent.OpenEditor(action.photo.id))
+            is EditorAction.Brightness -&gt; _state.update { it.copy(brightness = action.value) }
+            EditorAction.Save -&gt; {
+                AppPrefs.brightness = _state.value.brightness
+                _event.trySend(EditorEvent.Saved)
+            }
         }
     }
-}</code></pre></div></div><p>Nobody calls <code>onStart()</code>: it runs when the screen shows, so the Activity has no load call to forget. The Activity makes the ViewModel with <code>screenViewModel { handle -&gt; GalleryViewModel(handle, Container.get()) }</code>, draws <code>state</code>
-into the grid, and opens the editor on the event: <code>open(Routes.EDITOR) { putExtra(&quot;id&quot;, event.id) }</code>.</p>
-<h3 id="the-editor">The editor</h3><p>The editor is the same shape again, which is the point. It starts from the id the gallery sent:</p>
-<div class="code-block"><div class="code-title" title="feature/editor/.../EditorViewModel.kt">feature/editor/.../EditorViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">data class EditorState(val photoId: Long = 0, val brightness: Float = 0f, val saving: Boolean = false)
+}</code></pre></div></div><p>State, Action and Event are what that code reads like:</p>
+<div class="code-block"><div class="code-title" title="EditorState.kt · EditorAction.kt · EditorEvent.kt">EditorState.kt · EditorAction.kt · EditorEvent.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">data class EditorState(val photoId: Long = 0, val brightness: Float = 0f)
+
 sealed interface EditorAction {
     data class Brightness(val value: Float) : EditorAction
     data object Save : EditorAction
 }
 
-class EditorViewModel(private val handle: SavedStateHandle) :
-    BaseViewModel&lt;EditorState, EditorAction, EditorEvent&gt;(EditorState(photoId = handle[&quot;id&quot;] ?: 0L)) {
-    override fun onAction(action: EditorAction) {
-        when (action) {
-            is EditorAction.Brightness -&gt; _state.update { it.copy(brightness = action.value) }
-            EditorAction.Save -&gt; _state.update { it.copy(saving = true) }   // save, then saving = false
-        }
+sealed interface EditorEvent {
+    data object Saved : EditorEvent
+}</code></pre></div></div><p>The saved brightness is one line in <a href="/kotlin-artisan/basics/preferences/"><code>AppPrefs</code></a>. No key to look up, no file to open:</p>
+<div class="code-block"><div class="code-title" title="core/foundation/prefs/.../AppPrefs.kt">core/foundation/prefs/.../AppPrefs.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">var brightness by float(&quot;brightness&quot;, 0f)</code></pre></div></div><p>And an editor without a photo makes no sense, so say that where the route is. Without an id, the screen now stays shut:</p>
+<div class="code-block is-diff"><div class="code-title" title="app/.../navigation/routes.kt">app/.../navigation/routes.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">Routes.EDITOR opens EditorActivity::classRoutes.EDITOR opens EditorActivity::class needs &quot;id&quot;</code></pre></div></div><p>What&#39;s left is showing it: a photo, a slider and two buttons.</p>
+<details class="custom-block details"><summary>The editor's layout, texts and helpers</summary>
+
+<p>Showing a photo and its brightness is the same work in the editor and the preview, so it&#39;s written once:</p>
+<div class="code-block"><div class="code-title" title="feature/editor/.../Photos.kt">feature/editor/.../Photos.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">/** Shows the photo [id]. A software bitmap, so the preview can draw it into the file it exports. */
+fun ImageView.showPhoto(id: Long) =
+    load(ContentUris.withAppendedId(Media.EXTERNAL_CONTENT_URI, id).toString()) { allowHardware(false) }
+
+/** -1 is black, 0 is the photo as it is, 1 is white. */
+fun ImageView.showBrightness(value: Float) {
+    val add = value * 255
+    colorFilter = ColorMatrixColorFilter(
+        ColorMatrix(
+            floatArrayOf(
+                1f, 0f, 0f, 0f, add,
+                0f, 1f, 0f, 0f, add,
+                0f, 0f, 1f, 0f, add,
+                0f, 0f, 0f, 1f, 0f,
+            )
+        )
+    )
+}</code></pre></div></div><p>In the layout, the photo takes the place of the <code>TextView</code> inside <code>editor_content</code>:</p>
+<div class="code-block"><div class="code-title" title="activity_editor.xml, inside editor_content">activity_editor.xml, inside editor_content</div><div class="code-body"><pre><code class="hljs language-xml">&lt;ImageView
+    android:id=&quot;@+id/editor_photo&quot;
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;match_parent&quot;
+    android:contentDescription=&quot;@string/editor_photo&quot;
+    android:scaleType=&quot;fitCenter&quot; /&gt;</code></pre></div></div><p>The slider and the buttons go below that <code>FrameLayout</code>:</p>
+<div class="code-block"><div class="code-title" title="activity_editor.xml, after editor_content">activity_editor.xml, after editor_content</div><div class="code-body"><pre><code class="hljs language-xml">&lt;com.google.android.material.slider.Slider
+    android:id=&quot;@+id/editor_brightness&quot;
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;wrap_content&quot;
+    android:layout_marginHorizontal=&quot;16dp&quot;
+    android:contentDescription=&quot;@string/editor_brightness&quot;
+    android:valueFrom=&quot;-1&quot;
+    android:valueTo=&quot;1&quot; /&gt;
+
+&lt;LinearLayout
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;wrap_content&quot;
+    android:gravity=&quot;center&quot;
+    android:padding=&quot;16dp&quot;&gt;
+
+    &lt;com.google.android.material.button.MaterialButton
+        android:id=&quot;@+id/editor_save&quot;
+        android:layout_width=&quot;wrap_content&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:layout_marginEnd=&quot;16dp&quot;
+        android:text=&quot;@string/editor_save&quot; /&gt;
+
+    &lt;com.google.android.material.button.MaterialButton
+        android:id=&quot;@+id/editor_export&quot;
+        android:layout_width=&quot;wrap_content&quot;
+        android:layout_height=&quot;wrap_content&quot;
+        android:text=&quot;@string/editor_export&quot; /&gt;
+&lt;/LinearLayout&gt;</code></pre></div></div><div class="code-block"><div class="code-title" title="feature/editor/src/main/res/values/strings.xml">feature/editor/src/main/res/values/strings.xml</div><div class="code-body"><pre><code class="hljs language-xml">&lt;string name=&quot;editor_photo&quot;&gt;Your photo&lt;/string&gt;
+&lt;string name=&quot;editor_brightness&quot;&gt;Brightness&lt;/string&gt;
+&lt;string name=&quot;editor_save&quot;&gt;Save&lt;/string&gt;
+&lt;string name=&quot;editor_saved&quot;&gt;Saved: the next photo starts with this brightness&lt;/string&gt;
+&lt;string name=&quot;editor_export&quot;&gt;Export&lt;/string&gt;
+&lt;string name=&quot;preview_export&quot;&gt;Export&lt;/string&gt;
+&lt;string name=&quot;preview_exported&quot;&gt;Your photo is saved&lt;/string&gt;</code></pre></div></div></details>
+
+
+<div class="code-block is-diff"><div class="code-title" title="EditorActivity.kt">EditorActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">binding.editorPhoto.showPhoto(viewModel.state.value.photoId)binding.editorBrightness.addOnChangeListener { _, value, fromUser -&gt;    if (fromUser) viewModel.onAction(EditorAction.Brightness(value))}binding.editorSave.onClick { viewModel.onAction(EditorAction.Save) }binding.editorExport.onClick { openPreview() } viewModel.state.flowWithLifecycle(lifecycle).onEach { state -&gt;    binding.editorMessage.text = state.message    binding.editorBrightness.value = state.brightness    binding.editorPhoto.showBrightness(state.brightness)}.launchIn(lifecycleScope)...    is EditorEvent.Toast -&gt; toast(event.text)    EditorEvent.Saved -&gt; toast(R.string.editor_saved)</code></pre></div></div><p>The preview lives in the same module, so it needs no route. At the end of the class:</p>
+<div class="code-block"><div class="code-title" title="EditorActivity.kt">EditorActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">private fun openPreview() {
+    val edit = viewModel.state.value
+    start&lt;PreviewActivity&gt; { putExtra(&quot;id&quot;, edit.photoId); putExtra(&quot;brightness&quot;, edit.brightness) }
+}</code></pre></div></div><h3 id="the-preview">The preview</h3><p>Those two extras arrive in the preview&#39;s <code>handle</code>, and its State holds them:</p>
+<div class="code-block is-diff"><div class="code-title" title="PreviewState.kt · PreviewViewModel.kt">PreviewState.kt · PreviewViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">data class PreviewState(    val loading: Boolean = false,    val message: String = &quot;&quot;,    val photoId: Long = 0,    val brightness: Float = 0f,) private suspend fun load() {    _state.update { it.copy(loading = true) }    // load what the screen shows here: a repository is a constructor parameter (Container.get() in the Activity)    _state.update { it.copy(loading = false, message = &quot;Preview&quot;) }    _state.update { it.copy(photoId = handle[&quot;id&quot;] ?: 0L, brightness = handle[&quot;brightness&quot;] ?: 0f) }}</code></pre></div></div><p>It draws them with the same two helpers, and Export hands the picture to the phone&#39;s own &quot;save as&quot; screen. That needs no
+permission, on any Android version:</p>
+<div class="code-block is-diff"><div class="code-title" title="PreviewActivity.kt">PreviewActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">binding.previewExport.onClick { export() } viewModel.state.flowWithLifecycle(lifecycle).onEach { state -&gt;    binding.previewMessage.text = state.message    binding.previewPhoto.showPhoto(state.photoId)    binding.previewPhoto.showBrightness(state.brightness)}.launchIn(lifecycleScope)</code></pre></div></div><details class="custom-block details"><summary>Export, and the preview's layout</summary>
+
+<p>At the end of the class:</p>
+<div class="code-block"><div class="code-title" title="PreviewActivity.kt">PreviewActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">// The phone&#x27;s own &quot;save as&quot; screen: no permission, on any Android version
+private val saveAs = registerForActivityResult(ActivityResultContracts.CreateDocument(&quot;image/png&quot;)) { place -&gt;
+    if (place != null) write(place)
+}
+
+private fun export() = saveAs.launch(&quot;photocraft.png&quot;)
+
+private fun write(place: Uri) {
+    contentResolver.openOutputStream(place)?.use { file -&gt;
+        binding.previewPhoto.drawToBitmap().compress(Bitmap.CompressFormat.PNG, 100, file)
     }
-}</code></pre></div></div><p>The slider sends <code>Brightness</code>, the Save button sends <code>Save</code>. Export opens the preview, in the same module, so no
-route: <code>start&lt;PreviewActivity&gt;()</code>.</p>
+    toast(R.string.preview_exported)
+}</code></pre></div></div><p>The preview sits in a package of its own, so it imports the module&#39;s <code>R</code> and the two helpers:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">import com.demo.photocraft.feature.editor.R
+import com.demo.photocraft.feature.editor.showBrightness
+import com.demo.photocraft.feature.editor.showPhoto</code></pre></div></div><p>The photo replaces the <code>TextView</code> inside <code>preview_content</code>, and the button goes below that <code>FrameLayout</code>:</p>
+<div class="code-block"><div class="code-title" title="activity_preview.xml">activity_preview.xml</div><div class="code-body"><pre><code class="hljs language-xml">&lt;ImageView
+    android:id=&quot;@+id/preview_photo&quot;
+    android:layout_width=&quot;match_parent&quot;
+    android:layout_height=&quot;match_parent&quot;
+    android:contentDescription=&quot;@string/editor_photo&quot;
+    android:scaleType=&quot;fitCenter&quot; /&gt;
+
+&lt;com.google.android.material.button.MaterialButton
+    android:id=&quot;@+id/preview_export&quot;
+    android:layout_width=&quot;wrap_content&quot;
+    android:layout_height=&quot;wrap_content&quot;
+    android:layout_gravity=&quot;center&quot;
+    android:layout_margin=&quot;16dp&quot;
+    android:text=&quot;@string/preview_export&quot; /&gt;</code></pre></div></div></details>
+
+
 <h3 id="open-the-gallery-from-main">Open the gallery from Main</h3><p>Everything is there, and there&#39;s no way in yet. Main opens the gallery by its route:</p>
-<div class="code-block"><div class="code-title" title="feature/main/.../MainActivity.kt">feature/main/.../MainActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">binding.mainEdit.onClick { open(Routes.GALLERY) }</code></pre></div></div><p>Run it: <code>artisan app:install</code>.</p>
-</div>
+<div class="code-block"><div class="code-title" title="feature/main/.../MainActivity.kt">feature/main/.../MainActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">binding.mainEdit.onClick { open(Routes.GALLERY) }</code></pre></div></div><p>The button goes inside <code>main_content</code>, the <code>FrameLayout</code> that was waiting for it:</p>
+<div class="code-block"><div class="code-title" title="feature/main/src/main/res/layout/activity_main.xml">feature/main/src/main/res/layout/activity_main.xml</div><div class="code-body"><pre><code class="hljs language-xml">&lt;com.google.android.material.button.MaterialButton
+    android:id=&quot;@+id/main_edit&quot;
+    android:layout_width=&quot;wrap_content&quot;
+    android:layout_height=&quot;wrap_content&quot;
+    android:layout_gravity=&quot;center&quot;
+    android:text=&quot;@string/main_edit&quot; /&gt;</code></pre></div></div><div class="code-block"><div class="code-title" title="feature/main/src/main/res/values/strings.xml">feature/main/src/main/res/values/strings.xml</div><div class="code-body"><pre><code class="hljs language-xml">&lt;string name=&quot;main_edit&quot;&gt;Edit a photo&lt;/string&gt;</code></pre></div></div></div>
 
 
-<p>Next: <a href="/kotlin-artisan/build/ads/">3. Ads</a>.</p>
-<p><strong>Go deeper:</strong> <a href="/kotlin-artisan/basics/screens/">Screens</a> (the base classes, <a class="term" href="/kotlin-artisan/architecture/override/"><code>ScreenConfig</code></a>), <a href="/kotlin-artisan/architecture/modules/">Modules and features</a>
-(routes), <a href="/kotlin-artisan/architecture/container/">The container</a>, <a href="/kotlin-artisan/architecture/conventions/">Conventions</a> (the five files).</p>
+<h2 id="check-it">Check it</h2><div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan app:install</code></pre></div></div><p>Tap <strong>Edit a photo</strong> and say yes to the permission. Drag the slider, save, go back and open another photo: it starts with
+the brightness you saved. Something else happened?</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>You see</th>
+<th>It&#39;s usually</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>An empty grid</td>
+<td>The permission was refused, or this phone has no photos. Reset it with <code>artisan app:clear</code> and try again</td>
+</tr>
+<tr>
+<td>Tapping a photo does nothing</td>
+<td>The route. Logcat says why: <code>Navigator: &quot;editor&quot; didn't open: it needs &quot;id&quot;</code></td>
+</tr>
+<tr>
+<td><code>Unresolved reference 'galleryMessage'</code></td>
+<td>The placeholder&#39;s line is still in the Activity</td>
+</tr>
+<tr>
+<td><code>Unresolved reference 'R'</code> in the preview</td>
+<td>The import of <code>com.<wbr>demo.<wbr>photocraft.<wbr>feature.<wbr>editor.<wbr>R</code></td>
+</tr>
+</tbody></table>
+</div><h2 id="what-it-affects">What it affects</h2><p>You changed three modules, and the rest of the app noticed in three places. <code>artisan route:list</code> now shows
+<a href="/kotlin-artisan/architecture/navigation/">two more screens</a>, and the editor with <code>&quot;id&quot;</code> under Needs. <a class="term" href="/kotlin-artisan/integrations/events/"><code>event.md</code></a> has each screen&#39;s
+<a href="/kotlin-artisan/integrations/events/">events</a>. And the texts you typed exist only in English, which <a href="/kotlin-artisan/build/ship/">step 5</a> fixes.</p>
+<h2 id="from-here">From here</h2><p>Three screens work, and none of them earns anything yet. That&#39;s <a href="/kotlin-artisan/build/ads/">step 3, Ads</a>.</p>
+<p>Want to know why the pieces look like this? <a href="/kotlin-artisan/basics/screens/">Screens</a> explains the base classes,
+<a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a> follows one tap through all five files, and
+<a href="/kotlin-artisan/architecture/modules/">Modules and Features</a> says what goes in which module.</p>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -170,23 +372,24 @@ route: <code>start&lt;PreviewActivity&gt;()</code>.</p>
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -257,10 +460,12 @@ route: <code>start&lt;PreviewActivity&gt;()</code>.</p>
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -325,7 +530,7 @@ route: <code>start&lt;PreviewActivity&gt;()</code>.</p>
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -360,6 +565,12 @@ route: <code>start&lt;PreviewActivity&gt;()</code>.</p>
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -387,12 +598,12 @@ route: <code>start&lt;PreviewActivity&gt;()</code>.</p>
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -421,17 +632,17 @@ route: <code>start&lt;PreviewActivity&gt;()</code>.</p>
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

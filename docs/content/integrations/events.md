@@ -4,14 +4,18 @@
 PhotoCraft logs `gallery_photo_click`, `editor_save_click` and `preview_export_click`. Built in [step 4](#/build/firebase).
 :::
 
-You shipped a button. Does anyone tap it? One line where the user acts answers that:
+::: picture
+There's a guest book by the door. It only helps if everybody writes in it the same way: who came, and what they did.
+:::
+
+You shipped a button. Does anyone tap it? One line in the book, where the user acts, answers that:
 
 ```kotlin
 firebaseEvent("editor_save_click")
 firebaseEvent("gallery_photo_click", bundleOf("source" to "grid"))
 ```
 
-A year later there are two hundred of those lines. Which button was `editor_save_click` again, and does it still exist? So
+A year later the book has two hundred of those lines. Which button was `editor_save_click` again, and does it still exist? So
 every event is written down in one file, and a sheet for product and QA is made from it. artisan keeps the code, the file
 and the sheet in sync:
 
@@ -20,6 +24,16 @@ ai/src/main/java/ai/event/
 ├── event.md            One table per screen: event, fired from, when
 └── event_sheet.xlsx    No., Event Name, Description, one colour per screen (generated, never edited by hand)
 ```
+
+## The command to remember
+
+Did everybody write in the book the same way? Ask it:
+
+```live
+check:events
+```
+
+An event in the code that isn't in the book shows up here, with its file.
 
 ## Name rules
 
@@ -94,4 +108,4 @@ Edit `config/events.kt`. Left-out events still go to Firebase and logcat.
 ## From here
 
 An event tells you what happened. To change what happens next without a release, use
-[Remote Config](#/integrations/remote-config). To see events arrive on a real phone, follow [QA on a phone](#/recipes/qa).
+[Remote Config](#/integrations/remote-config). To see events arrive on a real phone, follow [QA on a Phone](#/recipes/qa).

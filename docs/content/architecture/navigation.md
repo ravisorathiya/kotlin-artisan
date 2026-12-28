@@ -1,89 +1,122 @@
 # Navigation
 
-::: tip One file to read first, and every line of it is a sentence.
-`app/.../navigation/routes.kt` names every screen of the app and what it takes to open it, like Laravel's
-`routes/web.php`. Read it aloud: "editor opens EditorActivity, needs an id".
+::: picture
+You tell a guest "the bathroom", not "eleven steps, then left". Move the bathroom, and the word still works.
 :::
 
-## The Laravel map
+A **route** is that word. Screens say where they want to go, and one file, `routes.kt`, knows where that is.
 
-How many screens does the app have, and what does each need to open? Usually nobody knows without a search for `Intent(`. In a Laravel app you open one file. It starts in `public/index.php`, is wired in `bootstrap/`, and shows its pages in `routes/web.php`. An
-artisan app has the same three places, in `:app`. (These are Laravel's PHP paths. The routes file is
-`src/routes/web.rs` in Laravel Rust and `routes/web.go` in Laravel Go.)
+## The problem
 
-| Laravel | artisan | What it holds |
-|---|---|---|
-| `public/index.php` | `App.kt` | One line: `Bootstrap.inject(this)` |
-| `bootstrap/` | `boot/` | The start, one file per concern ([The lifecycle](#/architecture/lifecycle)) |
-| `routes/web.php` | `navigation/routes.kt` | Every screen, and what it takes to open it |
-| Middleware | `navigation/guards/` | A question asked before a screen opens |
+Tapping a photo opens the editor. That's three lines, and they're easy to write:
 
-```tree
-app/src/main/java/<pkg>/
-├── App.kt                 Bootstrap.inject(this)
-├── boot/                  AppBoot · AnalyticsBoot · AdsBoot · PlayStoreBoot · UpdateBoot · Providers
-└── navigation/
-    ├── routes.kt          Every screen: Routes.X opens XActivity::class
-    └── guards/            PremiumGuard.kt, one question each (artisan make:guard)
+```kotlin title="GalleryActivity.kt, finding its own way"
+val intent = Intent(this, EditorActivity::class.java)
+intent.putExtra("photo_id", photo.id)
+if (Premium.active) startActivity(intent) else startActivity(Intent(this, PaywallActivity::class.java))
 ```
 
-The routes file lives in `:app` because `:app` is the only module that sees every screen. The names stay in
-`:core:platform:base` (`Routes.kt`), so any feature module can say `open(Routes.EDITOR)` without seeing the editor.
+Then the search opens the editor too, and the notification, and the preview. Four copies. One of them writes `"photoId"`, so the editor
+opens empty. Another forgets the premium check, so the editor is free from there.
 
-## The routes file
+*What do I need to open the editor?* No file answers that. You'd have to read all four.
 
-This is PhotoCraft's, after a few features. Read it from top to bottom, and you've seen the whole app:
+## The command to remember
 
-```kotlin title="app/src/main/java/<pkg>/navigation/routes.kt"
-val appRoutes = routes {
+One reads you every name in the house. The other puts a person at a door:
 
-    Routes.MAIN opens MainActivity::class
-    Routes.SETTINGS opens SettingsActivity::class
-    Routes.LANGUAGE opens LanguageActivity::class
+```live
+route:list
+make:guard premium --on editor
+```
 
-    Routes.EDITOR opens EditorActivity::class needs "id"
-    Routes.FILTERS opens FiltersActivity::class onlyWhen FeaturesConfig.NEW_FILTERS
+Hear "only for paying users"? Your fingers type `make:guard`.
 
-    behind(PremiumGuard) {
-        Routes.EXPORT_HD opens ExportHdActivity::class
-        Routes.BATCH opens BatchActivity::class
-    }
+## What it adds
 
-    // artisan make:feature adds a route here
+Three small pieces, and each has one purpose:
+
+```story
+The name | What everyone says. Any module can use it. | Routes.EDITOR
+The line on the map | Where it is, and what it takes to get in. | Routes.EDITOR opens EditorActivity::class
+The person at the door | One question, asked before the screen opens. | PremiumGuard.kt
+```
+
+You rarely write the first two yourself: `make:feature` adds them with the feature. `make:guard` writes the third, and leaves you its
+one question.
+
+## How it connects
+
+The gallery says the word, and what it brings:
+
+```kotlin title="GalleryActivity.kt"
+open(Routes.EDITOR, "id" to photo.id)
+```
+
+The map says the rest. Read it aloud: *editor opens EditorActivity, needs an id, behind the premium guard.*
+
+```kotlin title="routes.kt"
+Routes.EDITOR opens EditorActivity::class needs "id" behind PremiumGuard
+```
+
+And the guard answers its one question:
+
+```kotlin title="PremiumGuard.kt"
+/** Paid screens. Everyone else meets the paywall first. */
+object PremiumGuard : Guard {
+    override fun check(route: String) =
+        if (Premium.active) letThrough() else sendTo(Routes.PAYWALL)
 }
 ```
 
-- `make:feature` and `make:screen --route` add a line, lined up with the others. `--needs id` ends it in `needs "id"`.
-- `purge feature` takes the line out, and the rest line up again.
-- `boot/AppBoot.kt` hands it over once: `.setRoutes(appRoutes)`.
+Four places open the editor now, and none of them knows it's a paid one. The same tap has two
+endings: a paying user lands in the editor, and a free user on the paywall, not in silence. The gallery did nothing special for
+either of them.
 
-## Opening a screen
+## Add as many as you like
 
-The names are in the file, so any module can use them:
+Every screen is a sentence, so the file stays readable with fifty of them. On the right is PhotoCraft's `routes.kt`:
 
-```kotlin
-open(Routes.SETTINGS)
-open(Routes.EDITOR, "id" to photo.id)
-open(Routes.EDITOR) { putExtra("id", photo.id) }     // the long way, same thing
+```story
+Always open | From anywhere in the app. | Routes.SETTINGS opens SettingsActivity::class
+Needs something | Without a photo there's nothing to edit. | Routes.EDITOR opens EditorActivity::class needs "id"
+Not ready yet | It opens when the flag is on. | Routes.FILTERS opens FiltersActivity::class onlyWhen FeaturesConfig.NEW_FILTERS
+Only for some | The guard decides, and knows where to send the others. | Routes.EXPORT_HD opens ExportHdActivity::class behind PremiumGuard
 ```
 
-`open` asks, in order: is there a screen for the name? Does its `onlyWhen` hold? Do its guards let it through? Are
-its extras there? Any "no" leaves the user where they are, returns `false` and logs one line that says which file to
-fix. Nothing crashes on a tap.
+You haven't opened a single screen, and you know what this app has, what's still hidden, and what's paid.
 
-## needs
+## What you win
 
-The first of those rules is about extras. You write what a screen can't live without:
+For an app with two screens, an `Intent` is fine. Then the app grows:
+
+| Later | An Intent in every screen | A route |
+|---|---|---|
+| A fourth screen opens the editor | Copy the lines, spell the extra right | `open(Routes.EDITOR, "id" to photo.id)` |
+| The editor becomes a paid screen | Find every tap that opens it | `artisan make:guard premium --on editor` |
+| You replace the editor | Find every `EditorActivity::class` | One line in `routes.kt` |
+| Someone forgets the id | An empty screen, or a crash | It stays shut, and the log says why |
+| The editor moves to its own module | The gallery can't see it any more | The gallery doesn't notice |
+| "Which screens are paid?" | Search, and hope | `artisan route:list` |
+
+## The rules, one by one
+
+`open` asks, in order: is there a screen for the name? Does its `onlyWhen` hold? Do its guards let it through? Are its extras
+there? Any "no" leaves the user where they are, returns `false`, and logs which file to fix.
+
+### needs
+
+What a screen can't live without:
 
 ```kotlin
 Routes.EDITOR opens EditorActivity::class needs "id"
 Routes.COMPARE opens CompareActivity::class needs("left", "right")
 ```
 
-A screen that needs an id and gets none would open half-empty. With `needs`, it stays shut and the log says
-`"editor" didn't open: it needs "id"`. The screen reads it from its `SavedStateHandle` as before.
+Without its id, the editor stays shut and the log says `"editor" didn't open: it needs "id"`. The screen reads the value from its
+`SavedStateHandle`.
 
-## onlyWhen
+### onlyWhen
 
 Some screens shouldn't open yet, or not for everyone:
 
@@ -92,12 +125,11 @@ Routes.FILTERS opens FiltersActivity::class onlyWhen FeaturesConfig.NEW_FILTERS
 Routes.TOUR opens TourActivity::class onlyWhen { !AppPrefs.toured }
 ```
 
-A [feature flag](#/architecture/flags) that's off makes the screen not exist for the user, on every button that
-opens it, with no `if` at the call sites. Turn the flag on in Remote Config and the screen is there.
+Turn the [flag](#/architecture/flags) on in Remote Config, and every button that opens the screen works.
 
-## Guards
+### Guards
 
-`onlyWhen` can only say no. But a user who taps a Pro feature shouldn't meet silence. They should meet the paywall. A guard is asked on the tap, before a screen behind it opens. It answers one of three things:
+`onlyWhen` can only say no. A guard can also send the user somewhere better. It has three answers:
 
 | Answer | What happens |
 |---|---|
@@ -105,33 +137,23 @@ opens it, with no `if` at the call sites. Turn the flag on in Remote Config and 
 | `sendTo(Routes.PAYWALL)` | That screen opens instead (once: a guard can't bounce the user around) |
 | `stop("why")` | Nothing opens, the reason goes to the log |
 
-It's one small object with one question:
+It runs on the tap, on the main thread. So read a value there, don't load one.
 
-```kotlin title="app/src/main/java/<pkg>/navigation/guards/PremiumGuard.kt"
-/** Paid screens. Everyone else meets the paywall first. */
-object PremiumGuard : Guard {
-    override fun check(route: String) =
-        if (Premium.active) letThrough() else sendTo(Routes.PAYWALL)
+A guard can stand in front of a whole group, and two guards are asked in order:
+
+```kotlin
+behind(SignedInGuard, PremiumGuard) {
+    Routes.EXPORT_HD opens ExportHdActivity::class
+    Routes.BATCH opens BatchActivity::class
 }
 ```
 
-Put it in front of a group, `behind(PremiumGuard) { ... }`, or one route, `... behind PremiumGuard`. Several guards
-are asked in order: `behind(SignedInGuard, PremiumGuard) { ... }`.
+`artisan purge guard premium` takes the guard out again, with every `behind PremiumGuard`. And a check that changes how a screen
+behaves once it's open isn't a guard, it's a [pipe](#/architecture/pipeline).
 
-One command writes the guard and puts it in front of the routes you name. Another takes both out again:
+## To look things up
 
-```sh
-artisan make:guard premium --on export_hd,batch   # the file, and behind PremiumGuard on those routes
-artisan purge guard premium                       # the file, and every behind PremiumGuard
-```
-
-A guard runs on the main thread when the user taps: read a value, don't load one. For a check that changes how a
-screen behaves once it's open (brightness, screenshots), use a [screen pipe](#/architecture/pipeline) instead.
-
-## See it all
-
-You don't even have to open the file. Ask for the map:
-
+::: details What does route:list show?
 ```sh
 $ artisan route:list
  Route      Value      Screen              Module            Needs   Only when     Behind
@@ -142,10 +164,44 @@ $ artisan route:list
  4 routes. Open one with open(Routes.MAIN).
 ```
 
-A name with no line in routes.kt, or a line whose name isn't in `Routes.kt`, is flagged in yellow.
+A name with no line in `routes.kt`, or a line whose name isn't in `Routes.kt`, is flagged in yellow.
+:::
 
-## Takeaways
+::: details Where is it on disk?
+```tree
+app/src/main/java/<pkg>/
+├── App.kt                 Bootstrap.inject(this)
+├── boot/                  AppBoot · AnalyticsBoot · AdsBoot · PlayStoreBoot · UpdateBoot · Providers
+└── navigation/
+    ├── routes.kt          Every screen: Routes.X opens XActivity::class
+    └── guards/            PremiumGuard.kt, one question each (artisan make:guard)
+```
 
-- Read `navigation/routes.kt` first: it is the app's map.
-- One line per screen, a sentence each. artisan writes and lines them up.
-- `needs`, `onlyWhen` and guards keep the rules about opening a screen in that one file, not at every call site.
+`routes.kt` lives in `:app`, the only module that sees every screen. The names are in `:core:platform:base` (`Routes.kt`), so a
+feature can say `open(Routes.EDITOR)` without seeing the editor. `boot/AppBoot.kt` hands the map over once:
+`.setRoutes(appRoutes)`.
+:::
+
+::: details I need more than a few extras
+Fill the `Intent` yourself. The rules are the same:
+
+```kotlin
+open(Routes.EDITOR) { putExtra("id", photo.id) }
+```
+:::
+
+::: details I know Laravel. What is what?
+| Laravel | artisan | What it holds |
+|---|---|---|
+| `public/index.php` | `App.kt` | One line: `Bootstrap.inject(this)` |
+| `bootstrap/` | `boot/` | The start, one file per concern ([The Lifecycle](#/architecture/lifecycle)) |
+| `routes/web.php` | `navigation/routes.kt` | Every screen, and what it takes to open it |
+| Middleware | `navigation/guards/` | A question asked before a screen opens |
+
+These are Laravel's PHP paths. The routes file is `src/routes/web.rs` in Laravel Rust and `routes/web.go` in Laravel Go.
+:::
+
+## From here
+
+A screen behind a route is still one screen: [Screens](#/basics/screens) shows what's inside. A feature with walls of its own, and a
+route as its only door, is [a module](#/architecture/modules).

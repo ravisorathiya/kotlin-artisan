@@ -1,4 +1,4 @@
-# The screen cycle
+# The Screen Cycle
 
 ::: demo
 The user taps **Save** in PhotoCraft's editor. A spinner shows, the photo is written, and "Saved" appears once. This page follows that one tap all the way round.
@@ -7,7 +7,22 @@ The user taps **Save** in PhotoCraft's editor. A spinner shows, the photo is wri
 You tap Save. The Activity saves the photo, shows a spinner, hides it, shows a toast. It works, until the phone turns halfway:
 the spinner is gone, the save is running for a screen that no longer exists, and the toast shows twice or never.
 
-The way out is to give each part one job, and let things move in one direction only.
+::: picture
+A lamp stays on, and whoever walks in sees it. A doorbell rings once.
+:::
+
+The spinner is a lamp: turn the phone, and it should still be lit. That's **State**. The toast is a doorbell: one ring, never
+two. That's an **Event**. Give each its own way to the screen, and let everything move in one direction only.
+
+## The command to remember
+
+You never build the lamp and the doorbell yourself. Every new screen comes with both:
+
+```live
+make:screen preview
+```
+
+State and Event are two of those five files.
 
 ## The whole loop
 
@@ -179,7 +194,7 @@ val event: Flow<E> = _event.receiveAsFlow()
 `trySend` puts the letter in and moves on. `collect` takes it out. `BUFFERED` means it can wait in between, and that matters more than it
 looks:
 
-```story
+```story in order
 The save is running | The user presses Home. The screen stops collecting. | repeatOnLifecycle
 The save is done | Nobody is there. The Event waits in the Channel. | _event.trySend(EditorEvent.Saved)
 The user comes back | The screen collects again, and the toast shows. | viewModel.event.collect

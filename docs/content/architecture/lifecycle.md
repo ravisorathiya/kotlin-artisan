@@ -1,4 +1,4 @@
-# The lifecycle
+# The Lifecycle
 
 You tap the icon, and a second later there's a screen. A lot happened in that second: a theme, a language, crash reports, a
 consent form, the first ad. When something there goes wrong, it helps to know the order.
@@ -6,7 +6,7 @@ consent form, the first ad. When something there goes wrong, it helps to know th
 This page follows it from the tap until the user is on Main. After that you know where to look for anything: a setting is in
 the chain, a screen's decision in its ViewModel, and shared wiring in `Bootstrap`.
 
-```story
+```story in order
 You tap the icon | Android calls `App.kt`. It has one line, and it keeps one line. | Bootstrap.inject(this)
 The app says what it wants | Its colours, its screens, its ads: one small file each in `boot/`. | boot/AppBoot.kt
 Colours come first | So no screen ever flashes in the wrong theme. | AppTheme.init
@@ -199,5 +199,5 @@ closed: its button opens the Play Store page. A Remote Config change while the a
 
 ## From here
 
-You know *when* things run. [The structure](#/architecture/structure) shows *where* they live, and
+You know *when* things run. [The Structure](#/architecture/structure) shows *where* they live, and
 [Screens](#/basics/screens) what happens inside one of them.

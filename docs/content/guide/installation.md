@@ -94,7 +94,7 @@ artisan 0.27.0 is out (you have 0.26.0). make:app writes newer templates on it. 
 Enter updates and runs the same command on the new version (on Windows it prints the line to run again, because the update finishes after the command exits). `n` runs it on your version and doesn't ask again for that release. It never asks with `-y`, from scripts, agents or CI.
 
 ::: info Updated artisan? Update the modules it made too
-Run `artisan make:firebase` again in a project that has the Firebase module. It brings the module to the new version and keeps your edits. See [Keep a project up to date](#/recipes/update).
+Run `artisan make:firebase` again in a project that has the Firebase module. It brings the module to the new version and keeps your edits. See [Keep a Project Up to Date](#/recipes/update).
 :::
 
 ## From source
@@ -108,5 +108,6 @@ git clone https://github.com/ravisorathiya/kotlin-artisan && cd kotlin-artisan
 
 ## From here
 
-artisan is on your machine. Turn an empty Studio project into [your first app](#/guide/first-app), or make the
+artisan is on your machine. Turn an empty Studio project into [your first app](#/guide/first-app), or
+[add it to an app you have](#/guide/existing-app). You can also make the
 [terminal](#/guide/terminal) finish the commands for you.

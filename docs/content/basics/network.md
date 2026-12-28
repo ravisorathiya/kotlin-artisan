@@ -4,21 +4,23 @@
 PhotoCraft's More Apps card loads through this module. If PhotoCraft later fetches filters from a server, that's one Retrofit API and a `safeCall` in a repository.
 :::
 
-Your [screen](#/basics/screens) is ready and needs something to show. The request itself is the easy part. The work is
-in everything around it: no internet, a server that's slow, one that answers with an error, an answer that isn't what you
-expected. Each one is an exception, and each one crashes the app if you miss it.
+::: picture
+You send somebody for a parcel. They always come back: with the parcel, or with a note that says why not. They never just
+disappear.
+:::
 
-`:core:foundation:network` takes that part. It sets up Retrofit, OkHttp and Gson once for every module, and wraps each
-call in `safeCall { }`, which gives you an answer and never an exception. `make:app` and `make:ads` already write it. In
+A plain request does disappear. No internet, a slow server, an answer you didn't expect: each one is an exception, and each one
+crashes the app if you miss it. `:core:foundation:network` sends somebody better. It sets up Retrofit, OkHttp and Gson once for
+every module, and wraps each call in `safeCall { }`: you get the data, or the reason, and never an exception. `make:app` and `make:ads` already write it. In
 any other project, add it with:
 
-```sh
-artisan make:network
+```live
+make:network
 ```
 
 ## How it connects
 
-```story
+```story in order
 A screen needs something | Its ViewModel asks the repository. | repository.today()
 The repository makes the call | One client and one Retrofit per address, made once and kept. | Network.api<QuotesApi>(baseUrl)
 Something goes wrong, maybe | No internet is answered at once. A timeout or a server error is tried again, twice. | safeCall("Quotes.today") { }

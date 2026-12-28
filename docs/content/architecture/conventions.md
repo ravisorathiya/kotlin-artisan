@@ -6,8 +6,8 @@ Every PhotoCraft screen follows these: Gallery, Editor and Preview are five file
 
 Open a file in somebody else's app, and you first have to learn how that person thinks. Open one in a `make:app` project, and
 you already know. The same thing is done the same way everywhere, so once you've seen one screen, you've seen them all.
-This page is the list of those ways. Not sure where something goes? [Building blocks](#/architecture/building-blocks) has
-the list. Why there's only one way: [Convention over configuration](#/architecture/philosophy), and
+This page is the list of those ways. Not sure where something goes? [Building Blocks](#/architecture/building-blocks) has
+the list. Why there's only one way: [Convention over Configuration](#/architecture/philosophy), and
 [One way, every day](#/guide/steering-wheel) for a team.
 
 ## A screen is five files

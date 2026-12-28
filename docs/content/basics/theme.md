@@ -4,11 +4,13 @@
 PhotoCraft is Purple: one brand colour, the same in light and dark, with only the surfaces changing. The editor's toolbar, the Save button and the ad cards all read `?attr/app*`. Picked in [step 1](#/guide/first-app).
 :::
 
-Dark mode usually costs a second copy of every colour, and one day somebody writes `#FFFFFF` in a layout. It looks right
-on their phone, in light. At night, a white card shines out of a black screen.
+::: picture
+Write "walls" on the paint tin, not "blue". Next year you change what's in the tin, and nobody has to relabel the house.
+:::
 
-In an artisan app a layout never names a colour. It names a role: this is a card, this is body text. The role finds the
-right colour for the mode the phone is in, so one layout is right in both. One file holds the colours behind the roles.
+In an artisan app a layout never names a colour either. It names a role: this is a card, this is body text. The role finds the right
+colour for the mode the phone is in, so one layout is right in light and dark. No white card shines out of a black screen at
+night, and one file holds what's in the tins.
 
 `artisan make:app` writes all of this as `:core:foundation:theme`, from the colour you pick. `make:ads` adds it to an
 older project, because the ads read their colours from it too.
@@ -23,6 +25,17 @@ core/foundation/theme/src/main/
     ├── AppTheme.kt               color(ctx, attr), isDark, light / dark / current(ctx), switchTo(activity, mode)
     └── ThemeSwap.kt              The crossfade when the mode changes
 ```
+
+## The command to remember
+
+Is every tin labelled? Turn the lights off and look:
+
+```live
+app:dark on
+app:light
+```
+
+A white card in the dark is a colour that was named by hand.
 
 ## The scheme
 
@@ -152,13 +165,26 @@ to the first use:
   `@color/light_background` / `@color/dark_background`.
 - A `Context` that isn't themed (the `Application`) has no `?attr` values: use `AppTheme.color(context, attr)`.
 
+## What it affects
+
+A colour is never only a colour here. This is what moves when you touch one:
+
+| You change | It also changes | Look at it with |
+|---|---|---|
+| `primary` or `accent` | Every button, title and selected row, and [the ads](#/integrations/ads#the-look), in both modes | `artisan app:dark on` |
+| A `light_*` or `dark_*` colour | Only that mode. The other keeps its own value | `artisan app:light` |
+| `light_background` or `dark_background` | The launch splash too, before the app has started | `artisan app:install` |
+| `AppPrefs.theme` alone | Nothing yet: it's only saved, and used [at the next start](#/architecture/lifecycle). `AppTheme.switchTo` changes the open screens | |
+
+`app_colors.xml` is yours, so updating artisan leaves it alone.
+
 ## From here
 
 The colours are right in both modes. Make them move with [Animation](#/basics/animation), and look at the result in
-dark mode with a big font: [QA on a phone](#/recipes/qa).
+dark mode with a big font: [QA on a Phone](#/recipes/qa).
 
 ## Takeaways
 
-- Layouts use `?attr/app*` only; `app_colors.xml` holds every colour.
+- The label says what it's for, never which colour: layouts use `?attr/app*` only; `app_colors.xml` holds every colour.
 - `Bootstrap.setTheme(...)` comes first; the ads follow the theme in both modes.
 - A theme change goes through `AppTheme.switchTo`.

@@ -37,40 +37,43 @@ function setSeo(title, desc, path = '/') {
 
 /* The sidebar: one entry per page. `file` is under content/, `remote` is a file of the repo (always current). */
 const SIDEBAR = [
-  { text: 'Getting started', section: 'guide', items: [
+  { text: 'Getting Started', section: 'guide', items: [
     { text: 'Introduction', path: '/guide/introduction', file: 'guide/introduction.md' },
-    { text: 'The steering wheel', path: '/guide/steering-wheel', file: 'guide/steering-wheel.md' },
+    { text: 'The Steering Wheel', path: '/guide/steering-wheel', file: 'guide/steering-wheel.md' },
+    { text: 'Why the Artisan Way', path: '/guide/artisan-way', file: 'guide/artisan-way.md' },
     { text: 'Installation', path: '/guide/installation', file: 'guide/installation.md' },
+    { text: 'Add It to Your App', path: '/guide/existing-app', file: 'guide/existing-app.md' },
     { text: 'Configuration', path: '/guide/configuration', file: 'guide/configuration.md' },
-    { text: 'In your terminal', path: '/guide/terminal', file: 'guide/terminal.md' },
+    { text: 'In Your Terminal', path: '/guide/terminal', file: 'guide/terminal.md' },
   ] },
   { text: 'Build PhotoCraft', section: 'build', items: [
-    { text: 'The app we build', path: '/build/', file: 'build/index.md' },
-    { text: '1. Create it', path: '/guide/first-app', file: 'guide/first-app.md' },
-    { text: '2. Gallery, editor, preview', path: '/build/screens', file: 'build/screens.md' },
+    { text: 'The App We Build', path: '/build/', file: 'build/index.md' },
+    { text: '1. Create It', path: '/guide/first-app', file: 'guide/first-app.md' },
+    { text: '2. Gallery, Editor, Preview', path: '/build/screens', file: 'build/screens.md' },
     { text: '3. Ads', path: '/build/ads', file: 'build/ads.md' },
     { text: '4. Events and Remote Config', path: '/build/firebase', file: 'build/firebase.md' },
-    { text: '5. Translate, test, ship', path: '/build/ship', file: 'build/ship.md' },
+    { text: '5. Translate, Test, Ship', path: '/build/ship', file: 'build/ship.md' },
   ] },
   { text: 'Architecture', section: 'architecture', items: [
-    { text: 'Building blocks', path: '/architecture/building-blocks', file: 'architecture/building-blocks.md' },
-    { text: 'The lifecycle', path: '/architecture/lifecycle', file: 'architecture/lifecycle.md' },
-    { text: 'The structure', path: '/architecture/structure', file: 'architecture/structure.md' },
-    { text: 'Modules and features', path: '/architecture/modules', file: 'architecture/modules.md' },
-    { text: 'The container', path: '/architecture/container', file: 'architecture/container.md' },
-    { text: 'Swap a driver', path: '/architecture/drivers', file: 'architecture/drivers.md' },
+    { text: 'Building Blocks', path: '/architecture/building-blocks', file: 'architecture/building-blocks.md' },
+    { text: 'The Lifecycle', path: '/architecture/lifecycle', file: 'architecture/lifecycle.md' },
+    { text: 'The Structure', path: '/architecture/structure', file: 'architecture/structure.md' },
+    { text: 'Modules and Features', path: '/architecture/modules', file: 'architecture/modules.md' },
+    { text: 'The Container', path: '/architecture/container', file: 'architecture/container.md' },
+    { text: 'Swap a Driver', path: '/architecture/drivers', file: 'architecture/drivers.md' },
     { text: 'Navigation', path: '/architecture/navigation', file: 'architecture/navigation.md' },
     { text: 'Conventions', path: '/architecture/conventions', file: 'architecture/conventions.md' },
-    { text: 'The config folder', path: '/architecture/configuration', file: 'architecture/configuration.md' },
-    { text: 'Feature flags', path: '/architecture/flags', file: 'architecture/flags.md' },
-    { text: 'The Override', path: '/architecture/override', file: 'architecture/override.md' },
+    { text: 'The Config Folder', path: '/architecture/configuration', file: 'architecture/configuration.md' },
+    { text: 'Feature Flags', path: '/architecture/flags', file: 'architecture/flags.md' },
+    { text: 'House Rules', path: '/architecture/override', file: 'architecture/override.md' },
     { text: 'The Screen Pipeline', path: '/architecture/pipeline', file: 'architecture/pipeline.md' },
-    { text: 'Convention over configuration', path: '/architecture/philosophy', file: 'architecture/philosophy.md' },
-    { text: 'Not another library', path: '/architecture/not-a-library', file: 'architecture/not-a-library.md' },
+    { text: 'Convention over Configuration', path: '/architecture/philosophy', file: 'architecture/philosophy.md' },
+    { text: 'Don’t Reinvent Android', path: '/architecture/dont-reinvent', file: 'architecture/dont-reinvent.md' },
+    { text: 'Not Another Library', path: '/architecture/not-a-library', file: 'architecture/not-a-library.md' },
   ] },
-  { text: 'The basics', section: 'basics', items: [
+  { text: 'The Basics', section: 'basics', items: [
     { text: 'Screens', path: '/basics/screens', file: 'basics/screens.md' },
-    { text: 'The screen cycle', path: '/basics/screen-cycle', file: 'basics/screen-cycle.md' },
+    { text: 'The Screen Cycle', path: '/basics/screen-cycle', file: 'basics/screen-cycle.md' },
     { text: 'Theme', path: '/basics/theme', file: 'basics/theme.md' },
     { text: 'Animation', path: '/basics/animation', file: 'basics/animation.md' },
     { text: 'Preferences', path: '/basics/preferences', file: 'basics/preferences.md' },
@@ -87,27 +90,43 @@ const SIDEBAR = [
     { text: 'Play Store', path: '/integrations/playstore', file: 'integrations/playstore.md' },
   ] },
   { text: 'Recipes', section: 'recipes', items: [
-    { text: 'Ship a release', path: '/recipes/release', file: 'recipes/release.md' },
-    { text: 'QA on a phone', path: '/recipes/qa', file: 'recipes/qa.md' },
-    { text: 'Keep a project up to date', path: '/recipes/update', file: 'recipes/update.md' },
+    { text: 'Build an APK or AAB', path: '/recipes/build', file: 'recipes/build.md' },
+    { text: 'Ship a Release', path: '/recipes/release', file: 'recipes/release.md' },
+    { text: 'QA on a Phone', path: '/recipes/qa', file: 'recipes/qa.md' },
+    { text: 'Keep a Project Up to Date', path: '/recipes/update', file: 'recipes/update.md' },
   ] },
   { text: 'Commands', section: 'commands', items: [
-    { text: 'All commands', path: '/commands/', file: 'commands/index.md' },
+    { text: 'All Commands', path: '/commands/', file: 'commands/index.md' },
     { text: 'Generators (make:)', path: '/commands/generators', file: 'commands/generators.md' },
     { text: 'Phone (app:)', path: '/commands/phone', file: 'commands/phone.md' },
-    { text: 'Checks and lists', path: '/commands/checks', file: 'commands/checks.md' },
-    { text: 'Open, build, tools', path: '/commands/tools', file: 'commands/tools.md' },
+    { text: 'Checks and Lists', path: '/commands/checks', file: 'commands/checks.md' },
+    { text: 'Open, Build, Tools', path: '/commands/tools', file: 'commands/tools.md' },
   ] },
   { text: 'Workspaces', section: 'workspace', items: [
-    { text: 'Agent skills', path: '/workspace/skills', file: 'workspace/skills.md' },
-    { text: 'AI agent workspace', path: '/workspace/ai', file: 'workspace/ai.md' },
-    { text: 'Notes workspace', path: '/workspace/notes', file: 'workspace/notes.md' },
+    { text: 'Agent Skills', path: '/workspace/skills', file: 'workspace/skills.md' },
+    { text: 'AI Agent Workspace', path: '/workspace/ai', file: 'workspace/ai.md' },
+    { text: 'Notes Workspace', path: '/workspace/notes', file: 'workspace/notes.md' },
   ] },
   { text: 'Project', section: 'project', items: [
     { text: 'Changelog', path: '/changelog', remote: 'CHANGELOG.md' },
     { text: 'Contributing', path: '/contributing', remote: 'CONTRIBUTING.md' },
   ] },
 ];
+
+/**
+ * The life of an artisan app, shown above each page's title. `pages`: a page's path, or a whole section (`basics/`).
+ * A page in none of them (the introduction, the list of commands, the workspaces) shows no strip.
+ */
+const PHASES = [
+  { name: 'Install', about: 'Put artisan on your computer.', cmd: 'doctor', path: '/guide/installation', pages: ['/guide/installation', '/guide/configuration', '/guide/terminal'] },
+  { name: 'Create', about: 'One command makes the whole app.', cmd: 'make:app', path: '/guide/first-app', pages: ['/guide/first-app', '/guide/existing-app', '/build/'] },
+  { name: 'Build', about: 'Add the screens that make it yours.', cmd: 'make:feature', path: '/build/screens', pages: ['/build/screens', '/commands/generators', 'basics/', 'architecture/'] },
+  { name: 'Connect', about: 'Ads, events and Remote Config.', cmd: 'make:ads', path: '/build/ads', pages: ['/build/ads', '/build/firebase', 'integrations/'] },
+  { name: 'Check', about: 'See it the way your users will.', cmd: 'check:strings', path: '/recipes/qa', pages: ['/recipes/qa', '/commands/phone', '/commands/checks'] },
+  { name: 'Ship', about: 'A signed build for the Play Console.', cmd: 'make:aab', path: '/recipes/release', pages: ['/recipes/release', '/recipes/build', '/build/ship'] },
+  { name: 'Update', about: 'Bring the project to the newest artisan.', cmd: 'self:update', path: '/recipes/update', pages: ['/recipes/update'] },
+];
+const phaseOf = (path) => PHASES.find((p) => p.pages.some((x) => x.startsWith('/') ? x === path : path.startsWith('/' + x)));
 
 const PAGES = SIDEBAR.flatMap(g => g.items.map(i => ({ ...i, group: g.text, section: g.section })));
 
@@ -118,7 +137,9 @@ const PAGES = SIDEBAR.flatMap(g => g.items.map(i => ({ ...i, group: g.text, sect
 const SEO = {
   '/guide/introduction': ['Android code generator in Kotlin', 'What kotlin-artisan is: a CLI that generates a whole Android app in Kotlin, with modules, Firebase, ads, themes, languages and screens, by convention.'],
   '/guide/steering-wheel': ['One convention for your Android team', 'Why one way of writing Android code helps a team and its AI agents: artisan keeps every screen, module and name on the same road.'],
+  '/guide/artisan-way': ['Why a strict Android architecture pays off', 'One Android app, one year of changes: what each artisan rule costs on day one and saves later, from a rebrand to fewer ads without a release.'],
   '/guide/installation': ['Install kotlin-artisan', 'Install the kotlin-artisan CLI on Windows, macOS or Linux with one command. Check Java 17 and adb, fix what is missing, and keep it up to date.'],
+  '/guide/existing-app': ['Add artisan to an existing Android app', 'Use artisan in an Android app you already have: which commands work, what make:firebase and make:ads change, how to try it on a branch and take it out again.'],
   '/guide/configuration': ['artisan.json configuration', 'Configure the artisan CLI for your Android project: package, app module, logcat tags, hotkeys, languages, environment variables and your own commands.'],
   '/guide/terminal': ['Tab completion, hotkeys and git hooks', 'Use artisan faster in PowerShell, zsh, bash or fish: suggestions as you type, Tab completion, Ctrl+g hotkeys and git hooks for Android projects.'],
   '/build/': ['Build an Android photo editor app', 'A step-by-step tutorial: build PhotoCraft, a real multi-module Android app in Kotlin with ads, Firebase events, 12 languages and a signed release.'],
@@ -140,6 +161,7 @@ const SEO = {
   '/architecture/override': ['Per-screen settings in Android', 'Set orientation, brightness, keep-screen-on, screenshots or system bars for one Android screen in one line, with no checks in BaseActivity.'],
   '/architecture/pipeline': ['Keep BaseActivity small with pipes', 'Move screen behaviour out of BaseActivity: one small Kotlin object per behaviour, and one file that says when each runs. Generated by make:pipe.'],
   '/architecture/philosophy': ['Convention over configuration on Android', 'Why kotlin-artisan is opinionated: convention over configuration for Android development, with ideas from Laravel and Rails, in Kotlin.'],
+  '/architecture/dont-reinvent': ['Simple Android code over clever code', 'BaseActivity with abstract methods, log wrappers and navigation helpers: what over-engineered Android code costs, and the simple Kotlin that replaces it.'],
   '/architecture/not-a-library': ['Generated code or an Android library?', 'Why kotlin-artisan writes code into your Android project instead of shipping a library: you own it, can change it, and depend on nothing.'],
   '/basics/screen-cycle': ['State, Action, Event and Channel in an Android ViewModel', 'Follow one tap through an Android screen in Kotlin: the Action, the ViewModel, the Repository, the State, and one-time Events through a Channel.'],
   '/basics/screens': ['Android screens with ViewModel and state', 'Build an Android screen in Kotlin: BaseActivity, a ViewModel with state, actions and events, loading, saved state, and one-line screen settings.'],
@@ -155,6 +177,7 @@ const SEO = {
   '/integrations/remote-config': ['Firebase Remote Config in Kotlin', 'Use Firebase Remote Config in Android as typed Kotlin properties: defaults, live updates, an audit table, and publishing every key from a file.'],
   '/integrations/ads': ['AdMob ads for Android in Kotlin', 'Add AdMob banner, native, interstitial, app open and splash ads to an Android app: one line per slot, a shimmer, fallback ads, GDPR consent and events.'],
   '/integrations/playstore': ['In-app updates and reviews', 'Google Play in-app updates and in-app reviews for Android in one Kotlin call each, plus a force-update dialog switched on from Remote Config.'],
+  '/recipes/build': ['Build a signed APK from the terminal', 'Build and sign an Android APK or AAB with one command: the key, ProGuard (R8) rules, a readable file name, one release folder, and install on your phone.'],
   '/recipes/release': ['Release an Android app to Google Play', 'A checklist to ship an Android app: live AdMob ids, logging off, Remote Config, R8 rules, the version, and a signed AAB for the Play Console.'],
   '/recipes/qa': ['Test an Android app on a phone with adb', 'Test an Android app faster: dark mode, font scale, rotation, language, permissions, deep links, screenshots and logcat, one adb command each.'],
   '/recipes/update': ['Update generated Android modules', 'Bring the modules kotlin-artisan generated to the newest version without losing your changes: what is replaced, what is kept, and how to merge.'],
@@ -201,7 +224,7 @@ const TERMS = {
   'make:app': '/guide/first-app', 'make:feature': '/commands/generators#make-feature', 'make:screen': '/basics/screens#add-a-screen',
   'make:pipe': '/architecture/pipeline', 'make:guard': '/architecture/navigation', 'make:firebase': '/integrations/firebase',
   'make:ads': '/integrations/ads', 'make:network': '/basics/network', 'make:database': '/basics/database', 'make:lang': '/basics/languages',
-  'make:apk': '/commands/tools#make-apk', 'make:aab': '/commands/tools#make-aab', 'make:ai': '/workspace/ai', 'make:bug': '/recipes/qa',
+  'make:apk': '/recipes/build', 'make:aab': '/recipes/build', 'make:ai': '/workspace/ai', 'make:bug': '/recipes/qa',
   'install:skills': '/workspace/skills', 'self:update': '/recipes/update', 'purge': '/commands/tools#remove-what-artisan-made',
   'check:strings': '/commands/checks#translations', 'check:events': '/integrations/events#keep-them-in-sync', 'config:show': '/commands/checks',
   'route:list': '/architecture/navigation', 'list:pipes': '/architecture/pipeline', 'app:flag': '/architecture/flags', 'artisan.json': '/guide/configuration',
@@ -361,7 +384,7 @@ function renderCommands(rows, parser) {
     const text = parser.parseInline(about.tokens);
     const cut = about.text.length > 70 ? /^(.{9,}?)(?:: |; | (?=\())(.+)$/.exec(text) : null;
     return `<div class="cmd-row"><button class="cmd-name" data-cmd="artisan ${escapeHtml(name)}" title="Copy: artisan ${escapeHtml(name)}">${escapeHtml(name).replace(':', ':<wbr>')}</button>` +
-      `<div class="cmd-about"><p>${cut ? cut[1] : text}</p>${cut ? `<p class="cmd-more">${cut[2]}</p>` : ''}${chips ? `<div class="cmd-opts">${chips}</div>` : ''}</div>` +
+      `<div class="cmd-about"><p>${cut ? cut[1] : text}</p>${cut ? `<p class="cmd-more">${cut[2].replace(/^[a-z]/, (c) => c.toUpperCase())}</p>` : ''}${chips ? `<div class="cmd-opts">${chips}</div>` : ''}</div>` +
       `<div class="cmd-side">${demoFor(name) ? `<button class="cmd-play" data-play="${escapeHtml(name)}">▶ Play</button>` : ''}${TERMS[name] ? `<a class="cmd-guide" href="#${TERMS[name]}">Guide</a>` : ''}</div></div>`;
   }).join('');
   return `<div class="cmd-list">${html}</div>`;
@@ -372,13 +395,13 @@ function outputHtml(line) {
   const span = (kind, s) => `<span class="sh-${kind}">${escapeHtml(s)}</span>`;
   if (/^\s*==.*==\s*$/.test(line)) return span('prog', line);
   if (/^[\s|+-]*-{3}[\s|+-]*$/.test(line)) return span('note', line);
-  const word = /"[^"]*"|\[[^\]\s][^\]]*\]|<[^<>\n]+>|(?<![\w:]):[a-z][\w-]*(?::[\w-]+)*|--[\w-]+|[\w./-]*\w\.(?:kts?|new|xml|mdc?|json|gradle|pro|properties|yml)\b|(?<!\S)\.?[\w.-]+\/(?=\s|$)|\bartisan [a-z]+:[a-z]+|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\b[A-Z][a-z]\w*[A-Z]\w*\b|\b(?:new|filled|updated|added|true|MATCH|OK)\b|\b(?:false|missing|LOCAL MISSING|MISSING|OVERRIDE|changed)\b|(?<![\w.])\d+(?:\.\d+)*(?![\w.])|[›│|]/g;
+  const word = /"[^"]*"|\[[^\]\s][^\]]*\]|<[^<>\n]+>|(?<![\w:]):[a-z][\w-]*(?::[\w-]+)*|--[\w-]+|[\w./-]*\w\.(?:kts?|new|xml|mdc?|json|gradle|pro|properties|yml)\b|(?<!\S)\.?[\w.-]+\/(?=\s|$)|\bartisan [a-z]+:[a-z]+|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\b[A-Z][a-z]\w*[A-Z]\w*\b|\b(?:new|filled|updated|added|true|MATCH|OK)\b|\b(?:false|missing|LOCAL MISSING|MISSING|OVERRIDE|changed)\b|(?<![\w.])\d+(?:\.\d+)*(?![\w.])|[✓›│|→↔·]/g;
   let html = '', at = 0;
   for (const m of line.matchAll(word)) {
     const t = m[0];
     const kind = /^["[<]/.test(t) ? 'str' : /^artisan /.test(t) || /^:/.test(t) ? 'cmd' : /^--/.test(t) ? 'flag'
-      : /^(new|filled|updated|added|true|MATCH|OK)$/.test(t) ? 'ok' : /^(false|missing|LOCAL MISSING|MISSING|OVERRIDE|changed)$/.test(t) ? 'flag'
-        : /^\d/.test(t) ? 'cmd' : /^[›│|]$/.test(t) ? 'note' : /^[A-Z][A-Z0-9_]+$/.test(t) ? 'cmd' : /[./]/.test(t) ? 'flag' : 'prog';
+      : /^(✓|new|filled|updated|added|true|MATCH|OK)$/.test(t) ? 'ok' : /^(false|missing|LOCAL MISSING|MISSING|OVERRIDE|changed)$/.test(t) ? 'flag'
+        : /^\d/.test(t) ? 'cmd' : /^[›│|→↔·]$/.test(t) ? 'note' : /^[A-Z][A-Z0-9_]+$/.test(t) ? 'cmd' : /[./]/.test(t) ? 'flag' : 'prog';
     html += escapeHtml(line.slice(at, m.index)) + span(kind, t);
     at = m.index + t.length;
   }
@@ -431,15 +454,12 @@ const three = (l) => { const p = l.replace(/ \|$/, '').split(' | '); return [p[0
  * ```story: what happens, in order, in plain words. One moment per line: `Title | one sentence | code`
  * (the sentence and the code are optional). `# Title` names a part.
  */
-function renderStory(text) {
-  const rows = text.split('\n').filter((l) => l.trim());
-  const total = rows.filter((l) => !l.startsWith('# ')).length;
-  let i = 0;
-  return `<ol class="story" style="--n:${total}">${rows.map((l) => {
-    if (l.startsWith('# ')) return `<li class="st-part">${inlineCode(l.slice(2))}</li>`;
+function renderStory(text, ordered) {
+  return `<div class="walk${ordered ? ' is-ordered' : ''}">${text.split('\n').filter((l) => l.trim()).map((l) => {
+    if (l.startsWith('# ')) return `<p class="walk-part">${inlineCode(l.slice(2))}</p>`;
     const [title, words, code] = three(l);
-    return `<li class="st-step" style="--i:${i++}"><span class="st-dot">${i}</span><div class="st-words"><strong>${inlineCode(title)}</strong>${words ? `<p>${inlineCode(words)}</p>` : ''}</div>${code ? `<code class="st-code">${escapeHtml(code)}</code>` : ''}</li>`;
-  }).join('')}</ol>`;
+    return `<div class="walk-row"><div class="walk-words"><strong>${inlineCode(title)}</strong>${words ? `<p>${inlineCode(words)}</p>` : ''}</div><div class="walk-code">${code ? `<code>${escapeHtml(code)}</code>` : ''}</div></div>`;
+  }).join('')}</div>`;
 }
 
 /**
@@ -463,17 +483,31 @@ function renderScreens(text) {
   }).join('')}</div>`;
 }
 
-/** ```layers: what stands on what, top first. `# Name // what it is for`, then `module | what it gives`. */
+/** ```layers: what stands on what, top first. `# Name // what it is for`, then `module | what it gives | /its/page`.
+ *  `↓ note` between two layers says which way the calls go. */
 function renderLayers(text) {
-  const layers = [];
+  const parts = [];
   for (const l of text.split('\n').filter((x) => x.trim())) {
     const h = /^# (.*?)(?: \/\/ (.*))?$/.exec(l);
-    if (h) layers.push({ name: h[1], about: h[2] || '', items: [] });
-    else layers[layers.length - 1].items.push(three(l));
+    const down = /^↓\s*(.*)$/.exec(l);
+    if (h) parts.push({ name: h[1], about: h[2] || '', items: [] });
+    else if (down) parts.push({ down: down[1] });
+    else parts[parts.length - 1].items.push(l.split('|').map((s) => s.trim()));
   }
-  return `<div class="layers">${layers.map((y, i) => `<section style="--i:${i}"><header><strong>${inlineCode(y.name)}</strong><span>${inlineCode(y.about)}</span></header>` +
-    `<div>${y.items.map(([n, a]) => `<p><code>${escapeHtml(n)}</code>${inlineCode(a)}</p>`).join('')}</div></section>`).join('')}</div>`;
+  const item = ([name, what = '', to]) => {
+    const inside = `<code>${escapeHtml(name)}</code><span>${inlineCode(what)}</span>`;
+    return to ? `<a href="#${escapeHtml(to)}">${inside}</a>` : `<p>${inside}</p>`;
+  };
+  return `<div class="layers">${parts.map((y) => y.down != null
+    ? `<div class="layers-down"><i aria-hidden="true">↓</i><span>${inlineCode(y.down)}</span></div>`
+    : `<section><header><strong>${inlineCode(y.name)}</strong><span>${inlineCode(y.about)}</span></header><div>${y.items.map(item).join('')}</div></section>`).join('')}</div>`;
 }
+
+/** The changelog: each version in a section of its own, the number beside its notes. */
+const releases = (html) => html.split(/(?=<h2 )/).map((part) => {
+  const v = /^<h2 [^>]*><span class="ver">([\w.]+)/.exec(part);
+  return v ? `<section class="release"><p class="release-v" aria-hidden="true">${v[1]}</p><div>${part}</div></section>` : part;
+}).join('');
 
 function renderMarkdown(src, fromRepo, path) {
   src = src.replace(/\r\n?/g, '\n');   // files saved on Windows
@@ -495,6 +529,8 @@ function renderMarkdown(src, fromRepo, path) {
     let id = slug(text) || 'section';
     if (used[id] != null) id = `${id}-${++used[id]}`; else used[id] = 0;
     if (depth === 1) return `<h1 id="${id}">${text}</h1>`;
+    const ver = path === '/changelog' && depth === 2 && /^(\d+\.\d+\.\d+|Unreleased)(?:: (.+))?$/.exec(text);
+    if (ver) return `<h2 id="${id}"${ver[2] ? '' : ' class="is-bare"'}><span class="ver">${ver[1]}${ver[2] ? ': ' : ''}</span>${ver[2] || ''}</h2>`;
     return `<h${depth} id="${id}"><a class="anchor" href="#${id}" data-anchor="${id}" aria-hidden="true">#</a>${text}</h${depth}>`;
   };
   // ```kotlin title="path/File.kt" {3,5-6}   or   ```kotlin diff
@@ -505,7 +541,7 @@ function renderMarkdown(src, fromRepo, path) {
     const raw = info.split(/[\s{]/)[0].toLowerCase();
     if (raw === 'flow') return renderFlow(text);
     if (raw === 'tree') return renderTree(text);
-    if (raw === 'story') return renderStory(text);
+    if (raw === 'story') return renderStory(text, /\bin order$/.test(info));
     if (raw === 'screens') return renderScreens(text);
     if (raw === 'layers') return renderLayers(text);
     if (raw === 'live') return `<div class="live" data-cmds="${escapeHtml(text)}"></div>`;
@@ -577,20 +613,23 @@ function renderMarkdown(src, fromRepo, path) {
     return `<div class="table-wrap${cols > 2 ? ' is-wide' : ''}">${html}</div>`;
   };
 
-  // ::: tip|important|warning|danger|info|details|demo [Title] ... :::   (VitePress-style blocks; demo: the PhotoCraft callout)
-  const titles = { tip: 'Tip', important: 'Important', warning: 'Warning', danger: 'Careful', info: 'Note', details: 'Details', demo: 'In PhotoCraft' };
+  // ::: tip|important|warning|danger|info|details|demo [Title] ... :::   (VitePress-style blocks; demo: the PhotoCraft callout;
+  // picture: the idea told as something from home, set as a quote)
+  const titles = { tip: 'Tip', important: 'Important', warning: 'Warning', danger: 'Careful', info: 'Note', details: 'Details', demo: 'In PhotoCraft', picture: 'Picture this' };
   // innermost first: a body never holds a ::: line, so a tip inside steps closes the tip, not the steps
-  const block = /^:::[ \t]*(tip|important|warning|danger|info|details|demo|steps)\b[ \t]*(.*)\n((?:(?!^:::)[^])*?)\n:::[ \t]*$/m;
+  const block = /^:::[ \t]*(tip|important|warning|danger|info|details|demo|steps|picture)\b[ \t]*(.*)\n((?:(?!^:::)[^])*?)\n:::[ \t]*$/m;
   for (let m; (m = block.exec(src));) {
     const [all, kind, title, body] = m;
     const t = title.trim() || titles[kind];
     const html = kind === 'steps' ? `<div class="steps">\n\n${body}\n\n</div>`
       : kind === 'details' ? `<details class="custom-block details"><summary>${t}</summary>\n\n${body}\n\n</details>`
+      : kind === 'picture' ? `<div class="picture"><p class="picture-label">${t}</p>\n\n${body}\n\n</div>`
       : `<div class="custom-block ${kind}"><span class="cb-ic">${kind === 'demo' ? PHONE_ICON : kind === 'warning' || kind === 'danger' ? ALERT_ICON : BULB_ICON}</span><div class="cb-in"><p class="custom-block-title">${t}</p>\n\n${body}\n\n</div></div>`;
     // blank lines around it, so the Markdown after </div> isn't read as part of the HTML block
     src = src.slice(0, m.index) + `\n${html}\n` + src.slice(m.index + all.length);
   }
-  return marked.parse(src, { renderer, gfm: true })
+  const html = marked.parse(src, { renderer, gfm: true });
+  return (path === '/changelog' ? releases(html) : html)
     .replace(/href="#(\/[^"]*)"/g, (m, route) => `href="${href(route)}"`)   // pages link to each other as #/basics/theme
     .replace(/src="assets\//g, `src="${ROOT}assets/`);
 }
@@ -631,10 +670,13 @@ async function buildIndex() {
     let title = p.text, id = '', buf = [];
     const used = {};
     const flush = () => {
-      const body = buf.join(' ').replace(/```[\s\S]*?```/g, ' ').replace(/[`*_>|#\[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
+      const body = buf.join(' ').replace(/[`*_>|#\[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
       entries.push({ key: p.path + '#' + id, path: p.path, id, page: `${p.group} › ${p.text}`, title, body, lower: (title + ' ' + body).toLowerCase(), titleLower: title.toLowerCase() });
     };
+    let fenced = false; // a `# comment` in a code block isn't a heading
     for (const line of md.split('\n')) {
+      if (/^\s*```/.test(line)) { fenced = !fenced; continue; }
+      if (fenced) continue;
       const m = /^(#{1,3})\s+(.*)$/.exec(line);
       if (m) {
         flush();
@@ -644,7 +686,7 @@ async function buildIndex() {
         if (used[s] != null) s = `${s}-${++used[s]}`; else used[s] = 0;
         title = m[1].length === 1 ? p.text : text;
         id = m[1].length === 1 ? '' : s;
-      } else buf.push(line);
+      } else buf.push(line.replace(/^:::\s*[a-z]*\s*/, ''));
     }
     flush();
   }));
@@ -698,6 +740,8 @@ createApp({
       'Windows': 'irm https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/install.ps1 | iex',
       'macOS / Linux': 'curl -fsSL https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/install.sh | sh',
     },
+    // the home page's terminal: `line` is being typed, `n` letters of it are there. At rest, line = terminal.length
+    typing: { line: 0, n: 0, run: 0, on: false },
     terminal: [
       { cmd: 'artisan make:app --color red', note: '  # a new Studio project' },
       { c: '  ✓ 11 core modules: foundation · integration · platform' },
@@ -733,6 +777,11 @@ createApp({
     section() { return this.page ? this.page.section : ''; },
     prev() { const i = PAGES.indexOf(this.page); return i > 0 ? PAGES[i - 1] : null; },
     next() { const i = PAGES.indexOf(this.page); return i >= 0 && i < PAGES.length - 1 ? PAGES[i + 1] : null; },
+    phases: () => PHASES,
+    phase() { return phaseOf(this.path); },
+    /** "Next phase: Ship" on the last page of a phase. */
+    prevLabel() { const p = this.prev && phaseOf(this.prev.path); return p && p !== this.phase ? `Previous phase: ${p.name}` : 'Previous'; },
+    nextLabel() { const p = this.next && phaseOf(this.next.path); return p && p !== this.phase ? `Next phase: ${p.name}` : 'Next'; },
     editUrl() { return this.page && this.page.file ? `${REPO}/edit/main/docs/content/${this.page.file}` : REPO; },
     releaseUrl() { return `${REPO}/releases/latest`; },
     releasedText() {
@@ -768,11 +817,46 @@ createApp({
       history.pushState(null, '', url);
       this.route();
     },
+    /** One line of the home page's terminal, in colour. What isn't there yet keeps its place, unseen. */
+    termLine(line, i) {
+      const { line: now, n } = this.typing;
+      const unseen = i > now || (i === now && line.c) ? ' class="tt-wait"' : '';
+      if (line.c) return `<span${unseen}>${outputHtml(line.c)}</span>`;
+      const typed = i < now ? line.cmd.length : i > now ? 0 : n;
+      return `<span${unseen}>${shellHtml('$ ' + line.cmd.slice(0, typed))}${i === now ? '<i class="tt-cursor"></i>' : ''}</span>` +
+        `<span class="tt-wait">${escapeHtml(line.cmd.slice(typed))}</span><span class="sh-note tt-note${i < now ? '' : ' tt-wait'}">${escapeHtml(line.note)}</span>`;
+    },
+    /** Types the home page's terminal once. A newer run, or another page, ends this one. */
+    async playTerminal() {
+      const t = this.typing, id = ++t.run;
+      t.on = true;
+      if (STILL) { t.line = this.terminal.length; return; }
+      t.line = t.n = 0;
+      const seen = () => {
+        const box = this.$refs.terminal?.getBoundingClientRect();
+        return box && !document.hidden && box.bottom > 0 && box.top < innerHeight;
+      };
+      const wait = async (ms) => {
+        await new Promise((r) => setTimeout(r, ms));
+        while (id === t.run && !seen()) await new Promise((r) => setTimeout(r, 200));
+        return id === t.run;
+      };
+      for (const [i, line] of this.terminal.entries()) {
+        if (line.cmd) {
+          if (!await wait(i ? 700 : 500)) return;
+          while (t.n < line.cmd.length) { t.n++; if (!await wait(35 + Math.random() * 45)) return; }
+          if (!await wait(350)) return;
+        } else if (!await wait(/assemble/.test(line.c) ? 1100 : 320)) return;   // a build takes its time
+        t.line = i + 1;
+        t.n = 0;
+      }
+    },
     async route() {
       const { path, anchor } = this.where();
       const changed = path !== this.path || !this.html;
       this.path = path;
       this.menuOpen = false;
+      if (!this.isHome) { this.typing.run++; this.typing.on = false; } else if (!this.typing.on) this.playTerminal();
       if (this.isHome) { setSeo(SEO_HOME.title, SEO_HOME.desc); window.scrollTo(0, 0); return; }
       if (changed) {
         const page = this.page;
@@ -809,6 +893,9 @@ createApp({
     },
     /** The sidebar scrolls by itself: bring this page's link into it when it's out of sight. */
     showInSidebar() {
+      // phones: the strip of phases too, so "Update" isn't off the screen
+      const strip = document.querySelector('.phases ol'), now = strip && strip.querySelector('a[aria-current]');
+      if (now) strip.scrollLeft = now.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + now.offsetWidth / 2;
       const nav = this.$refs.sidebar, a = nav && nav.querySelector('a[aria-current]');
       if (!a) return;
       const box = nav.getBoundingClientRect(), at = a.getBoundingClientRect();
@@ -874,7 +961,19 @@ createApp({
       this.$refs.searchInput && this.$refs.searchInput.focus();
       buildIndex();
     },
-    move(d) { if (this.results.length) this.selected = (this.selected + d + this.results.length) % this.results.length; },
+    /** The arrow keys: the next result is picked, and scrolled into view. */
+    async move(d) {
+      if (!this.results.length) return;
+      this.selected = (this.selected + d + this.results.length) % this.results.length;
+      await nextTick();
+      this.$refs.searchList?.children[this.selected]?.scrollIntoView({ block: 'nearest' });
+    },
+    /** [text] in pieces, the words of the search marked as hits. */
+    marked(text) {
+      const words = this.query.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      if (!words.length) return [{ text }];
+      return text.split(new RegExp(`(${words.join('|')})`, 'gi')).map((t, i) => ({ text: t, hit: i % 2 === 1 })).filter((p) => p.text);
+    },
     go(r) {
       if (!r) return;
       this.searchOpen = false;

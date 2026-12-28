@@ -1,4 +1,4 @@
-# 5. Translate, test, ship
+# 5. Translate, Test, Ship
 
 PhotoCraft in every language, checked on a phone, then signed for the Play Console. Step 5 of
 [Build PhotoCraft](#/build/).
@@ -8,7 +8,7 @@ The gallery and editor in German and Arabic, in dark mode, at a large font size.
 `<You>_PhotoCraft_v_1.0.0_<date>.aab` in the `:ai` workspace's `release/aab/` folder.
 :::
 
-```story
+```story in order
 Every text, in every language | The missing ones are listed. | artisan check:strings
 On a real phone | Dark, big fonts, another language. | artisan app:dark on
 Two switches | The event box off, live ads on. | config/app.kt
@@ -18,10 +18,21 @@ The bundle | Signed, named, ready for the Play Console. | artisan make:aab
 ::: steps
 ### Translate
 
-The new screens' texts arrived in English in every language folder. List what's left, then translate it there:
+The titles artisan wrote are already in every language folder, in English. The texts you typed aren't there at all yet. One
+command copies them over, and marks each one that still needs a translation:
 
 ```sh
-artisan check:strings          # missing translations, per module and language
+artisan make:lang
+```
+
+```xml title="feature/main/src/main/res/values-de/strings.xml"
+<string name="main_edit">Edit a photo</string> <!-- artisan: translate -->
+```
+
+Translate the line, delete the marker. This one says how many are left, per module and language:
+
+```sh
+artisan check:strings
 ```
 
 ### Test on the phone
@@ -58,10 +69,22 @@ artisan make:aab --release
 
 The first release build asks: create a new key, or use one you have. It names the file after you, the app, the
 version and the date, and puts a universal APK next to it, so you can install exactly what you upload. Back up the
-key: without it, Play takes no more updates ([make:aab](#/commands/tools)).
+key: without it, Play takes no more updates. Every question it asks: [Build an APK or AAB](#/recipes/build).
 :::
 
-That's PhotoCraft. Every page from here on uses it: open any module and the examples are the code you just wrote.
+## Check it
 
-**Go deeper:** [Languages](#/basics/languages), [QA on a phone](#/recipes/qa), [Ship a release](#/recipes/release)
-(every value in the config folder, file by file).
+Install the universal APK that's next to the bundle, on a phone that never had the debug build. It's the exact app your users
+get. There should be no event bubble, and real ads instead of ones labelled "Test Ad". Don't tap those.
+
+## What it affects
+
+`LIVE_ADS` and `EVENT_BOX` change every build you make from now on, yours too. Flip them back before you go on working:
+clicks on your own live ads can cost you the AdMob account. `artisan config:show app` says how they stand.
+
+## From here
+
+That's PhotoCraft. Every page from here on uses it: open any module, and the examples are the code you just wrote.
+
+The next app won't be a demo, so [Ship a Release](#/recipes/release) goes through every value that has to be right, file by
+file. And when the first bug report comes in, [QA on a Phone](#/recipes/qa) helps you see what the user saw.

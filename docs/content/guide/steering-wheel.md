@@ -1,4 +1,4 @@
-# The steering wheel
+# The Steering Wheel
 
 ::: tip artisan doesn't drive. It steers.
 You, your team or your AI agent write the code. artisan keeps it on one road, so every app comes out the same way.
@@ -133,6 +133,10 @@ The team rule, in five lines:
 The wheel guides; it doesn't lock. Do nothing and the default works. Change one line of `screenConfig` or
 `viewModelConfig`. Or remove the `artisan:managed` marker and the file is yours. More in
 [Three steps of control](#/architecture/philosophy).
+
+## From here
+
+What do these rules cost, and when do they pay back? [Why the Artisan Way](#/guide/artisan-way) follows one app for a year.
 
 ## Takeaways
 

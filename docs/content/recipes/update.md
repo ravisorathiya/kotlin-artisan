@@ -1,4 +1,4 @@
-# Keep a project up to date
+# Keep a Project Up to Date
 
 ::: demo
 When artisan updates, PhotoCraft's core modules update with one command. The gallery and editor code is yours, and artisan never touches it.

@@ -4,9 +4,13 @@
 The console turns the editor's native ad on and off with `showEditorNativeAd`, with no new version. Built in [step 4](#/build/firebase).
 :::
 
-The app is on a million phones, and you want one value different. A new release takes days, and half the users won't update.
-With Remote Config you declare the value once, in code, and the [Firebase](#/integrations/firebase) console can change it
-from then on.
+::: picture
+You're on holiday, and the heating is on at home. You turn it down from your phone. And if your phone can't reach it, the heating
+keeps the number it has.
+:::
+
+The app is on a million phones, and you want one value different. A new release takes days, and half the users won't update. So
+declare the value once, in code, and turn it from the [Firebase](#/integrations/firebase) console from then on.
 
 A key is one line in `AdsConstant`, or in an object of your own. The name of the property is the name of the key:
 

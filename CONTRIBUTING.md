@@ -84,7 +84,7 @@ It reads the feature in a fixed order, runs the same commands, and gives one dec
 
 artisan is opinionated, and it welcomes first-party modules (like its Firebase, Ads, Network or Languages modules)
 that do a big job for the developer with one command. A module is generated code the app owns, never a library it
-depends on. (Came here to announce your new library? Have some water first. Then make it a command.) The rules: [Convention over configuration](docs/content/architecture/philosophy.md).
+depends on. (Came here to announce your new library? Have some water first. Then make it a command.) The rules: [Convention over Configuration](docs/content/architecture/philosophy.md).
 
 1. One generated module, with defaults that work. Nothing is required as a flag.
 2. An intuitive API: one short call in the app, readable without the docs.

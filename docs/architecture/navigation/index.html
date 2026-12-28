@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/architecture/navigation.md a6022e1135fc -->
+  <!-- written by site/pages.js from content/architecture/navigation.md fd0dd9fc4260 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android navigation between modules · kotlin-artisan</title>
@@ -47,83 +47,86 @@
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
 <noscript>
-  <main class="doc prose"><h1 id="navigation">Navigation</h1><div class="custom-block tip"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">One file to read first, and every line of it is a sentence.</p>
+  <main class="doc prose"><h1 id="navigation">Navigation</h1><div class="picture"><p class="picture-label">Picture this</p>
 
-<p><code>app/.../navigation/routes.kt</code> names every screen of the app and what it takes to open it, like Laravel&#39;s
-<code>routes/web.php</code>. Read it aloud: &quot;editor opens EditorActivity, needs an id&quot;.</p>
-</div></div>
+<p>You tell a guest &quot;the bathroom&quot;, not &quot;eleven steps, then left&quot;. Move the bathroom, and the word still works.</p>
+</div>
 
 
-<h2 id="the-laravel-map">The Laravel map</h2><p>How many screens does the app have, and what does each need to open? Usually nobody knows without a search for <code>Intent(</code>. In a Laravel app you open one file. It starts in <code>public/index.php</code>, is wired in <code>bootstrap/</code>, and shows its pages in <code>routes/web.php</code>. An
-artisan app has the same three places, in <code>:app</code>. (These are Laravel&#39;s PHP paths. The routes file is
-<code>src/routes/web.rs</code> in Laravel Rust and <code>routes/web.go</code> in Laravel Go.)</p>
+<p>A <strong>route</strong> is that word. Screens say where they want to go, and one file, <code>routes.kt</code>, knows where that is.</p>
+<h2 id="the-problem">The problem</h2><p>Tapping a photo opens the editor. That&#39;s three lines, and they&#39;re easy to write:</p>
+<div class="code-block"><div class="code-title" title="GalleryActivity.kt, finding its own way">GalleryActivity.kt, finding its own way</div><div class="code-body"><pre><code class="hljs language-kotlin">val intent = Intent(this, EditorActivity::class.java)
+intent.putExtra(&quot;photo_id&quot;, photo.id)
+if (Premium.active) startActivity(intent) else startActivity(Intent(this, PaywallActivity::class.java))</code></pre></div></div><p>Then the search opens the editor too, and the notification, and the preview. Four copies. One of them writes <code>&quot;photoId&quot;</code>, so the editor
+opens empty. Another forgets the premium check, so the editor is free from there.</p>
+<p><em>What do I need to open the editor?</em> No file answers that. You&#39;d have to read all four.</p>
+<h2 id="the-command-to-remember">The command to remember</h2><p>One reads you every name in the house. The other puts a person at a door:</p>
+<div class="live"></div><p>Hear &quot;only for paying users&quot;? Your fingers type <code>make:guard</code>.</p>
+<h2 id="what-it-adds">What it adds</h2><p>Three small pieces, and each has one purpose:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>The name</strong><p>What everyone says. Any module can use it.</p></div><div class="walk-code"><code>Routes.EDITOR</code></div></div><div class="walk-row"><div class="walk-words"><strong>The line on the map</strong><p>Where it is, and what it takes to get in.</p></div><div class="walk-code"><code>Routes.EDITOR opens EditorActivity::class</code></div></div><div class="walk-row"><div class="walk-words"><strong>The person at the door</strong><p>One question, asked before the screen opens.</p></div><div class="walk-code"><code>PremiumGuard.kt</code></div></div></div><p>You rarely write the first two yourself: <a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature</code></a> adds them with the feature. <code>make:guard</code> writes the third, and leaves you its
+one question.</p>
+<h2 id="how-it-connects">How it connects</h2><p>The gallery says the word, and what it brings:</p>
+<div class="code-block"><div class="code-title" title="GalleryActivity.kt">GalleryActivity.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">open(Routes.EDITOR, &quot;id&quot; to photo.id)</code></pre></div></div><p>The map says the rest. Read it aloud: <em>editor opens EditorActivity, needs an id, behind the premium guard.</em></p>
+<div class="code-block"><div class="code-title" title="routes.kt">routes.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">Routes.EDITOR opens EditorActivity::class needs &quot;id&quot; behind PremiumGuard</code></pre></div></div><p>And the guard answers its one question:</p>
+<div class="code-block"><div class="code-title" title="PremiumGuard.kt">PremiumGuard.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">/** Paid screens. Everyone else meets the paywall first. */
+object PremiumGuard : Guard {
+    override fun check(route: String) =
+        if (Premium.active) letThrough() else sendTo(Routes.PAYWALL)
+}</code></pre></div></div><p>Four places open the editor now, and none of them knows it&#39;s a paid one. The same tap has two
+endings: a paying user lands in the editor, and a free user on the paywall, not in silence. The gallery did nothing special for
+either of them.</p>
+<h2 id="add-as-many-as-you-like">Add as many as you like</h2><p>Every screen is a sentence, so the file stays readable with fifty of them. On the right is PhotoCraft&#39;s <code>routes.kt</code>:</p>
+<div class="walk"><div class="walk-row"><div class="walk-words"><strong>Always open</strong><p>From anywhere in the app.</p></div><div class="walk-code"><code>Routes.SETTINGS opens SettingsActivity::class</code></div></div><div class="walk-row"><div class="walk-words"><strong>Needs something</strong><p>Without a photo there's nothing to edit.</p></div><div class="walk-code"><code>Routes.EDITOR opens EditorActivity::class needs &quot;id&quot;</code></div></div><div class="walk-row"><div class="walk-words"><strong>Not ready yet</strong><p>It opens when the flag is on.</p></div><div class="walk-code"><code>Routes.FILTERS opens FiltersActivity::class onlyWhen FeaturesConfig.NEW_FILTERS</code></div></div><div class="walk-row"><div class="walk-words"><strong>Only for some</strong><p>The guard decides, and knows where to send the others.</p></div><div class="walk-code"><code>Routes.EXPORT_HD opens ExportHdActivity::class behind PremiumGuard</code></div></div></div><p>You haven&#39;t opened a single screen, and you know what this app has, what&#39;s still hidden, and what&#39;s paid.</p>
+<h2 id="what-you-win">What you win</h2><p>For an app with two screens, an <code>Intent</code> is fine. Then the app grows:</p>
 <div class="table-wrap is-wide"><table>
 <thead>
 <tr>
-<th>Laravel</th>
-<th>artisan</th>
-<th>What it holds</th>
+<th>Later</th>
+<th>An Intent in every screen</th>
+<th>A route</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><code>public/<wbr>index.<wbr>php</code></td>
-<td><code>App.<wbr>kt</code></td>
-<td>One line: <code>Bootstrap.<wbr>inject(<wbr>this)</code></td>
+<td>A fourth screen opens the editor</td>
+<td>Copy the lines, spell the extra right</td>
+<td><code>open(<wbr>Routes.<wbr>EDITOR,<wbr> &quot;id&quot; to photo.<wbr>id)</code></td>
 </tr>
 <tr>
-<td><code>bootstrap/<wbr></code></td>
-<td><code>boot/<wbr></code></td>
-<td>The start, one file per concern (<a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a>)</td>
+<td>The editor becomes a paid screen</td>
+<td>Find every tap that opens it</td>
+<td><code>artisan make:guard premium --on editor</code></td>
 </tr>
 <tr>
-<td><code>routes/<wbr>web.<wbr>php</code></td>
-<td><code>navigation/<wbr>routes.<wbr>kt</code></td>
-<td>Every screen, and what it takes to open it</td>
+<td>You replace the editor</td>
+<td>Find every <code>EditorActivity::class</code></td>
+<td>One line in <code>routes.<wbr>kt</code></td>
 </tr>
 <tr>
-<td>Middleware</td>
-<td><code>navigation/<wbr>guards/<wbr></code></td>
-<td>A question asked before a screen opens</td>
+<td>Someone forgets the id</td>
+<td>An empty screen, or a crash</td>
+<td>It stays shut, and the log says why</td>
+</tr>
+<tr>
+<td>The editor moves to its own module</td>
+<td>The gallery can&#39;t see it any more</td>
+<td>The gallery doesn&#39;t notice</td>
+</tr>
+<tr>
+<td>&quot;Which screens are paid?&quot;</td>
+<td>Search, and hope</td>
+<td><code>artisan route:list</code></td>
 </tr>
 </tbody></table>
-</div><div class="tree-d"><div class="td-name td-root is-dir"><span>app/src/main/java/&lt;pkg&gt;/</span></div><div class="td-name"><span>App.kt</span></div><div class="td-note">Bootstrap.inject(this)</div><div class="td-name is-dir"><span>boot/</span></div><div class="td-note">AppBoot · AnalyticsBoot · AdsBoot · PlayStoreBoot · UpdateBoot · Providers</div><div class="td-name is-dir"><span>navigation/</span></div><div class="td-note"></div><div class="td-name"><span>routes.kt</span></div><div class="td-note">Every screen: Routes.X opens XActivity::class</div><div class="td-name is-dir"><span>guards/</span></div><div class="td-note">PremiumGuard.kt, one question each (artisan make:guard)</div></div><p>The routes file lives in <code>:app</code> because <code>:app</code> is the only module that sees every screen. The names stay in
-<code>:core:platform:base</code> (<code>Routes.kt</code>), so any feature module can say <code>open(Routes.EDITOR)</code> without seeing the editor.</p>
-<h2 id="the-routes-file">The routes file</h2><p>This is PhotoCraft&#39;s, after a few features. Read it from top to bottom, and you&#39;ve seen the whole app:</p>
-<div class="code-block"><div class="code-title" title="app/src/main/java/&lt;pkg&gt;/navigation/routes.kt">app/src/main/java/&lt;pkg&gt;/navigation/routes.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">val appRoutes = routes {
-
-    Routes.MAIN opens MainActivity::class
-    Routes.SETTINGS opens SettingsActivity::class
-    Routes.LANGUAGE opens LanguageActivity::class
-
-    Routes.EDITOR opens EditorActivity::class needs &quot;id&quot;
-    Routes.FILTERS opens FiltersActivity::class onlyWhen FeaturesConfig.NEW_FILTERS
-
-    behind(PremiumGuard) {
-        Routes.EXPORT_HD opens ExportHdActivity::class
-        Routes.BATCH opens BatchActivity::class
-    }
-
-    // artisan make:feature adds a route here
-}</code></pre></div></div><ul>
-<li><a class="term" href="/kotlin-artisan/commands/generators/#make-feature"><code>make:feature</code></a> and <a class="term" href="/kotlin-artisan/basics/screens/#add-a-screen"><code>make:screen --route</code></a> add a line, lined up with the others. <code>--needs id</code> ends it in <code>needs &quot;id&quot;</code>.</li>
-<li><a class="term" href="/kotlin-artisan/commands/tools/#remove-what-artisan-made"><code>purge feature</code></a> takes the line out, and the rest line up again.</li>
-<li><code>boot/AppBoot.kt</code> hands it over once: <code>.setRoutes(appRoutes)</code>.</li>
-</ul>
-<h2 id="opening-a-screen">Opening a screen</h2><p>The names are in the file, so any module can use them:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">open(Routes.SETTINGS)
-open(Routes.EDITOR, &quot;id&quot; to photo.id)
-open(Routes.EDITOR) { putExtra(&quot;id&quot;, photo.id) }     // the long way, same thing</code></pre></div></div><p><code>open</code> asks, in order: is there a screen for the name? Does its <code>onlyWhen</code> hold? Do its guards let it through? Are
-its extras there? Any &quot;no&quot; leaves the user where they are, returns <code>false</code> and logs one line that says which file to
-fix. Nothing crashes on a tap.</p>
-<h2 id="needs">needs</h2><p>The first of those rules is about extras. You write what a screen can&#39;t live without:</p>
+</div><h2 id="the-rules-one-by-one">The rules, one by one</h2><p><code>open</code> asks, in order: is there a screen for the name? Does its <code>onlyWhen</code> hold? Do its guards let it through? Are its extras
+there? Any &quot;no&quot; leaves the user where they are, returns <code>false</code>, and logs which file to fix.</p>
+<h3 id="needs">needs</h3><p>What a screen can&#39;t live without:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">Routes.EDITOR opens EditorActivity::class needs &quot;id&quot;
-Routes.COMPARE opens CompareActivity::class needs(&quot;left&quot;, &quot;right&quot;)</code></pre></div></div><p>A screen that needs an id and gets none would open half-empty. With <code>needs</code>, it stays shut and the log says
-<code>&quot;editor&quot; didn't open: it needs &quot;id&quot;</code>. The screen reads it from its <code>SavedStateHandle</code> as before.</p>
-<h2 id="onlywhen">onlyWhen</h2><p>Some screens shouldn&#39;t open yet, or not for everyone:</p>
+Routes.COMPARE opens CompareActivity::class needs(&quot;left&quot;, &quot;right&quot;)</code></pre></div></div><p>Without its id, the editor stays shut and the log says <code>&quot;editor&quot; didn't open: it needs &quot;id&quot;</code>. The screen reads the value from its
+<code>SavedStateHandle</code>.</p>
+<h3 id="onlywhen">onlyWhen</h3><p>Some screens shouldn&#39;t open yet, or not for everyone:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">Routes.FILTERS opens FiltersActivity::class onlyWhen FeaturesConfig.NEW_FILTERS
-Routes.TOUR opens TourActivity::class onlyWhen { !AppPrefs.toured }</code></pre></div></div><p>A <a href="/kotlin-artisan/architecture/flags/">feature flag</a> that&#39;s off makes the screen not exist for the user, on every button that
-opens it, with no <code>if</code> at the call sites. Turn the flag on in Remote Config and the screen is there.</p>
-<h2 id="guards">Guards</h2><p><code>onlyWhen</code> can only say no. But a user who taps a Pro feature shouldn&#39;t meet silence. They should meet the paywall. A guard is asked on the tap, before a screen behind it opens. It answers one of three things:</p>
+Routes.TOUR opens TourActivity::class onlyWhen { !AppPrefs.toured }</code></pre></div></div><p>Turn the <a href="/kotlin-artisan/architecture/flags/">flag</a> on in Remote Config, and every button that opens the screen works.</p>
+<h3 id="guards">Guards</h3><p><code>onlyWhen</code> can only say no. A guard can also send the user somewhere better. It has three answers:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -144,69 +147,122 @@ opens it, with no <code>if</code> at the call sites. Turn the flag on in Remote 
 <td>Nothing opens, the reason goes to the log</td>
 </tr>
 </tbody></table>
-</div><p>It&#39;s one small object with one question:</p>
-<div class="code-block"><div class="code-title" title="app/src/main/java/&lt;pkg&gt;/navigation/guards/PremiumGuard.kt">app/src/main/java/&lt;pkg&gt;/navigation/guards/PremiumGuard.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">/** Paid screens. Everyone else meets the paywall first. */
-object PremiumGuard : Guard {
-    override fun check(route: String) =
-        if (Premium.active) letThrough() else sendTo(Routes.PAYWALL)
-}</code></pre></div></div><p>Put it in front of a group, <code>behind(PremiumGuard) { ... }</code>, or one route, <code>... behind PremiumGuard</code>. Several guards
-are asked in order: <code>behind(SignedInGuard, PremiumGuard) { ... }</code>.</p>
-<p>One command writes the guard and puts it in front of the routes you name. Another takes both out again:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:guard premium --on export_hd,batch   # the file, and behind PremiumGuard on those routesartisan purge guard premium                       # the file, and every behind PremiumGuard</code></pre></div></div><p>A guard runs on the main thread when the user taps: read a value, don&#39;t load one. For a check that changes how a
-screen behaves once it&#39;s open (brightness, screenshots), use a <a href="/kotlin-artisan/architecture/pipeline/">screen pipe</a> instead.</p>
-<h2 id="see-it-all">See it all</h2><p>You don&#39;t even have to open the file. Ask for the map:</p>
+</div><p>It runs on the tap, on the main thread. So read a value there, don&#39;t load one.</p>
+<p>A guard can stand in front of a whole group, and two guards are asked in order:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">behind(SignedInGuard, PremiumGuard) {
+    Routes.EXPORT_HD opens ExportHdActivity::class
+    Routes.BATCH opens BatchActivity::class
+}</code></pre></div></div><p><a class="term" href="/kotlin-artisan/commands/tools/#remove-what-artisan-made"><code>artisan purge guard premium</code></a> takes the guard out again, with every <code>behind PremiumGuard</code>. And a check that changes how a screen
+behaves once it&#39;s open isn&#39;t a guard, it&#39;s a <a href="/kotlin-artisan/architecture/pipeline/">pipe</a>.</p>
+<h2 id="to-look-things-up">To look things up</h2><details class="custom-block details"><summary>What does route:list show?</summary>
+
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">$ artisan route:list
  Route      Value      Screen              Module            Needs   Only when     Behind
  MAIN       main       MainActivity        :feature:main     -       -             -
  EDITOR     editor     EditorActivity      :feature:editor   &quot;id&quot;    -             -
  FILTERS    filters    FiltersActivity     :feature:editor   -       NEW_FILTERS   -
  EXPORT_HD  export_hd  ExportHdActivity    :feature:export   -       -             PremiumGuard
- 4 routes. Open one with open(Routes.MAIN).</code></pre></div></div><p>A name with no line in routes.kt, or a line whose name isn&#39;t in <code>Routes.kt</code>, is flagged in yellow.</p>
-<h2 id="takeaways">Takeaways</h2><ul>
-<li>Read <code>navigation/routes.kt</code> first: it is the app&#39;s map.</li>
-<li>One line per screen, a sentence each. artisan writes and lines them up.</li>
-<li><code>needs</code>, <code>onlyWhen</code> and guards keep the rules about opening a screen in that one file, not at every call site.</li>
-</ul>
+ 4 routes. Open one with open(Routes.MAIN).</code></pre></div></div><p>A name with no line in <code>routes.kt</code>, or a line whose name isn&#39;t in <code>Routes.kt</code>, is flagged in yellow.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>Where is it on disk?</summary>
+
+<div class="tree-d"><div class="td-name td-root is-dir"><span>app/src/main/java/&lt;pkg&gt;/</span></div><div class="td-name"><span>App.kt</span></div><div class="td-note">Bootstrap.inject(this)</div><div class="td-name is-dir"><span>boot/</span></div><div class="td-note">AppBoot · AnalyticsBoot · AdsBoot · PlayStoreBoot · UpdateBoot · Providers</div><div class="td-name is-dir"><span>navigation/</span></div><div class="td-note"></div><div class="td-name"><span>routes.kt</span></div><div class="td-note">Every screen: Routes.X opens XActivity::class</div><div class="td-name is-dir"><span>guards/</span></div><div class="td-note">PremiumGuard.kt, one question each (artisan make:guard)</div></div><p><code>routes.kt</code> lives in <code>:app</code>, the only module that sees every screen. The names are in <code>:core:platform:base</code> (<code>Routes.kt</code>), so a
+feature can say <code>open(Routes.EDITOR)</code> without seeing the editor. <code>boot/AppBoot.kt</code> hands the map over once:
+<code>.setRoutes(appRoutes)</code>.</p>
+</details>
+
+
+
+<details class="custom-block details"><summary>I need more than a few extras</summary>
+
+<p>Fill the <code>Intent</code> yourself. The rules are the same:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">open(Routes.EDITOR) { putExtra(&quot;id&quot;, photo.id) }</code></pre></div></div></details>
+
+
+
+<details class="custom-block details"><summary>I know Laravel. What is what?</summary>
+
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Laravel</th>
+<th>artisan</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>public/<wbr>index.<wbr>php</code></td>
+<td><code>App.<wbr>kt</code></td>
+<td>One line: <code>Bootstrap.<wbr>inject(<wbr>this)</code></td>
+</tr>
+<tr>
+<td><code>bootstrap/<wbr></code></td>
+<td><code>boot/<wbr></code></td>
+<td>The start, one file per concern (<a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a>)</td>
+</tr>
+<tr>
+<td><code>routes/<wbr>web.<wbr>php</code></td>
+<td><code>navigation/<wbr>routes.<wbr>kt</code></td>
+<td>Every screen, and what it takes to open it</td>
+</tr>
+<tr>
+<td>Middleware</td>
+<td><code>navigation/<wbr>guards/<wbr></code></td>
+<td>A question asked before a screen opens</td>
+</tr>
+</tbody></table>
+</div><p>These are Laravel&#39;s PHP paths. The routes file is <code>src/routes/web.rs</code> in Laravel Rust and <code>routes/web.go</code> in Laravel Go.</p>
+</details>
+
+
+<h2 id="from-here">From here</h2><p>A screen behind a route is still one screen: <a href="/kotlin-artisan/basics/screens/">Screens</a> shows what&#39;s inside. A feature with walls of its own, and a
+route as its only door, is <a href="/kotlin-artisan/architecture/modules/">a module</a>.</p>
 </main>
   <nav aria-label="All pages">
-    <p>Getting started</p>
+    <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
-      <li><a href="/kotlin-artisan/guide/steering-wheel/">The steering wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
+      <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>
+      <li><a href="/kotlin-artisan/guide/existing-app/">Add It to Your App</a></li>
       <li><a href="/kotlin-artisan/guide/configuration/">Configuration</a></li>
-      <li><a href="/kotlin-artisan/guide/terminal/">In your terminal</a></li>
+      <li><a href="/kotlin-artisan/guide/terminal/">In Your Terminal</a></li>
     </ul>
     <p>Build PhotoCraft</p>
     <ul>
-      <li><a href="/kotlin-artisan/build/">The app we build</a></li>
-      <li><a href="/kotlin-artisan/guide/first-app/">1. Create it</a></li>
-      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, editor, preview</a></li>
+      <li><a href="/kotlin-artisan/build/">The App We Build</a></li>
+      <li><a href="/kotlin-artisan/guide/first-app/">1. Create It</a></li>
+      <li><a href="/kotlin-artisan/build/screens/">2. Gallery, Editor, Preview</a></li>
       <li><a href="/kotlin-artisan/build/ads/">3. Ads</a></li>
       <li><a href="/kotlin-artisan/build/firebase/">4. Events and Remote Config</a></li>
-      <li><a href="/kotlin-artisan/build/ship/">5. Translate, test, ship</a></li>
+      <li><a href="/kotlin-artisan/build/ship/">5. Translate, Test, Ship</a></li>
     </ul>
     <p>Architecture</p>
     <ul>
-      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building blocks</a></li>
-      <li><a href="/kotlin-artisan/architecture/lifecycle/">The lifecycle</a></li>
-      <li><a href="/kotlin-artisan/architecture/structure/">The structure</a></li>
-      <li><a href="/kotlin-artisan/architecture/modules/">Modules and features</a></li>
-      <li><a href="/kotlin-artisan/architecture/container/">The container</a></li>
-      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/building-blocks/">Building Blocks</a></li>
+      <li><a href="/kotlin-artisan/architecture/lifecycle/">The Lifecycle</a></li>
+      <li><a href="/kotlin-artisan/architecture/structure/">The Structure</a></li>
+      <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
+      <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
+      <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
-      <li><a href="/kotlin-artisan/architecture/configuration/">The config folder</a></li>
-      <li><a href="/kotlin-artisan/architecture/flags/">Feature flags</a></li>
-      <li><a href="/kotlin-artisan/architecture/override/">The Override</a></li>
+      <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
+      <li><a href="/kotlin-artisan/architecture/flags/">Feature Flags</a></li>
+      <li><a href="/kotlin-artisan/architecture/override/">House Rules</a></li>
       <li><a href="/kotlin-artisan/architecture/pipeline/">The Screen Pipeline</a></li>
-      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over configuration</a></li>
-      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not another library</a></li>
+      <li><a href="/kotlin-artisan/architecture/philosophy/">Convention over Configuration</a></li>
+      <li><a href="/kotlin-artisan/architecture/dont-reinvent/">Don’t Reinvent Android</a></li>
+      <li><a href="/kotlin-artisan/architecture/not-a-library/">Not Another Library</a></li>
     </ul>
-    <p>The basics</p>
+    <p>The Basics</p>
     <ul>
       <li><a href="/kotlin-artisan/basics/screens/">Screens</a></li>
-      <li><a href="/kotlin-artisan/basics/screen-cycle/">The screen cycle</a></li>
+      <li><a href="/kotlin-artisan/basics/screen-cycle/">The Screen Cycle</a></li>
       <li><a href="/kotlin-artisan/basics/theme/">Theme</a></li>
       <li><a href="/kotlin-artisan/basics/animation/">Animation</a></li>
       <li><a href="/kotlin-artisan/basics/preferences/">Preferences</a></li>
@@ -225,23 +281,24 @@ screen behaves once it&#39;s open (brightness, screenshots), use a <a href="/kot
     </ul>
     <p>Recipes</p>
     <ul>
-      <li><a href="/kotlin-artisan/recipes/release/">Ship a release</a></li>
-      <li><a href="/kotlin-artisan/recipes/qa/">QA on a phone</a></li>
-      <li><a href="/kotlin-artisan/recipes/update/">Keep a project up to date</a></li>
+      <li><a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a></li>
+      <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
+      <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
+      <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
     </ul>
     <p>Commands</p>
     <ul>
-      <li><a href="/kotlin-artisan/commands/">All commands</a></li>
+      <li><a href="/kotlin-artisan/commands/">All Commands</a></li>
       <li><a href="/kotlin-artisan/commands/generators/">Generators (make:)</a></li>
       <li><a href="/kotlin-artisan/commands/phone/">Phone (app:)</a></li>
-      <li><a href="/kotlin-artisan/commands/checks/">Checks and lists</a></li>
-      <li><a href="/kotlin-artisan/commands/tools/">Open, build, tools</a></li>
+      <li><a href="/kotlin-artisan/commands/checks/">Checks and Lists</a></li>
+      <li><a href="/kotlin-artisan/commands/tools/">Open, Build, Tools</a></li>
     </ul>
     <p>Workspaces</p>
     <ul>
-      <li><a href="/kotlin-artisan/workspace/skills/">Agent skills</a></li>
-      <li><a href="/kotlin-artisan/workspace/ai/">AI agent workspace</a></li>
-      <li><a href="/kotlin-artisan/workspace/notes/">Notes workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/skills/">Agent Skills</a></li>
+      <li><a href="/kotlin-artisan/workspace/ai/">AI Agent Workspace</a></li>
+      <li><a href="/kotlin-artisan/workspace/notes/">Notes Workspace</a></li>
     </ul>
     <p>Project</p>
     <ul>
@@ -312,10 +369,12 @@ screen behaves once it&#39;s open (brightness, screenshots), use a <a href="/kot
             <div class="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span><span class="h-3 w-3 rounded-full bg-[#febc2e]"></span><span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
               <span class="ml-3 font-mono text-xs text-slate-500">~/projects/my-app</span>
+              <button @click="playTerminal" class="ml-auto rounded px-2 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white" :class="{ invisible: typing.line < terminal.length }">Replay</button>
             </div>
-            <pre class="overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7 text-slate-300"><template v-for="(line, i) in terminal" :key="i"><span v-if="line.c" class="text-slate-400">{{ line.c }}
-</span><span v-else><span class="text-slate-500">$</span> <span class="text-white">{{ line.cmd }}</span><span class="text-slate-400">{{ line.note }}</span>
-</span></template><span class="text-slate-500">$</span> <span class="inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-slate-300"></span></pre>
+            <!-- playTerminal() in app.js types it; readers with a screen reader get the whole text -->
+            <pre class="sr-only">{{ terminal.map(l => l.c || '$ ' + l.cmd + l.note).join('\n') }}</pre>
+            <pre ref="terminal" class="term-home dark overflow-x-auto px-5 py-4 font-mono text-[13px] leading-7" aria-hidden="true"><template v-for="(line, i) in terminal" :key="i"><span v-html="termLine(line, i)"></span>
+</template><span :class="{ 'tt-wait': typing.line < terminal.length }"><span class="sh-op">$</span> <i class="tt-cursor"></i></span></pre>
           </div>
         </div>
       </section>
@@ -380,7 +439,7 @@ screen behaves once it&#39;s open (brightness, screenshots), use a <a href="/kot
 
       <section class="mx-auto max-w-3xl px-6 py-20 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Start with one command</h2>
-        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it.</p>
+        <p class="mt-3 text-slate-600 dark:text-slate-400">Create an "Empty Views Activity" project in Android Studio, then run <code class="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/10">artisan make:app</code> inside it. Have an app already? <a :href="href('/guide/existing-app')" class="font-medium text-slate-900 underline decoration-slate-400 underline-offset-4 dark:text-white">Add artisan to it</a>.</p>
         <div class="mt-8 flex justify-center gap-3">
           <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
           <a :href="repo" target="_blank" rel="noopener" class="rounded-full border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-brand-500 dark:border-white/15 dark:text-slate-200">Star on GitHub</a>
@@ -415,6 +474,12 @@ screen behaves once it&#39;s open (brightness, screenshots), use a <a href="/kot
       <!-- content -->
       <main class="min-w-0 flex-1 px-5 pb-24 pt-10 sm:px-10 xl:px-16">
         <div class="mx-auto max-w-3xl">
+          <nav v-if="phase" class="phases" aria-label="The life of an app">
+            <ol>
+              <li v-for="p in phases" :key="p.name"><a :href="href(p.path)" :aria-current="p === phase ? 'step' : null">{{ p.name }}</a></li>
+            </ol>
+            <p>{{ phase.about }} <code>artisan {{ phase.cmd }}</code></p>
+          </nav>
           <p v-if="page" class="mb-2 text-sm text-slate-500 transition-opacity dark:text-slate-400">{{ page.group }}</p>
           <div v-if="loading" class="space-y-4">
             <div class="h-9 w-2/3 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
@@ -442,12 +507,12 @@ screen behaves once it&#39;s open (brightness, screenshots), use a <a href="/kot
             </a>
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               <a v-if="prev" :href="href(prev.path)" class="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Previous</span>
+                <span class="block text-xs text-slate-500">{{ prevLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">← {{ prev.text }}</span>
               </a>
               <span v-else></span>
               <a v-if="next" :href="href(next.path)" class="rounded-xl border border-slate-200 px-4 py-3 text-right transition hover:border-brand-500 dark:border-white/10">
-                <span class="block text-xs text-slate-500">Next</span>
+                <span class="block text-xs text-slate-500">{{ nextLabel }}</span>
                 <span class="font-medium text-slate-900 dark:text-white">{{ next.text }} →</span>
               </a>
             </div>
@@ -476,17 +541,17 @@ screen behaves once it&#39;s open (brightness, screenshots), use a <a href="/kot
       <div class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-night-card">
         <div class="flex items-center gap-3 border-b border-slate-200 px-4 dark:border-white/10">
           <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-          <input ref="searchInput" v-model="query" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
+          <input ref="searchInput" v-model="query" aria-label="Search the docs" aria-controls="hits" :aria-activedescendant="results.length ? 'hit-' + selected : null" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="go(results[selected])" @keydown.esc="searchOpen = false"
                  class="h-14 flex-1 bg-transparent text-[15px] text-slate-900 outline-none placeholder:text-slate-400 dark:text-white" placeholder="Search commands, modules, settings...">
           <kbd class="rounded border border-slate-200 px-1.5 text-[11px] text-slate-400 dark:border-white/10">Esc</kbd>
         </div>
-        <ul class="max-h-[60vh] overflow-y-auto p-2" v-if="results.length">
-          <li v-for="(r, i) in results" :key="r.key">
-            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="selected = i"
-               class="block rounded-lg px-3 py-2.5" :class="i === selected ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-slate-300'">
+        <ul ref="searchList" class="hits max-h-[60vh] overflow-y-auto p-2" v-if="results.length" id="hits" role="listbox" aria-label="Search results">
+          <li v-for="(r, i) in results" :key="r.key" :id="'hit-' + i" role="option" :aria-selected="i === selected">
+            <a :href="href(r.path + (r.id ? '#' + r.id : ''))" @click.prevent="go(r)" @mousemove="($event.movementX || $event.movementY) && (selected = i)"
+               class="hit block px-3 py-2.5" :class="{ picked: i === selected }" tabindex="-1">
               <span class="block text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.page }}</span>
-              <span class="block font-medium">{{ r.title }}</span>
-              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'">{{ r.snippet }}</span>
+              <span class="hit-title block font-medium"><template v-for="p in marked(r.title)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+              <span v-if="r.snippet" class="mt-0.5 block truncate text-xs" :class="'text-slate-500 dark:text-slate-400'"><template v-for="p in marked(r.snippet)"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
             </a>
           </li>
         </ul>

@@ -1,4 +1,4 @@
-# Not another library
+# Not Another Library
 
 ::: tip A library hugs you, then it squeezes. artisan hands you the keys.
 Android moves fast, and your code has to move with it, today.
@@ -204,7 +204,9 @@ artisan is strict about this, not blind. Use a library when it does hard work th
 That's why the generated modules use Room, Retrofit, Firebase, Google's ad SDK and
 [Event Box](https://github.com/JpOriginDev/event-box). artisan's part is the
 wiring around them, and the wiring is yours. Think you might change one later? Put it behind an interface:
-[Swap a driver](#/architecture/drivers).
+[Swap a Driver](#/architecture/drivers).
+
+The same question for your own helpers and base classes: [Don't Reinvent Android](#/architecture/dont-reinvent).
 
 ## Before you make an SDK, ask
 

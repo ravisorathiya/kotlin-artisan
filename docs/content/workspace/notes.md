@@ -1,6 +1,6 @@
-# Notes workspace
+# Notes Workspace
 
-Where did you write down that bug from Tuesday? In a chat, probably. This is a lightweight place for versions, phases, bugs, plans and screenshots, in plain Markdown next to the code. It's useful for a team, or as cross-session memory for an AI agent. The [AI agent workspace](#/workspace/ai) is the bigger version, and the notes commands work with either one.
+Where did you write down that bug from Tuesday? In a chat, probably. This is a lightweight place for versions, phases, bugs, plans and screenshots, in plain Markdown next to the code. It's useful for a team, or as cross-session memory for an AI agent. The [AI Agent Workspace](#/workspace/ai) is the bigger version, and the notes commands work with either one.
 
 ```sh
 artisan init notes
