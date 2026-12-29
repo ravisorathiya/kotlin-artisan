@@ -161,12 +161,13 @@
           <input v-model="f" type="search" class="field w-full sm:w-64" placeholder="Filter this page" aria-label="Filter this page" @input="keep">
           <button v-for="c in quick" :key="c.id" class="chip" :aria-pressed="chips.includes(c.id)" @click="toggle(c.id)">{{ c.name }}<small>{{ c.n }}</small></button>
           <button v-if="filtered" class="btn" @click="clear"><icon n="close"></icon>Clear</button>
+          <copy-prompt v-if="page === 'health' && all.length" class="sm:ml-auto" right :n="all.length" aria-label="Copy a prompt for every issue shown" @go="copyIssues(all)"></copy-prompt>
         </div>
 
         <transition name="fade" mode="out-in"><div :key="page + asTable" class="mt-4">
 
         <div v-if="page === 'health'" class="columns-1 xl:columns-2 gap-4">
-          <article v-for="[area, items] in areas" :key="area" class="panel white mb-4 break-inside-avoid"><h2 class="text-lg font-semibold mb-1">{{ area }}</h2><issue-list :items="items" :open="open" @fix="fixIt"></issue-list></article>
+          <article v-for="[area, items] in areas" :key="area" class="panel white mb-4 break-inside-avoid"><div class="flex items-center justify-between gap-3 mb-1"><h2 class="text-lg font-semibold">{{ area }}</h2><copy-prompt v-if="d.prompts && items.length > 1" right :n="worth(items).length" :aria-label="'Copy a prompt for ' + area" @go="copyIssues(worth(items))"></copy-prompt></div><issue-list :items="items" :open="open" @fix="fixIt" @prompt="i => copyIssues([i])"></issue-list></article>
           <p v-if="!areas.length" class="panel white">{{ filtered ? 'Nothing matches.' : '✓ Every check passed.' }}</p>
         </div>
 
@@ -306,9 +307,9 @@
     <transition name="slide"><aside v-if="chosen" class="drawer" :class="chosen.type === 'screen' ? 'c-blue' : 'c-violet'" :aria-label="chosen.name">
       <div class="p-6" style="background:var(--tint)"><div class="flex justify-between gap-3"><cmd :c="chosen.type === 'screen' ? source('screens').command : source('modules').command" :what="chosen.type === 'screen' ? source('screens').what : source('modules').what"></cmd><button class="btn shrink-0" aria-label="Close" @click="show(open)"><icon n="close"></icon></button></div>
         <div class="mt-4 flex items-end gap-5"><svg v-if="chosen.type === 'screen'" viewBox="-3 -3 106 184" class="w-24 shrink-0" aria-hidden="true"><phone :kind="kindOf(chosen.name)" :ads="formats(chosen)"></phone></svg>
-          <div class="min-w-0"><h2 class="text-2xl font-[650] tracking-tight break-words">{{ chosen.type === 'screen' ? short(chosen.name) : mod(chosen.name) }}</h2><p class="mono break-all">{{ chosen.type === 'screen' ? chosen.module : chosen.name }}</p><p class="mt-1">{{ many(chosen.lines, 'line') }}<template v-if="chosen.type === 'module'"> in {{ many(chosen.files, 'file') }}</template><template v-if="chosen.launcher">, starts the app</template></p></div></div></div>
+          <div class="min-w-0"><h2 class="text-2xl font-[650] tracking-tight break-words">{{ chosen.type === 'screen' ? short(chosen.name) : mod(chosen.name) }}</h2><p class="mono break-all">{{ chosen.type === 'screen' ? chosen.module : chosen.name }}</p><p class="mt-1">{{ many(chosen.lines, 'line') }}<template v-if="chosen.type === 'module'"> in {{ many(chosen.files, 'file') }}</template><template v-if="chosen.launcher">, starts the app</template></p><p v-if="d.contexts && d.contexts[chosen.name]" class="mt-3"><copy-prompt what="context" :aria-label="'Copy what an AI agent needs to know about ' + chosen.name" @go="copyContext(chosen.name)"></copy-prompt></p></div></div></div>
       <div v-if="chosen.type === 'screen'" class="p-6 space-y-5">
-        <div v-if="chosen.bad.length"><issue-list :items="chosen.bad" :open="open" @fix="fixIt"></issue-list></div>
+        <div v-if="chosen.bad.length"><issue-list :items="chosen.bad" :open="open" @fix="fixIt" @prompt="i => copyIssues([i])"></issue-list></div>
         <div class="grid grid-cols-2 gap-4"><div v-for="[t, l] in [['Opened from', chosen.from], ['Opens', chosen.opens]]" :key="t"><h3 class="text-dim mb-1.5">{{ t }}</h3><p v-if="!l.length">{{ t === 'Opens' ? 'Nothing' : chosen.launcher ? 'The phone' : 'No link found' }}</p><button v-for="x in l" :key="x" class="link block text-left font-medium" @click="show(x)">{{ short(x) }}</button></div></div>
         <div v-if="chosen.r"><h3 class="text-dim mb-1.5">Route</h3><p class="mono">open(Routes.{{ chosen.r.route }})</p><p v-if="chosen.r.needs.length">Needs {{ chosen.r.needs.join(', ') }}</p><p v-if="chosen.r.onlyWhen.length">Only when {{ chosen.r.onlyWhen.join(', ') }}</p><p v-if="chosen.r.guards.length">Behind {{ chosen.r.guards.join(', ') }}</p></div>
         <div><h3 class="text-dim mb-1.5">Made of</h3><p class="mono">{{ chosen.name }}</p><p v-if="chosen.viewModel" class="mono">{{ chosen.viewModel }}</p><p v-if="chosen.layout" class="mono">{{ chosen.layout }}.xml</p><copy-path :path="chosen.file"></copy-path></div>
@@ -328,7 +329,7 @@
         <div class="flex items-center justify-between gap-3"><span class="font-medium">{{ fix.gone ? 'Done' : fix.i.area }}</span>
           <div class="flex items-center gap-1"><template v-if="fix.all && !(fix.all === 1 && fix.at === 0)"><span v-if="fix.at >= 0" class="px-2 tabular-nums">{{ fix.at + 1 }} of {{ fix.all }}</span><button class="btn" aria-label="Previous issue" title="Previous issue" @click="stepFix(-1)"><icon n="arrow" class="rotate-180"></icon></button><button class="btn" aria-label="Next issue" title="Next issue" @click="stepFix(1)"><icon n="arrow"></icon></button></template><button class="btn" aria-label="Close" @click="closeFix"><icon n="close"></icon></button></div></div>
         <div class="mt-2 flex gap-4"><span class="tile full !w-14 !h-14 !rounded-full text-3xl font-bold" aria-hidden="true">{{ fix.gone ? '✓' : '?' }}</span>
-          <div class="min-w-0 self-center"><h2 class="text-2xl leading-tight font-[650] tracking-tight break-words">{{ fix.gone ? 'Fixed' : fix.i.what }}</h2><p class="mt-1 text-base" :class="fix.was && 'line-through'">{{ fix.gone ? fix.was || 'This issue isn\'t on the list any more.' : fix.i.guide ? fix.i.guide.why : fix.i.fix }}</p></div></div></div>
+          <div class="min-w-0 self-center"><h2 class="text-2xl leading-tight font-[650] tracking-tight break-words">{{ fix.gone ? 'Fixed' : fix.i.what }}</h2><p class="mt-1 text-base" :class="fix.was && 'line-through'">{{ fix.gone ? fix.was || 'This issue isn\'t on the list any more.' : fix.i.guide ? fix.i.guide.why : fix.i.fix }}</p><p v-if="!fix.gone && fix.i.prompt" class="mt-3"><copy-prompt :aria-label="'Copy a prompt for your AI agent: ' + fix.i.what" @go="copyIssues([fix.i])"></copy-prompt></p></div></div></div>
         <div v-if="!fix.gone" class="fix-body">
           <studio v-if="fix.way.length" :key="fix.i.id + wayAt" :steps="fix.way[wayAt].steps" :at="stepAt" :root="d.app.name" @at="n => stepAt = n"></studio>
           <div class="fix-steps"><section v-for="(w, k) in fix.way" :key="k"><p v-if="k" class="or"><span>or</span></p>
@@ -339,6 +340,9 @@
             <p class="mt-4 pt-4 border-t border-line flex flex-wrap items-center gap-2.5"><span class="text-dim">Then check it again</span><cmd :c="fix.i.guide ? fix.i.guide.check : 'check:health'"></cmd></p></div>
         </div></div>
     </dialog>
+
+    <!-- ==================== a prompt for an AI agent ==================== -->
+    <term ref="termBox" :term="term" :root="d.app.name" @close="term = null"></term>
 
     <!-- ==================== the palette ==================== -->
     <dialog ref="dialog" class="palette" aria-label="Search the whole app" @click="$event.target === dialog && dialog.close()">
@@ -353,6 +357,7 @@
 
 <script src="data.js"></script>
 <script src="graph.js"></script>
+<script src="prompt.js"></script>
 <script src="ui.js"></script>
 <script src="app.js"></script>
 </body>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://ravisorathiya.github.io/kotlin-artisan/</loc></url>
+  <url><loc>https://ravisorathiya.github.io/kotlin-artisan/run/</loc></url>
   <url><loc>https://ravisorathiya.github.io/kotlin-artisan/guide/introduction/</loc></url>
   <url><loc>https://ravisorathiya.github.io/kotlin-artisan/guide/steering-wheel/</loc></url>
   <url><loc>https://ravisorathiya.github.io/kotlin-artisan/guide/artisan-way/</loc></url>
@@ -53,6 +54,7 @@
   <url><loc>https://ravisorathiya.github.io/kotlin-artisan/commands/phone/</loc></url>
   <url><loc>https://ravisorathiya.github.io/kotlin-artisan/commands/checks/</loc></url>
   <url><loc>https://ravisorathiya.github.io/kotlin-artisan/commands/tools/</loc></url>
+  <url><loc>https://ravisorathiya.github.io/kotlin-artisan/workspace/agent/</loc></url>
   <url><loc>https://ravisorathiya.github.io/kotlin-artisan/workspace/skills/</loc></url>
   <url><loc>https://ravisorathiya.github.io/kotlin-artisan/workspace/ai/</loc></url>
   <url><loc>https://ravisorathiya.github.io/kotlin-artisan/workspace/notes/</loc></url>

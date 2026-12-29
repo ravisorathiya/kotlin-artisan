@@ -459,3 +459,12 @@ ActivityStack.recreateAllExcept(SettingsActivity::class.java)
 - Don't reuse another screen's unit or switch to save a key, unless asked.
 - Don't rename a shipped placement name, key or `from`: Firebase sees a new event / key.
 - Don't put a real (`live`) id in `test =`, and never click live ads while testing.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt <screen> "add a native ad"` |
+| Commands | `artisan list:placements`, `artisan list:keys`, `artisan make:ads` |
+| Prove it | `artisan check:health ads`, `artisan check:events` |
+| Next to it | [ads.md](ads.md), [analytics_events.md](analytics_events.md) |

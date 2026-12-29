@@ -78,3 +78,12 @@ restart in it, the visible one crossfading. Never call `AppCompatDelegate.setDef
 - The launch splash (`AppTheme.Splash`) can't read `?attr/app*`: it uses `@color/light_background` /
   `@color/dark_background` in `values` / `values-night`.
 - A `Context` that isn't themed (the `Application`) has no `?attr` values: use `AppTheme.color(context, attr)`.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt <screen> "..."` |
+| Commands | `artisan app:dark on`, `artisan app:light` |
+| Prove it | `artisan app:shot` in light and in dark |
+| Next to it | [figma_screen.md](figma_screen.md) |

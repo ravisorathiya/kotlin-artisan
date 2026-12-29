@@ -93,3 +93,12 @@ It doesn't just say that a line ran: write "loaded 12 contacts from cache", not 
 - `logging(tag, e)` records the same tag at most `CRASH_RECORD_MAX_PER_TAG` times per app start, so a unique tag per call site keeps reports apart (`"Player.prepare"`, not `"error"`).
 - The tag of `logDebug` comes from the stack. Inside a lambda it is still the outer class, which is what you want.
 - Don't add logging to `core/integration/firebase/` itself to "improve" it: its files are managed by artisan (`// artisan:managed`) and updated by `make:firebase`.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt "..."` |
+| Commands | `artisan app:logcat`, `artisan config:show logging` |
+| Prove it | `artisan app:logcat` while you use the screen |
+| Next to it | [analytics_events.md](analytics_events.md), [crash_hardening.md](crash_hardening.md) |

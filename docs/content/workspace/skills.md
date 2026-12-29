@@ -5,7 +5,7 @@ Both come from the same artisan, so they never disagree. Update artisan, and the
 your agent the new way too.
 :::
 
-## artisan first
+## Artisan first
 
 Ask an agent for a new [screen](#/basics/screens) and it starts typing files. With the skills installed, its first rule is another one:
 **look for a command before writing by hand.** It applies whenever you ask it to make, scaffold, show, check, manage
@@ -127,7 +127,7 @@ artisan install:skills --agent claude   # Claude Code only
 artisan install:skills --all            # every skill, even for modules not added yet
 ```
 
-You don't have to remember it: `make:app`, `make:ads`, `make:firebase` and `make:ai` refresh the skills they bring, and
+You don't have to remember it: `make:app`, `make:ads`, `make:firebase`, `make:network`, `make:database` and `make:ai` refresh the skills they bring, and
 artisan asks **Update first?** before a generator when a newer release is out.
 
 ## Which skill when
@@ -174,6 +174,12 @@ run, artisan keeps your edit and shows the new artisan text as `.new`, so nothin
 ::: info Remove it
 `artisan purge skills` removes what `install:skills` wrote and leaves the rest of `AGENTS.md` alone.
 :::
+
+## A skill is found by its prompt
+
+`artisan prompt gallery "add a banner"` names the skills for that job, so the agent opens the right one first. Each skill ends with **Connected**:
+the prompt to start from, its commands, the check that proves the work, and the skills next to it. How it all fits:
+[You and Your Agent](#/workspace/agent).
 
 ## From here
 

@@ -1,4 +1,4 @@
-/* The dashboard: what data.js holds, page by page. ui.js has the pieces, graph.js the drawing maths. */
+/* The dashboard: what data.js holds, page by page. ui.js has the pieces, graph.js the drawing maths, prompt.js the text for an agent. */
 (function () {
   const wait = document.getElementById('wait');
   if (!window.Vue) { wait.textContent = 'This page needs the internet once, for Vue and Tailwind from cdn.jsdelivr.net. Your app data stays on this computer. Connect and reload.'; return; }
@@ -182,13 +182,25 @@
         const on = (CHIPS[page.value] || []).filter(c => chips.value.includes(c[0])), t = f.value.trim().toLowerCase();
         const mine = on.filter(c => c[2] === kind);
         if (on.length && !mine.length && (page.value === 'ads')) return []; // a chip about keys hides the placements
-        return (list || listOf(kind)).filter(r => mine.every(c => c[3](r)) && (!t || JSON.stringify(Object.values(kind === 'health' ? { ...r, guide: 0, id: 0 } : r)).toLowerCase().includes(t)));
+        return (list || listOf(kind)).filter(r => mine.every(c => c[3](r)) && (!t || JSON.stringify(Object.values(kind === 'health' ? { ...r, guide: 0, id: 0, prompt: 0 } : r)).toLowerCase().includes(t)));
       };
       const toggle = id => { chips.value = chips.value.includes(id) ? chips.value.filter(c => c !== id) : chips.value.concat(id); keep(); };
       const filtered = computed(() => !!(f.value.trim() || chips.value.length));
       const clear = () => { chips.value = []; f.value = ''; keep(); };
 
       const areas = computed(() => { const a = {}; rows('health').forEach(h => (a[h.area] = a[h.area] || []).push(h)); return Object.entries(a); });
+
+      /* ---------- a prompt for an AI agent, in a terminal ---------- */
+      const term = shallowRef(null), termBox = ref(null);
+      const worth = items => PROMPT.toFix(items, chips.value.includes('note'));
+      // everything shown; when only "good to know" is left it takes the chip to ask for it
+      const all = computed(() => { if (!d.value.prompts) return []; const list = worth(areas.value.flatMap(a => a[1])); return chips.value.includes('note') ? list : list.filter(h => h.level !== 'NOTE'); });
+      const copyIssues = items => {
+        const list = d.value.health.filter(h => items.includes(h)), command = PROMPT.command(d.value.health, list); // the order the command prints them in
+        term.value = { command: command || 'prompt all', note: command ? '' : 'only the ' + list.length + ' shown here', text: PROMPT.text(d.value.prompts, list, made.value) };
+      };
+      const copyContext = name => { term.value = { command: 'prompt ' + name, note: '', text: d.value.contexts[name].replace('{time}', () => made.value) }; };
+
       const eventScreens = computed(() => {
         const g = {};
         rows('events').forEach(e => (g[short(e.screen)] = g[short(e.screen)] || []).push(e));
@@ -312,6 +324,7 @@
         { kind: 'Action', icon: dark.value ? 'sun' : 'moon', c: 'grey', name: dark.value ? 'Light theme' : 'Dark theme', sub: '', go: flip },
         { kind: 'Action', icon: 'present', c: 'grey', name: 'Present full screen', sub: 'Arrow keys change the page, Esc leaves', go: () => setPresent(true) },
         { kind: 'Action', icon: 'export', c: 'grey', name: 'Export this page as CSV', sub: '', go: saveCsv },
+        ...(d.value.prompts && d.value.health.some(h => h.level !== 'NOTE') ? [{ kind: 'Action', icon: 'copy', c: 'grey', name: 'Copy a prompt for everything to fix', sub: 'To paste in your AI agent', go: () => copyIssues(d.value.health.filter(h => h.level !== 'NOTE')) }] : []),
         { kind: 'Action', icon: 'print', c: 'grey', name: 'Print this page', sub: '', go: printPage },
         ...(d.value.sources || []).map(s => ({ kind: 'Copy', icon: 'commands', c: 'grey', name: 'artisan ' + s.command, sub: s.what, go: () => { copyText('artisan ' + s.command); say('Copied: artisan ' + s.command); } })),
       ]);
@@ -364,6 +377,10 @@
         document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && present.value) setPresent(false); });
         document.addEventListener('click', e => { if (menu.value && !e.target.closest('[data-menu]')) menu.value = ''; });
         addEventListener('keydown', e => {
+          if (term.value) { // Esc is the dialog's own
+            if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); termBox.value.copy(false); }
+            return;
+          }
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (dialog.value.open) dialog.value.close(); else ask(); return; }
           if (dialog.value.open || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
           if (e.key === '/') { e.preventDefault(); ask(); }
@@ -377,6 +394,7 @@
       return { d, made, page, f, chips, open, lang, group, note, said, dark, present, menu, short, mod, feature, count, many, num, base, source, langs, switches, toSet, odd, missing, lines, opener, emptyIds, hidden,
         sections, current, has, fixes, verdict, facts, formats, troubles, kindOf, big, map, look, pickNode, chosen, fix, fixBox, wayAt, stepAt, playStep, newLines, copied, copyStep, closeFix, fixIt, stepFix, oddEvent, graph, overMod, focusMod, litMod, nearMod, tone, blocks, layers, leaned,
         quick, rows, toggle, filtered, clear, keep, areas, eventScreens, configFiles, stops, board, cell, langName, langMissing, pickLang, commands, link, show, flip, tabled, asTable, view, csv, saveCsv, printPage, setPresent, step,
+        term, termBox, worth, all, copyIssues, copyContext,
         dialog, box, list, q, at, hits, ask, choose, move, cols, issueCmd, isScreen: n => !!by.value.screen[n] };
     },
   });

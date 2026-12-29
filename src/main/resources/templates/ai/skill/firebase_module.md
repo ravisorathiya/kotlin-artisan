@@ -147,3 +147,12 @@ Report LOCAL MISSING and unexpected OVERRIDE rows in the task notes.
 - **The AdMob app id comes from `config/ads.kt`** through `${admobAppId}` (debug_config.gradle). A literal id in the
   manifest would bypass `AppConfig.LIVE_ADS`.
 - `moreAppUrl` over plain `http://` needs a network security config entry, or use `https://`.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt "..."` |
+| Commands | `artisan make:firebase`, `artisan event:box`, `artisan list:keys` |
+| Prove it | `artisan check:health ads`, `artisan check:events` |
+| Next to it | [remote_keys.md](remote_keys.md), [analytics_events.md](analytics_events.md), [logging.md](logging.md) |

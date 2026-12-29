@@ -85,6 +85,27 @@ class DocsLinksTest {
         assertTrue(missing.isEmpty(), "Add these to DEMOS in docs/live.js: $missing")
     }
 
+    @Test
+    fun `the home page's banner runs only real commands`() {
+        val names = DocsTables.commands().map { it.name }.toSet()
+        val run = Regex("""cmd: 'artisan ([a-z:-]+)""").findAll(DocsTables.read(root, "docs/home.js")).map { it.groupValues[1] }.toSet()
+        assertTrue(run.size >= 4, "FRIENDS not found in docs/home.js")
+        assertTrue((run - names).isEmpty(), "docs/home.js runs commands artisan doesn't have: ${run - names}")
+    }
+
+    /** See It Run (docs/run.js) has no Markdown: its commands play a demo, and "Read more" arrives. */
+    @Test
+    fun `everything on See It Run plays and leads somewhere`() {
+        val demos = Regex("""(?m)^  '([^']+)': \{ out:""").findAll(DocsTables.read(root, "docs/live.js")).map { it.groupValues[1] }.toSet()
+        val rows = Regex("""\{ cmd: '([^']+)', say: '(?:[^'\\]|\\.)+', page: '([^']+)' }""").findAll(DocsTables.read(root, "docs/run.js"))
+            .map { it.groupValues[1] to it.groupValues[2] }.toList()
+        assertTrue(rows.size > 25, "RUN_GROUPS not found in docs/run.js")
+        assertEquals(emptyList(), rows.map { it.first }.filter { it !in demos }, "Add these to DEMOS in docs/live.js")
+        assertEquals(emptyList(), rows.map { it.second }.filter(::broken), "Broken pages in docs/run.js")
+        val page = File(root, "docs/run/index.html").takeIf { it.isFile }?.readText().orEmpty().replace("&quot;", "\"")
+        assertEquals(emptyList(), rows.map { it.first }.filter { "artisan $it</code>" !in page }, "Run: cd site && npm run pages")
+    }
+
     /** `artisan make:x` in a page's text: a command that doesn't exist sends a reader to an error. */
     @Test
     fun `the building blocks page names only real commands`() {
@@ -106,6 +127,22 @@ class DocsLinksTest {
             .map { it.readLines().first { l -> l.startsWith("# ") }.removePrefix("# ") }.toList()
         assertTrue(names.size > 40 && titles.size > 40, "SIDEBAR or the pages moved")
         assertEquals(emptyList(), (names + titles).filter(::wrong), "Title Case, please")
+    }
+
+    /** `::: agent` is a reminder, not a second explanation: one per page, never on a concept page, one line that runs. */
+    @Test
+    fun `every agent box is one real command, once on a page`() {
+        val names = DocsTables.commands().map { it.name }.toSet()
+        val block = Regex("""(?ms)^::: agent[^\r\n]*\r?\n(.*?)^:::""")
+        val boxes = File("docs/content").walk().filter { it.extension == "md" }
+            .associate { it.invariantSeparatorsPath.substringAfter("content/") to block.findAll(it.readText()).map { m -> m.groupValues[1] }.toList() }.filterValues { it.isNotEmpty() }
+        assertTrue(boxes.size >= 10, "Only ${boxes.keys}")
+        assertEquals(emptySet(), boxes.filter { (page, list) -> list.size > 1 || page.startsWith("architecture/") }.keys)
+        for ((page, list) in boxes) {
+            val lines = list.single().lines().map { it.trim() }.filter { it.startsWith("artisan ") }
+            assertEquals(1, lines.size, page)
+            assertTrue(lines.single().split(' ')[1] in names, "$page: ${lines.single()}")
+        }
     }
 
     /** `::: picture` teaches an idea with something from daily life: short, and without code. */

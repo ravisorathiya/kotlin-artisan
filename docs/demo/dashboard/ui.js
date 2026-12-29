@@ -36,15 +36,20 @@
   const Icon = { props: { n: String }, setup: p => () => h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [h('path', { d: ICONS[p.n] || ICONS.overview })]) };
 
   /* ---------- copying ---------- */
+  /** Whether it worked: a browser can refuse. */
   async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); } catch (e) {
-      const t = document.createElement('textarea');
-      t.value = text; (document.querySelector('dialog[open]') || document.body).append(t); t.select(); document.execCommand('copy'); t.remove();
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {
+      const t = document.createElement('textarea'), on = document.activeElement;
+      t.value = text; ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(t); t.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (no) {}
+      t.remove(); if (on && on.focus) on.focus();
+      return ok;
     }
   }
   const useCopy = () => {
     const done = ref(false);
-    return { done, copy: async text => { await copyText(text); done.value = true; setTimeout(() => { done.value = false; }, 1300); } };
+    return { done, copy: async text => { done.value = await copyText(text); setTimeout(() => { done.value = false; }, 1300); } };
   };
   const CopyPath = {
     props: { path: String, short: Boolean },
@@ -56,6 +61,55 @@
     props: { c: String, what: String, right: Boolean }, components: { Icon },
     template: `<button class="cmd over" :class="right && 'right'" :aria-label="'Copy: artisan ' + c" @click.stop="copy('artisan ' + c)"><span class="truncate"><i>$ artisan</i> {{ c }}</span><icon :n="done ? 'done' : 'copy'"></icon><span class="tip" role="tooltip">{{ done ? 'Copied. Paste it in a terminal.' : (what ? what + '. ' : '') + 'Click to copy.' }}</span></button>`,
     setup: useCopy,
+  };
+  /** Opens the terminal with a prompt for an AI agent, already copied. */
+  const CopyPrompt = {
+    props: { n: Number, what: { type: String, default: 'prompt' }, right: Boolean }, emits: ['go'],
+    template: `<button class="cmd over" :class="right && 'right'" @click.stop="$emit('go')"><span class="truncate"><i>$ copy</i> {{ what }}<i v-if="n"> · {{ n }} {{ n === 1 ? 'issue' : 'issues' }}</i></span><span class="tip" role="tooltip">{{ what === 'prompt' ? 'The issue, its code and the fix, to paste in your AI agent.' : 'What it is made of, to paste in your AI agent before your task.' }}</span></button>`,
+  };
+  /** A terminal over the page: the command types itself, then the text it prints. The text was copied by the click that opened it.
+      term: { command, note, text }. command: what prints the same; note: what to say when no command does. */
+  const Term = {
+    props: { term: Object, root: String }, emits: ['close'], components: { Icon },
+    template: `<dialog ref="box" class="term" aria-label="The prompt for your AI agent" @close="$emit('close')" @click="$event.target === box && box.close()"><template v-if="term">
+      <div class="term-top"><span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="truncate">{{ root }}</span><button class="btn ml-auto" aria-label="Close" @click="box.close()"><icon n="close"></icon></button></div>
+      <div ref="view" class="term-view" tabindex="0"><p class="line"><template v-if="term.command"><b>$ </b>{{ typed }}</template><span v-if="term.note" class="dim">{{ term.command ? ' ' : '' }}# {{ term.note }}</span><span v-if="!ready" class="term-caret"></span></p>
+        <template v-if="ready"><div ref="body" class="term-body"><p v-for="(l, i) in lines" :key="i" class="line" :class="l.look"><template v-for="(b, k) in l.bits" :key="k"><mark v-if="b.ask">{{ b.t }}</mark><template v-else>{{ b.t }}</template></template><br v-if="!l.bits.length"></p></div></template></div>
+      <div class="term-foot"><p role="status" class="line" :class="ok ? 'in' : 'mark'">{{ status }}<span v-if="ready" class="term-caret"></span></p>
+        <p class="flex flex-wrap items-center gap-2"><button ref="again" class="term-key" @click="copy(false)">Copy again <kbd>C</kbd></button><button v-if="term.command && !term.note" class="term-key" @click="copy(true)">Copy the command</button><span class="dim ml-auto tabular-nums">{{ lines.length }} lines</span></p></div></template></dialog>`,
+    setup(p, { expose }) {
+      const box = ref(null), body = ref(null), again = ref(null), view = ref(null), typed = ref(''), ready = ref(false), status = ref(''), ok = ref(true);
+      const lines = computed(() => p.term ? PROMPT.paint(p.term.text) : []);
+      let timer;
+      const select = () => { if (body.value) getSelection().selectAllChildren(body.value); };
+      const copy = async command => {
+        const t = p.term;
+        if (!t) return;
+        const done = await copyText(command ? 'artisan ' + t.command : t.text);
+        if (p.term !== t) return;
+        ok.value = done;
+        status.value = done ? (command ? '✓ Command copied. Paste it in a terminal.' : '✓ Copied. Paste it in your agent\'s terminal.') : 'The browser didn\'t allow it. The text is selected: press Ctrl+C.';
+        if (!done) nextTick(select);
+      };
+      watch(() => p.term, t => {
+        clearInterval(timer);
+        if (!t) return;
+        const all = t.command ? 'artisan ' + t.command : '', still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        typed.value = still ? all : ''; ready.value = still || !all; status.value = ''; ok.value = true;
+        copy(false);
+        nextTick(() => { if (!box.value.open) box.value.showModal(); view.value.scrollTop = 0; again.value.focus(); });
+        if (ready.value) return;
+        const from = performance.now();
+        timer = setInterval(() => {
+          const part = Math.min(1, (performance.now() - from) / 380);
+          typed.value = all.slice(0, Math.ceil(all.length * part));
+          if (part === 1) { clearInterval(timer); ready.value = true; if (!ok.value) nextTick(select); }
+        }, 16);
+      });
+      onBeforeUnmount(() => clearInterval(timer));
+      expose({ copy });
+      return { box, body, again, view, typed, ready, status, ok, lines, copy };
+    },
   };
 
   /* ---------- a screen, as a phone of 100 x 178 ---------- */
@@ -190,10 +244,10 @@
   const issueCmd = i => i.fix.startsWith('artisan ') ? i.fix.slice(8) : i.area === 'Ads' && i.what.includes('placement') ? 'list:placements' : DETAILS[i.area];
   /** Every issue, with a ? that opens how to fix it. brief: only what it is. */
   const IssueList = {
-    props: { items: Array, brief: Boolean, open: String }, emits: ['fix'], components: { CopyPath, Cmd },
+    props: { items: Array, brief: Boolean, open: String }, emits: ['fix', 'prompt'], components: { CopyPath, Cmd, CopyPrompt },
     template: `<ul><li v-for="i in items" :key="i.id" class="issue" :class="{ on: open === 'fix:' + i.id, brief }"><span class="sign" :class="i.level" :title="l(i).name">{{ l(i).icon }}</span>
       <div class="min-w-0 flex-1"><p :class="brief ? 'line-clamp-2' : 'font-medium'">{{ i.what }}</p><p v-if="!brief && !i.fix.startsWith('artisan ')" class="text-dim">{{ i.fix }}</p>
-      <div v-if="!brief" class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1"><cmd v-if="cmdOf(i)" :c="cmdOf(i)" what="The details"></cmd><copy-path v-if="i.where" :path="i.where"></copy-path></div></div>
+      <div v-if="!brief" class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1"><cmd v-if="cmdOf(i)" :c="cmdOf(i)" what="The details"></cmd><copy-prompt v-if="i.prompt" :aria-label="'Copy a prompt for your AI agent: ' + i.what" @go="$emit('prompt', i)"></copy-prompt><copy-path v-if="i.where" :path="i.where"></copy-path></div></div>
       <button class="ask" :class="i.level" :aria-expanded="open === 'fix:' + i.id" :aria-label="'How to fix: ' + i.what" title="How to fix it" @click="$emit('fix', i)">?</button></li></ul>`,
     setup: () => ({ l: i => LEVELS.find(x => x.id === i.level), cmdOf: issueCmd }),
   };
@@ -417,5 +471,5 @@
     },
   };
 
-  window.UI = { num, base, kindOf, copyText, LEVELS, issueCmd, parts: { Icon, CopyPath, Cmd, Phone, AppMap, TTable, IssueList, CodeView, Studio, Bars, Ring, Treemap } };
+  window.UI = { num, base, kindOf, copyText, LEVELS, issueCmd, parts: { Icon, CopyPath, Cmd, CopyPrompt, Term, Phone, AppMap, TTable, IssueList, CodeView, Studio, Bars, Ring, Treemap } };
 })();

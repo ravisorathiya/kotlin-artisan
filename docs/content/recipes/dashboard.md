@@ -58,6 +58,28 @@ the project tree, the line is found, and the change is typed in.
 The file and the line are the real ones. Yellow is the part only you know, like an ad unit id. **Old and new** shows both lines without the film.
 You make the change in your editor: the page never touches your code.
 
+## You hand it to your agent
+
+You see what's wrong, and you'd rather have your AI agent fix it. Telling it which file, which line and why takes longer than the fix.
+
+Click **$ copy prompt** next to an issue. A terminal opens with the prompt, already copied. Paste it in your agent:
+
+<a class="try-it" href="demo/dashboard/index.html#/health"><img src="assets/dashboard-prompt.webp" alt="A dark terminal over the dashboard. Its first line is artisan prompt release-EVENT_BOX, then the prompt: the reason, the file and line, the old and new line, and rules for the agent" width="1440" height="1000" loading="lazy"><span>Copy one yourself</span></a>
+
+The agent gets the file, the line, the change, the reason and the command that checks it, so it doesn't search your project first.
+What only you know, like an ad unit id, says `<ASK>`: the agent asks you and doesn't make one up. Passwords are left out.
+
+One button on an area copies all of its issues, and the one beside the filters copies everything you see. On a screen or a module, **$ copy context**
+copies what it's made of and ends with `Task:`. Type what you want built there.
+
+The first line of that terminal is a real command. Your agent can run it too, so this is all you have to say:
+
+```text
+Run "artisan prompt ads" and do what it says.
+```
+
+How prompts, skills and checks work together: [You and Your Agent](#/workspace/agent).
+
 ## You keep it open while you work
 
 Leave it running in a second terminal:
@@ -117,7 +139,7 @@ In the workspace, so [`make:ai`](#/workspace/ai) comes first (`make:app` already
 
 ```text
 ai/src/main/java/ai/dashboard/
-  index.html    The page (with app.css, app.js, ui.js and graph.js)
+  index.html    The page (with app.css, app.js, ui.js, graph.js and prompt.js)
   data.js       What artisan read from your code
   stamp.js      Tells the open page there is something new
   .gitignore    Keeps the folder out of git

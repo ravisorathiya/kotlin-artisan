@@ -97,3 +97,12 @@ and no rule.
   library's current rules (Gson 2.11+ ships them).
 - Minify is off in a new Studio project (`isMinifyEnabled = false`). Everything works until someone turns it on for
   a smaller APK. Add `@Keep` from the start anyway.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | The stack trace of the release build |
+| Commands | `artisan make:apk --release`, `artisan app:logcat crash` |
+| Prove it | The release build, on the phone |
+| Next to it | [release_build.md](release_build.md), [crash_hardening.md](crash_hardening.md) |

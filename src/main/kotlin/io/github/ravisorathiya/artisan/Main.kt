@@ -27,7 +27,9 @@ import io.github.ravisorathiya.artisan.commands.registerNotes
 import io.github.ravisorathiya.artisan.commands.registerOpen
 import io.github.ravisorathiya.artisan.commands.registerPurge
 import io.github.ravisorathiya.artisan.commands.registerSetup
+import io.github.ravisorathiya.artisan.commands.registerPrompt
 import io.github.ravisorathiya.artisan.commands.registerSkills
+import io.github.ravisorathiya.artisan.commands.saySuggestedPrompt
 import io.github.ravisorathiya.artisan.commands.afterGeneratorSkills
 import io.github.ravisorathiya.artisan.commands.hasArtisanCode
 import io.github.ravisorathiya.artisan.commands.projectVersion
@@ -74,6 +76,7 @@ fun registerBuiltIns() {
     registerBlocks()
     registerScreens()
     registerHealth()
+    registerPrompt()
     registerDashboard()
     registerFlags()
     registerDatabase()
@@ -103,6 +106,7 @@ fun main(argv: Array<String>) {
         rememberVersion(command, ctx.cwd, before)
         runCatching { afterGeneratorSkills(command, ctx.cwd) }
         runCatching { sayWhenBehind(command, ctx.cwd) }
+        saySuggestedPrompt()
         runCatching { Completion.refresh() }
         UpdateCheck.notifyIfNewer(command)
         0

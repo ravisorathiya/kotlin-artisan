@@ -72,3 +72,12 @@ A repository test with no database at all: a fake DAO (`class FakePhotoDao : Pho
 ## 7. Remove
 
 `artisan purge database` (stops while code still uses it).
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt <screen> "keep ... on the phone"` |
+| Commands | `artisan make:database`, `artisan list:bindings` |
+| Prove it | `artisan check:health container`, and the test of section 6 |
+| Next to it | [container.md](container.md), [feature.md](feature.md), [testing.md](testing.md) |

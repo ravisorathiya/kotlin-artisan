@@ -73,3 +73,12 @@ If it fails:
 - A green build isn't proof: libraries change behaviour at run time too (consent, ad loading, WorkManager). Test the
   flows that use the updated library.
 - Gradle caches can hide a bad version. If a build acts strangely after a bump, run `./gradlew --refresh-dependencies`.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt "..."` |
+| Commands | `artisan about` |
+| Prove it | A build after each group, `artisan check:health` |
+| Next to it | [upgrade.md](upgrade.md) |

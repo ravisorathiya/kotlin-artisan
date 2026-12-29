@@ -489,6 +489,14 @@ The button goes inside `main_content`, the `FrameLayout` that was waiting for it
 ```
 :::
 
+::: agent
+You built this one by hand to see how a screen works. The next idea can go to your agent:
+
+```sh
+artisan prompt gallery "add a filter for this month"
+```
+:::
+
 ## Check it
 
 ```sh

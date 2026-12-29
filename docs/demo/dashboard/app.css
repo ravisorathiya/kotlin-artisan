@@ -96,6 +96,19 @@
   .cmd.right .tip { left: auto; right: 0; }
   .cmd:hover .tip, .cmd:focus-visible .tip { display: block; }
 
+  /* ---------- a terminal over the page: dark in both themes ---------- */
+  dialog.term { --t-ink: #d9dbe3; --t-dim: #9296a4; margin: auto; width: min(54rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 3rem); padding: 0; border: 1px solid #353845; border-radius: 1rem; background: #0e0f14; color: var(--t-ink); font: 400 .8125rem/1.65 var(--mono); font-variant-ligatures: none; box-shadow: 0 24px 70px -12px rgb(0 0 0 / .75); overflow: hidden; }
+  dialog.term[open] { display: flex; flex-direction: column; animation: rise .18s ease-out; } dialog.term::backdrop { background: rgb(10 10 14 / .6); backdrop-filter: blur(3px); }
+  .term :focus-visible { outline-color: #fff; outline-offset: -2px; } .term ::selection { background: #35548a; color: #fff; }
+  .term-top { display: flex; align-items: center; gap: .9rem; flex: none; min-height: 2.8rem; padding: .2rem .4rem .2rem 1rem; background: #1b1d25; color: var(--t-dim); } .term-top .btn { color: var(--t-ink); } .term-top .btn:hover { background: #ffffff1c; }
+  .term-dots { display: flex; gap: .45rem; } .term-dots i { width: .75rem; height: .75rem; border-radius: 50%; background: #ff5f57; } .term-dots i:nth-child(2) { background: #febc2e; } .term-dots i:nth-child(3) { background: #28c840; }
+  .term-view { flex: 1; min-height: 9rem; overflow: auto; padding: 1rem 1.1rem; scrollbar-width: thin; scrollbar-color: #454958 transparent; overscroll-behavior: contain; } .term-body { margin-top: 1rem; }
+  .term .line { white-space: pre-wrap; overflow-wrap: anywhere; } .term .line b { color: #7ee08f; font-weight: 700; } .term .dim, .term .gap, .term .fence { color: var(--t-dim); }
+  .term .head { color: #fff; font-weight: 700; } .term .out { color: #ff9c93; } .term .in { color: #7ee08f; } .term .mark { color: #f3c969; } .term mark { padding: 0 .2rem; border-radius: .2rem; background: #f3c969; color: #1a1400; font-weight: 700; }
+  .term-foot { flex: none; display: grid; gap: .6rem; padding: .8rem 1.1rem 1rem; border-top: 1px solid #2b2e39; } .term-foot .line { min-height: 1.4rem; }
+  .term-key { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.1rem; padding: 0 .75rem; border-radius: .5rem; background: #272a35; color: #fff; } .term-key:hover { background: #3a3e4d; } .term-key kbd { background: #ffffff22; color: #fff; }
+  .term-caret { display: inline-block; width: .55em; height: 1.1em; margin-left: .25em; vertical-align: text-bottom; background: var(--t-ink); animation: blink 1s steps(2) infinite; }
+
   /* ---------- the map ---------- */
   .map { position: relative; border-radius: 1.8rem; background: var(--tint); overflow: hidden; }
   .map svg.canvas { display: block; width: 100%; cursor: grab; touch-action: pan-y; user-select: none; }

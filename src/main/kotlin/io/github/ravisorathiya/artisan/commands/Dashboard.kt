@@ -96,6 +96,10 @@ internal class DashboardData(
     /** The parts that couldn't be read: name to reason. */
     val failed: Map<String, String>,
     val sources: List<DataSource>,
+    /** What the "copy prompt" buttons put around the issues' own prompts. */
+    val prompts: PromptParts,
+    /** What "copy context" copies: a screen's or a module's name to its text. */
+    val contexts: Map<String, String>,
 )
 
 /** Reads the whole app. One part failing never stops the others. */
@@ -106,13 +110,14 @@ internal fun dashboardData(p: Project): DashboardData {
 
     val input = healthInput(p, ::fail)
     val appBuild = p.appModule?.buildFile?.takeIf { it.isFile }?.readText().orEmpty()
+    val health = withPrompts(p, withGuides(p, input, healthIssues(input)))
     return DashboardData(
         app = AppInfo(
             name = read("app", null) { appName(p) } ?: p.root.name, packageName = p.packageName, versionName = p.versionName, versionCode = p.versionCode,
             compileSdk = buildNumber(appBuild, "compileSdk"), targetSdk = buildNumber(appBuild, "targetSdk"), minSdk = buildNumber(appBuild, "minSdk"),
             artisan = VERSION, projectArtisan = read("app", null) { artisanVersionText(p)?.first },
         ),
-        health = withGuides(p, input, healthIssues(input)),
+        health = health,
         screens = input.screens, routes = input.routes, modules = input.modules, bindings = input.bindings,
         placements = input.placements, keys = input.keys,
         config = read("config", emptyList()) { configInfo(p) },
@@ -130,6 +135,7 @@ internal fun dashboardData(p: Project): DashboardData {
         todos = input.todos,
         biggest = read("files", emptyList()) { p.codeModules.flatMap(::kotlinFiles).sortedByDescending { it.lines }.take(10).map { FileInfo(p.rel(it.file), it.lines) } },
         failed = failed, sources = dataSources(),
+        prompts = promptParts(p), contexts = read("screens", emptyMap()) { contexts(p, input, health) },
     )
 }
 
@@ -171,7 +177,7 @@ private fun replaceFile(f: File, text: String) {
 }
 
 /** The page itself, from templates/dashboard/. */
-internal val PAGE_FILES = listOf("app.css", "graph.js", "ui.js", "app.js", "index.html")
+internal val PAGE_FILES = listOf("app.css", "graph.js", "prompt.js", "ui.js", "app.js", "index.html")
 
 internal fun dashboardDir(p: Project): File = File(p.requireNotes().dir, "dashboard")
 

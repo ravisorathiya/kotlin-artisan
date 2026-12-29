@@ -70,3 +70,12 @@ universal APK next to the AAB) and check:
   as a test device.
 - A release that crashes at start but debug doesn't: R8 removed or renamed something. Get the stack trace with
   `artisan app:logcat crash` and see [r8_keep.md](r8_keep.md).
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt release` (the switches to turn) |
+| Commands | `artisan config:show app`, `artisan make:aab --release`, `artisan make:apk --release` |
+| Prove it | `artisan check:health release`, and the release build on a phone |
+| Next to it | [r8_keep.md](r8_keep.md), [remote_keys.md](remote_keys.md) |

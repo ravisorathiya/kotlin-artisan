@@ -182,6 +182,14 @@ Translate the text and **delete the marker** on each line you've done:
 Keep the placeholders (`%1$d`) and the escapes (`\'`, `\n`). `check:strings` counts only the lines still marked. A
 translator or an agent can work file by file: every line to do carries the marker.
 
+::: agent
+Eleven languages by hand is a long evening. The prompt has the first lines to translate, and the command that lists the rest:
+
+```sh
+artisan prompt languages
+```
+:::
+
 ### Add a string later
 
 Next week you add a button. Its text goes in `values/strings.xml`, as usual:

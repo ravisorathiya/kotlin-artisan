@@ -89,3 +89,12 @@ private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Con
 - The screen needs another window behaviour (landscape, keep on, Back, PiP, no screenshots): a `screenConfig.copy(...)`
   setting, or `artisan make:pipe` when none fits (the screen-pipeline skill). Not window code in the Activity.
 - `artisan purge feature <name>` removes a feature; calls to `open(Routes.<NAME>)` must go too.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt <screen> "..."` |
+| Commands | `artisan make:feature`, `artisan make:screen`, `artisan list:screens` |
+| Prove it | `artisan check:strings`, `artisan check:events` |
+| Next to it | [navigation.md](navigation.md), [container.md](container.md), [screen_pipeline.md](screen_pipeline.md), [testing.md](testing.md) |

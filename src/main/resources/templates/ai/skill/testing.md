@@ -100,3 +100,12 @@ class EditorViewModelTest {
 - Don't read `event` with `toList()`: the Channel never closes, so the test hangs. Use `first()` or `take(n)`.
 - `UnconfinedTestDispatcher` runs coroutines at once. For code with `delay`, use `StandardTestDispatcher` and
   `advanceUntilIdle()`.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt <screen> "..."` |
+| Commands | `artisan list:screens` |
+| Prove it | `./gradlew test` |
+| Next to it | [feature.md](feature.md), [container.md](container.md) |

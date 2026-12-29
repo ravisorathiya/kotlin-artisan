@@ -86,6 +86,33 @@ internal val AGENT_SKILLS = listOf(
         "Use to write unit tests for a screen's ViewModel: fake repositories, SavedStateHandle, the Main dispatcher rule, reading the event Channel.", ::hasApp),
 )
 
+/**
+ * The words in a task that ask for a skill (starts of words, `|` between them): `artisan prompt gallery "keep
+ * favourites"` names the database skill. A skill without a line is found by its area or its screen only.
+ */
+internal val SKILL_WORDS = mapOf(
+    "wire-ad" to "ads?\\b|advert|banner|native ad|interstitial",
+    "database" to "database|room\\b|tables?\\b|dao|offline|favou?rit|history|remember|keep ",
+    "network" to "api\\b|server|backend|retrofit|download|fetch|from the internet|request",
+    "theme" to "colou?r|dark mode|light mode|theme|rebrand",
+    "permission" to "permission|camera|microphone|location|contacts",
+    "analytics-events" to "analytics|events?\\b|track",
+    "remote-keys" to "remote config|remote key",
+    "flags" to "flag|roll ?out|switch(ed)? off|behind a switch",
+    "navigation" to "navigat|route|guard|paywall|premium|sign(ed)?[ -]in|log(ged)?[ -]in|opens? the",
+    "screen-pipeline" to "orientation|landscape|rotat|full ?screen|picture-in-picture|pip\\b|screenshot|keep the screen on|brightness|status bar",
+    "figma-screen" to "figma",
+    "container" to "container|inject|provider|repositor",
+    "testing" to "tests?\\b",
+    "crash-hardening" to "crash|exception|stack ?trace|anr\\b",
+    "r8-keep" to "r8\\b|proguard|minif|obfuscat",
+    "release-build" to "release|aab\\b|apk\\b|publish|play store|signing",
+    "dependency-update" to "librar|dependenc",
+    "upgrade" to "upgrade|agp\\b|gradle|targetsdk|compilesdk|kotlin version",
+    "logging" to "logs?\\b|logging",
+    "project-update" to "artisan update|update artisan|newer artisan|\\.new\\b",
+)
+
 /** Where one agent keeps project skills. */
 internal enum class SkillAgent(val id: String, val label: String) {
     CLAUDE("claude", "Claude Code"),
@@ -229,7 +256,7 @@ internal fun installedAgents(root: File): Set<SkillAgent> = buildSet {
 }
 
 /** Commands after which installed skills are brought up to date (a new module brings its skills). */
-internal val SKILL_REFRESH_AFTER = setOf("make:app", "make:ads", "make:firebase", "make:ai")
+internal val SKILL_REFRESH_AFTER = setOf("make:app", "make:ads", "make:firebase", "make:network", "make:database", "make:ai")
 
 /** Called after a generator: refreshes the installed skills, or points at install:skills once. Never fails the command. */
 internal fun afterGeneratorSkills(command: String, cwd: File) {

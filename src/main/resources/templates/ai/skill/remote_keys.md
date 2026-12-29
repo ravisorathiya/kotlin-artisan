@@ -65,3 +65,12 @@ Config → Publish from a file).
 - `invalidFallback` is used for **bad** text, not for out-of-range numbers: `-5` is a valid Int. Clamp it.
 - The console's value can change while the app runs (live updates). Read the property at the point of use, never
   copy it into a `val` at start-up.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt ads` (ids that are missing), `artisan prompt "..."` |
+| Commands | `artisan list:keys` |
+| Prove it | `artisan check:health ads` |
+| Next to it | [firebase_module.md](firebase_module.md), [flags.md](flags.md) |

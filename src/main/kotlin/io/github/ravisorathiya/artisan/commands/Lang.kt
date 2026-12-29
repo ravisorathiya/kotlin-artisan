@@ -165,6 +165,7 @@ internal fun makeLang(ctx: Ctx) {
         Ui.say("  $total strings copied in English, marked for translation.", Tone.DIM)
         Ui.say("Translations still to do: artisan check:strings", Tone.STRONG)
         Ui.say("  Try one on the phone: artisan app:lang ${langs.first()}", Tone.DIM)
+        suggestPrompt("languages")
     } else {
         Ui.say("Every language already has every string.", Tone.OK)
     }

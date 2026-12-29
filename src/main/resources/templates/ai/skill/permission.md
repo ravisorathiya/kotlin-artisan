@@ -153,3 +153,12 @@ for any text the user sees, not hard-coded English.
   lands in `_back` and is asked again.
 - **`_deny_2nd` is final for the system dialog.** Only Settings can recover it, so make sure the Settings gate can be reached.
 - **`artisan app:reset-perms` revokes the grants but not the app's Deny/Done prefs.** To start over completely, also run `artisan app:clear`.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt <screen> "ask for the camera"` |
+| Commands | `artisan app:grant`, `artisan app:revoke`, `artisan app:reset-perms` |
+| Prove it | The four paths on the phone, `artisan check:events` |
+| Next to it | [analytics_events.md](analytics_events.md) |

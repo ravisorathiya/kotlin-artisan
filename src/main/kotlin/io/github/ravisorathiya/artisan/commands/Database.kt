@@ -485,6 +485,7 @@ private fun makeDatabase(ctx: Ctx) {
     if (first != null) {
         Ui.say("Tables: ${tables.joinToString { "${it.entity} (${it.columns.size + 2} columns)" }}. One AppDatabase for the app, bound in DatabaseServiceProvider (:data).", Tone.OK)
         Ui.say("Use a table: a repository takes the DAO, singleton<${first.entity}Repository> { ${first.entity}RepositoryImpl(dao = get()) }. Sync Gradle.", Tone.OK)
+        suggestPrompt("\"show the ${first.entity} rows of the database on a screen\"")
     }
     p.notes?.dir?.takeIf { File(it, "skill").isDirectory }?.let { ws ->
         val r = refreshAiTemplates(ws, listOf("skill/database.md", "skill/README.md"))

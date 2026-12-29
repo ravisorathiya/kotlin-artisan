@@ -119,3 +119,12 @@ A hand-made sheet with another name is left alone.
 2. Grep the files you changed for `firebaseEvent(`. Calls can span lines or pick the name with `if/else`, so search for the names too.
 3. VERIFY ON DEVICE: `artisan app:logcat GlobalFirebaseEventNameTag` or the event box, on the paths you changed.
 4. Report older mismatches you saw on a screen you touched. Don't silently fix shipped names.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt events` (rows and names to fix) |
+| Commands | `artisan app:logcat GlobalFirebaseEventNameTag` |
+| Prove it | `artisan check:events` |
+| Next to it | [firebase_module.md](firebase_module.md), [logging.md](logging.md) |

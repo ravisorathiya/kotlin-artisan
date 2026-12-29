@@ -773,6 +773,7 @@ internal fun registerFeatures() {
         if (routesFile(p) != null) Ui.say("Open it from any module: ${openExample(n.route, needsOption(ctx))}", Tone.OK)
         else Ui.say("Open it: start<${n.pascal}Activity>()", Tone.OK)
         Ui.say("  Sync Gradle in Android Studio. Its texts are in English in every language folder: translate them there.", Tone.DIM)
+        suggestPrompt("${n.kebab} \"what it should do\"")
     }
 
     Registry.add(
@@ -796,6 +797,7 @@ internal fun registerFeatures() {
         Ui.say("${n.pascal}Activity, ${n.pascal}ViewModel (${if (context) "BaseAndroidViewModel" else "BaseViewModel"}), ${n.pascal}State, ${n.pascal}Action, ${n.pascal}Event in $module.", Tone.OK)
         if (ctx.has("--route") && routesFile(p) != null) Ui.say("Open it from any module: ${openExample(n.route, needsOption(ctx))}", Tone.OK)
         else Ui.say("Open it from $module: start<${n.pascal}Activity>()", Tone.OK)
+        suggestPrompt("${n.kebab} \"what it should do\"")
     }
 }
 

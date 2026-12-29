@@ -78,6 +78,14 @@ artisan event:sheet
 `check:events` compares the code with `event.md`, both ways, and finds names that break the rules. With the hook
 installed, a commit stops when they disagree, and the sheet is rebuilt for you. `event:sheet` rebuilds it by hand.
 
+::: agent
+Many rows are missing? The prompt has the rows written out, and the command that lists the rest:
+
+```sh
+artisan prompt events
+```
+:::
+
 ## Watch them
 
 The names agree. But does the event fire when you tap the button? There are two places to look:

@@ -128,6 +128,14 @@ build:
 fun favourites(): Flow<List<Photo>>
 ```
 
+::: agent
+The table is there, and no screen uses it yet:
+
+```sh
+artisan prompt gallery "keep favourites in the database"
+```
+:::
+
 ## Columns
 
 When `make:database` asks for the columns, a name alone is text. Add a type after a colon for the rest, and a `?` when the

@@ -45,6 +45,25 @@ way: after `artisan install:skills` its first rule is [artisan first](#/workspac
 
 One string or one permission has no command, on purpose: that's a line of code, not a setup.
 
+## Artisan pairs with your AI
+
+**Artisan makes the base. Your agent adds the toppings.** The work that repeats in every app is a command, so your agent doesn't spend time and tokens on it. What makes it
+*your* app is the part it gets.
+
+| artisan | Your agent |
+|---|---|
+| Modules, wiring, names, languages, checks | The logic, the design, the words |
+| The same result every time, and no tokens | A new idea every time |
+
+They hand work to each other. A generator builds the empty screen, and one line gives it to your agent with the right files, rules and checks:
+
+```sh
+artisan make:feature gallery
+artisan prompt gallery "show my photos in a grid"   # copied: paste it in your agent
+```
+
+You need neither to use the other. [You and Your Agent](#/workspace/agent) shows how they work together.
+
 ## What you get
 
 Here's what you no longer build yourself:

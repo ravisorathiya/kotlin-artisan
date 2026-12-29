@@ -47,6 +47,14 @@ artisan app:dark on            # your app in dark mode, on the phone
 Want to see the app instead of reading lists? [`artisan app:dashboard`](#/recipes/dashboard) draws its screens and modules on one page. It
 needs a small `:ai` folder for that page, so run `artisan make:ai` first, on the branch of the next step.
 
+::: agent
+A long list in an old app? Pick one part, and let your agent start there:
+
+```sh
+artisan prompt languages
+```
+:::
+
 ### Make a branch
 
 From here on, files change. A clean branch makes every change easy to see, and easy to throw away:

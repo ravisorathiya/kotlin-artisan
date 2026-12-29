@@ -61,6 +61,8 @@ When the task touches Firebase, ads, permissions or events, the matching `skill/
 Bugs go to the current `phase_N.md` (`make:bug`), plans to `plan/` (`make:plan`), and events to `event.md` (`check:events` keeps it honest). A plan's stage is written once, in the plan: `plan:set <plan> <stage>` updates the tables in the release overview and `MASTER_OVERVIEW.md`, so an agent never edits the same status in three files. The next session, human or agent, starts from there.
 :::
 
+The workspace is what an agent should still know next week. For the job of today, give it a prompt: [You and Your Agent](#/workspace/agent).
+
 ## Keeping it current
 
 A workspace that's out of date is worse than none. These commands keep it true:

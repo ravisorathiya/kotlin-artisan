@@ -60,3 +60,12 @@ key in the Firebase console. The build fails on any check you missed.
 - `FeaturesConfig.X.isOn` in a `const val` or an annotation won't compile: it's read at run time.
 - The phone's override needs the debug build installed (`artisan app:install`); `run-as` refuses a release build.
 - A flag read before `Analytics.init` (in an Application field) is always its default.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt "..."` |
+| Commands | `artisan config:show features`, `artisan app:flag` |
+| Prove it | `artisan app:flag <name> on`, then the same with `off`, on the phone |
+| Next to it | [remote_keys.md](remote_keys.md), [navigation.md](navigation.md) |

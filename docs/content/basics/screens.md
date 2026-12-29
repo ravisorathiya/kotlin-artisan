@@ -218,6 +218,14 @@ open(Routes.EDITOR, "id" to id)
 Which screen a route opens, and what it takes, is in [Navigation](#/architecture/navigation).
 :::
 
+::: agent
+The screen is there, and empty. Say what it should show, and hand it over:
+
+```sh
+artisan prompt gallery "show my photos in a grid"
+```
+:::
+
 ## `ScreenConfig`
 
 So far the editor behaves like every other screen. What if it shouldn't? Say an app-open ad must not cover a photo that's

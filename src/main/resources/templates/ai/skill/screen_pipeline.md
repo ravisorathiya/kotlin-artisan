@@ -131,3 +131,12 @@ in this order: the field in `ScreenConfig` above `// artisan make:pipe adds a se
   it, after the app's.
 - A screen's `screenConfig` is read with `get()`; don't store it in a field (an initialiser runs after `onCreate`).
 - `ViewModelConfig` has no pipeline yet (three settings); keep its settings read in `BaseViewModel`.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt <screen> "..."` |
+| Commands | `artisan list:pipes`, `artisan make:pipe` |
+| Prove it | `artisan list:pipes` shows the screen beside its pipe |
+| Next to it | [feature.md](feature.md) |

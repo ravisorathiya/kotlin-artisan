@@ -75,3 +75,12 @@ Console's "Target API level" page shows the current one.
   "kotlinx.**") }` in the release block. Without the Kotlin keep rule the release crashes on launch
   (`IllegalAccessError ... kotlin.text`): see [r8_keep.md](r8_keep.md).
 - Don't mix this with library updates. When something breaks, you won't know which move did it.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt "..."` |
+| Commands | `artisan about`, `artisan doctor` |
+| Prove it | A build after each step, `artisan doctor` |
+| Next to it | [dependency_update.md](dependency_update.md), [r8_keep.md](r8_keep.md) |

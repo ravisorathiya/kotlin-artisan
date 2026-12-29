@@ -1,6 +1,6 @@
 /** The docs site's Tailwind. Classes are found in the page, the scripts and the Markdown. */
 module.exports = {
-  content: ['../docs/index.html', '../docs/app.js', '../docs/live.js', '../docs/content/**/*.md'],
+  content: ['../docs/index.html', '../docs/app.js', '../docs/live.js', '../docs/home.js', '../docs/run.js', '../docs/content/**/*.md'],
   darkMode: 'class',
   theme: {
     extend: {

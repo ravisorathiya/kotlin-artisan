@@ -181,6 +181,7 @@ private fun checkEvents(ctx: Ctx) {
     )
     syncEventSheet(p)?.let { Ui.say("  ${p.rel(it)} updated from event.md", Tone.DIM) }
     if (problems.isNotEmpty()) Ui.say("  Fix: add a row under the screen's ## heading in event.md; delete rows for removed events. Renaming a shipped event splits its history in Firebase.", Tone.DIM)
+    if (problems.isNotEmpty()) sayFixPrompt("events")
 }
 
 internal class EventProblem(val kind: String, val name: String, val where: String)
@@ -291,7 +292,7 @@ internal fun registerAnalytics() {
     Registry.add(
         "make:firebase", "make:firebase [--path :core:integration:firebase] [--build] [--no-verify]",
         "A :core:integration:firebase module for all of Firebase (events, Crashlytics, Messaging, Remote Config; one BOM, latest versions), Timber and the Event Box, wired into every Android module",
-    ) { makeAnalytics(it) }
+    ) { makeAnalytics(it); suggestPrompt("events") }
     Registry.alias("make:analytics", "make:firebase")
 }
 
@@ -299,7 +300,7 @@ internal fun registerAds() {
     Registry.add(
         "make:ads", "make:ads [--path :core:integration:ads] [--no-verify]",
         "A :core:integration:ads module: banner, native, interstitial, app open, splash, exit sheet, GDPR, More Apps fallback, keys in AdsConstant; wired into every Android module",
-    ) { makeAds(it) }
+    ) { makeAds(it); suggestPrompt("\"add a native ad to the main screen\"") }
 }
 
 /** make:ads: the ads module, on top of the Firebase module (offered first when it's missing). */

@@ -1,6 +1,6 @@
 # deps:outdated / deps:update
 
-Version: 0.34.0
+Version: 0.35.0
 Workflow: v_0_17
 Summary: `deps:outdated` / `deps:update`
 Status: `[ ]`

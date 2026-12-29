@@ -48,6 +48,7 @@ private fun makeNetwork(ctx: Ctx) {
     plan.notes.forEach { Ui.say("  $it", Tone.WARN) }
     Ui.say("Code in ${plan.pkg}: Network.api<MyApi>(baseUrl), safeCall { } -> ApiResult. How: ${plan.module.trimStart(':').replace(':', '/')}/README.md", Tone.OK)
     Ui.say("Still to do (once): Network.init(this) in Application.onCreate (make:ads' Ads.init does it already). Sync Gradle.", Tone.WARN)
+    suggestPrompt("\"load ... from our API at https://...\"")
 }
 
 /** The workspace's network skill, added or updated. */

@@ -86,6 +86,14 @@ By the time you see a `Timeout`, two more tries have already failed, so a retry 
 fixes itself, so look at that one yourself. You'll find it in your logs, because `safeCall` reports its last failure
 under the tag you gave it.
 
+::: agent
+Give it the address and what comes back. It writes the API, the classes and the repository:
+
+```sh
+artisan prompt gallery "load the photos from our API"
+```
+:::
+
 ## Release builds
 
 Everything above works in debug. In release, R8 renames your classes and fields to save space, and Gson finds fields by

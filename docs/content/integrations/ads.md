@@ -174,6 +174,14 @@ The placement knows everything about the ad, so a screen has very little left to
 - The container is a `FrameLayout`. It shows a shimmer while the ad loads and hides when nothing shows.
 - `onResult = { source -> }` (banner, native) tells you `GOOGLE`, `MORE_APPS` or `NONE`.
 
+::: agent
+The next ad is the same three steps, on another screen:
+
+```sh
+artisan prompt editor "add a native ad at the bottom"
+```
+:::
+
 ## Every placement follows one rule
 
 Premium user, More Apps forced, switch off, Google ad failed: which one wins? It's the same order for every placement, so you

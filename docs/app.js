@@ -3,7 +3,7 @@ const { createApp, nextTick } = Vue;
 
 const REPO = 'https://github.com/ravisorathiya/kotlin-artisan';
 const RAW = 'https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/';
-const FALLBACK_VERSION = 'v0.28.0';
+const FALLBACK_VERSION = 'v0.29.0';
 
 /* Search and social metadata. index.html holds the same values for crawlers that don't run JavaScript. */
 const SITE_URL = 'https://ravisorathiya.github.io/kotlin-artisan/';
@@ -104,6 +104,7 @@ const SIDEBAR = [
     { text: 'Open, Build, Tools', path: '/commands/tools', file: 'commands/tools.md' },
   ] },
   { text: 'Workspaces', section: 'workspace', items: [
+    { text: 'You and Your Agent', path: '/workspace/agent', file: 'workspace/agent.md' },
     { text: 'Agent Skills', path: '/workspace/skills', file: 'workspace/skills.md' },
     { text: 'AI Agent Workspace', path: '/workspace/ai', file: 'workspace/ai.md' },
     { text: 'Notes Workspace', path: '/workspace/notes', file: 'workspace/notes.md' },
@@ -129,6 +130,9 @@ const PHASES = [
 ];
 const phaseOf = (path) => PHASES.find((p) => p.pages.some((x) => x.startsWith('/') ? x === path : path.startsWith('/' + x)));
 
+/** The page behind the header's >_ button. Drawn by run.js, not from Markdown, so it isn't in the sidebar. */
+const RUN = { text: 'See It Run', path: '/run' };
+
 const PAGES = SIDEBAR.flatMap(g => g.items.map(i => ({ ...i, group: g.text, section: g.section })));
 
 /**
@@ -136,6 +140,7 @@ const PAGES = SIDEBAR.flatMap(g => g.items.map(i => ({ ...i, group: g.text, sect
  * people type. DocsLinksTest checks that every page has one.
  */
 const SEO = {
+  '/run': ['See the artisan commands run', 'Watch kotlin-artisan in a terminal: create an Android app, add screens, ads and Firebase, test on a phone, check a release and build a signed APK.'],
   '/guide/introduction': ['Android code generator in Kotlin', 'What kotlin-artisan is: a CLI that generates a whole Android app in Kotlin, with modules, Firebase, ads, themes, languages and screens, by convention.'],
   '/guide/steering-wheel': ['One convention for your Android team', 'Why one way of writing Android code helps a team and its AI agents: artisan keeps every screen, module and name on the same road.'],
   '/guide/artisan-way': ['Why a strict Android architecture pays off', 'One Android app, one year of changes: what each artisan rule costs on day one and saves later, from a rebrand to fewer ads without a release.'],
@@ -188,6 +193,7 @@ const SEO = {
   '/commands/phone': ['Control an Android phone from the terminal', 'adb made simple: install, dark mode, font scale, rotation, language, screenshots, recordings, logcat, permissions and deep links from the terminal.'],
   '/commands/checks': ['Check an Android project', 'Find missing translations, undocumented analytics events, leftover TODOs and switches that are not ready for a release, from the terminal.'],
   '/commands/tools': ['Build, sign, version and clean up', 'Build and sign an Android APK or AAB, raise the version, open the Firebase or Play console, and remove generated modules with one command.'],
+  '/workspace/agent': ['Use an AI agent on your Android app', 'Give Claude Code, Codex or Cursor a prompt with the right files, skills and checks of your Android app: artisan prompt writes it and copies it.'],
   '/workspace/skills': ['Android skills for AI coding agents', 'Teach Claude Code, Codex and Cursor how your Android project works: skills generated for each module, kept up to date, with your own rules added.'],
   '/workspace/ai': ['AI agent workspace for Android', 'A folder in your Android project where AI agents and people share plans, bugs, events and how-tos in Markdown. Never shipped with the app.'],
   '/workspace/notes': ['Bug and release notes in Markdown', 'Track versions, bugs, plans and screenshots of an Android app in Markdown files next to the code, with commands to add and list them.'],
@@ -227,7 +233,7 @@ const TERMS = {
   'make:pipe': '/architecture/pipeline', 'make:guard': '/architecture/navigation', 'make:firebase': '/integrations/firebase',
   'make:ads': '/integrations/ads', 'make:network': '/basics/network', 'make:database': '/basics/database', 'make:lang': '/basics/languages',
   'make:apk': '/recipes/build', 'make:aab': '/recipes/build', 'make:ai': '/workspace/ai', 'make:bug': '/recipes/qa',
-  'install:skills': '/workspace/skills', 'self:update': '/recipes/update', 'project:update': '/recipes/update', 'purge': '/commands/tools#remove-what-artisan-made',
+  'install:skills': '/workspace/skills', 'artisan prompt': '/workspace/agent', 'self:update': '/recipes/update', 'project:update': '/recipes/update', 'purge': '/commands/tools#remove-what-artisan-made',
   'check:strings': '/commands/checks#translations', 'check:events': '/integrations/events#keep-them-in-sync', 'config:show': '/commands/checks',
   'app:dashboard': '/recipes/dashboard', 'check:health': '/commands/checks#what-to-fix',
   'route:list': '/architecture/navigation', 'list:pipes': '/architecture/pipeline', 'app:flag': '/architecture/flags', 'artisan.json': '/guide/configuration',
@@ -266,6 +272,9 @@ const COPY_ICON = '<svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="
 /** A callout's icon: a bulb for something good to know, a ! for something that bites. */
 const BULB_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-3.9 11.7c.6.5.9 1.1.9 1.8h6c0-.7.3-1.3.9-1.8A6.5 6.5 0 0 0 12 2.5Z"/></svg>';
 const ALERT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M12 4v10M12 19.5v.01"/></svg>';
+
+/** A prompt in a terminal, for the box that hands the next step to an agent. */
+const AGENT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l5 5-5 5M13 17h6"/></svg>';
 
 /** GitHub's file octicon, for a file in a tree. */
 const FILE_ICON = '<svg class="code-file" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>';
@@ -617,17 +626,17 @@ function renderMarkdown(src, fromRepo, path) {
   };
 
   // ::: tip|important|warning|danger|info|details|demo [Title] ... :::   (VitePress-style blocks; demo: the PhotoCraft callout;
-  // picture: the idea told as something from home, set as a quote)
-  const titles = { tip: 'Tip', important: 'Important', warning: 'Warning', danger: 'Careful', info: 'Note', details: 'Details', demo: 'In PhotoCraft', picture: 'Picture this' };
+  // picture: the idea told as something from home, set as a quote; agent: the next step, handed to an AI agent, its title opens the page that explains it)
+  const titles = { tip: 'Tip', important: 'Important', warning: 'Warning', danger: 'Careful', info: 'Note', details: 'Details', demo: 'In PhotoCraft', picture: 'Picture this', agent: 'With your agent' };
   // innermost first: a body never holds a ::: line, so a tip inside steps closes the tip, not the steps
-  const block = /^:::[ \t]*(tip|important|warning|danger|info|details|demo|steps|picture)\b[ \t]*(.*)\n((?:(?!^:::)[^])*?)\n:::[ \t]*$/m;
+  const block = /^:::[ \t]*(tip|important|warning|danger|info|details|demo|steps|picture|agent)\b[ \t]*(.*)\n((?:(?!^:::)[^])*?)\n:::[ \t]*$/m;
   for (let m; (m = block.exec(src));) {
     const [all, kind, title, body] = m;
     const t = title.trim() || titles[kind];
     const html = kind === 'steps' ? `<div class="steps">\n\n${body}\n\n</div>`
       : kind === 'details' ? `<details class="custom-block details"><summary>${t}</summary>\n\n${body}\n\n</details>`
       : kind === 'picture' ? `<div class="picture"><p class="picture-label">${t}</p>\n\n${body}\n\n</div>`
-      : `<div class="custom-block ${kind}"><span class="cb-ic">${kind === 'demo' ? PHONE_ICON : kind === 'warning' || kind === 'danger' ? ALERT_ICON : BULB_ICON}</span><div class="cb-in"><p class="custom-block-title">${t}</p>\n\n${body}\n\n</div></div>`;
+      : `<div class="custom-block ${kind}"><span class="cb-ic">${kind === 'demo' ? PHONE_ICON : kind === 'agent' ? AGENT_ICON : kind === 'warning' || kind === 'danger' ? ALERT_ICON : BULB_ICON}</span><div class="cb-in"><p class="custom-block-title">${kind === 'agent' ? `<a href="#/workspace/agent">${t}</a>` : t}</p>\n\n${body}\n\n</div></div>`;
     // blank lines around it, so the Markdown after </div> isn't read as part of the HTML block
     src = src.slice(0, m.index) + `\n${html}\n` + src.slice(m.index + all.length);
   }
@@ -740,11 +749,13 @@ function search(entries, q) {
 /* ---------------- the app ---------------- */
 
 createApp({
+  components: { FriendsBanner, SeeItRun },   // home.js, run.js
   data: () => ({
     repo: REPO,
     sidebar: SIDEBAR,
     topNav: TOP_NAV,
     path: '/',
+    runGroup: '',          // /run#phone
     html: '',
     renderedPath: '',
     loading: false,
@@ -774,7 +785,7 @@ createApp({
       { c: '  ✓ Splash → Language → Main ↔ Settings, 12 languages' },
       { c: '  ✓ :app:assembleDebug OK' },
       { cmd: 'artisan app:install', note: '            # run it on the phone' },
-      { cmd: 'artisan check:events', note: '           # code vs event.md' },
+      { cmd: 'artisan app:dashboard', note: '          # see your whole app' },
     ],
     layers: [
       { name: 'platform', modules: ['base', 'bootstrap'], text: 'What every screen plugs into: BaseActivity, BaseViewModel, the one init chain.' },
@@ -789,15 +800,10 @@ createApp({
       { icon: '🔥', title: 'Firebase, kept in sync', text: 'Events checked against event.md, Remote Config from one-line keys, the event box for QA, release guards.', link: '/integrations/firebase' },
       { icon: '🤖', title: 'Agents know the map', text: 'The :ai workspace explains how the app fits together, so an agent adds a screen the way you would.', link: '/workspace/ai' },
     ],
-    shots: [
-      { src: ROOT + 'assets/app.svg', alt: 'artisan app: a numbered picker of every phone command', cap: '$ artisan app' },
-      { src: ROOT + 'assets/strings.svg', alt: 'artisan check:strings: missing translations per module and language', cap: '$ artisan check:strings' },
-      { src: ROOT + 'assets/doctor.svg', alt: 'artisan doctor: Java, SDK, adb, phone, git and notes checks', cap: '$ artisan doctor' },
-      { src: ROOT + 'assets/stats.svg', alt: 'artisan stats: Kotlin and Java lines per module', cap: '$ artisan stats' },
-    ],
   }),
   computed: {
     isHome() { return this.path === '/' || this.path === ''; },
+    isRun() { return this.path === RUN.path; },
     page() { return PAGES.find(p => p.path === this.path) || null; },
     section() { return this.page ? this.page.section : ''; },
     prev() { const i = PAGES.indexOf(this.page); return i > 0 ? PAGES[i - 1] : null; },
@@ -836,7 +842,7 @@ createApp({
       return { path: routeOf(location.pathname), anchor: decodeURIComponent(location.hash.slice(1)) };
     },
     href,
-    isPage(pathname) { return pathname.startsWith(ROOT) && (pathname === ROOT || PAGES.some((p) => p.path === routeOf(pathname))); },
+    isPage(pathname) { return pathname.startsWith(ROOT) && (pathname === ROOT || routeOf(pathname) === RUN.path || PAGES.some((p) => p.path === routeOf(pathname))); },
     /** Opens a page without loading the site again. */
     visit(url) {
       history.pushState(null, '', url);
@@ -883,6 +889,7 @@ createApp({
       this.menuOpen = false;
       if (!this.isHome) { this.typing.run++; this.typing.on = false; } else if (!this.typing.on) this.playTerminal();
       if (this.isHome) { setSeo(SEO_HOME.title, SEO_HOME.desc); window.scrollTo(0, 0); return; }
+      if (this.isRun) { const { title, desc } = seoOf(RUN); setSeo(title, desc, RUN.path); this.runGroup = anchor; window.scrollTo(0, 0); return; }
       if (changed) {
         const page = this.page;
         if (!page) { this.html = renderMarkdown(`# Page not found\n\nThere's no page at \`${path}\`. [Back to the introduction](#/guide/introduction).`); this.toc = []; return; }

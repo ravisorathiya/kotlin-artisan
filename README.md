@@ -35,7 +35,12 @@ wiring) into your project, the way you'd copy it from your last app, but without
   Language, Main and Settings.
 - `make:feature` / `make:screen`: a new feature module or screen, wired in with a route.
 - `make:firebase`, `make:ads`, `make:lang`: Firebase, every ad format, every language.
+- `prompt`: copies a prompt for your coding agent, with the files, skills and checks of the job.
 - `install:skills`: teaches your coding agent (Claude Code, Codex, Cursor) how the generated app works.
+
+> **artisan pairs with your AI.** artisan makes the base, your agent adds the toppings: what repeats in every app
+> is a command, and what makes it *your* app goes to the agent.
+> [You and your agent](https://ravisorathiya.github.io/kotlin-artisan/#/workspace/agent)
 
 **artisan first.** Want to make, see, check, ship or remove something? Type `artisan` and say what you want, or
 `artisan find <words>`. Your agent gets the same rule from `install:skills`.
@@ -151,6 +156,16 @@ and the builds, so back up the key yourself. [The whole walk](https://ravisorath
 artisan is built for coding agents as much as for people. Update artisan and your agent's skills follow:
 [how the skills connect](https://ravisorathiya.github.io/kotlin-artisan/#/workspace/skills).
 
+**A command builds it. A prompt hands it over. A skill does it your way. A check proves it.** Each one names the next:
+
+```sh
+artisan make:feature gallery                       # the screen, wired in and empty
+artisan prompt gallery "show my photos in a grid"  # its files, skills and checks, copied for your agent
+artisan prompt ads                                 # or what is wrong with the ads, and the fix
+```
+
+To set it up:
+
 ```sh
 artisan install:skills    # skills for Claude Code, Codex and Cursor, for the modules this project has
 artisan make:ai           # the :ai workspace: plans, events sheet, release folders, the same skills
@@ -195,7 +210,8 @@ More: [AI workspace](https://ravisorathiya.github.io/kotlin-artisan/#/workspace/
 | **On your computer and phone** | `open:studio` · `open:folder` · `open:app` |
 | **Find your way** | `find` · `list` · `about` · `status` · `stats` · `version` |
 | **Set up this computer** | `setup` · `doctor` · `completion` · `hotkeys` · `self:update` |
-| **Set up a project** | `init` · `hooks` · `project:update` · `install:skills` · `purge` |
+| **Work with your agent** | `prompt` · `install:skills` |
+| **Set up a project** | `init` · `hooks` · `project:update` · `purge` |
 
 <!-- /commands -->
 

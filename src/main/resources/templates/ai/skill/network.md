@@ -59,3 +59,12 @@ A full URL from Remote Config: `@POST suspend fun feed(@Url url: String, ...)`.
 - A base URL ends with `/`; paths in `@GET` don't start with `/` (otherwise Retrofit drops the base URL's path).
 - `http://` is blocked in release builds unless the host is allowed in the network security config: use `https://`.
 - The request log (Logcat tag `OkHttp`) is in debug builds only.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt <screen> "load ... from our API"` |
+| Commands | `artisan make:network`, `artisan list:bindings` |
+| Prove it | `artisan check:health container`, and the screen in airplane mode |
+| Next to it | [container.md](container.md), [r8_keep.md](r8_keep.md), [testing.md](testing.md) |

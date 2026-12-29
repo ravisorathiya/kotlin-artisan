@@ -71,3 +71,12 @@ and `Container.reset()` after it.
 - An app from before the container still has `Locator` and `XData.provide(this)` lines: they keep working. New code
   uses the Container; move an old `Locator.provide` into a ServiceProvider when you touch it.
 - Don't keep an Activity, a View or a Fragment in a singleton: it leaks. Bind with the Application (`app`).
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt container` (what isn't bound), `artisan prompt "..."` |
+| Commands | `artisan list:bindings`, `artisan list:modules` |
+| Prove it | `artisan check:health container` |
+| Next to it | [feature.md](feature.md), [database.md](database.md), [network.md](network.md) |

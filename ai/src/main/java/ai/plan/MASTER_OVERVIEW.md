@@ -43,10 +43,13 @@ One file per feature. The roadmap and the order are in [workflow/v_0_17/overview
 | [dashboard.md](dashboard.md) | 0.28.0 | `[x]` |
 | [list_blocks.md](list_blocks.md) | 0.28.0 | `[x]` |
 | [project_update.md](project_update.md) | 0.28.0 | `[x]` |
-| [make_billing.md](make_billing.md) | 0.29.0 | `[ ]` |
-| [make_update.md](make_update.md) | 0.30.0 | `[ ]` |
-| [make_notify.md](make_notify.md) | 0.31.0 | `[ ]` |
-| [make_worker.md](make_worker.md) | 0.32.0 | `[ ]` |
-| [check_release.md](check_release.md) | 0.33.0 | `[ ]` |
-| [deps.md](deps.md) | 0.34.0 | `[ ]` |
+| [fix_prompts.md](fix_prompts.md) | 0.29.0 | `[x]` |
+| [home_banner.md](home_banner.md) | 0.29.0 | `[x]` |
+| [see_it_run.md](see_it_run.md) | 0.29.0 | `[x]` |
+| [make_billing.md](make_billing.md) | 0.30.0 | `[ ]` |
+| [make_update.md](make_update.md) | 0.31.0 | `[ ]` |
+| [make_notify.md](make_notify.md) | 0.32.0 | `[ ]` |
+| [make_worker.md](make_worker.md) | 0.33.0 | `[ ]` |
+| [check_release.md](check_release.md) | 0.34.0 | `[ ]` |
+| [deps.md](deps.md) | 0.35.0 | `[ ]` |
 <!-- /artisan:plans -->

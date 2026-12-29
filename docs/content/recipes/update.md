@@ -109,6 +109,16 @@ The old and new name of every switch are on the [Configuration](#/architecture/c
 
 <!-- commands:upgrade -->
 
+### 0.29.0: a prompt for your agent
+
+**New:** `artisan prompt` copies a prompt for your AI agent: the files, the skills and the checks for a task, or the exact fix of an issue. Every
+skill ends with **Connected**: the prompt to start from, its commands, the check that proves the work, and the skills next to it.
+
+**artisan does:**
+- Refreshes the skills, in the `:ai` workspace and in the agents' own folders. One you edited gets a `.new` to merge.
+
+**By hand:** nothing.
+
 ### 0.28.0: see your whole app
 
 **New:** `artisan project:update` moves a project to a newer artisan, and the skill `artisan-project-update` finishes it. The project's version is in

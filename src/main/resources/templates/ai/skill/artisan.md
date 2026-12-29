@@ -9,6 +9,11 @@ wires them in; hand-written copies drift.
 2. A command fits: run it, then fill in what is special to this app.
 3. Nothing fits: write it by hand, in the shape the area's skill describes. Never invent a command.
 
+**The loop this app works in.** A command builds it (`make:*`). A prompt hands it over (`artisan prompt`: the files, the skills and the
+checks for one job). A skill says how this app does it. A check proves it (`check:*`). Asked to work on a screen without its files in
+the message? Run `artisan prompt <screen>` first and read what it prints: it costs less than searching. Each skill ends with
+**Connected**: where to start, its commands, its check, and the skills next to it.
+
 Run `artisan <command>` with a value left out to have it ask. When the output
 goes to an agent it prints compact tab-separated rows (`== Title ==`, a header line, the rows).
 
@@ -41,6 +46,7 @@ checks below keep it honest.
 |---|---|
 | The app at a glance: version, SDKs, core modules, features, routes, providers, release state | `artisan about` |
 | Every switch in the config folder and its value; what a release still needs | `artisan config:show [file]` |
+| One screen before you work on it: its files, route, events, ads, the skills for it | `artisan prompt <screen>` |
 | Every screen: module, route, layout, ViewModel, events, ads, the screens it opens | `artisan list:screens` |
 | The module graph: what each uses, what uses it, circles | `artisan list:modules` |
 | What the container binds, and its provider | `artisan list:bindings` |
@@ -58,6 +64,7 @@ Read these instead of guessing from memory: they read the code each time. In an 
 | Check | Run |
 |---|---|
 | Everything at once, the worst first | `artisan check:health` |
+| How to fix them: file, line, old and new code, what to ask the developer | `artisan prompt <area or issue>`, or `artisan prompt all` |
 | Every string translated in every language | `artisan check:strings` |
 | Every `firebaseEvent` documented in the events table, and the sheet current | `artisan check:events` |
 | What's staged (strings, events, links, assets) | `artisan check:staged` |

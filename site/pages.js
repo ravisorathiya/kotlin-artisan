@@ -20,10 +20,10 @@ function site() {
     hljs: require('@highlightjs/cdn-assets/highlight.min.js'),
     document: { currentScript: { src: SITE + 'app.js' }, documentElement: node },
   });
-  vm.runInContext(read('live.js') + '\n' + read('app.js') + '\n;globalThis.site = { PAGES, SIDEBAR, SEO_HOME, renderMarkdown, seoOf, href };', context);
+  vm.runInContext(read('live.js') + '\n' + read('home.js') + '\n' + read('run.js') + '\n' + read('app.js') + '\n;globalThis.site = { PAGES, RUN, RUN_GROUPS, SIDEBAR, SEO_HOME, renderMarkdown, seoOf, href };', context);
   return context.site;
 }
-const { PAGES, SIDEBAR, SEO_HOME, renderMarkdown, seoOf, href } = site();
+const { PAGES, RUN, RUN_GROUPS, SIDEBAR, SEO_HOME, renderMarkdown, seoOf, href } = site();
 
 /** The page as plain HTML: no buttons, icons or copy sources. */
 const plain = (html) => html
@@ -31,7 +31,7 @@ const plain = (html) => html
   .replace(/<a class="anchor"[^]*?<\/a>/g, '').replace(/ (?:tabindex|style|data-[a-z]+)="[^"]*"/g, '')
   .replace(/<pre>[^]*?<\/pre>/g, (pre) => pre.replace(/<\/?span[^>]*>/g, ''));
 
-const nav = `<nav aria-label="All pages">\n${SIDEBAR.map((g) => `    <p>${esc(g.text)}</p>\n    <ul>\n` +
+const nav = `<nav aria-label="All pages">\n    <p><a href="${href(RUN.path)}">${RUN.text}</a></p>\n${SIDEBAR.map((g) => `    <p>${esc(g.text)}</p>\n    <ul>\n` +
   g.items.map((p) => `      <li><a href="${href(p.path)}">${esc(p.text)}</a></li>`).join('\n') + '\n    </ul>').join('\n')}\n  </nav>`;
 const fallback = (html, body) => {
   const from = html.indexOf('<noscript>'), to = html.indexOf('</noscript>');
@@ -44,12 +44,16 @@ const index = fallback(read('index.html'), `<h1>kotlin-artisan: the artisan for 
   <p>Open source under the MIT licence: <a href="https://github.com/ravisorathiya/kotlin-artisan">github.com/ravisorathiya/kotlin-artisan</a>.</p>`);
 fs.writeFileSync(path.join(DOCS, 'index.html'), index);
 
-for (const page of PAGES) {
+/** See It Run without a browser: the commands by group, and what each one is for. */
+const runText = `<main><h1>${RUN.text}</h1>\n${RUN_GROUPS.map((g) => `  <h2>${esc(g.name)}: ${esc(g.about)}</h2>\n  <ul>\n` +
+  g.cmds.map((c) => `    <li><code>artisan ${esc(c.cmd)}</code> ${esc(c.say)} <a href="${href(c.page)}">Read more</a></li>`).join('\n') + '\n  </ul>').join('\n')}\n  </main>`;
+
+for (const page of [RUN, ...PAGES]) {
   const folder = page.path.replace(/^\/|\/$/g, '');
   const url = SITE + folder + '/';
   const md = page.file ? read('content/' + page.file) : '';
   const { title, desc } = seoOf(page);
-  const crumbs = [['kotlin-artisan', SITE], [page.group, null], [page.text, url]];
+  const crumbs = [['kotlin-artisan', SITE], ...(page.group ? [[page.group, null]] : []), [page.text, url]];
   const data = [
     { '@context': 'https://schema.org', '@type': 'TechArticle', headline: page.text, description: desc, url, inLanguage: 'en',
       isPartOf: { '@type': 'WebSite', name: 'kotlin-artisan', url: SITE }, author: { '@type': 'Person', name: 'ravisorathiya', url: 'https://github.com/ravisorathiya' } },
@@ -61,11 +65,11 @@ for (const page of PAGES) {
     .replace(/(<link rel="canonical" href=")[^"]*/, (m, a) => a + url)
     .replace('property="og:type" content="website"', 'property="og:type" content="article"')
     .replace(/(<script type="application\/ld\+json">)[^]*?(<\/script>)/, (m, a, b) => `${a}\n  ${JSON.stringify(data).replace(/</g, '\\u003c')}\n  ${b}`)
-    .replace(/((?:href|src)=")(?=(?:assets|vendor|style\.css|app\.js|live\.js))/g, '$1' + '../'.repeat(folder.split('/').length));
+    .replace(/((?:href|src)=")(?=(?:assets|vendor|style\.css|app\.js|live\.js|home\.js|run\.js))/g, '$1' + '../'.repeat(folder.split('/').length));
   for (const id of ['og-title', 'tw-title']) html = put(html, id, title);
   for (const id of ['seo-desc', 'og-desc', 'tw-desc']) html = put(html, id, desc);
   html = put(html, 'og-url', url);
-  html = fallback(html, (md ? `<main class="doc prose">${plain(renderMarkdown(md, false, page.path))}</main>` : `<h1>${esc(page.text)}</h1>`) + `\n  ${nav}`);
+  html = fallback(html, (page === RUN ? runText : md ? `<main class="doc prose">${plain(renderMarkdown(md, false, page.path))}</main>` : `<h1>${esc(page.text)}</h1>`) + `\n  ${nav}`);
   // DocsLinksTest compares this with the Markdown, so a page can't go out of date
   if (md) html = html.replace('<head>', `<head>\n  <!-- written by site/pages.js from content/${page.file} ${crypto.createHash('sha256').update(md).digest('hex').slice(0, 12)} -->`);
   fs.mkdirSync(path.join(DOCS, folder), { recursive: true });
@@ -74,7 +78,7 @@ for (const page of PAGES) {
 
 fs.writeFileSync(path.join(DOCS, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['', ...PAGES.map((p) => p.path.replace(/^\/|\/$/g, '') + '/')].map((p) => `  <url><loc>${SITE}${p}</loc></url>`).join('\n')}
+${['', 'run/', ...PAGES.map((p) => p.path.replace(/^\/|\/$/g, '') + '/')].map((p) => `  <url><loc>${SITE}${p}</loc></url>`).join('\n')}
 </urlset>
 `);
 console.log(`docs/: ${PAGES.length} pages, sitemap.xml`);

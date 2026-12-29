@@ -408,6 +408,7 @@ internal fun registerPipes() {
         val runs = if (s.kind == PipeKind.NONE) "a screen's own" else "in pipeline.kt: ${s.runsLine}"
         Ui.say("${s.pipe}, $runs. Fill in what it does, in its handle(): pipeline/pipes/${s.pipe}.kt.", Tone.OK)
         Ui.say("A screen uses it: override val screenConfig get() = super.screenConfig.$use", Tone.OK)
+        suggestPrompt("\"finish the screen pipe ${s.pipe}: what it should do\"")
     }
 
     Registry.add("list:pipes", "list:pipes", "Every screen pipe: when it runs, the ScreenConfig setting it reads, the screens that set it") { ctx ->

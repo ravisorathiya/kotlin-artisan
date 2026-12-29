@@ -53,7 +53,8 @@ object DocsTables {
         "general" to linkedMapOf(
             "Find your way" to "find list about status stats version",
             "Set up this computer" to "setup doctor completion hotkeys self:update",
-            "Set up a project" to "init hooks project:update install:skills purge",
+            "Work with your agent" to "prompt install:skills",
+            "Set up a project" to "init hooks project:update purge",
         ),
     )
 
@@ -151,7 +152,7 @@ fun main(args: Array<String>) {
     try {
         when (args.firstOrNull()) {
             "docs" -> {
-                val stale = DocsTables.generated(root).filter { (path, text) -> DocsTables.read(root, path) != text }
+                val stale = DocsTables.generated(root).filter { (path, text) -> !File(root, path).isFile || DocsTables.read(root, path) != text }
                 stale.forEach { (path, text) -> File(root, path).writeText(text) }
                 println(if (stale.isEmpty()) "The docs are up to date." else "Updated ${stale.keys.joinToString()}")
             }

@@ -36,12 +36,17 @@ const DEMOS = {
   'make:feature editor --layers': { out: ['+ feature/editor/domain/', '+ feature/editor/data/', '+ feature/editor/presentation/', '(EditorRepositoryImpl, bound in EditorServiceProvider, listed in Providers.kt)'], file: 'EditorServiceProvider.kt', code: '// the recipe card\n>singleton<EditorRepository> {\n>   EditorRepositoryImpl(app)\n>}' },
   'make:network': { out: ['+ core/foundation/network/'], file: 'PhotoRepositoryImpl.kt', code: '// the data, or the reason: never an exception\noverride suspend fun photos() =\n>   safeCall { api.photos() }' },
   'app:flag new_editor on': { out: ['✓ NEW_EDITOR = on on this phone (debug builds only). The app restarted.'], file: 'config/features.kt', code: 'object FeaturesConfig {\n>   val NEW_EDITOR by flag(false)\n}', phone: { app: 'New editor', screen: 'editor', launch: true, lit: 'title' } },
+  'prompt gallery "add a favourite button"': { out: ['✓ Copied, 27 lines. Paste it in your agent.'], file: 'what your agent reads', code: '## GalleryActivity\n- feature/gallery/.../GalleryActivity.kt\n## Skills for this job\n- artisan-database, artisan-feature\n>Task: add a favourite button' },
   'app:dashboard': { out: ['6 screens, 21 modules, 4 to fix.', '  Dashboard  ai/dashboard/index.html', '✓ Opened in your browser.'], file: 'MainActivity.kt', code: '// on the page: an arrow from Main to Gallery\nbinding.gallery.onClick {\n>   open(Routes.GALLERY)\n}' },
   'check:health': { out: ['== Health ==', ' Level  Area     What', " fix    Release  AppConfig.EVENT_BOX isn't ready for a release", ' fix    Ads      7 ad units with no live id', ' look   Events   28 events not in event.md', '4 to fix, 1 to look at.'], file: 'config/app.kt', code: 'object AppConfig {\n>   const val EVENT_BOX = true   // a release needs false\n    const val LIVE_ADS = false\n}' },
   'list:screens': { out: [' Screen           Route    Ads     Opens', ' SplashActivity   -        splash  MainActivity, LanguageActivity', ' MainActivity     MAIN     main    SettingsActivity, GalleryActivity', ' GalleryActivity  GALLERY  -       EditorActivity', ' EditorActivity   EDITOR   -       -'], file: 'GalleryActivity.kt', code: '// Opens: EditorActivity\n>open(Routes.EDITOR, "id" to photo.id)' },
   'check:events': { out: ['== event.md vs code ==', ' Problem          Event              Where', ' not in event.md  editor_save_click  EditorViewModel'], file: 'ai/event/event.md', code: '## Editor\n| Event | Fired from | When |\n>| editor_save_click | EditorViewModel | Save |' },
   'check:strings': { out: ['  Total missing: 0', '== Waiting for translation ==', ' Module         Lang  Keys', ' :feature:main  de    1'], file: 'values-de/strings.xml', code: '<!-- take the sticker off when it is translated -->\n><string name="save">Speichern</string>' },
   'make:ai': { out: ['+ ai/src/main/java/ai/README.md', '+ ai/src/main/java/ai/plan/', '+ ai/src/main/java/ai/workflow/', '+ ai/src/main/java/ai/skill/'], file: 'ai/workflow/v_1_0/phase_1.md', code: '## Changes\n- Save keeps the brightness\n\n## Bugs\n>- Rotate loses the crop: half fixed' },
+  'doctor': { out: ['== Doctor ==', ' Check           Result  Detail', ' Java            OK      17.0.12, JAVA_HOME=C:/Java/jdk-17', ' Gradle wrapper  OK      gradlew.bat', ' App module      OK      :app -> com.demo.photocraft', ' Phone           OK      R5CT10XXXXX (SDK 35, 1 connected)', ' Git hooks       FAIL    off (optional: artisan hooks install)', '  1 problem(s).'] },
+  'bump minor': { out: ['== Bump (app/build.gradle.kts) ==', '              Now    New', ' versionName  1.2.0  1.3.0', ' versionCode  7      8', "Write this? Type 'yes' to continue: yes", '✓ 1.2.0 (7) -> 1.3.0 (8)', '  Next: git commit -am "Version 1.3.0 (8)" && git tag v1.3.0'], file: 'app/build.gradle.kts', code: 'defaultConfig {\n>   versionCode = 8\n>   versionName = "1.3.0"\n}' },
+  'app:logcat GlobalFirebaseEventNameTag': { out: ['Streaming tag(s): GlobalFirebaseEventNameTag  (Ctrl+C to stop)', 'D GlobalFirebaseEventNameTag: gallery_photo_click', 'D GlobalFirebaseEventNameTag: editor_save_click'], file: 'EditorActivity.kt', code: 'binding.editorSave.onClick {\n>   firebaseEvent("editor_save_click")\n}', phone: { app: 'Editor', screen: 'editor', lit: 'save' } },
+  'install:skills': { out: ['== Agent skills ==', ' File                                      State', ' .claude/skills/artisan/SKILL.md           added', ' .claude/skills/artisan-feature/SKILL.md   added', ' .agents/skills/artisan-feature/SKILL.md   added', ' .cursor/rules/artisan-feature.mdc         added', '  Re-run after artisan updates; files you edited are kept, the new text goes next to them as .new.'] },
   'purge ads --dry-run': { out: ['✓ Dry run: nothing removed.'] },
 };
 /**
@@ -69,8 +74,11 @@ const demoFor = (name) => Object.keys(DEMOS).find((c) => demoName(c) === name);
 
 const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Plays `cmds` in `host`. One command: once, with Replay. Several: one after another until the reader takes over. */
-function mountLive(host, cmds) {
+/**
+ * Plays `cmds` in `host`. One command: once, with Replay. Several: one after another until the reader takes over.
+ * The See It Run page (run.js) has its own buttons: `picks: false` leaves these out, `onPlay` and `onState` keep its own up to date.
+ */
+function mountLive(host, cmds, { picks = true, first = cmds[0], onPlay, onState } = {}) {
   if (host.dataset.ready) return;
   host.dataset.ready = '1';
   const many = cmds.length > 1;
@@ -79,7 +87,7 @@ function mountLive(host, cmds) {
     <div class="lv-tab">Terminal${many ? '<small>type a command, Tab completes, Enter runs</small>' : ''}</div>
     <div class="lv-body"><label class="lv-line"><b>$ artisan&nbsp;</b><span class="lv-edit"><span class="lv-ghost" aria-hidden="true"></span><input spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Type an artisan command"${many ? '' : ' readonly tabindex="-1"'}></span></label><div class="lv-out"></div></div></div>
     <div class="lv-desk" aria-hidden="true"><div class="lv-phone"><div class="lv-status"><span class="lv-time">9:41</span><span class="lv-icons">✉ ◔ 37%</span></div><div class="lv-app"><p class="lv-title"></p><div class="lv-grid"><i></i><i></i><i></i><i></i></div><div class="lv-field"></div><div class="lv-ad"><b>Ad</b><span></span></div><p class="lv-save"></p></div><span class="lv-bubble">⚡</span><span class="lv-flash"></span></div></div></div>
-    ${many ? `<div class="lv-picks">${cmds.map((c) => `<button data-pick="${esc(c).replace(/"/g, '&quot;')}">${esc(demoName(c))}</button>`).join('')}</div>` : ''}`;
+    ${many && picks ? `<div class="lv-picks">${cmds.map((c) => `<button data-pick="${esc(c).replace(/"/g, '&quot;')}">${esc(demoName(c))}</button>`).join('')}</div>` : ''}`;
   const $ = (q) => host.querySelector(q);
   const input = $('input'), ghost = $('.lv-ghost'), out = $('.lv-out'), phone = $('.lv-phone'), toggle = $('[data-toggle]');
   let run = 0, at = 0, seen = false, auto = many && !STILL, playing = false;
@@ -103,12 +111,13 @@ function mountLive(host, cmds) {
       return `<span class="${key && lit ? 'is-lit' : ''}"><b>${i + 1}</b>${key && l[1] === ' ' ? ' ' + html : html}</span>`;
     }).join('');
   };
-  const label = () => { toggle.textContent = playing || auto ? 'Pause' : 'Replay'; };
+  const label = () => { toggle.textContent = playing || auto ? 'Pause' : 'Replay'; onState?.(playing || auto); };
   const line = (text) => {
     const el = document.createElement('div');
     const kind = text[0];
     el.className = kind === '+' ? 'is-new' : kind === '✓' ? 'is-ok' : '';
-    el.textContent = kind === '✓' ? text.slice(2) : text;
+    if (!picks && !el.className) el.innerHTML = outputHtml(text);
+    else el.textContent = kind === '✓' ? text.slice(2) : text;
     out.append(el);
   };
   const say = (text) => { out.textContent = ''; line(text); };
@@ -122,11 +131,12 @@ function mountLive(host, cmds) {
       while (live() && !seen && !STILL) await new Promise((r) => setTimeout(r, 300));   // off screen: hold
       return live();
     };
-    playing = true; label();
+    playing = true; label(); onPlay?.(cmd);
     at = Math.max(0, cmds.indexOf(cmd));
     host.querySelectorAll('[data-pick]').forEach((b) => b.classList.toggle('is-on', b.dataset.pick === cmd));
     out.textContent = ''; ghost.textContent = '';
     host.classList.toggle('no-phone', !demo.phone);
+    host.classList.toggle('no-code', !demo.code);
     look(demo.from || {}); edit(null);
     if (!typed && !STILL) {
       input.value = '';
@@ -144,13 +154,14 @@ function mountLive(host, cmds) {
   }
   const stop = () => { run++; auto = false; playing = false; label(); };
 
-  toggle.addEventListener('click', () => { if (playing || auto) stop(); else { auto = many && !STILL; play(cmds[at]); } });
+  const pause = () => { if (playing || auto) stop(); else { auto = many && !STILL; play(cmds[at]); } };
+  toggle.addEventListener('click', pause);
   host.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => { auto = false; play(b.dataset.pick); }));
   if (many) {
     // the reader's own typing: the first demo that starts with it, else holds it (`dark` finds app:dark)
     const match = (q) => { const all = Object.keys(DEMOS); return q && (all.find((c) => c.startsWith(q)) || all.find((c) => demoName(c) === demoName(q)) || all.find((c) => c.includes(q))); };
     const typed = () => input.value.trimStart().replace(/^artisan\s+/, '').toLowerCase();
-    input.addEventListener('focus', () => { if (playing || auto) { stop(); input.value = ''; out.textContent = ''; } });
+    input.addEventListener('focus', () => { if (playing || auto) { stop(); out.textContent = ''; } input.value = ''; });
     input.addEventListener('input', () => {
       const hit = match(typed());
       ghost.textContent = !hit ? '' : hit.startsWith(input.value) ? hit : `${input.value}  → ${hit}`;
@@ -160,7 +171,7 @@ function mountLive(host, cmds) {
       if (e.key === 'Tab' && hit && input.value !== hit && !e.shiftKey) { e.preventDefault(); input.value = hit; ghost.textContent = ''; }
       if (e.key === 'Enter' && typed()) {
         ghost.textContent = '';
-        if (hit) play(hit, true); else { run++; playing = false; label(); say(`No demo for that here. In your terminal: artisan find ${typed()}`); }
+        if (hit) { play(hit, true); input.select(); } else { run++; playing = false; label(); say(`No demo for that here. In your terminal: artisan find ${typed()}`); }
       }
     });
   }
@@ -168,10 +179,12 @@ function mountLive(host, cmds) {
   label();
   new IntersectionObserver(([e], io) => {
     if (!host.isConnected) { io.disconnect(); return; }
-    const first = e.isIntersecting && !host.dataset.started;
+    const arrived = e.isIntersecting && !host.dataset.started;
     seen = e.isIntersecting;
-    if (first) { host.dataset.started = '1'; play(cmds[0]); }
+    if (arrived) { host.dataset.started = '1'; if (!run) play(first); }
   }, { threshold: 0.25 }).observe(host);
+  /** `on`: goes on to the next command after it. */
+  return { play(cmd, on = false) { auto = on && !STILL; play(cmd); }, toggle: pause };
 }
 
 /** Every ```live block of the page on screen. */

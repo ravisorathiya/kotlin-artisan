@@ -52,6 +52,14 @@ from its Markdown. Search engines read `docs/<section>/<page>/index.html`, which
   - It replaces the explanation, it doesn't come on top. Once at the top, at most once more in Takeaways; tables stay plain.
   - It must be true to the code: check the template. One world for all pages, the phone and its apps; "Where does this go?" in Building Blocks lists the pictures.
   - No picture for commands, recipes, installation, or a page that already has a story.
+- **The home page's banner** is `docs/home.js`: a developer, artisan and an agent at one desk. `FRIENDS` holds the six beats (caption, command,
+  output). The player only sets `data-beat`; the `.fr-*` rules in `docs/style.css` give each thing its place per beat. A new beat needs both. Output
+  lines are what artisan really prints. Things go from hand to hand through artisan: that's the message, keep it.
+- **See It Run** (`/run`, the header's `>_` button) is `docs/run.js`: `RUN_GROUPS`, one group per job. A command there needs a demo in `DEMOS` (`docs/live.js`), one plain
+  sentence and a page to read more. It has no Markdown and no sidebar entry. After a change: `npm run pages`.
+- **artisan pairs with AI, never against it** (the user, 2026-12-29): artisan makes the base (what repeats, by command), the agent adds the toppings (what is only this app). The message is on the Introduction, the README and `workspace/agent.md`. Elsewhere a reminder:
+  `::: agent`, one sentence and one ```sh line, at the moment the reader did something by hand and an agent could do the next one. At most one per page,
+  only where a prompt really saves work, and the line has to run in PhotoCraft. Never on a concept page. `DocsLinksTest` checks.
 - **Code blocks:** `title="path/File.kt"` says where it goes. `{3,5-6}` after the language shades the lines the sentence is
   about. `diff` shows a change. Comments in the code only when the sentence can't say it.
 - **Colour:** warm greys from the variables at the top of `docs/style.css`; never a hard-coded grey. Red (`--accent`) is for

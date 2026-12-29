@@ -24,6 +24,8 @@ internal data class HealthIssue(
     val id: String = "",
     /** What to change, in the app's code (withGuides). */
     val guide: FixGuide? = null,
+    /** The same for an AI agent, without its title (withPrompts). */
+    val prompt: String = "",
     @Transient val fault: Fault? = null,
 )
 
@@ -128,9 +130,11 @@ internal fun projectRoutes(p: Project): List<RouteInfo>? =
     routesFile(p)?.let { r -> routeInfos(r.readText(), routesMapFile(p)?.readText()) { moduleOfClass(p, it) } }
 
 internal fun registerHealth() {
-    Registry.add("check:health", "check:health", "Everything to fix in one list: release switches, ad ids, routes, events, languages, modules, big files") { ctx ->
+    Registry.add("check:health", "check:health [area|issue]", "Everything to fix in one list: release switches, ad ids, routes, events, languages, modules, big files") { ctx ->
         val failed = linkedMapOf<String, String>()
-        val issues = healthIssues(healthInput(ctx.project) { part, e -> failed[part] = e.message ?: e.javaClass.simpleName })
+        val name = ctx.args.joinToString(" ")
+        val input = healthInput(ctx.project) { part, e -> failed[part] = e.message ?: e.javaClass.simpleName }
+        val issues = issuesNamed(healthIssues(input), name)
         val tone = mapOf(Level.FIX to Tone.BAD, Level.LOOK to Tone.WARN, Level.NOTE to Tone.DIM)
         Ui.table(
             "Health", listOf("Level", "Area", "What", "Where", "Fix"),
@@ -139,6 +143,6 @@ internal fun registerHealth() {
         )
         failed.forEach { (part, why) -> Ui.say("  Couldn't read the $part: $why", Tone.WARN) }
         val fix = issues.count { it.level == Level.FIX }
-        Ui.say("$fix to fix, ${issues.count { it.level == Level.LOOK }} to look at. How to fix each one, in your code: artisan app:dashboard", if (fix > 0) Tone.WARN else Tone.OK)
+        Ui.say("$fix to fix, ${issues.count { it.level == Level.LOOK }} to look at. How to fix each one, in your code: artisan app:dashboard. For your AI agent: artisan prompt ${name.ifEmpty { "all" }}", if (fix > 0) Tone.WARN else Tone.OK)
     }
 }

@@ -39,6 +39,8 @@ shape, the event names, the checklist and the traps. It isn't tied to one bug or
 - Show the real shape from this project (class and file names, with the paths), then a generic template with
   `<placeholders>` and a table explaining them.
 - End with **Checklist** (the steps in order) and **Gotchas** (what went wrong before and why).
+- Then **Connected**, the last section: a table with where to start (`artisan prompt ...`), its commands, the check that proves it, and
+  the skills next to it. Copy it from another skill.
 - Add a row to the table above. Keep it current: when the code it describes changes, update the skill in the same change.
 - No secrets, keys or customer data.
 - `artisan install:skills` copies these skills into the project's agent folders (`.claude/skills/`, `.agents/skills/`

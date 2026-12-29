@@ -124,3 +124,12 @@ app/src/main/java/<pkg>/feature/<x>/
 - **Before a release:** `AppConfig.EVENT_BOX = false`, `AppConfig.LIVE_ADS = true`, `AdsConfig.APP_ID_LIVE`, every `live = ""`
   in `AdsConstant`. The release build warns about any you missed.
 - No ads in Settings. No new SDK inside `:app`: wrap it in a core module first.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt "..."` (it lists the screens and modules) |
+| Commands | `artisan about`, `artisan list:screens`, `artisan list:modules` |
+| Prove it | `artisan check:health` |
+| Next to it | [feature.md](feature.md), [navigation.md](navigation.md), [container.md](container.md) |

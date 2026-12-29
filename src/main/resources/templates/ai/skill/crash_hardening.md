@@ -69,3 +69,12 @@ or renamed a class read by reflection. Follow [r8_keep.md](r8_keep.md).
 - **Coroutines:** never swallow `CancellationException`. Use try/catch and rethrow it, or `.onFailure { if (it is CancellationException) throw it }`.
 - **Catch `Exception`, not `Throwable`.** Prefer the specific type when the throwing call is known (`ActivityNotFoundException`, `SecurityException`, `WindowManager.BadTokenException`).
 - **Keep it compiling**, with the right imports. Compiling is not the same as verified on a device: leave the item open with what's untested.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | The stack trace, and `artisan prompt <screen> "..."` |
+| Commands | `artisan app:logcat crash` |
+| Prove it | The same steps on the phone, without the crash |
+| Next to it | [r8_keep.md](r8_keep.md), [logging.md](logging.md) |

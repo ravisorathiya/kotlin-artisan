@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.29.0: a prompt for your agent
+
+- **`artisan prompt`**: a prompt for your AI agent, copied and ready to paste. `artisan prompt gallery "add a favourite button"` has the
+  screen's files, route, ads and events, the skills for the job and the checks to run. `artisan prompt ads` has what is wrong with the ads and the
+  exact fix; `artisan prompt all` has everything `check:health` wants fixed. Without a name it asks. In a pipe it prints only the prompt.
+- **Commands, prompts, skills and checks name each other.** A generator ends with the prompt to go on. `check:events`, `check:strings`,
+  `check:staged` and `check:health` end with the prompt that fixes what they found. Every skill ends with **Connected**: where to start, its commands, its check, and the
+  skills next to it.
+- **Copy a prompt on the dashboard.** There, `$ copy prompt` next to an issue opens a terminal with everything an agent needs
+  to fix it, already copied: the file, the line, the old and new code, the reason and the check. One button takes a whole area, or everything
+  you see. What only you know, like an ad unit id, is marked, so the agent asks and doesn't guess.
+- **`artisan check:health ads`** lists one area.
+- `make:network` and `make:database` bring their agent skills by themselves, as `make:ads` does.
+- **Copy a screen's context.** `$ copy context` on a screen or a module copies its files, route, ads, events and open issues. Add your task at the end.
+- **New docs.** The home page shows how you, artisan and your agent build one feature together. "See It Run", behind the `>_` in the header, plays the
+  commands by group in a terminal. "You and Your Agent" tells how commands, prompts, skills and checks connect.
+
 ## 0.28.0: see your whole app
 
 - **`artisan app:dashboard`**: the whole app on one page in your browser. It opens on a map of your screens and the taps between them, then

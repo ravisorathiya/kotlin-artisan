@@ -78,6 +78,14 @@ key: without it, Play takes no more updates. Every question it asks: [Build an A
 Install the universal APK that's next to the bundle, on a phone that never had the debug build. It's the exact app your users
 get. There should be no event bubble, and real ads instead of ones labelled "Test Ad". Don't tap those.
 
+::: agent
+The same check for the whole app, and the fix for each thing it finds:
+
+```sh
+artisan prompt all
+```
+:::
+
 ## What it affects
 
 `LIVE_ADS` and `EVENT_BOX` change every build you make from now on, yours too. Flip them back before you go on working:

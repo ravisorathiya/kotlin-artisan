@@ -50,10 +50,13 @@ updated in the same change (`DocsSyncTest` checks it).
 | 0.28.0 | `app:dashboard`: screens, routes, modules, ads, events and what to fix, on one page; `check:health` and five `list:` commands behind it | [dashboard.md](../../plan/dashboard.md) | `[x]` |
 | 0.28.0 | three list commands, so every building block can be seen from the terminal | [list_blocks.md](../../plan/list_blocks.md) | `[x]` |
 | 0.28.0 | `project:update`: every module, the workspace and the skills to this artisan in one go; the `project-update` skill has the notes for the project's own range | [project_update.md](../../plan/project_update.md) | `[x]` |
-| 0.29.0 | `make:billing`: `:core:integration:billing`, Premium turns off ads | [make_billing.md](../../plan/make_billing.md) | `[ ]` |
-| 0.30.0 | `make:update`: in-app update + review in `:core:firebase` | [make_update.md](../../plan/make_update.md) | `[ ]` |
-| 0.31.0 | `make:notify`: push (FirebaseMessagingService) + Notifier in `:core:firebase` | [make_notify.md](../../plan/make_notify.md) | `[ ]` |
-| 0.32.0 | `make:worker`: a WorkManager worker + its schedule | [make_worker.md](../../plan/make_worker.md) | `[ ]` |
-| 0.33.0 | `check:release` + gate in `make:apk` / `make:aab --release` | [check_release.md](../../plan/check_release.md) | `[ ]` |
-| 0.34.0 | `deps:outdated` / `deps:update` | [deps.md](../../plan/deps.md) | `[ ]` |
+| 0.29.0 | `artisan prompt` and `$ copy prompt` on the dashboard: a task or an issue with its files, skills and checks, to paste in an agent | [fix_prompts.md](../../plan/fix_prompts.md) | `[x]` |
+| 0.29.0 | An animated banner on the docs home: a developer, artisan and an AI agent build one feature together | [home_banner.md](../../plan/home_banner.md) | `[x]` |
+| 0.29.0 | See It Run, a docs page behind the header's `>_` button: the commands by group, played in one big terminal | [see_it_run.md](../../plan/see_it_run.md) | `[x]` |
+| 0.30.0 | `make:billing`: `:core:integration:billing`, Premium turns off ads | [make_billing.md](../../plan/make_billing.md) | `[ ]` |
+| 0.31.0 | `make:update`: in-app update + review in `:core:firebase` | [make_update.md](../../plan/make_update.md) | `[ ]` |
+| 0.32.0 | `make:notify`: push (FirebaseMessagingService) + Notifier in `:core:firebase` | [make_notify.md](../../plan/make_notify.md) | `[ ]` |
+| 0.33.0 | `make:worker`: a WorkManager worker + its schedule | [make_worker.md](../../plan/make_worker.md) | `[ ]` |
+| 0.34.0 | `check:release` + gate in `make:apk` / `make:aab --release` | [check_release.md](../../plan/check_release.md) | `[ ]` |
+| 0.35.0 | `deps:outdated` / `deps:update` | [deps.md](../../plan/deps.md) | `[ ]` |
 <!-- /artisan:plans -->

@@ -72,3 +72,12 @@ artisan status                           # open plans + open items of the newest
 - A plan without a `Status:` line is treated as a note and stays out of the tables.
 - A plan names its release folder with `Workflow:`; without one it goes in the newest folder.
 - `plan:set` keeps the text after the status on that line. Fix it if it no longer fits (e.g. "waiting for the test").
+
+## Connected
+
+| | |
+|---|---|
+| Start from | A plan in `plan/` |
+| Commands | `artisan make:plan`, `artisan plan:set`, `artisan make:bug` |
+| Prove it | `artisan list:plans`, `artisan status` |
+| Next to it | [artisan.md](artisan.md) |

@@ -123,6 +123,7 @@ private fun checkStrings(ctx: Ctx) {
         )
     }
     if (!verbose) Ui.say("  Key names: artisan check:strings -v   (or one language: artisan check:strings ur)", Tone.DIM)
+    if (totalMissing > 0 || waiting.isNotEmpty()) sayFixPrompt("languages")
 }
 
 /** Marker make:lang puts after a string it copied into a locale in English. */

@@ -152,6 +152,7 @@ internal fun registerRouting() {
         Ui.say("$guard asks one question: fill in `allowed` in navigation/guards/$guard.kt, and where it sends everyone else.", Tone.OK)
         if (on.isEmpty()) Ui.say("Put it in front of screens in navigation/routes.kt: behind($guard) { ... }, or `behind $guard` after one route.", Tone.OK)
         else Ui.say("Behind it now: ${on.joinToString { "Routes.${routeName(it)}" }}.", Tone.OK)
+        suggestPrompt("routes \"finish $guard: who may pass, and where the others go\"")
     }
 }
 

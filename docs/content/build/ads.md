@@ -98,6 +98,14 @@ Run it and watch the event box: each ad logs `load`, `success` or `fail`, then `
 | Nothing for that slot at all | The `Ads.` call is missing, or its `show...` switch is `"no"` |
 | No interstitial on the first Export | The pacing skipped it, and the event box says `editor_inter_skip`. Export a few more times |
 
+::: agent
+You wired one ad by hand, so you know what good looks like. Hand over the next one:
+
+```sh
+artisan prompt preview "add a banner at the bottom"
+```
+:::
+
 ## What it affects
 
 A slot reaches further than its screen. Its two keys are in [Remote Config](#/integrations/remote-config) now, so the console

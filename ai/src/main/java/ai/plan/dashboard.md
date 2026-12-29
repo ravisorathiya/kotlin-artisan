@@ -25,7 +25,7 @@ the data has a shape. Nothing is added to the app outside the workspace. A Larav
 ## How it fits
 
 - `commands/Blocks.kt`, `Screens.kt`, `Health.kt`: each list is a function that returns rows. The command prints them, `Dashboard.kt` turns them into JSON.
-- The page is `templates/dashboard/` (`PAGE_FILES`): `index.html` (every page's markup), `app.css` (colours, panels), `graph.js` (layout maths, no Vue), `ui.js`
+- The page is `templates/dashboard/` (`PAGE_FILES`): `index.html` (every page's markup), `app.css` (colours, panels), `graph.js` (layout maths, no Vue), `prompt.js` (the text for an agent, [fix_prompts.md](fix_prompts.md)), `ui.js`
   (icons, phones, map, charts), `app.js` (data, filters, palette). No build step. A new page: a field in `DashboardData`, an entry in `sections`, its
   markup, and its command in `DASHBOARD_SOURCES` (a test checks that the command exists).
 - How to fix an issue: `commands/HealthFix.kt`. Every issue names a `Fault`; `guideFor` turns it into steps with lines of the app's code (OUT, IN, MARK).

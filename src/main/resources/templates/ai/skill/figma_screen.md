@@ -386,3 +386,12 @@ didn't run.
   everywhere. Get the file, or say which font stands in.
 - **Ad slots** in a design are placeholders: the real slot comes from the **wire-ad** skill, and its content will
   never match the picture.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt <screen> "..."` |
+| Commands | `artisan make:screen`, `artisan app:shot` |
+| Prove it | `scripts/figma_compare.py` on a screenshot, `artisan check:strings` |
+| Next to it | [theme.md](theme.md), [feature.md](feature.md), [wire_ad.md](wire_ad.md) |

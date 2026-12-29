@@ -127,3 +127,12 @@ Ads.interThenFinish(this, "detail_back")                 // back press: finish()
 - **The old calls** (`BannerAds.show`, `NativeAds.show`, `Interstitial.show`, `SplashAd.show`) are deprecated: use the
   `Ads.` calls in new code.
 - **Never click your own live ads** while testing.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt ads` (what to fix), `artisan prompt <screen> "..."` |
+| Commands | `artisan make:ads`, `artisan list:placements`, `artisan list:keys` |
+| Prove it | `artisan check:health ads`, `artisan check:events` |
+| Next to it | [wire_ad.md](wire_ad.md), [remote_keys.md](remote_keys.md), [analytics_events.md](analytics_events.md) |

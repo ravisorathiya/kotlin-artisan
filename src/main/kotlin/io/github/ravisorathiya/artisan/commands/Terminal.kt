@@ -219,5 +219,8 @@ private fun checkStaged(ctx: Ctx) {
         return
     }
     issues.forEach { Ui.say("${if (it.error) "x" else "!"} ${it.text}", if (it.error) Tone.BAD else Tone.WARN) }
+    // the same problems as check:events and check:strings: their prompt has the fix
+    if (issues.any { it.error && "event" in it.text }) sayFixPrompt("events")
+    if (issues.any { it.error && it.text.startsWith("String ") }) sayFixPrompt("languages")
     if (issues.any { it.error }) throw CliError("Commit stopped by artisan. Fix the above, or skip once with: git commit --no-verify")
 }

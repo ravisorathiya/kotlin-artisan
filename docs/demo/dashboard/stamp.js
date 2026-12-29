@@ -1,1 +1,1 @@
-window.ARTISAN_STAMP = "f0b6b7780666";
+window.ARTISAN_STAMP = "623839cd5f7f";

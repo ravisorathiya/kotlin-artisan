@@ -1,6 +1,6 @@
 # make:worker
 
-Version: 0.32.0
+Version: 0.33.0
 Workflow: v_0_17
 Summary: `make:worker`: a WorkManager worker + its schedule
 Status: `[ ]`

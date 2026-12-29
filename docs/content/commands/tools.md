@@ -109,6 +109,31 @@ artisan project:update --done       # the .new files are merged and the steps ar
 Files you edited are kept, and your config values never change. The whole walk, and the notes of each version:
 [Keep a Project Up to Date](#/recipes/update).
 
+## prompt
+
+Your agent is only as good as what you tell it. This tells it the files, the skills and the checks, and copies that for you:
+
+```sh
+artisan prompt                                        # asks what it is for
+artisan prompt gallery "add a favourite button"       # a screen and a task
+artisan prompt :domain "move the photo rules here"    # a module and a task
+artisan prompt "add a dark mode switch in settings"   # the whole app and a task
+artisan prompt ads                                    # what is wrong with the ads, and the fix
+artisan prompt release-EVENT_BOX                      # one issue, by its id
+artisan prompt all                                    # everything check:health wants fixed
+```
+
+- **A name** is a screen (`gallery` or `GalleryActivity`), a module, an area of [`check:health`](#/commands/checks#what-to-fix) or an issue. The rest is the task.
+- **Skills** are picked from the words of your task and the parts of the screen, three at most.
+- **At a terminal** it's copied, and you see the first lines. In a pipe, or run by an agent, it prints only the prompt:
+
+```sh
+artisan prompt ads > prompt.md
+```
+
+A generator and a check end with the prompt that comes next, so you rarely have to look this up. The idea behind it:
+[You and Your Agent](#/workspace/agent).
+
 ## install:skills
 
 An agent that doesn't know your project invents its own style. The skills tell it how this one works. This command puts them where

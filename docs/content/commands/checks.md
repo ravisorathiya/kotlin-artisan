@@ -80,6 +80,16 @@ To watch each fix typed into your own code, open the [dashboard](#/recipes/dashb
 
 It only reports. It never stops a build.
 
+Name an area to see only that. To give the fixes to your AI agent, with the lines of your code, use `prompt` with the same names:
+
+```sh
+artisan check:health ads           # release, ads, container, routes, modules, events, languages or code
+artisan prompt all                 # everything to fix, for your agent
+artisan prompt ads                 # one area, or one issue by its id
+```
+
+The notes stay out of a prompt unless you name their area or their id. `check:events` and `check:strings` end with their own prompt when they find something. [You and Your Agent](#/workspace/agent).
+
 ## What the app is made of
 
 Five lists, each read from the code when you ask:

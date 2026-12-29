@@ -29,6 +29,14 @@ artisan check:events           # code and event.md agree
 artisan list:todo              # nothing you meant to fix first
 ```
 
+::: agent
+Everything between you and a release, with the exact lines. The ids only you have, it asks for:
+
+```sh
+artisan prompt release
+```
+:::
+
 ### Flip the two main switches
 
 If you remember one step from this page, make it this one. In `config/app.kt`:

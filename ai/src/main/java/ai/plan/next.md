@@ -6,12 +6,15 @@ repository only. Then update this file for the one after it.
 **Read [direction.md](direction.md) first.** Since 2026-12-02 artisan generates whole setups (a module and its
 wiring), not single items, and every module docs page is a wiring guide.
 
-## Where things stand (2026-12-24)
+## Where things stand (2026-12-29)
 
 Every plan's stage: `artisan list:plans` (or the table in [MASTER_OVERVIEW.md](MASTER_OVERVIEW.md), written from the
 plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/workflow.md](../skill/workflow.md)).
 
-- **Published:** 0.28.0 on 2026-12-28 (`v0.28.0`): `artisan app:dashboard`, `check:health` and five `list:` commands
+- **Published:** 0.29.0 on 2026-12-29 (`v0.29.0`): `artisan prompt`, `$ copy prompt` on the dashboard, and commands, prompts, skills and checks that name
+  each other ([fix_prompts.md](fix_prompts.md)). Its docs: the three characters on the home page ([home_banner.md](home_banner.md)), See It Run at `/run`
+  ([see_it_run.md](see_it_run.md)).
+- Before that: 0.28.0 on 2026-12-28 (`v0.28.0`): `artisan app:dashboard`, `check:health` and five `list:` commands
   ([dashboard.md](dashboard.md)), `artisan project:update` and the `artisan-project-update` skill ([project_update.md](project_update.md)), easier
   questions, and the docs that waited (Build an APK or AAB, usage lines, the dashboard page with its live demo).
 - **Docs in progress** (2026-12-26): [docs_for_the_dev.md](docs_for_the_dev.md). The user reads the tutorial, "Add it to your app" and
@@ -45,7 +48,7 @@ tests from every generator, `:core:foundation:testing`; the user chose JUnit 4 +
 coroutines-test + Robolectric on 2026-12-22), and step 5, `make:ci` + `make:lint`. Ask the user which goes first.
 No version until they ask; CHANGELOG lines under `## Unreleased`.
 
-## Then: make:billing (0.29.0)
+## Then: make:billing (0.30.0)
 
 Plan: [make_billing.md](make_billing.md). `:core:integration:billing`; Premium turns off ads through `.setEnabled { }`
 in the `Bootstrap.setAds { }` block. Its switches go in `config/billing.kt` (`object BillingConfig`). Read
@@ -53,9 +56,9 @@ in the `Bootstrap.setAds { }` block. Its switches go in `config/billing.kt` (`ob
 
 ## After that
 
-0.30.0 [make_update.md](make_update.md) (Play update is in `:core:integration:playstore` and the update dialog now:
-check what's left) → 0.31.0 [make_notify.md](make_notify.md) → 0.32.0 [make_worker.md](make_worker.md) → 0.33.0
-[check_release.md](check_release.md) (a gate in `make:apk` / `make:aab --release`) → 0.34.0 [deps.md](deps.md).
+0.31.0 [make_update.md](make_update.md) (Play update is in `:core:integration:playstore` and the update dialog now:
+check what's left) → 0.32.0 [make_notify.md](make_notify.md) → 0.33.0 [make_worker.md](make_worker.md) → 0.34.0
+[check_release.md](check_release.md) (a gate in `make:apk` / `make:aab --release`) → 0.35.0 [deps.md](deps.md).
 
 Each generator ships with its wiring-guide page. Each version: build → install locally → the user tests → publish
 only when the user says so ([../skill/release.md](../skill/release.md), stages in

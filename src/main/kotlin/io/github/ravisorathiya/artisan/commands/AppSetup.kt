@@ -603,7 +603,7 @@ internal fun registerAppSetup() {
     Registry.add(
         "make:app", "make:app [--color <name|#RRGGBB>] [--multi|--single] [--no-verify]",
         "A whole app on a fresh project: :config and 11 core modules by layer, a theme from one colour, Splash, Language, Main and Settings screens and the :ai workspace, wired",
-    ) { makeApp(it) }
+    ) { makeApp(it); suggestPrompt("main \"what the first screen should show\"") }
 }
 
 /** One app module (today's make:app) or many: --multi / --single, else asked (Enter = one), else (no terminal) one. */

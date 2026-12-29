@@ -18,6 +18,7 @@ in the lane. artisan is that wheel for an Android project.
 | The driver | You, a teammate, or an agent (Claude Code, Codex, Cursor) |
 | The steering wheel | The generators (`make:*`): the shape and the place of every file |
 | The lane markings | The [conventions](#/architecture/conventions): five files per screen, `logDebug`, `?attr/app*` colours |
+| The address you type in | [`artisan prompt`](#/workspace/agent): where to go, said once, with the street and the number |
 | The GPS voice | The [agent skills](#/workspace/skills): the next turn, in plain words |
 | The dashboard | [`app:dashboard`](#/recipes/dashboard): the whole app on one page, and a light for each thing to fix |
 

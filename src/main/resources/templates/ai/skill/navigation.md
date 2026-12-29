@@ -83,3 +83,12 @@ infix words (`opens`, `needs`, `onlyWhen`, `behind`), no `::class.java`, columns
 - A name in `Routes.kt` with no line in routes.kt: `artisan route:list` shows it in yellow.
 - An older app keeps `route(Routes.X, XActivity::class.java)` in App.kt; artisan writes that form there. Guards,
   `needs` and `onlyWhen` need navigation/routes.kt (make:app 0.27+).
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt routes` (what is broken), `artisan prompt <screen> "..."` |
+| Commands | `artisan route:list`, `artisan make:feature`, `artisan make:guard` |
+| Prove it | `artisan check:health routes` |
+| Next to it | [feature.md](feature.md), [flags.md](flags.md) |

@@ -313,3 +313,12 @@ logcat `RemoteConfigAudit` lists the keys, a test ad loads with the "Ad" badge, 
   a reload call `replay()`, not `animateItems()` again.
 - **`pressScale` / `pressBounce` take the view's `OnTouchListener`.** A view with its own touch listener can't
   have both; clicks and long clicks are untouched.
+
+## Connected
+
+| | |
+|---|---|
+| Start from | `artisan prompt "..."` |
+| Commands | `artisan about`, `artisan list:bindings` |
+| Prove it | `artisan check:health` |
+| Next to it | [app_map.md](app_map.md), [firebase_module.md](firebase_module.md), [container.md](container.md) |
