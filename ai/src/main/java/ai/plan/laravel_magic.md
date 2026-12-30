@@ -361,6 +361,8 @@ getInstance()" can't be swapped out.
 
 ## 6. Testing that feels like Pest, on Android's own JUnit: `artisan test`, tests from every generator
 
+**Moved (2026-12-30):** built in [testing.md](testing.md), which decides. What follows is the design it started from.
+
 **Decided 2026-12-22: JUnit 4, not Kotest.** Kotest runs only on the JVM. Robolectric (ViewModels on `Application`,
 Activities), `androidTest` (`AndroidJUnitRunner`) and Compose rules all need JUnit 4, so Kotest would mean two styles
 in every project, JUnit 5 + vintage engine in every module, an IDE plugin for the run icons, and a style agents write

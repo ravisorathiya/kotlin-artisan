@@ -4,3 +4,5 @@ root src/main/AndroidManifest.xml
 src Network.kt
 src ApiResult.kt
 src SafeCall.kt
+test SafeCallTest.kt
+test ApiResultTest.kt

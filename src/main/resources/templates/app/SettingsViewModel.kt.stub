@@ -3,14 +3,17 @@ package {{APP}}.feature.settings
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import {{APP}}.base.BaseViewModel
-import {{APP}}.prefs.AppPrefs
 import {{APP}}.firebase.events.firebaseEvent
 import kotlinx.coroutines.flow.update
+import kotlin.reflect.KMutableProperty0
 
-/** The saved settings shown on the Settings screen: the theme (the language is AppLanguage's). */
-class SettingsViewModel : BaseViewModel<SettingsState, SettingsAction, Nothing>(
-    SettingsState(themeMode = AppPrefs.theme)
-) {
+/**
+ * The saved settings shown on the Settings screen: the theme (the language is AppLanguage's).
+ * [savedTheme] is where the theme is kept: `AppPrefs::theme` in the app, a plain variable in a test.
+ */
+class SettingsViewModel(
+    private val savedTheme: KMutableProperty0<Int>,
+) : BaseViewModel<SettingsState, SettingsAction, Nothing>(SettingsState(themeMode = savedTheme.get())) {
 
     override fun onAction(action: SettingsAction) {
         when (action) {
@@ -21,7 +24,7 @@ class SettingsViewModel : BaseViewModel<SettingsState, SettingsAction, Nothing>(
                     else -> "system"
                 }
                 firebaseEvent("settings_theme_set", bundleOf("theme" to name))
-                AppPrefs.theme = action.mode // applied by the screen (AppTheme.switchTo)
+                savedTheme.set(action.mode) // applied by the screen (AppTheme.switchTo)
                 _state.update { it.copy(themeMode = action.mode) }
             }
         }

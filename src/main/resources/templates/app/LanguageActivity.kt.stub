@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.activity.addCallback
-import androidx.activity.viewModels
 import androidx.core.os.bundleOf
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -27,6 +26,7 @@ import {{APP}}.common.ui.onClick
 import {{APP}}.base.BaseActivity
 import {{APP}}.base.Insets
 import {{APP}}.base.ScreenConfig
+import {{APP}}.base.vm.screenViewModel
 import {{APP}}.base.nav.Navigator
 import {{APP}}.base.nav.Routes
 import {{APP}}.prefs.AppPrefs
@@ -54,7 +54,7 @@ class LanguageActivity : BaseActivity() {
         get() = super.screenConfig.copy(showAppOpenAd = false, insets = Insets.NONE)
 
     private lateinit var binding: ActivityLanguageBinding
-    private val viewModel: LanguageViewModel by viewModels()
+    private val viewModel by screenViewModel { LanguageViewModel(inUse = AppLanguage.current()) }
     private val fromSplash get() = intent.getBooleanExtra(EXTRA_FROM_SPLASH, false)
     private val adapter = Adapter()
 

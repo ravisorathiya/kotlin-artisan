@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "io.github.ravisorathiya"
-version = "0.29.0"
+version = "0.30.0"
 
 repositories {
     mavenCentral()
@@ -29,6 +29,8 @@ kotlin {
 application {
     applicationName = "kotlin-artisan"
     mainClass = "io.github.ravisorathiya.artisan.MainKt"
+    // the terminal library loads native code: Java 24 and up warn about it on every command
+    applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
 }
 
 // A second launcher named `artisan`, next to `kotlin-artisan`, in bin/.
@@ -37,6 +39,7 @@ val artisanScripts = tasks.register<CreateStartScripts>("artisanStartScripts") {
     mainClass = application.mainClass
     outputDir = layout.buildDirectory.dir("artisan-scripts").get().asFile
     classpath = tasks.startScripts.get().classpath
+    defaultJvmOpts = listOf("--enable-native-access=ALL-UNNAMED")
 }
 distributions.main {
     contents {
@@ -57,6 +60,10 @@ tasks.jar {
 
 tasks.test {
     useJUnitPlatform()
+    // the docs tests read these: a change there runs the tests again
+    inputs.files(fileTree("docs"), fileTree("ai/src/main/java/ai") { include("**/*.md") }, "README.md", "CHANGELOG.md", "CLAUDE.md")
+    // each test class works in its own temp folder, so classes run side by side
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 3).coerceIn(1, 4)
 }
 
 // The docs' generated parts and new pages (src/test/.../DocsTables.kt; not shipped).

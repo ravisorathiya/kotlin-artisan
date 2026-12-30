@@ -1,0 +1,23 @@
+package {{PKG}}.domain
+
+import kotlinx.coroutines.delay
+import java.io.IOException
+
+/**
+ * A [{{Name}}Repository] for tests: [item] is what it gives, [fails] makes it fail, [takes] makes it slow, [calls] is what it
+ * was asked. A new function in the interface gets its line here.
+ */
+class Fake{{Name}}Repository(
+    var item: {{Name}}Item = {{Name}}Item(id = 1, title = "{{Title}}"),
+) : {{Name}}Repository {
+    var fails = false
+    var takes = 0L
+    val calls = mutableListOf<String>()
+
+    override suspend fun load(): {{Name}}Item {
+        calls += "load"
+        delay(takes)
+        if (fails) throw IOException("the fake was told to fail")
+        return item
+    }
+}

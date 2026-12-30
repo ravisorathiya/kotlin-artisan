@@ -27,6 +27,20 @@ artisan make:lang hi ar de        # every language at once
 
 It's written in Kotlin and runs anywhere a JDK runs: Windows, macOS and Linux.
 
+## Why it exists
+
+A good Android architecture pays off for years: you find things, you test them, and a change stays small. It also asks for two things before it gives you anything back:
+
+| It asks you to | Which means | With artisan |
+|---|---|---|
+| **Learn it** | Modules, a ViewModel, state and events, a container, routes. It takes months to know which goes where, and why. | It's right from the first command. You learn it by reading your own app. |
+| **Type it** | One new screen is five classes, a layout, a test and a route, before the first line that is yours. Then the next screen. | One command, the same every time. |
+
+So people skip it. The first app gets everything in one Activity, and a year later nobody dares to touch it. That's not laziness: the price comes on day one, and the
+reward comes much later.
+
+**That's artisan's purpose: it takes the price away and leaves you the architecture.** The code it writes is yours, in your project, so nothing is hidden from you while you learn.
+
 ## Think it, then `artisan` it
 
 Before you create a file by hand, ask artisan. There's a verb for most of what you do in a day:

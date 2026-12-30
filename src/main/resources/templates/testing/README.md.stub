@@ -1,0 +1,38 @@
+# :core:platform:testing
+
+What the tests of a screen need. Only tests use it: `testImplementation(project(":core:platform:testing"))`. Nothing here goes into the app.
+
+```kotlin
+class EditorViewModelTest {
+    private val repo = FakeEditorRepository()
+
+    @get:Rule val screen = ScreenRule { handle -> EditorViewModel(handle, repo) }
+
+    @Test
+    fun `a failed load can be tried again`() = screen.test {
+        repo.fails = true
+        start()
+        assertThat(state.error).isNotNull()
+
+        repo.fails = false
+        send(EditorAction.Refresh)
+        assertThat(state.error).isNull()
+    }
+}
+```
+
+The ViewModel is made with the same constructor the Activity uses. The app passes the real repository, the test passes a fake. No container, no phone.
+
+| In a test | What it is |
+|---|---|
+| `start()` / `stop()` | the screen shows (the ViewModel loads) / goes out of sight |
+| `send(action)` | the user did something |
+| `state`, `nextEvent()`, `noEvent()` | what the screen draws, the next one-time event, none left |
+| `after(millis)` | time goes by, with no real waiting |
+| `rotate()` | the phone turns: the same ViewModel |
+| `restore()` | Android closed the app in the background: a new ViewModel with what `handle` kept |
+| `ScreenRule { ... }.extras("id" to 7L)` | what the Intent brought |
+| `withEach("", " ") { ... }` | one check, many values; a failure names the value |
+
+It brings JUnit 4, Truth (`assertThat`), Turbine and coroutines-test. Run the tests with `artisan test`
+(or `./gradlew testDebugUnitTest`).

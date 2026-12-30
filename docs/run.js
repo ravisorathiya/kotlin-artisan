@@ -32,6 +32,7 @@ const RUN_GROUPS = [
     { cmd: 'app:logcat GlobalFirebaseEventNameTag', say: 'Only the log lines you care about: here, every event.', page: '/commands/phone#logcat' },
   ] },
   { id: 'check', name: 'Check', about: 'Find what\'s missing', cmds: [
+    { cmd: 'test editor', say: 'The feature\'s tests, without a phone: what passed, what failed and why.', page: '/commands/checks#test' },
     { cmd: 'check:health', say: 'Everything to fix before a release, in one list.', page: '/commands/checks#what-to-fix' },
     { cmd: 'check:strings', say: 'Which words are still not translated, and where.', page: '/commands/checks#translations' },
     { cmd: 'check:events', say: 'Events the code sends that nobody wrote down.', page: '/commands/checks#analytics-events' },

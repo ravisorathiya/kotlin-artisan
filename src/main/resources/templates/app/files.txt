@@ -80,3 +80,6 @@ res values/ads_overrides.xml
 res values/app_styles.xml
 res values/themes.xml
 res values-night/themes.xml
+test feature/splash/SplashViewModelTest.kt
+test feature/language/LanguageViewModelTest.kt
+test feature/settings/SettingsViewModelTest.kt

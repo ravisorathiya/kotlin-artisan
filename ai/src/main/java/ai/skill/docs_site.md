@@ -2,6 +2,7 @@
 
 Use it for any page in `docs/`: the GitHub Pages site, Vue 3 + Tailwind, both served from `docs/`. The site draws a page
 from its Markdown. Search engines read `docs/<section>/<page>/index.html`, which `cd site && npm run pages` writes from it.
+Fonts: Instrument Sans for text, JetBrains Mono for code, both copied into `docs/vendor/` by `site/vendor.js`.
 
 ## Shape
 
@@ -51,10 +52,17 @@ from its Markdown. Search engines read `docs/<section>/<page>/index.html`, which
      concept and the fingers learn it together. No command for it? No section.
   - It replaces the explanation, it doesn't come on top. Once at the top, at most once more in Takeaways; tables stay plain.
   - It must be true to the code: check the template. One world for all pages, the phone and its apps; "Where does this go?" in Building Blocks lists the pictures.
+  - `workspace/agent.md` is the exception: two pictures and a drawing (the user, 2026-12-30). **artisan is not between the developer and the agent.** The developer is in the middle, artisan in one hand, the agent in the other, and uses both directly. **The three connect and complete each other:** your idea, artisan's base, the agent's new part, and those two know each other too. The two thumbs of a game say that; the pizza says who does which work. No strings, bridges or go-betweens.
   - No picture for commands, recipes, installation, or a page that already has a story.
-- **The home page's banner** is `docs/home.js`: a developer, artisan and an agent at one desk. `FRIENDS` holds the six beats (caption, command,
+- **The home page's banner** is `docs/home.js`: you in the middle with your phone, artisan on one side, your agent on the other (the user, 2026-12-30). `FRIENDS` holds the six beats (caption, command,
   output). The player only sets `data-beat`; the `.fr-*` rules in `docs/style.css` give each thing its place per beat. A new beat needs both. Output
-  lines are what artisan really prints. Things go from hand to hand through artisan: that's the message, keep it.
+  lines are what artisan really prints. Both build into your phone, you hand over the prompt yourself, and artisan's note goes straight to the agent. The message: artisan does what repeats and the structure, so nobody explains the architecture to an agent. Say it honestly: an agent could build all of it, but not everyone can teach it a good architecture. artisan fills that gap (the user, 2026-12-30). Its purpose in two words, *learn* and *type*: a good architecture has a learning curve and a lot of repeating boilerplate, and artisan takes both (`guide/introduction.md`, Why it exists).
+- **Under it, a file per tab** (the user, 2026-12-30: like Laravel's old home page): `SHOWCASE` in `docs/home.js`, from `make:app` to the test. Each snippet is what
+  artisan writes, shortened. A template changed: change its tab too.
+  Seventeen tabs, in the order you build. They tell one story: the same gallery, and each sentence picks up the one before (Domain makes a promise, Data keeps it, the
+  Container joins the two, the Test proves it). A new tab needs an icon (one 24 x 24 line path) and at most 16 lines of code.
+  Beside the code is the project's folder tree, like Android Studio. It teaches where things live: the seven top folders never move, only the open file's branch unfolds, and a
+  click on a file opens it. A screen always shows its five files (Action, ViewModel, State, Event, Activity); the ones without a job of their own are in `SHOWCASE_FILES`. **No click finds nothing** (the user, 2026-12-30): the tree is built only from files that have code, a click opens the file in a tab of its own, after the tab in `under`, and it stays; a click on an open folder folds it. `SHOWCASE_ORDER` is only the order of the rows. A new file in the tree = its code in `SHOWCASE_FILES`. A test shows its terminal under the code (`run`): exactly what `artisan test` prints, so `testLines` or `testSummary` in `Testing.kt` changed = change `printed()` too. The Test tab can also fail, and its line lights up. Keep that code within nine lines or it scrolls. Icons are Material style, drawn here, and a branch takes its folder's colour. A tab is a bordered pill in the colour of its folder. The tree's background is flat, no gradient (the user's choice). Every module shows its `src/main`, and a test sits in `src/test`, never beside the code. The Switches tab can be flipped (`switches`): the code, the phone and the sentence follow, with the real names from `config/`. No command, no "next" there (the user found that ugly).
 - **See It Run** (`/run`, the header's `>_` button) is `docs/run.js`: `RUN_GROUPS`, one group per job. A command there needs a demo in `DEMOS` (`docs/live.js`), one plain
   sentence and a page to read more. It has no Markdown and no sidebar entry. After a change: `npm run pages`.
 - **artisan pairs with AI, never against it** (the user, 2026-12-29): artisan makes the base (what repeats, by command), the agent adds the toppings (what is only this app). The message is on the Introduction, the README and `workspace/agent.md`. Elsewhere a reminder:
@@ -67,6 +75,9 @@ from its Markdown. Search engines read `docs/<section>/<page>/index.html`, which
 - **Tables and code, like Tailwind's docs:** no box and no grey chip, only thin lines; the code carries the colour. `--code-a` (sky) is
   for names: a table's first column, a command, the code beside a story. `--code-b` (violet) is for values: the other columns, options. So
   put the thing the reader looks up in the first column. `code` in a sentence is ink, a little bolder. No box around a story, a flow or a tree either.
+- **The docs build muscle memory** (the user, 2026-12-30): the reader meets the same thing again until the fingers know it. So: the same app, the same feature, the same names
+  and the same words for the same idea on the home page, in the concept page, the tutorial and See It Run. Before writing a new example, look for the one that exists. A new page
+  that needs new names is probably teaching two things.
 - **Phases:** Install → Create → Build → Connect → Check → Ship → Update, above each page's title (`PHASES` in `docs/app.js`). A new page
   outside `basics/`, `architecture/` and `integrations/` goes in its phase's `pages`, unless it belongs to none.
 - **Search:** every page has a line in `SEO` (`docs/app.js`): a title and a description in the words people type into Google.

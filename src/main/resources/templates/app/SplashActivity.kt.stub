@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.addCallback
-import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -18,6 +17,8 @@ import {{APP}}.ads.app.ActivityStack
 import {{APP}}.ads.preload.preload
 import {{APP}}.base.BaseActivity
 import {{APP}}.base.ScreenConfig
+import {{APP}}.base.vm.screenViewModel
+import {{APP}}.prefs.AppPrefs
 import {{APP}}.base.nav.Navigator
 import {{APP}}.base.nav.Routes
 import {{APP}}.databinding.ActivitySplashBinding
@@ -41,7 +42,7 @@ class SplashActivity : BaseActivity() {
         get() = super.screenConfig.copy(showAppOpenAd = false)
 
     private lateinit var binding: ActivitySplashBinding
-    private val viewModel: SplashViewModel by viewModels()
+    private val viewModel by screenViewModel { SplashViewModel(languageDone = AppPrefs.languageDone) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // system splash (AppTheme.Splash) until the first frame, then this loading screen while the ad step runs

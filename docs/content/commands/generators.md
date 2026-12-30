@@ -28,12 +28,13 @@ artisan make:app --single           # one app module, no question
 
 It needs a new Android Studio project ("Empty Views Activity"). When it's done, and has built the app to be sure, you have:
 
-- **The modules.** `:config` and 11 core modules in 3 layers: [the structure](#/architecture/structure).
+- **The modules.** `:config` and 12 core modules in 3 layers: [the structure](#/architecture/structure).
 - **Four connected screens.** Splash, Language, Main and Settings, and the force-update dialog.
 - **A theme from your colour**, the brand the same in light and dark: [Theme](#/basics/theme).
 - **One line that starts it all.** `App.kt` says `Bootstrap.inject(this)`. The steps are in `boot/`, one file per concern:
   [the lifecycle](#/architecture/lifecycle).
 - **The `:ai` workspace**, so an agent knows the project from the first day.
+- **Tests that pass.** The last thing you see is the new app's own tests, all green, before you wrote a line: [test](#/commands/checks#test).
 
 It also makes a few choices for you. They're easy to change, and good to know about:
 
@@ -43,10 +44,10 @@ It also makes a few choices for you. They're easy to change, and good to know ab
 | No ad on Settings | People go there to fix something, not to look around |
 | Backup is off | A reinstall starts clean, with no old prefs. See `backup_rules.xml` and `data_extraction_rules.xml` |
 | Plain HTTP only to the More Apps and remote servers | `network_remote_config.xml` |
-| compileSdk and targetSdk 36, minSdk 26 | In the app's build file |
-| Kotlin 2.4.21, when the project's is older | The newest Firebase libraries need it. A newer one is kept |
+| compileSdk and targetSdk 37, minSdk 28 | In the app's build file |
+| Kotlin 2.5.0, when the project's is older | The newest Firebase libraries need it. A newer one is kept |
 
-`--no-verify` skips the build at the end.
+`--no-verify` skips the build at the end, and the tests with it. `--no-test` skips only the tests.
 
 After the colour it asks **Multi-module?** Enter means no, and everything above lands in `:app`. Say yes when the app will grow
 features that shouldn't know each other. Then `:app` is only the launcher, Main moves to `:feature:main`, and `:domain` and

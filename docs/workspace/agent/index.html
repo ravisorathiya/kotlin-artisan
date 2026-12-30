@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/workspace/agent.md dd170097d8fc -->
+  <!-- written by site/pages.js from content/workspace/agent.md e8d3428b926e -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Use an AI agent on your Android app · kotlin-artisan</title>
@@ -40,14 +40,31 @@
   </style>
 
   <!-- tailwind.css and vendor/ are built by site/ (npm run build). tailwind.css stays after style.css: its utilities win -->
-  <link rel="preload" href="../../vendor/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../vendor/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../vendor/fonts.css">
   <link rel="stylesheet" href="../../style.css">
   <link rel="stylesheet" href="../../assets/tailwind.css">
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
 <noscript>
-  <main class="doc prose"><h1 id="you-and-your-agent">You and Your Agent</h1><div class="custom-block tip"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">Artisan makes the base. Your agent adds the toppings.</p>
+  <main class="doc prose"><h1 id="you-and-your-agent">You and Your Agent</h1><div class="picture"><p class="picture-label">Picture this</p>
+
+<p>You play a game on your phone. You know where to go, one thumb walks, the other one aims. Each does what the other two can&#39;t. Alone, none of them gets far.
+Together, you win.</p>
+</div>
+
+
+<p>You&#39;re the player. In one hand you have <strong>artisan</strong>, in the other <strong>your agent</strong>. You use each one directly, and the three of you build one app: yours.</p>
+<figure class="hands">
+
+</figure>
+
+<p><strong>The three complete each other.</strong> You know what the app should be. artisan knows how it&#39;s built, the same way every time. Your agent writes what nobody has written
+before. And those two know each other: artisan writes the prompt your agent reads, and your agent runs the commands artisan has.</p>
+<p><strong>So you never explain your architecture to an agent.</strong> What repeats and what gives the app its structure is there already, made by a command. Your agent finds the
+screen, the ViewModel and the route where they always are, and you only say what&#39;s new.</p>
+<h2 id="the-base-and-the-toppings">The base and the toppings</h2><p>So which hand for which job? Some of the work is the same in every app:</p>
+<div class="custom-block tip"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">Artisan makes the base. Your agent adds the toppings.</p>
 
 <p>The work that repeats in every app is a command. What makes it <em>your</em> app goes to your AI agent.</p>
 </div></div>
@@ -63,8 +80,12 @@ slip tells the kitchen, the recipe says how, and you look in the box before you 
 
 <p>The base is a <strong>command</strong>. The order slip is the <strong>prompt</strong>, the recipe is a <strong>skill</strong>, and the look in the box is the <strong>check</strong>. Your agent is the cook who does the
 toppings.</p>
-<h2 id="the-problem">The problem</h2><p>An agent can do the heavy lifting too: write the ads module, wire Firebase, copy every text into eleven languages. But you&#39;ve done that work in every app, and the
-agent starts from zero each time. It costs you time and tokens, and it comes out a little different in each app. That&#39;s asking the cook to invent dough.</p>
+<h2 id="the-problem">The problem</h2><p>Let&#39;s be honest: an agent could build everything artisan gives you. The modules, the ads, Firebase, eleven languages, all of it.</p>
+<p>But somebody has to teach it the architecture first. Where does a screen live? Who may talk to the database? What happens when the phone turns? To explain that well, you
+need to have built a few apps, and lived with the mistakes. Not everyone has, and nobody should have to before their first good app. <strong>artisan fills that gap:</strong> the
+architecture is there from the first command.</p>
+<p>And if you do know it, there&#39;s still the boilerplate: five classes, a layout, a test and a route for every screen. It&#39;s the same each time, and the agent writes it from zero
+each time. It costs you time and tokens, and it comes out a little different. That&#39;s asking the cook to invent dough.</p>
 <p>Then there&#39;s the part you do want from it. You type &quot;add a favourite button to the gallery&quot;. The agent doesn&#39;t know your app yet, so it searches: which file is the gallery, how are
 screens built here, where does saved data go? It reads twenty files to change two. What it can&#39;t find, it guesses.</p>
 <p>So artisan does the first part with a command, and makes the second part easy: it reads your code and tells your agent what it needs to know.</p>
@@ -152,6 +173,7 @@ the other&#39;s job.</p>
       <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
       <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
       <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/batteries/">Add a Battery</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
       <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
@@ -262,7 +284,7 @@ the other&#39;s job.</p>
             </h1>
             <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
             <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-              One command turns a new Android Studio project into a whole app: eleven core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
+              One command turns a new Android Studio project into a whole app: twelve core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
             </p>
             <div class="mt-8 flex flex-wrap gap-3">
               <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
@@ -289,10 +311,17 @@ the other&#39;s job.</p>
       <section class="mx-auto max-w-6xl px-6 pb-16 pt-4 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl">Artisan makes the base. Your agent adds the toppings.</h2>
         <p class="mx-auto mt-3 max-w-2xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-          Three friends, one app. artisan sits between you and your AI: it does the work that repeats, hands over the rest, and checks what comes back.
+          Three friends, one app. artisan does what repeats and sets the structure, so you never explain your architecture to your agent. It writes what's new, and you decide what it becomes.
         </p>
         <friends-banner></friends-banner>
         <p class="mt-6 text-sm"><a :href="href('/workspace/agent')" class="font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How the three work together →</a></p>
+      </section>
+
+      <!-- one feature, a file per tab: SHOWCASE in home.js -->
+      <section class="mx-auto max-w-6xl px-6 pb-20 pt-4">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl">Code it like your next big thing</h2>
+        <p class="mx-auto mb-9 mt-3 max-w-2xl text-center text-lg leading-relaxed text-slate-600 dark:text-slate-400">From <code>make:app</code> to a tested app, one file at a time: the code artisan writes, and the few lines you add.</p>
+        <code-showcase></code-showcase>
       </section>
 
       <!-- install -->

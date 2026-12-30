@@ -6,12 +6,16 @@ repository only. Then update this file for the one after it.
 **Read [direction.md](direction.md) first.** Since 2026-12-02 artisan generates whole setups (a module and its
 wiring), not single items, and every module docs page is a wiring guide.
 
-## Where things stand (2026-12-29)
+## Where things stand (2026-12-30)
 
 Every plan's stage: `artisan list:plans` (or the table in [MASTER_OVERVIEW.md](MASTER_OVERVIEW.md), written from the
 plan files). Change a stage with `artisan plan:set <plan> <stage>` ([../skill/workflow.md](../skill/workflow.md)).
 
-- **Published:** 0.29.0 on 2026-12-29 (`v0.29.0`): `artisan prompt`, `$ copy prompt` on the dashboard, and commands, prompts, skills and checks that name
+- **Published:** 0.30.0 on 2026-12-30 (`v0.30.0`): generated code comes with passing tests, `artisan test` live by name, prompts for a failure, the dashboard's Tests page, the
+  release gate, the new battery skill, the docs home's code tabs ([testing.md](testing.md)).
+- **Next, first open item:** stage 3 of [testing.md](testing.md), the 207 edge cases: `templates/ai/test/`, `list:cases`, `test:set`, the skill `edge-cases`. Ask if a release
+  build should stop on an open P0 case (assumed: no, it only lists them).
+- Before that: 0.29.0 on 2026-12-29 (`v0.29.0`): `artisan prompt`, `$ copy prompt` on the dashboard, and commands, prompts, skills and checks that name
   each other ([fix_prompts.md](fix_prompts.md)). Its docs: the three characters on the home page ([home_banner.md](home_banner.md)), See It Run at `/run`
   ([see_it_run.md](see_it_run.md)).
 - Before that: 0.28.0 on 2026-12-28 (`v0.28.0`): `artisan app:dashboard`, `check:health` and five `list:` commands

@@ -1,0 +1,91 @@
+package {{APP}}.feature.splash
+
+import {{APP}}.config.LanguageConfig
+import {{APP}}.config.SplashConfig
+import {{APP}}.testing.ScreenRule
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+
+/** The first thing every user sees: it must always go on, to the right screen, once. */
+class SplashViewModelTest {
+    private var languageDone = true
+    private lateinit var splash: SplashViewModel
+
+    @get:Rule
+    val screen = ScreenRule { SplashViewModel(languageDone, clock).also { splash = it } }
+
+    /** Longer than the bar's run to the end and the shortest splash. */
+    private val done = 500 + SplashConfig.MIN_MILLIS
+
+    @Test
+    fun `a new user goes to the language screen, when it is on`() {
+        languageDone = false
+        val next = if (LanguageConfig.SHOW_FIRST_LAUNCH) SplashDestination.LANGUAGE else SplashDestination.MAIN
+        screen.test {
+            splash.start(3_000)
+            send(SplashAction.AdStepDone)
+            after(done)
+            assertThat(nextEvent()).isEqualTo(SplashEvent.Go(next))
+        }
+    }
+
+    @Test
+    fun `a returning user goes to main`() = screen.test {
+        splash.start(3_000)
+        send(SplashAction.AdStepDone)
+        after(done)
+        assertThat(nextEvent()).isEqualTo(SplashEvent.Go(SplashDestination.MAIN))
+        assertThat(state.preloadLanguageAd).isFalse()
+    }
+
+    @Test
+    fun `the bar moves while loading and never fills before the ad is done`() = screen.test {
+        start()
+        splash.start(3_000)
+        after(1_000)
+        assertThat(state.progress).isGreaterThan(0)
+        after(60_000)
+        assertThat(state.progress).isLessThan(1_000)
+        noEvent()
+    }
+
+    @Test
+    fun `the bar holds while the ad is open`() = screen.test {
+        start()
+        splash.start(3_000)
+        after(500)
+        send(SplashAction.AdShowing)
+        val held = state.progress
+        after(10_000)
+        assertThat(state.progress).isEqualTo(held)
+        noEvent()
+    }
+
+    @Test
+    fun `closing the ad goes on, one time only`() = screen.test {
+        splash.start(3_000)
+        send(SplashAction.AdShowing)
+        send(SplashAction.AdClosed)
+        send(SplashAction.AdStepDone) // both arrive when an ad closes
+        after(done)
+        assertThat(nextEvent()).isInstanceOf(SplashEvent.Go::class.java)
+        after(done)
+        noEvent()
+    }
+
+    @Test
+    fun `an ad step that ends before the bar starts goes on, one time only`() = screen.test {
+        send(SplashAction.AdClosed)
+        send(SplashAction.AdStepDone)
+        after(done)
+        assertThat(nextEvent()).isInstanceOf(SplashEvent.Go::class.java)
+        noEvent()
+    }
+
+    @Test
+    fun `turning the phone does not start the splash again`() = screen.test {
+        assertThat(splash.start(3_000)).isTrue()
+        assertThat(splash.start(3_000)).isFalse()
+    }
+}

@@ -62,7 +62,7 @@ class Ctx(args: List<String>, val cwd: File = File(System.getProperty("user.dir"
 
         /** Options that take the next word as their value. */
         val VALUE_OPTIONS = setOf("--module", "--package", "--since", "--screen", "--from", "--path", "--ui", "--color",
-            "--kind", "--values", "--type", "--when", "--doc", "--tables", "--columns", "--name", "--on", "--needs")
+            "--kind", "--values", "--type", "--when", "--doc", "--tables", "--columns", "--name", "--on", "--needs", "--filter")
     }
 }
 

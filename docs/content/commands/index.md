@@ -30,7 +30,7 @@ Plain `artisan` searches all of these as you type, by name, word, initials or de
 
 | Command | What it does |
 |---|---|
-| `make:app [--color <name\|#RRGGBB>] [--multi\|--single] [--no-verify]` | A whole app on a fresh project: :config and 11 core modules by layer, a theme from one colour, Splash, Language, Main and Settings screens and the :ai workspace, wired |
+| `make:app [--color <name\|#RRGGBB>] [--multi\|--single] [--no-verify] [--no-test]` | A whole app on a fresh project: :config and 12 core modules by layer, a theme from one colour, Splash, Language, Main and Settings screens and the :ai workspace, wired |
 | `make:feature [name] [--layers] [--context] [--needs id,...]` | A feature: its module (or a package in a single-module app) with Activity, ViewModel, State, Action, Event and layout, wired with a route |
 | `make:screen [name] [--module <path>] [--context] [--route] [--needs id,...]` | A screen in a module you pick: Activity, ViewModel, State, Action, Event and layout, with its manifest entry |
 | `make:pipe [name] [--kind on-off\|one-of\|several\|value\|none] [--values A,B] [--type Long] [--when onCreate] [--doc text]` | A screen behaviour: a ScreenConfig setting, its pipe in the pipeline module, and its line in pipeline.kt |
@@ -50,8 +50,8 @@ Plain `artisan` searches all of these as you type, by name, word, initials or de
 
 | Command | What it does |
 |---|---|
-| `make:apk [--release\|--debug] [--install]` | Debug or release APK into the :ai release/ folder (signing key there too), then install it |
-| `make:aab [--release\|--debug] [--install]` | Play Store bundle into the :ai release/ folder, + a universal APK to install |
+| `make:apk [--release\|--debug] [--install] [--skip-tests]` | Debug or release APK into the :ai release/ folder (signing key there too), then install it |
+| `make:aab [--release\|--debug] [--install] [--skip-tests]` | Play Store bundle into the :ai release/ folder, + a universal APK to install |
 | `bump [patch\|minor\|major\|code]` | Raise versionName / versionCode in the app build file and start the workflow folder |
 
 ### Plan the work
@@ -124,6 +124,7 @@ More in [Phone](#/commands/phone).
 
 | Command | What it does |
 |---|---|
+| `test [feature\|group\|class] [--filter <text>] [--compact]` | Run the tests on this computer: every test by name, passed or failed, and why it failed. --compact: a line per feature |
 | `check:health [area\|issue]` | Everything to fix in one list: release switches, ad ids, routes, events, languages, modules, big files |
 | `check:strings [lang] [-v]` | Missing/extra translations per module and language |
 | `check:events` | firebaseEvent calls in the code vs event.md, both ways, plus names that break the rules |
@@ -221,7 +222,7 @@ More in [Open, Build, Tools](#/commands/tools).
 
 | Command | What it does |
 |---|---|
-| `prompt [screen\|module\|area\|issue\|all] ["task"]` | A prompt for your AI agent, copied: the files, the skills and the checks for a task, or the exact fix of an issue |
+| `prompt [screen\|module\|area\|issue\|tests\|all] ["task"]` | A prompt for your AI agent, copied: the files, the skills and the checks for a task, or the exact fix of an issue |
 | `install:skills [--agent claude\|codex\|cursor] [--all]` | Install the project's agent skills (Claude Code, Codex / AGENTS.md, Cursor) for the modules it has, so agents use them |
 
 ### Set up a project

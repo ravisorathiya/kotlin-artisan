@@ -33,7 +33,7 @@ internal class PromptRule(val text: String, val needs: String = "", val group: B
 @Serializable
 internal class PromptParts(val head: String, val rules: List<PromptRule>)
 
-private fun appTitle(p: Project): String =
+internal fun appTitle(p: Project): String =
     (runCatching { appName(p) }.getOrNull() ?: p.root.name) + p.packageName?.let { " ($it)" }.orEmpty()
 
 private const val READ_ON = "artisan read this from the code on {time}. If a line has moved, find it by its text."
@@ -72,7 +72,7 @@ internal val AREA_SKILLS = mapOf(
 )
 
 /** Where the project keeps a skill: an agent's own folder, else the :ai workspace. Null: it has no copy. */
-private fun skillPath(p: Project, name: String): String? {
+internal fun skillPath(p: Project, name: String): String? {
     val s = AGENT_SKILLS.first { it.name == name }
     val places = SkillAgent.entries.map { it.file(p.root, s) } + listOfNotNull(p.notes?.dir?.let { File(it, "skill/${s.template}.md") })
     return places.firstOrNull { it.isFile }?.let { p.rel(it) }
@@ -393,14 +393,20 @@ private fun handOver(text: String) {
 
 internal fun registerPrompt() {
     Registry.add(
-        "prompt", "prompt [screen|module|area|issue|all] [\"task\"]",
+        "prompt", "prompt [screen|module|area|issue|tests|all] [\"task\"]",
         "A prompt for your AI agent, copied: the files, the skills and the checks for a task, or the exact fix of an issue",
-        choices = listOf("all" to "everything check:health wants fixed") + AREAS.map { it.lowercase() to "what is wrong with the ${it.lowercase()}, and the fix" },
+        choices = listOf("all" to "everything check:health wants fixed", "tests" to "what failed in the last artisan test, and the code to fix") + AREAS.map { it.lowercase() to "what is wrong with the ${it.lowercase()}, and the fix" },
     ) { promptCommand(it) }
 }
 
 private fun promptCommand(ctx: Ctx) {
     val p = ctx.project
+    // the last artisan test: `tests`, or `test:EditorViewModelTest`
+    ctx.arg(0)?.takeIf { it.equals("tests", ignoreCase = true) || it.startsWith("test:", ignoreCase = true) }?.let { what ->
+        val text = testPrompt(p, what, ctx.args.drop(1).joinToString(" "))
+        if (text == null) System.err.println("Nothing failed in the last run. Run them again: artisan test") else handOver(text)
+        return
+    }
     val failed = linkedMapOf<String, String>()
     val input = healthInput(p) { part, e -> failed[part] = e.message ?: e.javaClass.simpleName }
     val issues = healthIssues(input)

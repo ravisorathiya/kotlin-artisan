@@ -291,9 +291,11 @@ internal data class ScreenSpec(
     val command: String,
     /** The feature's package, where its domain / data packages are (the screen's own with --layers' presentation). */
     val featurePkg: String = pkg,
+    /** Its ViewModelTest comes with it (the project has :core:platform:testing). */
+    val tests: Boolean = false,
 )
 
-/** The screen's five classes and its layout: (path from the project root, text). */
+/** The screen's five classes, its layout and its ViewModel's test: (path from the project root, text). */
 internal fun screenFiles(s: ScreenSpec): LinkedHashMap<String, String> {
     val n = s.name
     val repoType = "${s.featurePkg}.domain.${n.pascal}Repository"
@@ -305,13 +307,21 @@ internal fun screenFiles(s: ScreenSpec): LinkedHashMap<String, String> {
             if (s.repository) add("Container.get()")
         }.joinToString(", ", "${n.pascal}ViewModel(", ")"),
         "{{OPEN_DOC}}" to if (s.routed) " * Open it from any module: `open(Routes.${n.route})`.\n" else " * Open it from its module: `start<${n.pascal}Activity>()`.\n",
-        "{{VM_IMPORTS}}" to (if (s.repository) "import $repoType\n" else ""),
+        "{{VM_IMPORTS}}" to (if (s.repository) "import $repoType\nimport kotlinx.coroutines.CancellationException\n" else ""),
         "{{VM_PARAMS}}" to (if (s.repository) "\n    private val repository: ${n.pascal}Repository," else ""),
+        "{{STATE_ERROR}}" to (if (s.repository) "\n    /** Why the last load failed; null when it didn't. */\n    val error: Throwable? = null," else ""),
+        "{{TEST_ARGS}}" to listOfNotNull(if (s.context) "app" else null, "handle", if (s.repository) "repo" else null).joinToString(", "),
         "{{LOAD}}" to (if (s.repository) listOf(
-            "        _state.update { it.copy(loading = true) }",
-            "        val item = runCatching { repository.load() }.getOrNull()",
-            "        _state.update { it.copy(loading = false, message = item?.title.orEmpty()) }",
-            "        if (item == null) _event.trySend(${n.pascal}Event.Toast(\"Couldn't load\"))",
+            "        _state.update { it.copy(loading = true, error = null) }",
+            "        try {",
+            "            val item = repository.load()",
+            "            _state.update { it.copy(loading = false, message = item.title) }",
+            "        } catch (e: CancellationException) {",
+            "            throw e // the screen closed: not a failure",
+            "        } catch (e: Exception) {",
+            "            _state.update { it.copy(loading = false, error = e) }",
+            "            _event.trySend(${n.pascal}Event.Toast(\"Couldn't load\"))",
+            "        }",
         ) else listOf(
             "        _state.update { it.copy(loading = true) }",
             "        // load what the screen shows here: a repository is a constructor parameter (Container.get() in the Activity)",
@@ -328,7 +338,25 @@ internal fun screenFiles(s: ScreenSpec): LinkedHashMap<String, String> {
     out["${s.codeDir}/${n.pascal}Action.kt"] = fill(templateText("feature/Action.kt.stub"))
     out["${s.codeDir}/${n.pascal}Event.kt"] = fill(templateText("feature/Event.kt.stub"))
     out["${s.resDir}/layout/activity_${n.snake}.xml"] = fill(templateText("feature/activity.xml"))
+    // the layered test names the feature's package, its presentation, domain and fake
+    if (s.tests) out["${testDir(s.codeDir)}/${n.pascal}ViewModelTest.kt"] =
+        if (s.repository) fill(templateText("feature/layers/test/ViewModelTest.kt.stub").replace("{{PKG}}", s.featurePkg)) else fill(templateText("feature/test/ViewModelTest.kt.stub"))
     return out
+}
+
+/** Where the tests of [codeDir] go: src/main/java/... to src/test/java/... */
+internal fun testDir(codeDir: String): String = codeDir.replace("src/main/", "src/test/")
+
+/** [module] gets :core:platform:testing for its tests, and testOptions. */
+private fun GenPlan.testsIn(module: String) {
+    val testing = testingPath(p) ?: return
+    val f = p.modules.firstOrNull { it.name == module }?.buildFile ?: return
+    val kts = f.name.endsWith(".kts")
+    var build = text(p.rel(f))!!
+    if (!Regex("""project\(\s*["']${Regex.escape(testing)}["']\s*\)""").containsMatchIn(build)) {
+        build = addTestLine(build, "testImplementation(project(${if (kts) "\"$testing\"" else "'$testing'"}))")
+    }
+    put(p.rel(f), addTestOptions(build, kts))
 }
 
 /** The screen's two strings (title, back), for strings.xml. */
@@ -418,11 +446,11 @@ internal fun GenPlan.include(path: String, group: String, comment: String) {
 
 /** A library module's build file, manifest (when given) and .gitignore. Its folder from the project root. */
 private fun GenPlan.libraryModule(
-    style: ModuleStyle, path: String, ns: String, header: String, deps: List<String>, viewBinding: Boolean, manifest: String? = null,
+    style: ModuleStyle, path: String, ns: String, header: String, deps: List<String>, viewBinding: Boolean, manifest: String? = null, fixtures: Boolean = false,
 ): String {
     val dir = path.trimStart(':').replace(':', '/')
     if (File(p.root, dir).exists() && File(p.root, dir).listFiles().orEmpty().any { it.name.startsWith("build.gradle") }) throw CliError("$dir/ already exists.")
-    put("$dir/${if (style.kts) "build.gradle.kts" else "build.gradle"}", style.buildFile(header, path, ns, deps, viewBinding))
+    put("$dir/${if (style.kts) "build.gradle.kts" else "build.gradle"}", style.buildFile(header, path, ns, deps, viewBinding, fixtures = fixtures))
     put("$dir/.gitignore", "/build\n")
     put("$dir/src/main/AndroidManifest.xml", manifest ?: "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest />\n")
     return dir
@@ -437,8 +465,8 @@ private fun featureLibs(style: ModuleStyle): List<String> = listOf(
     style.lib("implementation", "androidx.lifecycle:lifecycle-runtime-ktx", "androidx-lifecycle-runtime-ktx"),
 )
 
-private fun coroutines(style: ModuleStyle): String = style.coordinate(
-    "implementation", "org.jetbrains.kotlinx:kotlinx-coroutines-android", "kotlinx-coroutines-android",
+private fun coroutines(style: ModuleStyle, config: String = "implementation"): String = style.coordinate(
+    config, "org.jetbrains.kotlinx:kotlinx-coroutines-android", "kotlinx-coroutines-android",
     style.appVersion("org.jetbrains.kotlinx:kotlinx-coroutines-android") ?: style.resolve("org.jetbrains.kotlinx:kotlinx-coroutines-android", MAVEN_COROUTINES, COROUTINES_FALLBACK),
 )
 
@@ -469,7 +497,8 @@ internal fun planFeature(
         if (File(p.root, code).exists()) throw CliError("$code/ already exists: the feature is there.")
         val res = "${p.rel(app.dir)}/src/main/res"
         val routed = routesFile(p) != null
-        screenFiles(ScreenSpec(n, ns, pkg, ns, code, res, context, false, routed, command)).forEach { (k, v) -> plan.put(k, v) }
+        screenFiles(ScreenSpec(n, ns, pkg, ns, code, res, context, false, routed, command, tests = testingPath(p) != null)).forEach { (k, v) -> plan.put(k, v) }
+        plan.testsIn(app.name)
         plan.putStrings(res, languages, n)
         val manifest = "${p.rel(app.dir)}/src/main/AndroidManifest.xml"
         plan.put(manifest, addActivity(plan.text(manifest), fqn))
@@ -490,6 +519,9 @@ internal fun planFeature(
     val domain = p.modules.firstOrNull { it.name == ":domain" }?.name
     val ownDomain = "$path:domain"
     val ownData = "$path:data"
+    val testing = testingPath(p)
+    // the fake repository: shared from the domain module's test fixtures, or next to the ViewModel's test (AGP 8)
+    val fixtures = layers && testing != null && style.kotlinFixtures
     val deps = buildList {
         add("// BaseActivity, screenViewModel { }, routes, every core module (re-exported)")
         add(style.project("implementation", bootstrap))
@@ -497,6 +529,10 @@ internal fun planFeature(
         if (layers) { add("// this feature's own models and repository"); add(style.project("implementation", ownDomain)) }
         add("")
         addAll(featureLibs(style))
+        if (testing != null) {
+            addAll(style.screenTestDeps(testing))
+            if (fixtures) { add("// Fake${n.pascal}Repository"); add("testImplementation(testFixtures(project(${style.q(ownDomain)})))") }
+        }
     }
     val dir = plan.libraryModule(
         style, ui, uiPkg,
@@ -506,7 +542,7 @@ internal fun planFeature(
         manifest = addActivity(null, uiFqn),
     )
     val code = "$dir/src/main/java/${uiPkg.replace('.', '/')}"
-    screenFiles(ScreenSpec(n, ns, uiPkg, uiPkg, code, "$dir/src/main/res", context, layers, true, command, featurePkg = pkg)).forEach { (k, v) -> plan.put(k, v) }
+    screenFiles(ScreenSpec(n, ns, uiPkg, uiPkg, code, "$dir/src/main/res", context, layers, true, command, featurePkg = pkg, tests = testing != null)).forEach { (k, v) -> plan.put(k, v) }
     plan.putStrings("$dir/src/main/res", languages, n)
     plan.include(ui, "feature", FEATURE_GROUP)
     plan.depend(app.name, ui)
@@ -517,11 +553,17 @@ internal fun planFeature(
         val dDir = plan.libraryModule(
             style, ownDomain, "$pkg.domain",
             "// ${n.title}'s own models and repository interfaces: plain Kotlin, no Android types (artisan $command --layers).\n",
-            if (domain != null) listOf("// the Container and the shared models", style.project("api", domain)) else emptyList(), viewBinding = false,
+            (if (domain != null) listOf("// the Container and the shared models", style.project("api", domain)) else emptyList()) +
+                (if (fixtures) listOf("", "// Fake${n.pascal}Repository (src/testFixtures): the tests of every module that uses this one share it", coroutines(style, "testFixturesImplementation")) else emptyList()),
+            viewBinding = false, fixtures = fixtures,
         )
         val dCode = "$dDir/src/main/java/${"$pkg.domain".replace('.', '/')}"
         plan.put("$dCode/${n.pascal}Item.kt", fillLayer(templateText("feature/layers/Item.kt.stub")))
         plan.put("$dCode/${n.pascal}Repository.kt", fillLayer(templateText("feature/layers/Repository.kt.stub")))
+        if (testing != null) {
+            val fakeDir = if (fixtures) "$dDir/src/testFixtures/java/${"$pkg.domain".replace('.', '/')}" else testDir(code)
+            plan.put("$fakeDir/Fake${n.pascal}Repository.kt", fillLayer(templateText("feature/layers/FakeRepository.kt.stub")))
+        }
         val aDir = plan.libraryModule(
             style, ownData, "$pkg.data",
             "// ${n.title}'s repository implementations, bound in ${n.pascal}ServiceProvider (artisan $command --layers).\n",
@@ -530,10 +572,11 @@ internal fun planFeature(
                 domain?.let { style.project("implementation", it) },
                 "",
                 coroutines(style),
-            ), viewBinding = false,
+            ) + (if (testing != null) style.testBlock(listOf("junit", TRUTH, COROUTINES_TEST)) else emptyList()), viewBinding = false,
         )
         val aCode = "$aDir/src/main/java/${"$pkg.data".replace('.', '/')}"
         plan.put("$aCode/${n.pascal}RepositoryImpl.kt", fillLayer(templateText("feature/layers/RepositoryImpl.kt.stub")))
+        if (testing != null) plan.put("${testDir(aCode)}/${n.pascal}RepositoryTest.kt", fillLayer(templateText("feature/layers/test/RepositoryTest.kt.stub")))
         plan.put("$aCode/${n.pascal}ServiceProvider.kt", fillLayer(templateText("feature/layers/ServiceProvider.kt.stub")))
         plan.include(ownDomain, "feature", FEATURE_GROUP)
         plan.include(ownData, "feature", FEATURE_GROUP)
@@ -565,7 +608,8 @@ internal fun planScreen(p: Project, n: FeatureName, module: String, context: Boo
     val fqn = "$pkg.${n.pascal}Activity"
     val routed = route && routesFile(p) != null
     if (route && !routed) plan.notes += "No Routes.kt (make:app 0.25+): no route added."
-    screenFiles(ScreenSpec(n, ns, pkg, moduleNs, code, res, context, false, routed, "make:screen ${n.kebab}")).forEach { (k, v) -> plan.put(k, v) }
+    screenFiles(ScreenSpec(n, ns, pkg, moduleNs, code, res, context, false, routed, "make:screen ${n.kebab}", tests = testingPath(p) != null)).forEach { (k, v) -> plan.put(k, v) }
+    plan.testsIn(m.name)
     plan.putStrings(res, appLanguageFolders(p), n)
     val manifest = "${p.rel(m.dir)}/src/main/AndroidManifest.xml"
     plan.put(manifest, addActivity(plan.text(manifest), fqn))
@@ -639,6 +683,7 @@ internal fun planMultiModules(p: Project, latest: (String) -> String? = ::fetchL
     plan.depend(app.name, ":feature:main")
     plan.depend(app.name, ":data")
     plan.provider(ns, "$ns.data.DataServiceProvider")
+    plan.containerTests(style, ns)
     style.putShared(plan.changed)
     return plan
 }
@@ -741,6 +786,7 @@ private fun documentScreen(p: Project, plan: GenPlan, n: FeatureName) {
 private fun refreshBase(p: Project) {
     val fresh = Project.find(p.root) ?: p
     ensurePipelineModule(fresh).forEach { Ui.say("  $it (the base module today's code uses)", Tone.OK) }
+    ensureCoreModule(Project.find(p.root) ?: fresh, ModuleKind.TESTING).forEach { Ui.say("  $it: added (the new screen's tests run on it)", Tone.OK) }
 }
 
 /** `--needs id,mode`: the extras a route needs, in order. */
@@ -772,6 +818,7 @@ internal fun registerFeatures() {
         if (layers) Ui.say("Next to it in feature/${n.kebab}/: :feature:${n.kebab}:domain (${n.pascal}Repository) and :data (${n.pascal}RepositoryImpl, bound in ${n.pascal}ServiceProvider, listed in Providers.kt).", Tone.OK)
         if (routesFile(p) != null) Ui.say("Open it from any module: ${openExample(n.route, needsOption(ctx))}", Tone.OK)
         else Ui.say("Open it: start<${n.pascal}Activity>()", Tone.OK)
+        Ui.say("Its tests came with it: artisan test ${n.kebab}", Tone.OK)
         Ui.say("  Sync Gradle in Android Studio. Its texts are in English in every language folder: translate them there.", Tone.DIM)
         suggestPrompt("${n.kebab} \"what it should do\"")
     }
@@ -797,6 +844,7 @@ internal fun registerFeatures() {
         Ui.say("${n.pascal}Activity, ${n.pascal}ViewModel (${if (context) "BaseAndroidViewModel" else "BaseViewModel"}), ${n.pascal}State, ${n.pascal}Action, ${n.pascal}Event in $module.", Tone.OK)
         if (ctx.has("--route") && routesFile(p) != null) Ui.say("Open it from any module: ${openExample(n.route, needsOption(ctx))}", Tone.OK)
         else Ui.say("Open it from $module: start<${n.pascal}Activity>()", Tone.OK)
+        Ui.say("Its tests came with it: artisan test ${n.pascal}ViewModelTest", Tone.OK)
         suggestPrompt("${n.kebab} \"what it should do\"")
     }
 }
@@ -841,6 +889,7 @@ internal fun planFeaturePurge(p: Project, n: FeatureName): FeaturePurge {
         val code = File(p.root, "${javaRoot(p, app.dir)}/${pkg.replace('.', '/')}").takeIf { it.isDirectory }
             ?: throw CliError("No feature ${n.snake} here: no $path module and no feature/${n.pkg} package in ${app.name}.")
         delete += code
+        File(testDir(code.path.replace('\\', '/'))).takeIf { it.isDirectory }?.let { delete += it }
         File(app.dir, "src/main/res/layout/activity_${n.snake}.xml").takeIf { it.isFile }?.let { delete += it }
         File(app.dir, "src/main/AndroidManifest.xml").takeIf { it.isFile }?.let { edit(it, removeActivity(text(it), "$pkg.${n.pascal}Activity")) }
         File(app.dir, "src/main/res").listFiles().orEmpty().filter { it.name == "values" || it.name.startsWith("values-") }

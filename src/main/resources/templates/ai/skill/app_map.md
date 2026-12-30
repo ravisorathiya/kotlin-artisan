@@ -39,6 +39,7 @@ foundation module import an integration one.
 | `platform:base` | `BaseActivity`, `BaseViewModel`, `ScreenConfig` + `screen/` (the Screen Pipeline's engine), `ViewModelConfig`, `AppLocale` | every new screen extends these |
 | `platform:pipeline` | the screen pipes (`object XPipe : ScreenPipe`), `pipeline.kt` (when each runs), `Window.kt` verbs | a screen behaviour: `artisan make:pipe` |
 | `platform:bootstrap` | `Bootstrap` | nothing, unless a module gets a new setting |
+| `platform:testing` | `ScreenRule`, `withEach` (tests only, never in the app) | nothing: a test goes next to what it tests ([testing.md](testing.md)) |
 
 ## 2. Start-up, in order
 
@@ -55,7 +56,8 @@ foundation module import an integration one.
 4. **Language** (first launch, or from Settings). On first launch the radar loader covers it while the native loads
    (`LanguageConfig.LOADER`). Done → an interstitial → Main.
 5. **Main**: the empty shell to build on. It has the toolbar (Settings), the bottom banner (`AdPlacements.main`), the
-   exit sheet on back, the Play update check, and the notification permission (asked once).
+   exit sheet on back and the Play update check. It never asks for a permission: ask for notifications where the user
+   sees why ([permission.md](permission.md)).
 6. **Settings**: language, theme (bottom sheet, crossfade), share, rate, privacy, and GDPR options where they apply.
    It has no ads and no app-open ad.
 
@@ -94,7 +96,7 @@ app/src/main/java/<pkg>/feature/<x>/
    The ViewModel's state has its own switches the same way: `override val viewModelConfig get() =
    super.viewModelConfig.copy(sharing = StateSharing.ONCE)` (load once), `loadOnStart = false` (a button loads),
    `stopTimeoutMs` (base/ViewModelConfig.kt). Only a screen that mixes other flows into its state overrides `state`
-   itself (`combine(_state, ...).onStart { load() }.stateIn(...)`).
+   itself (`combine(_state, ...).withLoad { load() }.stateIn(...)`).
 6. Add every string to `values/strings.xml` and to the 11 `values-xx` folders. `artisan check:strings` lists the
    missing ones.
 7. Add events `x_on_create`, `x_<thing>_click`, ... with `firebaseEvent(...)`, and their rows in `event/event.md`.

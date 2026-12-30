@@ -314,7 +314,7 @@ class FeaturesTest {
 
         val mainBuild = read("feature/main/build.gradle.kts")
         assertTrue("namespace = \"com.demo.fx.feature.main\"" in mainBuild && "viewBinding = true" in mainBuild && "alias(libs.plugins.android.library)" in mainBuild, mainBuild)
-        assertTrue("project(\":core:platform:bootstrap\")" in mainBuild && "project(\":domain\")" in mainBuild && "compileSdk = 36" in mainBuild, mainBuild)
+        assertTrue("project(\":core:platform:bootstrap\")" in mainBuild && "project(\":domain\")" in mainBuild && "compileSdk = 37" in mainBuild, mainBuild)
         assertTrue("com.demo.fx.feature.main.MainActivity" in read("feature/main/src/main/AndroidManifest.xml"))
         val appManifest = read("app/src/main/AndroidManifest.xml")
         assertFalse("MainActivity" in appManifest, appManifest)

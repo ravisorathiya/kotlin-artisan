@@ -83,8 +83,8 @@ Run artisan anywhere inside your Android project. It finds the modules, the app,
 artisan make:app          # asks for one brand colour, then one module or many
 ```
 
-You get `:config` (every switch) and 11 core modules by layer (foundation, integration, platform), Firebase, ads, Play update and review, a theme
-for light and dark, 4 connected screens, a one-line `App.kt` (`Bootstrap.inject(this)`, the start in `boot/`, one file per concern) and the `:ai` workspace. It ends with a build.
+You get `:config` (every switch) and 12 core modules by layer (foundation, integration, platform), Firebase, ads, Play update and review, a theme
+for light and dark, 4 connected screens with their tests, a one-line `App.kt` (`Bootstrap.inject(this)`, the start in `boot/`, one file per concern) and the `:ai` workspace. It ends with a build.
 Walk-through: [Your first app](https://ravisorathiya.github.io/kotlin-artisan/#/guide/first-app).
 
 **2. Add features and screens.**
@@ -95,7 +95,8 @@ artisan make:feature gallery --layers   # feature/gallery/: :presentation, :doma
 artisan make:screen preview   # one screen in the module you pick
 ```
 
-Each screen comes with its manifest entry, its texts in every language and its analytics events. In a multi-module
+Each screen comes with its manifest entry, its texts in every language, its analytics events and its tests. With `--layers` there is a
+fake repository too, so the tests need no phone and no internet. In a multi-module
 app, other modules open the feature with `open(Routes.EDITOR)`. Guide: [Modules and Features](https://ravisorathiya.github.io/kotlin-artisan/#/architecture/modules).
 
 **3. Add a setup to any project** (it doesn't have to come from `make:app`):
@@ -131,6 +132,7 @@ fix first. [Try it on a demo app](https://ravisorathiya.github.io/kotlin-artisan
 
 ```sh
 artisan app:dashboard     # the app on one page in your browser (--watch keeps it up to date)
+artisan test              # the tests that came with the code, by feature: passed, failed and why
 artisan check:health      # everything to fix, the worst first
 artisan check:strings     # missing translations, per module and language
 artisan check:events      # analytics events in code vs. event.md
@@ -162,6 +164,7 @@ artisan is built for coding agents as much as for people. Update artisan and you
 artisan make:feature gallery                       # the screen, wired in and empty
 artisan prompt gallery "show my photos in a grid"  # its files, skills and checks, copied for your agent
 artisan prompt ads                                 # or what is wrong with the ads, and the fix
+artisan prompt tests                               # or what failed in the last artisan test
 ```
 
 To set it up:
@@ -202,7 +205,7 @@ More: [AI workspace](https://ravisorathiya.github.io/kotlin-artisan/#/workspace/
 | **Capture** | `app:shot` · `app:record` · `app:demo` |
 | **Change how it looks** | `app:dark` · `app:light` · `app:font` · `app:rotate` · `app:lang` |
 | **Test a flow** | `app:open` · `app:text` · `app:flag` · `app:grant` · `app:revoke` · `app:reset-perms` · `app:clear` |
-| **Before you ship** | `check:health` · `check:strings` · `check:events` · `check:staged` · `config:show` · `list:verify` |
+| **Before you ship** | `test` · `check:health` · `check:strings` · `check:events` · `check:staged` · `config:show` · `list:verify` |
 | **See what's there** | `app:dashboard` · `list:screens` · `route:list` · `list:modules` · `list:bindings` · `list:pipes` · `list:placements` · `list:keys` · `list:todo` · `list:plans` |
 | **Keep files in sync** | `plan:set` · `plan:sync` · `event:sheet` · `event:box` |
 | **Tidy the notes** | `check:links` · `check:assets` · `del:asset` |

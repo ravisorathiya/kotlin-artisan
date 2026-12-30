@@ -1,0 +1,68 @@
+package {{PKG}}.presentation
+
+import {{PKG}}.domain.Fake{{Name}}Repository
+import {{PKG}}.domain.{{Name}}Item
+import {{APP}}.testing.ScreenRule
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+
+/** What {{Title}} does, without a phone. A new action or a new edge case: one more test here. */
+class {{Name}}ViewModelTest {
+    private val repo = Fake{{Name}}Repository({{Name}}Item(id = 7, title = "Seven"))
+
+    @get:Rule
+    val screen = ScreenRule { handle -> {{Name}}ViewModel({{TEST_ARGS}}) }
+
+    @Test
+    fun `it shows what the repository has`() = screen.test {
+        start()
+        assertThat(state.message).isEqualTo("Seven")
+        assertThat(state.loading).isFalse()
+    }
+
+    @Test
+    fun `it shows that it is loading`() = screen.test {
+        repo.takes = 1_000
+        start()
+        assertThat(state.loading).isTrue()
+        after(1_000)
+        assertThat(state.loading).isFalse()
+    }
+
+    @Test
+    fun `a failed load says so`() = screen.test {
+        repo.fails = true
+        start()
+        assertThat(state.error).isNotNull()
+        assertThat(state.loading).isFalse()
+        assertThat(nextEvent()).isInstanceOf({{Name}}Event.Toast::class.java)
+    }
+
+    @Test
+    fun `a failed load can be tried again`() = screen.test {
+        repo.fails = true
+        start()
+        repo.fails = false
+        send({{Name}}Action.Refresh)
+        assertThat(state.error).isNull()
+        assertThat(state.message).isEqualTo("Seven")
+    }
+
+    @Test
+    fun `a double tap on refresh loads once`() = screen.test {
+        start()
+        repo.takes = 1_000
+        send({{Name}}Action.Refresh)
+        send({{Name}}Action.Refresh)
+        after(1_000)
+        assertThat(repo.calls).containsExactly("load", "load") // the first one is the screen's own
+    }
+
+    @Test
+    fun `turning the phone does not load again`() = screen.test {
+        start()
+        rotate()
+        assertThat(repo.calls).containsExactly("load")
+    }
+}

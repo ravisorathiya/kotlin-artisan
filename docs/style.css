@@ -25,7 +25,7 @@
 }
 
 [v-cloak] { display: none; }
-html { scroll-padding-top: 5rem; }
+html { scroll-padding-top: 5rem; } h1, h2 { word-spacing: .07em; }   /* Instrument Sans sets large words close */
 ::selection { background: rgb(33 32 28 / .14); }
 .dark ::selection { background: rgb(255 255 255 / .2); }
 
@@ -42,6 +42,7 @@ article.doc.prose { color: var(--body); line-height: 1.75; --tw-prose-body: var(
 .doc .anchor { position: absolute; left: -1.1em; padding-right: .3em; color: var(--accent); opacity: 0; text-decoration: none !important; font-weight: 400; transition: opacity .15s; }
 .doc h2:hover .anchor, .doc h3:hover .anchor { opacity: 1; }
 .doc a { color: inherit; font-weight: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-decoration-thickness: 1px; text-underline-offset: .22em; transition: color .1s, text-decoration-color .1s; }
+.doc a strong { font-weight: 700; }
 .doc a:hover { color: var(--ink); text-decoration-color: currentColor; }
 
 /* ---------- code in a sentence: no box, a little bolder ---------- */
@@ -109,7 +110,7 @@ article.doc.prose { color: var(--body); line-height: 1.75; --tw-prose-body: var(
 .cmd-row + .cmd-row { border-top: 1px solid var(--line); }
 .cmd-name { position: relative; justify-self: start; align-self: start; text-align: left; font: 500 .8125rem/1.75 "JetBrains Mono", ui-monospace, Consolas, monospace; color: var(--code-a); cursor: copy; }
 .cmd-name:hover { text-decoration: underline; text-underline-offset: 3px; }
-.cmd-name.is-copied::after { content: "Copied"; position: absolute; left: 0; top: 100%; font: 500 .7rem/1.4 Inter, sans-serif; color: var(--good); }
+.cmd-name.is-copied::after { content: "Copied"; position: absolute; left: 0; top: 100%; font: 500 .7rem/1.4 "Instrument Sans", sans-serif; color: var(--good); }
 .doc .cmd-about p { margin: 0; font-size: .9rem; line-height: 1.55; color: var(--ink); }
 .doc .cmd-about p.cmd-more { margin-top: .1rem; font-size: .8125rem; color: var(--muted); }
 .doc .cmd-guide { font-size: .8rem; font-weight: 500; text-decoration: none; color: var(--muted); }
@@ -126,7 +127,7 @@ article.doc.prose { color: var(--body); line-height: 1.75; --tw-prose-body: var(
 
 
 .cmd-side { display: flex; align-items: flex-start; gap: .9rem; }
-.cmd-play { font: 500 .8rem/1.6 Inter, sans-serif; color: var(--muted); white-space: nowrap; }
+.cmd-play { font: 500 .8rem/1.6 "Instrument Sans", sans-serif; color: var(--muted); white-space: nowrap; }
 .cmd-play:hover { color: var(--accent-text); }
 .cmd-play:hover { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -241,7 +242,7 @@ article.doc.prose { color: var(--body); line-height: 1.75; --tw-prose-body: var(
 .lv-out .is-new::first-letter { color: #4ade80; }
 .lv-out .is-ok { color: #4ade80; }
 .lv-desk { display: grid; place-items: center; background: rgb(255 255 255 / .03); border-left: 1px solid rgb(255 255 255 / .07); transition: opacity .3s; }
-.lv-phone { --bg: #fff; --card: #eeeeec; --ink: #21201c; position: relative; overflow: hidden; width: 8.2rem; height: 15rem; padding: .4rem .6rem; border: 3px solid #494844; border-radius: 1.1rem; background: var(--bg); color: var(--ink); font: 500 .7rem/1.4 Inter, sans-serif; transition: width .5s, height .5s, background .4s, color .4s; }
+.lv-phone { --bg: #fff; --card: #eeeeec; --ink: #21201c; position: relative; overflow: hidden; width: 8.2rem; height: 15rem; padding: .4rem .6rem; border: 3px solid #494844; border-radius: 1.1rem; background: var(--bg); color: var(--ink); font: 500 .7rem/1.4 "Instrument Sans", sans-serif; transition: width .5s, height .5s, background .4s, color .4s; }
 .lv-phone p { margin: 0; }
 .lv-phone.is-dark { --bg: #09090b; --card: #27272a; --ink: #f4f4f5; }
 .lv-phone.is-land { width: 13rem; height: 8.6rem; }
@@ -1120,21 +1121,19 @@ details.custom-block[open] summary { margin-bottom: .5rem; }
 .fr { --you: #1f8a4c; --art: #d81e10; --ai: #6550e0; --suit: #2a2932; --suit2: #3b3945; --bot: #7c5cd6; --skin: #d99f77; --metal: #dcdad5; --joint: #aeaca5; --lid: #45443f; --desk: #cdb79c; max-width: 54rem; margin: .5rem auto 0; }
 .dark .fr { --you: #4cc582; --art: #ff6b5e; --ai: #a595ff; --suit: #3a3945; --suit2: #53515f; --metal: #e4e2dd; --joint: #a09e97; --lid: #6b6963; --desk: #a98c6b; }
 .fr svg { display: block; width: 100%; height: auto; overflow: visible; }
-.fr svg text { font: 600 11.5px Inter, sans-serif; text-anchor: middle; }
+.fr svg text { font: 600 11.5px "Instrument Sans", sans-serif; text-anchor: middle; }
 .fr svg g, .fr svg path, .fr svg rect { transition: transform .7s cubic-bezier(.3, 1.25, .5, 1), opacity .35s; }
 .fr-floor { fill: var(--soft); } .dark .fr-floor { fill: #0e0e0d; } .fr-desk { fill: var(--desk); } .fr-legs { stroke: var(--desk); stroke-width: 12; stroke-linecap: round; }
 .fr-laptop rect { fill: var(--lid); } .fr-laptop path { stroke: var(--joint); stroke-width: 6; stroke-linecap: round; } .fr-laptop circle { fill: var(--joint); }
 .fr-laptop path.fr-typing { stroke: var(--bot); stroke-width: 5; } .fr:not([data-beat="4"]) .fr-typing { opacity: 0; }
 /* the developer */
-.fr-skin { fill: var(--skin); } .fr-thumb { stroke: var(--skin); stroke-width: 8; stroke-linecap: round; opacity: 0; }
+.fr-skin { fill: var(--skin); }
 .fr-hair { fill: #6b4a2f; } .dark .fr-hair { fill: #93683f; } .fr-stubble { fill: #6b4a2f; opacity: .3; } .fr-brow { fill: none; stroke: #5a3c25; stroke-width: 3; stroke-linecap: round; }
 .fr-shirt { fill: url(#fr-hood); } .fr-hoodback { fill: #176b3a; } .fr-sleeve { fill: none; stroke: #1f8a4c; stroke-width: 18; stroke-linecap: round; } .fr-string { stroke: #e9f8ef; stroke-width: 3; stroke-linecap: round; }
 .fr-band { fill: none; stroke: #2c2b31; stroke-width: 7; stroke-linecap: round; } .fr-cup { fill: #2c2b31; } .fr-cupline { stroke: #34d17c; stroke-width: 3; stroke-linecap: round; }
 .dark .fr-band { stroke: #6a6873; } .dark .fr-cup { fill: #6a6873; }
-.fr-mic path { fill: none; stroke: var(--joint); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .fr-mic rect { fill: #55535c; }
-.fr-droid path { fill: #3ddc84; stroke: #3ddc84; stroke-width: 2.500; stroke-linecap: round; }
 .fr-eyes circle { fill: #2b211c; } .fr-eyes.white rect { fill: #fff; } .fr-line { fill: none; stroke: #2b211c; stroke-width: 3; stroke-linecap: round; } .fr-grin { fill: #fff; stroke: #2b211c; stroke-width: 2.500; stroke-linejoin: round; opacity: 0; }
-.fr-devhead { transform-origin: 120px 200px; } .fr-devarm { transform-origin: 156px 242px; }
+.fr-devhead { transform-origin: 120px 200px; } .fr-devarm.left { transform-origin: 86px 242px; } .fr-devarm.right { transform-origin: 154px 242px; }
 /* the agent */
 .fr-aihead, .fr-aibody { fill: url(#fr-ai); } .fr-aibody { opacity: .8; } .fr-visor { fill: #17152b; } .fr-shine { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: .55; } .fr-aihand { fill: #8a72ff; }
 .fr-boteyes rect { fill: #8ff0ff; } .fr-bothappy { fill: none; stroke: #8ff0ff; stroke-width: 5; stroke-linecap: round; opacity: 0; }
@@ -1159,36 +1158,36 @@ details.custom-block[open] summary { margin-bottom: .5rem; }
 .fr-screen text { fill: #21201c; text-anchor: start !important; font-size: 10.5px !important; } .fr-empty { fill: none; stroke: #8d8b94; stroke-width: 1.5; stroke-dasharray: 4 4; }
 .fr-sky { fill: #a9d3f5; } .fr-sun { fill: #ffd34d; } .fr-hill { fill: #3f9b62; } .fr-save { fill: #ea1f12; } .fr-photo text { fill: #fff; font-size: 10.5px !important; }
 /* what goes from hand to hand: each has a place for every beat */
-.fr-card { opacity: 0; transform: translate(380px, 215px) scale(.3); } .fr-card rect { fill: #fff; stroke: #ff4a3d; stroke-width: 1.5; } .fr-card path { stroke: #cfceca; stroke-width: 3; stroke-linecap: round; } .fr-card text { fill: #21201c; font-size: 11px !important; }
-.fr-map, .fr-note { opacity: 0; transform: translate(462px, 262px) scale(.5); } .fr-map .slip { fill: #fffdf5; stroke: #d81e10; stroke-width: 2; } .fr-map text { fill: #d81e10; font: 700 11px "JetBrains Mono", ui-monospace, monospace !important; } .fr-map .way { fill: none; stroke: #1f8a4c; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; } .fr-map .row { stroke: #b9b7ae; stroke-width: 3; stroke-linecap: round; }
+.fr-card { opacity: 0; transform: translate(120px, 215px) scale(.3); } .fr-card rect { fill: #fff; stroke: #ff4a3d; stroke-width: 1.5; } .fr-card path { stroke: #cfceca; stroke-width: 3; stroke-linecap: round; } .fr-card text { fill: #21201c; font-size: 11px !important; }
+.fr-map, .fr-note { opacity: 0; transform: translate(200px, 262px) scale(.5); } .fr-map .slip { fill: #fffdf5; stroke: #d81e10; stroke-width: 2; } .fr-map text { fill: #d81e10; font: 700 11px "JetBrains Mono", ui-monospace, monospace !important; } .fr-map .way { fill: none; stroke: #1f8a4c; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; } .fr-map .row { stroke: #b9b7ae; stroke-width: 3; stroke-linecap: round; }
 .fr-tops > g { opacity: 0; transform: translate(598px, 262px) scale(.4); }
 .fr-note > rect { fill: #fff3c4; stroke: #e0b93c; stroke-width: 1.5; } .fr-note path { fill: none; stroke: #a88a2c; stroke-width: 3; stroke-linecap: round; } .fr-note .todo { fill: #e08a00; } .fr-note .done circle { fill: #1f8a4c; } .fr-note .done path { stroke: #fff; } .fr-note .done { opacity: 0; }
 .fr-bubble { opacity: 0; transform: scale(.7); } .fr-bubble rect, .fr-bubble path { fill: var(--ink); } .fr-bubble text { fill: var(--page); font-size: 15px !important; }
 .fr-cheer { opacity: 0; } .fr-cheer path { fill: none; stroke: #f2b01a; stroke-width: 5; stroke-linecap: round; }
 
 [data-beat="1"] .b1, [data-beat="3"] .b3, [data-beat="4"] .b4, [data-beat="5"] .b5, [data-beat="6"] .b6 { opacity: 1; transform: none; transition-delay: .15s; }
-/* 1: the developer asks, artisan listens */
-[data-beat="1"] :is(.fr-devhead, .fr-artbody) { transform: rotate(4deg); } [data-beat="1"] .fr-artbody { transform: rotate(-5deg); }
-[data-beat="1"] .fr-devarm { transform: rotate(-55deg); } [data-beat="1"] .fr-artarm.left { transform: rotate(40deg); }
-/* 2: five files over artisan's head, an empty screen on the phone */
-[data-beat="2"] .fr-card { opacity: 1; transform: translate(calc(380px + var(--x)), calc(86px + var(--y))) rotate(var(--r)); transition-delay: calc(var(--i) * .11s); }
+/* 1: you turn to artisan and ask */
+[data-beat="1"] .fr-devhead { transform: rotate(-5deg); } [data-beat="1"] .fr-devarm.left { transform: rotate(82deg); }
+[data-beat="1"] .fr-artbody { transform: rotate(5deg); } [data-beat="1"] .fr-artarm.right { transform: rotate(-40deg); }
+/* 2: five files over artisan's head, an empty screen on your phone */
+[data-beat="2"] .fr-card { opacity: 1; transform: translate(calc(162px + var(--x) * .8), calc(84px + var(--y))) rotate(var(--r)); transition-delay: calc(var(--i) * .11s); }
 [data-beat="2"] .fr-artarm.left { transform: rotate(66deg); } [data-beat="2"] .fr-artarm.right { transform: rotate(-66deg); }
 .fr:not([data-beat="1"]) .fr-screen { opacity: 1; }
-/* 3: the files and the map go to the agent */
-[data-beat="3"] .fr-card { opacity: 1; transform: translate(calc(526px + var(--i) * 4px), calc(294px - var(--i) * 7px)) scale(.86); transition-delay: calc(var(--i) * .08s); }
-[data-beat="3"] .fr-map { opacity: 1; transform: translate(528px, 214px) scale(1.15); transition-delay: .45s; }
-[data-beat="3"] .fr-artbody { transform: rotate(5deg); } [data-beat="3"] .fr-artarm.right { transform: rotate(-50deg); } [data-beat="3"] .fr-botarm { transform: rotate(52deg); } [data-beat="3"] .fr-bothead { transform: rotate(-5deg); }
+/* 3: the files are yours now, and you give the prompt to the agent */
+[data-beat="3"] .fr-card { transform: translate(380px, 262px) scale(.1); transition-delay: calc(var(--i) * .08s); }
+[data-beat="3"] .fr-map { opacity: 1; transform: translate(506px, 212px) scale(1.15); transition-delay: .25s; }
+[data-beat="3"] .fr-devhead { transform: rotate(5deg); } [data-beat="3"] .fr-devarm.right { transform: rotate(-82deg); } [data-beat="3"] .fr-artarm.right { transform: rotate(-40deg); } [data-beat="3"] .fr-botarm { transform: rotate(52deg); } [data-beat="3"] .fr-bothead { transform: rotate(-5deg); }
 /* 4: the agent writes, the screen fills */
-[data-beat="4"] .fr-tops > g { transform: translate(252px, 238px) scale(1); }
-[data-beat="4"] :is(.fr-card, .fr-map) { transform: translate(640px, 285px) scale(.1); }
+[data-beat="4"] .fr-tops > g { transform: translate(380px, 254px) scale(1); }
+[data-beat="4"] .fr-map { transform: translate(640px, 285px) scale(.1); }
 [data-beat="4"] .fr-bothead { transform: translateY(5px); } [data-beat="4"] .fr-artbody { transform: rotate(4deg); }
 :is([data-beat="4"], [data-beat="5"], [data-beat="6"]) .fr-photo { opacity: 1; transform: none; } :is([data-beat="5"], [data-beat="6"]) .fr-empty { opacity: 0; } [data-beat="4"] .fr-photo { transition-delay: 1.2s; }
-/* 5: a note goes to the agent, and comes back done. The keyframes below play it; this is where it ends */
-[data-beat="5"] .fr-note { opacity: 1; transform: translate(497px, 226px); } [data-beat="5"] .fr-note .done { opacity: 1; }
+/* 5: those two know each other: a note goes from artisan to the agent, over your head, and is done. The keyframes below play it; this is where it ends */
+[data-beat="5"] .fr-note { opacity: 1; transform: translate(540px, 226px); } [data-beat="5"] .fr-note .done { opacity: 1; }
 [data-beat="5"] .fr-artarm.right { transform: rotate(-65deg); } [data-beat="5"] .fr-artbody { transform: rotate(3deg); } [data-beat="5"] .fr-botarm { transform: rotate(50deg); }
-/* 6: it runs */
+/* 6: it runs, and all three are happy */
 [data-beat="6"] .fr-glow { opacity: .5; transform: scale(1.06); } [data-beat="6"] .fr-phone { transform: translateY(-7px) rotate(-2deg); } [data-beat="6"] .fr-cheer { opacity: 1; }
-[data-beat="6"] .fr-devarm { transform: rotate(-88deg); } [data-beat="6"] :is(.fr-thumb, .fr-grin, .fr-happy, .fr-bothappy) { opacity: 1; } [data-beat="6"] :is(.fr-smile, .fr-flat, .fr-boteyes) { opacity: 0; }
+[data-beat="6"] .fr-devarm.left { transform: rotate(140deg); } [data-beat="6"] .fr-devarm.right { transform: rotate(-140deg); } [data-beat="6"] :is(.fr-grin, .fr-happy, .fr-bothappy) { opacity: 1; } [data-beat="6"] :is(.fr-smile, .fr-flat, .fr-boteyes) { opacity: 0; }
 [data-beat="6"] .fr-artarm.left { transform: rotate(66deg); } [data-beat="6"] .fr-artarm.right { transform: rotate(-66deg); } [data-beat="6"] .fr-botarm { transform: rotate(48deg); }
 [data-beat="2"] .fr-happy { opacity: 1; } [data-beat="2"] .fr-flat { opacity: 0; }
 
@@ -1222,12 +1221,42 @@ details.custom-block[open] summary { margin-bottom: .5rem; }
 @keyframes fr-wind { from { transform: rotate(-7deg); } to { transform: rotate(9deg) scaleX(1.06); } }
 @keyframes fr-spin { to { transform: rotate(360deg); } }
 @keyframes fr-throw { from { transform: rotate(-540deg); } to { transform: none; } }
-@keyframes fr-fly { 0% { opacity: 0; transform: translate(598px, 262px) scale(.4); } 15% { opacity: 1; } 50% { transform: translate(425px, 118px) scale(1.7) rotate(120deg); } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(252px, 238px) scale(.7) rotate(260deg); } }
+@keyframes fr-fly { 0% { opacity: 0; transform: translate(598px, 262px) scale(.4); } 15% { opacity: 1; } 50% { transform: translate(500px, 128px) scale(1.7) rotate(120deg); } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(380px, 254px) scale(.7) rotate(260deg); } }
 @keyframes fr-breath { 50% { transform: translateY(2.5px); } }
 @keyframes fr-blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
 @keyframes fr-type { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
-@keyframes fr-note { 0% { opacity: 0; transform: translate(462px, 262px) scale(.5); } 14%, 34% { opacity: 1; transform: translate(497px, 226px); } 48%, 66% { opacity: 1; transform: translate(556px, 232px) rotate(6deg); } 80%, 100% { opacity: 1; transform: translate(497px, 226px); } }
+@keyframes fr-note { 0% { opacity: 0; transform: translate(200px, 262px) scale(.5); } 12%, 24% { opacity: 1; transform: translate(256px, 196px); } 38% { opacity: 1; transform: translate(380px, 54px) rotate(6deg); } 52%, 100% { opacity: 1; transform: translate(540px, 226px); } }
 @keyframes fr-done { 0%, 58% { opacity: 0; } 64%, 100% { opacity: 1; } }
+
+/* Two hands (workspace/agent.md): you in the middle, artisan in one hand, your agent in the other. One 10 s loop, one timeline: your idea names the app, artisan puts the screen in, the agent adds the stars. The dashed line joins those two. Its developer is the swamp's (.dd-*). */
+.doc .hands { margin: 1.75rem 0 2rem; border: 1px solid var(--line); border-radius: .7rem; overflow: hidden; background: var(--tint); }
+.hands svg { display: block; width: 100%; height: auto; }
+.th-floor { fill: var(--soft); }
+.th-join { fill: none; stroke: var(--faint); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 9; } .th-idea { opacity: 0; } .th-idea circle { fill: #ffc107; } .th-idea path { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.th-phone > rect:first-child { fill: var(--panel); stroke: var(--ink); stroke-width: 3; } .th-title { fill: var(--accent); } .th-base .tile { fill: #ce93d8; } .th-base .tile.b { fill: #90caf9; } .th-stars { fill: #ffc107; stroke: #7a5200; stroke-width: 1; }
+.th-you { fill: #fff; font: 700 17px "Instrument Sans", sans-serif; text-anchor: middle; } .th-smile { fill: none; stroke: #2b211c; stroke-width: 2.2; stroke-linecap: round; }
+.th-tile { fill: var(--accent); } .th-sign { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.th-head { fill: #7e57c2; } .th-face { fill: #1f2937; } .th-eyes rect { fill: #8ff0ff; } .th-antenna { stroke: #7e57c2; stroke-width: 4; } .th-dot { fill: #ffb300; }
+.th-card rect { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; } .th-card.two rect { stroke: #7e57c2; } .th-card text { fill: var(--ink); font: 600 15.500px "JetBrains Mono", ui-monospace, monospace; text-anchor: middle; }
+.th-name { fill: var(--ink); font: 600 20px "Instrument Sans", sans-serif; text-anchor: middle; } .th-sub { fill: var(--muted); font: 500 16px "Instrument Sans", sans-serif; text-anchor: middle; }
+@media (prefers-reduced-motion: no-preference) {
+  .th-hold { animation: th-lift 10s ease-in-out infinite; } .th-hold.two { animation-name: th-lift-two; }
+  .th-eyes { transform-box: fill-box; transform-origin: center; animation: fr-blink 4.6s infinite; }
+  .th-join { animation: th-join 1.6s linear infinite; }
+  .th-idea { animation: th-idea 10s ease-in-out infinite; } .th-title { animation: th-title 10s linear infinite; }
+  .th-card { transform-box: fill-box; transform-origin: center; animation: th-give 10s ease-in-out infinite; } .th-card.two { animation-name: th-give-two; }
+  .th-base { animation: th-base 10s linear infinite; } .th-stars { animation: th-stars 10s linear infinite; }
+  .hands:hover * { animation-play-state: paused; }
+}
+@keyframes th-join { to { stroke-dashoffset: -22; } }
+@keyframes th-idea { 0% { opacity: 0; transform: translateY(8px); } 3%, 8% { opacity: 1; transform: none; } 13% { opacity: 1; transform: translateY(-108px); } 14%, 100% { opacity: 0; transform: translateY(-108px); } }
+@keyframes th-title { 0%, 12% { opacity: 0; } 14%, 95% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes th-lift { 0%, 14%, 26%, 100% { transform: none; } 19% { transform: translateY(-7px); } }
+@keyframes th-lift-two { 0%, 38%, 50%, 100% { transform: none; } 43% { transform: translateY(-7px); } }
+@keyframes th-give { 0%, 14% { opacity: 0; transform: translateY(24px) scale(.7); } 19%, 27% { opacity: 1; transform: none; } 34% { opacity: 1; transform: translate(184px, -40px) scale(.45); } 36%, 100% { opacity: 0; transform: translate(184px, -40px) scale(.3); } }
+@keyframes th-give-two { 0%, 38% { opacity: 0; transform: translateY(24px) scale(.7); } 43%, 51% { opacity: 1; transform: none; } 58% { opacity: 1; transform: translate(-184px, -40px) scale(.45); } 60%, 100% { opacity: 0; transform: translate(-184px, -40px) scale(.3); } }
+@keyframes th-base { 0%, 34% { opacity: 0; } 37%, 95% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes th-stars { 0%, 58% { opacity: 0; } 61%, 95% { opacity: 1; } 98%, 100% { opacity: 0; } }
 
 /* The swamp: a developer sinks a step with every bad idea. One 14 s loop: five captions, four falling tags. */
 .doc .swamp { margin: 1.75rem 0 2rem; border: 1px solid var(--line); border-radius: .7rem; overflow: hidden; background: var(--tint); }
@@ -1241,7 +1270,7 @@ details.custom-block[open] summary { margin-bottom: .5rem; }
 .dd-tag { opacity: 0; } .dd-tag rect { fill: var(--panel); stroke: var(--bad); stroke-width: 1.5; }
 .dd-tag text { fill: var(--bad); font: 500 17px "JetBrains Mono", ui-monospace, monospace; text-anchor: middle; }
 .dd-mud { fill: #6a5140; } .dark .dd-mud { fill: #503d30; } .dd-bubbles circle { fill: #8d705b; }
-.dd-cap { opacity: 0; fill: #fff; font: 600 23px Inter, sans-serif; text-anchor: middle; }
+.dd-cap { opacity: 0; fill: #fff; font: 600 23px "Instrument Sans", sans-serif; text-anchor: middle; }
 /* no motion wanted: one still picture, halfway in */
 .dd-dev { transform: translateY(62px); } .dd-cap:nth-of-type(3) { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
@@ -1327,3 +1356,59 @@ details.custom-block[open] summary { margin-bottom: .5rem; }
   .run-group li button { width: auto; padding: .45rem .65rem; border-left: 0; white-space: nowrap; }
 }
 @media (max-width: 640px) { .run-live .lv-body { height: 15rem; flex: none; font-size: .78rem; } .run-live .lv-code { height: 9.4rem; } }
+
+/* ---------- the home page's files, a tab each (CodeShowcase in home.js) ---------- */
+.show { border: 1px solid var(--line); border-radius: .9rem; overflow: hidden; background: var(--panel); }
+.show-bar { display: flex; background: var(--tint); box-shadow: inset 0 -1px var(--line); }
+.show-arrow { flex: none; width: 2.75rem; font-size: 1.35rem; line-height: 1; color: var(--ink); transition: background .15s, color .15s; } .show-arrow:first-child { border-right: 1px solid var(--line); } .show-arrow:last-child { border-left: 1px solid var(--line); }
+.show-arrow:hover { background: var(--soft); } .show-arrow:disabled { color: var(--faint); opacity: .5; background: none; cursor: default; }
+.show-tabs { position: relative; flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
+.show-tabs::-webkit-scrollbar { display: none; }
+.show-tabs { gap: .5rem; padding: .7rem .75rem; }
+.show-tabs button { flex: none; display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .85rem; border: 1px solid var(--line-strong); border-radius: .65rem; background: var(--panel); font-size: .9rem; font-weight: 500; color: var(--body); white-space: nowrap; transition: color .15s, border-color .15s, background .15s, box-shadow .15s; }
+.show-tabs svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: color-mix(in srgb, var(--c) 82%, var(--ink)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.show-tabs button:hover { color: var(--ink); border-color: var(--c); }
+.show-tabs [aria-selected="true"] { font-weight: 600; color: var(--ink); border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--panel)); box-shadow: 0 0 0 1px var(--c), 0 3px 10px color-mix(in srgb, var(--c) 25%, transparent); }
+.show :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: .35rem; }
+.show-panel { display: grid; grid-template-columns: minmax(0, 19rem) minmax(0, 1fr); height: 37.500rem; }
+/* the tree: --c is the colour of the folder a row is in, --d how deep it is */
+.show-tree { padding: .8rem .5rem; overflow-y: auto; border-right: 1px solid var(--line); background: var(--tint); font-size: .875rem; scrollbar-width: none; }
+.show-tree p { display: flex; align-items: center; gap: .55rem; padding: 0 .5rem .6rem; font-size: 1rem; font-weight: 700; color: var(--ink); } .show-tree p svg { width: 1.45rem; height: 1.45rem; }
+.show-tree button { display: flex; align-items: center; gap: .45rem; width: 100%; height: 1.6rem; padding: 0 .5rem 0 calc(.15rem + var(--d) * 1rem); border-radius: .4rem; text-align: left; font-weight: 500; color: var(--ink); white-space: nowrap; transition: background .15s; }
+.show-tree svg { flex: none; width: 1.2rem; height: 1.2rem; } .show-tree .sign { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.show-tree .arrow { width: .95rem; height: .95rem; margin-right: -.25rem; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; } .show-tree .open .arrow { transform: rotate(90deg); stroke: var(--ink); }
+.show-tree .open { font-weight: 700; } .show-tree small { margin-left: auto; font-size: .76rem; font-weight: 500; color: color-mix(in srgb, var(--c, var(--muted)) 55%, var(--ink)); }
+.show-tree .test { background: color-mix(in srgb, var(--good) 9%, transparent); }
+.show-tree button:hover { background: color-mix(in srgb, var(--c) 12%, transparent); }
+.show-tree [aria-current] { font-weight: 700; background: color-mix(in srgb, var(--c) 32%, transparent) !important; }
+.show-code { display: flex; flex-direction: column; min-width: 0; min-height: 0; } .show-body { flex: 1; min-height: 0; display: flex; } .show-src { flex: 1; min-width: 0; overflow-y: auto; }
+/* a test's terminal, under its code: what artisan test prints. Dark in both modes, like the site's other terminals */
+.show-body.has-run { flex-direction: column; } .has-run .code-block pre { padding: .4rem 0 !important; }
+.show-run { flex: none; display: flex; flex-direction: column; height: 16.250rem; background: #1b1b1a; border-top: 1px solid var(--line); color: #dad9d6; }
+.show-run-bar { display: flex; align-items: center; justify-content: space-between; min-height: 2.100rem; padding: 0 .8rem 0 1.15rem; border-bottom: 1px solid rgb(255 255 255 / .08); font-size: .78rem; font-weight: 600; color: #eeeeec; }
+.show-run-bar button { padding: .2rem .7rem; border-radius: .4rem; font-weight: 500; color: #b5b3ad; } .show-run-bar button:hover { color: #fff; } .show-run-bar [aria-pressed="true"] { background: rgb(255 255 255 / .12); color: #fff; }
+.show-run-out { flex: 1; min-height: 0; overflow: auto; padding: .45rem 1.15rem; font: 400 .78rem/1.5 "JetBrains Mono", ui-monospace, Consolas, monospace; font-variant-ligatures: none; scrollbar-width: thin; scrollbar-color: #494844 transparent; }
+.show-run-out p { display: flex; min-height: 1.5em; white-space: pre; } .show-run-out span { flex: none; }
+.show-run-out .dim { color: #9b9992; } .show-run-out .strong { font-weight: 700; color: #fff; } .show-run-out .yes { color: #4ade80; } .show-run-out .no { color: #ff8a80; } .show-run-out .info { color: #79c0ff; }
+.show-run-out .badge { font-weight: 700; } .show-run-out .good { background: #4ade80; color: #10240f; } .show-run-out .bad { background: #c62828; color: #fff; } .show-run-out .took { margin-left: auto; padding-left: 1.5rem; }
+/* the Switches tab: flip one, and the code and the phone follow */
+.show-try { flex: none; width: 14.500rem; padding: 1.1rem 1.25rem; border-left: 1px solid var(--line); overflow-y: auto; }
+.show-try button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: .5rem 0; font-size: .92rem; font-weight: 500; color: var(--ink); }
+.show-try button i { position: relative; width: 2.5rem; height: 1.4rem; border-radius: 1rem; background: var(--line-strong); transition: background .2s; } .show-try button i::after { content: ""; position: absolute; top: .2rem; left: .2rem; width: 1rem; height: 1rem; border-radius: 50%; background: #fff; transition: transform .2s; }
+.show-try [aria-checked="true"] i { background: #ab47bc; } .show-try [aria-checked="true"] i::after { transform: translateX(1.1rem); }
+.show-phone { position: relative; width: 10.500rem; height: 18.500rem; margin: 1.1rem auto 0; padding: 1rem .8rem; border: 3px solid var(--line-strong); border-radius: 1.5rem; background: var(--page); overflow: hidden; }
+.show-phone b { font-size: .85rem; color: #ab47bc; } .show-phone .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-top: .6rem; } .show-phone .tiles i { height: 4.200rem; border-radius: .5rem; background: linear-gradient(160deg, #ce93d8, #ffcc80); } .show-phone .tiles i:nth-child(even) { background: linear-gradient(160deg, #80cbc4, #90caf9); }
+.show-phone .events { position: absolute; left: .55rem; right: .55rem; top: 6.500rem; padding: .5rem .65rem; border-radius: .6rem; background: #1b1b1a; color: #a5d6a7; font: 400 .66rem/1.65 "JetBrains Mono", ui-monospace, Consolas, monospace; } .show-phone em { display: block; font-style: normal; color: #fff; }
+.show-phone .strip { position: absolute; left: 0; right: 0; bottom: 0; padding: .7rem; text-align: center; font-size: .78rem; font-weight: 600; background: #ffe082; color: #4e3b00; } .show-phone .strip.mine { background: #2e7d32; color: #fff; }
+.show-code .code-block { margin: 0; border: 0; border-radius: 0; }
+.show-crumb { display: none; }
+.show-say { display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding: .8rem 1.15rem; border-top: 1px solid var(--line); font-size: .9rem; color: var(--body); }
+.show-say a { flex: none; font-weight: 500; color: var(--ink); text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 4px; }
+@media (max-width: 860px) {
+  .show-panel { grid-template-columns: minmax(0, 1fr); height: auto; } .show-tree { display: none; }
+  /* no room for the folders: the way to the file, in one line */
+  .show-crumb { display: block; padding: .7rem 1.15rem; border-bottom: 1px solid var(--line); font-size: .78rem; line-height: 1.6; color: var(--muted); } .show-code .code-title { display: none; }
+  .show-crumb span { display: flex; gap: 1rem; overflow-x: auto; scrollbar-width: none; } .show-crumb button { flex: none; padding: .2rem 0; } .show-crumb [aria-current] { font-weight: 600; color: var(--ink); }
+  .show-body { display: block; } .show-src { height: 28rem; } .show-src:has(+ :is(.show-try, .show-run)) { height: auto; } .show-run { height: auto; } .show-run-out { padding-inline: .8rem; font-size: .7rem; } .show-run-out p:has(.took) { white-space: normal; } .show-run-out .name { flex: 1; } .show-run-out p:has(.took) > :first-child { white-space: pre; } .show-try { width: auto; border-left: 0; border-top: 1px solid var(--line); } .show-code .code-block pre, .show-code .code-block code.hljs { font-size: 12px; } .show-say { min-height: 5rem; }
+}
+@media (prefers-reduced-motion: no-preference) { .show-body { animation: pane-in .25s ease-out; } .show-run-out p { animation: run-line .01s linear calc(var(--i) * 70ms) backwards; } @keyframes run-line { from { opacity: 0; } } .pop-enter-active, .pop-leave-active { transition: opacity .2s, transform .2s; } .pop-enter-from, .pop-leave-to { opacity: 0; transform: translateY(.5rem); } }

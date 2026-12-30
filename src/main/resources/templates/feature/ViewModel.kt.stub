@@ -18,12 +18,12 @@ class {{Name}}ViewModel(
 
     // The state's default: loads when the screen shows, not again on a rotation, again after 5 s out of sight.
     // Change it in one line:  override val viewModelConfig get() = super.viewModelConfig.copy(sharing = StateSharing.ONCE)
-    // Or write the chain:     override val state = _state.onStart { load() }.stateIn(viewModelScope, ..., _state.value)
+    // Or write the chain:     override val state = _state.withLoad { load() }.stateIn(viewModelScope, ..., _state.value)
     override suspend fun onStart() = load()
 
     override fun onAction(action: {{Name}}Action) {
         when (action) {
-            {{Name}}Action.Refresh -> viewModelScope.launch { load() }
+            {{Name}}Action.Refresh -> if (!_state.value.loading) viewModelScope.launch { load() } // a double tap loads once
         }
     }
 

@@ -1,0 +1,104 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
+package {{APP}}.testing
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
+import app.cash.turbine.ReceiveTurbine
+import app.cash.turbine.TurbineContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+
+/** What a test does with a screen, in the words of a user: [start], [send], [after], [rotate], [restore]. */
+class ScreenTest<S, A, E> internal constructor(
+    private val scope: TestScope,
+    private val turbine: TurbineContext,
+    extras: Map<String, Any?>,
+    private val create: (SavedStateHandle) -> Screen<S, A, E>,
+) {
+    /** The handle the ViewModel has: put a value in it, or check what the ViewModel saved. */
+    var handle = SavedStateHandle(extras)
+        private set
+
+    private var store = ViewModelStore()
+    private var showing: Job? = null
+    private lateinit var events: ReceiveTurbine<E>
+    private var screen = open()
+
+    /** What the screen draws now. */
+    val state: S get() = screen.state.value
+
+    /** The screen shows: it collects the state, so the ViewModel loads (onStart). */
+    fun start() {
+        if (showing == null) showing = scope.backgroundScope.launch { screen.state.collect {} }
+        scope.runCurrent()
+    }
+
+    /** The screen goes out of sight. Its ViewModel lives on. */
+    fun stop() {
+        showing?.cancel()
+        showing = null
+        scope.runCurrent()
+    }
+
+    /** The user did [action]. */
+    fun send(action: A) {
+        screen.onAction(action)
+        scope.runCurrent()
+    }
+
+    /** [millis] go by, at once. */
+    fun after(millis: Long) {
+        scope.advanceTimeBy(millis)
+        scope.runCurrent()
+    }
+
+    /** The phone turns: a new Activity, the same ViewModel. */
+    fun rotate() {
+        stop()
+        start()
+    }
+
+    /** Android closed the app in the background and the user came back: a new ViewModel with what [handle] kept. */
+    fun restore() {
+        close()
+        handle = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
+        store = ViewModelStore()
+        screen = open()
+        start()
+    }
+
+    /** The next one-time event, in the order they were sent. Fails when there is none. */
+    suspend fun nextEvent(): E {
+        scope.runCurrent()
+        return events.awaitItem()
+    }
+
+    /** Fails when an event is waiting that the test didn't read. */
+    fun noEvent() {
+        scope.runCurrent()
+        events.expectNoEvents()
+    }
+
+    private fun open(): Screen<S, A, E> = create(handle).also {
+        store.put("screen", it.viewModel)
+        events = with(turbine) { it.event.testIn(scope.backgroundScope) }
+    }
+
+    /** Like leaving the screen for good: the ViewModel's own coroutines stop. */
+    internal fun close() {
+        stop()
+        events.cancelAndIgnore()
+        store.clear()
+        scope.runCurrent()
+    }
+
+    private fun ReceiveTurbine<E>.cancelAndIgnore() {
+        scope.launch { cancelAndIgnoreRemainingEvents() }
+        scope.runCurrent()
+    }
+}

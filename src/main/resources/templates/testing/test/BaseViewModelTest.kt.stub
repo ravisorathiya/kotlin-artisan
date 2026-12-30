@@ -1,0 +1,135 @@
+package {{APP}}.testing
+
+import androidx.lifecycle.SavedStateHandle
+import {{APP}}.base.BaseViewModel
+import {{APP}}.base.StateSharing
+import {{APP}}.base.ViewModelConfig
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
+import org.junit.Rule
+import org.junit.Test
+
+/** What every screen gets from BaseViewModel: when it loads, when it loads again, and events that arrive once. */
+class BaseViewModelTest {
+
+    private class Counter(
+        private val handle: SavedStateHandle,
+        private val config: ViewModelConfig,
+    ) : BaseViewModel<Int, String, String>(0) {
+        override val viewModelConfig get() = config
+
+        /** The state counts the loads. */
+        override suspend fun onStart() = _state.update { it + 1 }
+
+        override fun onAction(action: String) {
+            handle["last"] = action
+            _event.trySend(action)
+        }
+    }
+
+    /** Says what it is doing, and takes 10 seconds. */
+    private class Slow : BaseViewModel<String, Unit, Nothing>("empty") {
+        override suspend fun onStart() {
+            _state.value = "loading"
+            delay(10_000)
+            _state.value = "loaded"
+        }
+
+        override fun onAction(action: Unit) = Unit
+    }
+
+    private var config = ViewModelConfig()
+
+    @get:Rule
+    val screen = ScreenRule { handle -> Counter(handle, config) }
+
+    @Test
+    fun `a screen loads when it shows, not before`() = screen.test {
+        assertThat(state).isEqualTo(0)
+        start()
+        assertThat(state).isEqualTo(1)
+    }
+
+    @get:Rule
+    val slow = ScreenRule { Slow() }
+
+    @Test
+    fun `the screen shows that it is loading, then the data`() = slow.test {
+        start()
+        assertThat(state).isEqualTo("loading")
+        after(10_000)
+        assertThat(state).isEqualTo("loaded")
+    }
+
+    @Test
+    fun `out of sight for 5 seconds stops a load that is still running`() = slow.test {
+        start()
+        stop()
+        after(60_000)
+        assertThat(state).isEqualTo("loading") // it never got to "loaded"
+    }
+
+    @Test
+    fun `turning the phone does not load again`() = screen.test {
+        start()
+        rotate()
+        assertThat(state).isEqualTo(1)
+    }
+
+    @Test
+    fun `back within 5 seconds does not load again`() = screen.test {
+        start()
+        stop()
+        after(4_900)
+        start()
+        assertThat(state).isEqualTo(1)
+    }
+
+    @Test
+    fun `back after 5 seconds loads again`() = screen.test {
+        start()
+        stop()
+        after(5_100)
+        start()
+        assertThat(state).isEqualTo(2)
+    }
+
+    @Test
+    fun `with ONCE a screen loads one time only`() {
+        config = ViewModelConfig(sharing = StateSharing.ONCE)
+        screen.test {
+            start()
+            stop()
+            after(60_000)
+            start()
+            assertThat(state).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun `with loadOnStart off the screen waits for the user`() {
+        config = ViewModelConfig(loadOnStart = false)
+        screen.test {
+            start()
+            assertThat(state).isEqualTo(0)
+        }
+    }
+
+    @Test
+    fun `an event arrives once, also when it was sent before the screen showed`() = screen.test {
+        send("saved")
+        start()
+        assertThat(nextEvent()).isEqualTo("saved")
+        rotate()
+        noEvent()
+    }
+
+    @Test
+    fun `what the handle keeps survives when Android closes the app`() = screen.test {
+        start()
+        send("draft")
+        restore()
+        assertThat(handle.get<String>("last")).isEqualTo("draft")
+    }
+}

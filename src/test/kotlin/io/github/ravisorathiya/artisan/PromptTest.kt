@@ -113,7 +113,7 @@ class PromptTest {
             "add a native ad at the bottom" to "wire-ad", "load the photos from our API" to "network", "keep favourites on the phone" to "database",
             "use our brand colour for the toolbar" to "theme", "ask for the camera" to "permission", "log an event when a photo is saved" to "analytics-events",
             "ship the new editor behind a flag" to "flags", "only premium users may open export" to "navigation", "lock the player to landscape" to "screen-pipeline",
-            "build it from this Figma frame" to "figma-screen", "fix this crash" to "crash-hardening", "finish the artisan update" to "project-update",
+            "build it from this Figma frame" to "figma-screen", "add a battery: reminders" to "new-battery", "sell a subscription" to "new-battery", "fix this crash" to "crash-hardening", "finish the artisan update" to "project-update",
         ).forEach { (task, skill) -> assertEquals(skill, skillsNamed(task).firstOrNull(), task) }
         // everyday words that are not about a skill
         for (task in listOf("add a save button", "address the feedback on the empty state", "show my photos in a grid")) assertEquals(emptyList(), skillsNamed(task), task)

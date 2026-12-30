@@ -20,13 +20,16 @@
     flags: [col('name', 'Flag', mono), col('key', 'Remote Config key', mono), col('default', 'Default')],
     events: [col('name', 'Event', mono), col('screen', 'Screen'), col('whenText', 'When', { wide: true }), col('state', 'Matches')],
     pipes: [col('name', 'Pipe', mono), col('runs', 'Runs', mono), col('settings', 'Setting', mono), col('usedBy', 'Set by')],
+    tests: [col('outcome', 'Result'), col('name', 'Test', { wide: true }), col('part', 'Part'), col('row', 'Layer'), col('cls', 'Class', mono), col('seconds', 'Seconds', right)],
     todos: [col('kind', 'Kind'), col('text', 'Comment', { wide: true }), col('file', 'Where')],
   };
   const LAYERS = [['app', 'App', 62], ['feature', 'Features', 52], ['domain', 'Domain and data', 43], ['core/platform', 'Platform', 34], ['core/integration', 'Integration', 25], ['core/foundation', 'Foundation', 16], ['', 'Config and the rest', 7]];
   const layerOf = m => LAYERS.find(l => l[0] && (m.layer === l[0] || m.layer.startsWith(l[0] + '/'))) || (m.layer === 'data' ? LAYERS[2] : LAYERS[6]);
   const RUNS = ['beforeCreate', 'onCreate', 'onContent', 'onStart', 'onResume', 'onPause', 'onStop', 'onDestroy'];
   const LIFE = { beforeCreate: 'Before the screen exists', onCreate: 'The screen is made', onContent: 'Its layout is in', onResume: 'It is in front', onPause: 'It goes back' };
-  const PAGES_WITH_TABLE = ['screens', 'routes', 'modules', 'ads', 'events', 'pipeline'];
+  const PAGES_WITH_TABLE = ['tests', 'screens', 'routes', 'modules', 'ads', 'events', 'pipeline'];
+  // the words and signs artisan test prints
+  const RESULT = { FAILED: ['✕', 'failed', 'text-bad'], PASSED: ['✓', 'passed', 'text-good'], TODO: ['-', 'to write', 'text-warn'], NOT_RUN: ['·', 'not run yet', 'text-dim'] };
 
   const app = createApp({
     template: '#t-app',
@@ -54,6 +57,9 @@
       const missing = computed(() => d.value.languages.reduce((s, m) => s + Object.values(m.per).reduce((t, x) => t + x.missing.length, 0), 0) + d.value.waiting.reduce((s, w) => s + w.keys.length, 0));
       const lines = computed(() => d.value.modules.reduce((s, m) => s + m.lines, 0));
       const opener = computed(() => { const o = {}; d.value.screens.forEach(s => s.opens.forEach(x => { if (x !== s.name) (o[x] = o[x] || []).push(s.name); })); return o; });
+      const tests = computed(() => d.value.tests || []), run = computed(() => d.value.testRun || { errors: [], stopped: [], none: [], prompts: {} });
+      const tally = list => Object.fromEntries(Object.keys(RESULT).map(k => [k, list.filter(t => t.outcome === k).length]));
+      const totals = computed(() => tally(tests.value)), broken = computed(() => totals.value.FAILED + run.value.errors.length + (run.value.errors.length ? 0 : run.value.stopped.length));
       const emptyIds = computed(() => (d.value.keys || []).filter(k => k.type === 'ad unit' && k.live === ''));
       const hidden = computed(() => (d.value.placements || []).filter(p => !p.usedBy.length));
 
@@ -65,6 +71,8 @@
           { id: 'overview', name: 'Overview', c: 'blue', on: true },
           { id: 'health', name: 'Health', c: fix ? 'bad' : 'good', n: count(x.health), about: 'Everything to fix, the worst first.', part: ['health'], on: true,
             facts: LEVELS.map(l => [x.health.filter(h => h.level === l.id).length, l.name.toLowerCase()]) },
+          { id: 'tests', name: 'Tests', c: broken.value ? 'bad' : totals.value.PASSED ? 'good' : 'grey', n: count(x.tests), about: run.value.time ? 'Every test by name. Last run: ' + run.value.time + '.' : 'Every test by name. They haven\'t run here yet.', part: ['tests'], on: count(x.tests),
+            facts: Object.keys(RESULT).filter(k => totals.value[k] || k === 'PASSED').map(k => [totals.value[k], RESULT[k][1]]) },
           { id: 'screens', name: 'Screens', c: 'blue', n: count(x.screens), about: 'Every Activity, and what it is made of.', part: ['screens'], on: count(x.screens),
             facts: [[count(x.screens), 'screens'], [x.screens.filter(s => s.ads.length).length, 'with ads'], [x.screens.reduce((s, y) => s + y.lines, 0), 'lines']] },
           { id: 'routes', name: 'Routes', c: 'blue', n: count(x.routes), about: 'What it takes to open a screen from anywhere.', part: ['routes'], on: count(x.routes),
@@ -92,7 +100,7 @@
       const has = id => sections.value.some(s => s.id === id);
 
       const fixes = computed(() => d.value.health.filter(h => h.level === 'FIX'));
-      const verdict = computed(() => fixes.value.length ? many(fixes.value.length, 'thing') + ' to fix before a release' : switches.value.length ? 'Ready to ship' : 'Nothing to fix');
+      const verdict = computed(() => fixes.value.length ? many(fixes.value.length, 'thing') + ' to fix before a release' : broken.value ? (totals.value.FAILED ? many(totals.value.FAILED, 'failed test') : 'The code doesn\'t compile') : switches.value.length ? 'Ready to ship' : 'Nothing to fix');
       const facts = computed(() => {
         const a = d.value.app, v = [a.versionName, a.versionCode && '(' + a.versionCode + ')'].filter(Boolean).join(' ');
         return [v && 'Version ' + v, a.minSdk && 'Android SDK ' + a.minSdk + (a.targetSdk ? ' to ' + a.targetSdk : ''), 'artisan ' + (a.projectArtisan || a.artisan).split(/ \(|,/)[0]].filter(Boolean);
@@ -168,6 +176,7 @@
       /* ---------- filters: the text box and the chips, together ---------- */
       const CHIPS = {
         health: LEVELS.map(l => [l.id.toLowerCase(), l.name, 'health', h => h.level === l.id]),
+        tests: Object.keys(RESULT).map(k => [k.toLowerCase(), RESULT[k][1][0].toUpperCase() + RESULT[k][1].slice(1), 'tests', t => t.outcome === k]),
         screens: [['fix', 'Needs a look', 'screens', s => troubles(s).length], ['ads', 'Has ads', 'screens', s => s.ads.length], ['noroute', 'No route', 'screens', s => count(d.value.routes) && !s.route && !s.launcher], ['alone', 'No link found', 'screens', s => !s.launcher && !opener.value[s.name]], ['novm', 'No ViewModel', 'screens', s => !s.viewModel]],
         routes: [['guard', 'Behind a guard', 'routes', r => r.guards.length], ['needs', 'Needs a value', 'routes', r => r.needs.length], ['when', 'Has a condition', 'routes', r => r.onlyWhen.length], ['broken', 'Opens nothing', 'routes', r => !r.activity || r.value == null]],
         modules: [['feature', 'Features', 'modules', m => m.layer.startsWith('feature')], ['core', 'Core', 'modules', m => m.layer.startsWith('core')], ['fix', 'Needs a look', 'modules', m => m.problems.length], ['unused', 'Nothing uses it', 'modules', m => !m.usedBy.length && m.layer !== 'app' && m.layer !== 'ai']],
@@ -199,6 +208,19 @@
         const list = d.value.health.filter(h => items.includes(h)), command = PROMPT.command(d.value.health, list); // the order the command prints them in
         term.value = { command: command || 'prompt all', note: command ? '' : 'only the ' + list.length + ' shown here', text: PROMPT.text(d.value.prompts, list, made.value) };
       };
+      const copyTests = cls => { const k = cls ? 'test:' + cls : 'tests'; term.value = { command: 'prompt ' + k, note: '', text: run.value.prompts[k] }; };
+      // group > part > layer, the cards artisan test prints
+      const testGroups = computed(() => {
+        const groups = [];
+        const at = (list, name, make) => list.find(x => x.name === name) || (list.push(make), make);
+        rows('tests').forEach(t => {
+          const g = at(groups, t.group, { name: t.group, parts: [], none: [] }), p = at(g.parts, t.part, { name: t.part, tests: [], rows: [] });
+          p.tests.push(t); at(p.rows, t.row, { name: t.row, layer: t.layer, tests: [] }).tests.push(t);
+        });
+        groups.forEach(g => g.parts.forEach(p => { p.n = tally(p.tests); p.is = p.n.FAILED ? 'FAIL' : p.n.PASSED ? 'PASS' : p.n.TODO ? 'TODO' : 'NOT RUN'; }));
+        if (run.value.none.length && !filtered.value) at(groups, 'Features', { name: 'Features', parts: [], none: [] }).none = run.value.none;
+        return groups;
+      });
       const copyContext = name => { term.value = { command: 'prompt ' + name, note: '', text: d.value.contexts[name].replace('{time}', () => made.value) }; };
 
       const eventScreens = computed(() => {
@@ -226,9 +248,9 @@
       const langMissing = computed(() => !lang.value ? [] : d.value.languages.map(m => ({ module: m.module, keys: (m.per[lang.value] ? m.per[lang.value].missing : []).concat(waiting(m, lang.value)) })).filter(m => m.keys.length));
 
       /* ---------- the commands behind it all ---------- */
-      const PART_PAGE = { app: 'overview', health: 'health', screens: 'screens', routes: 'routes', modules: 'modules', files: 'modules', bindings: 'data', placements: 'ads', keys: 'ads', config: 'config', flags: 'config', events: 'events', languages: 'languages', pipeline: 'pipeline', plans: 'work', 'open items': 'work', todos: 'work' };
+      const PART_PAGE = { app: 'overview', health: 'health', tests: 'tests', screens: 'screens', routes: 'routes', modules: 'modules', files: 'modules', bindings: 'data', placements: 'ads', keys: 'ads', config: 'config', flags: 'config', events: 'events', languages: 'languages', pipeline: 'pipeline', plans: 'work', 'open items': 'work', todos: 'work' };
       const commands = computed(() => (d.value.sources || []).map(s => {
-        const x = d.value, n = { app: 1, health: count(x.health), screens: count(x.screens), routes: count(x.routes), modules: count(x.modules), files: count(x.modules), bindings: count(x.bindings), placements: count(x.placements), keys: count(x.keys), config: switches.value.length, flags: count(x.flags), events: count(x.events), languages: count(x.languages), pipeline: count(x.pipes), plans: count(x.plans), 'open items': count(x.openItems), todos: count(x.todos) }[s.part];
+        const x = d.value, n = { app: 1, health: count(x.health), tests: count(x.tests), screens: count(x.screens), routes: count(x.routes), modules: count(x.modules), files: count(x.modules), bindings: count(x.bindings), placements: count(x.placements), keys: count(x.keys), config: switches.value.length, flags: count(x.flags), events: count(x.events), languages: count(x.languages), pipeline: count(x.pipes), plans: count(x.plans), 'open items': count(x.openItems), todos: count(x.todos) }[s.part];
         return { ...s, n, page: PART_PAGE[s.part], failed: x.failed[s.part] };
       }));
 
@@ -269,7 +291,7 @@
       const sheets = () => {
         const pick = (list, c) => ({ cols: c.map(x => x.k), rows: list });
         const all = {
-          health: () => ({ cols: ['level', 'area', 'what', 'where', 'fix'], rows: rows('health') }), screens: () => pick(rows('screens'), cols.screens.concat(col('file'))), routes: () => pick(rows('routes'), cols.routes),
+          health: () => ({ cols: ['level', 'area', 'what', 'where', 'fix'], rows: rows('health') }), tests: () => ({ cols: ['outcome', 'name', 'group', 'part', 'row', 'cls', 'file', 'line', 'seconds', 'expected', 'actual', 'error'], rows: rows('tests') }), screens: () => pick(rows('screens'), cols.screens.concat(col('file'))), routes: () => pick(rows('routes'), cols.routes),
           modules: () => pick(rows('modules'), cols.modules), data: () => pick(rows('bindings'), cols.bindings), ads: () => rows('placements').length ? pick(rows('placements'), cols.placements) : pick(rows('keys'), cols.keys),
           config: () => ({ cols: ['file', 'name', 'value', 'note'], rows: rows('config') }), events: () => ({ cols: ['name', 'screen', 'whenText', 'inCode', 'inDoc', 'problem'], rows: rows('events') }),
           languages: () => ({ cols: ['module', 'keys', ...langs.value], rows: d.value.languages.map(m => ({ module: m.module, keys: m.keys, ...Object.fromEntries(langs.value.map(l => [l, m.per[l] ? m.per[l].missing.length : ''])) })) }),
@@ -308,6 +330,7 @@
         add('Route', 'routes', 'blue', x.routes, r => r.route, r => r.activity);
         add('Module', 'modules', 'violet', x.modules, r => r.name, r => many(r.lines, 'line'), r => { location.hash = '#/modules?open=' + encodeURIComponent(r.name); });
         add('How to fix', 'health', 'bad', x.health, r => r.what, r => r.fix.startsWith('artisan ') ? r.area : r.fix, r => { if (open.value !== 'fix:' + r.id) fixIt(r); });
+        add('Test', 'tests', broken.value ? 'bad' : 'good', x.tests, r => r.name, r => RESULT[r.outcome][1] + ', ' + r.part);
         add('Binding', 'data', 'aqua', x.bindings, r => r.type, r => r.make);
         add('Placement', 'ads', 'orange', x.placements, r => r.name, r => r.format + ' ' + r.size);
         add('Remote key', 'ads', 'orange', x.keys, r => r.key, r => r.default || r.test);
@@ -325,6 +348,7 @@
         { kind: 'Action', icon: 'present', c: 'grey', name: 'Present full screen', sub: 'Arrow keys change the page, Esc leaves', go: () => setPresent(true) },
         { kind: 'Action', icon: 'export', c: 'grey', name: 'Export this page as CSV', sub: '', go: saveCsv },
         ...(d.value.prompts && d.value.health.some(h => h.level !== 'NOTE') ? [{ kind: 'Action', icon: 'copy', c: 'grey', name: 'Copy a prompt for everything to fix', sub: 'To paste in your AI agent', go: () => copyIssues(d.value.health.filter(h => h.level !== 'NOTE')) }] : []),
+        ...(run.value.prompts.tests ? [{ kind: 'Action', icon: 'copy', c: 'grey', name: 'Copy a prompt for the failed tests', sub: 'To paste in your AI agent', go: () => copyTests('') }] : []),
         { kind: 'Action', icon: 'print', c: 'grey', name: 'Print this page', sub: '', go: printPage },
         ...(d.value.sources || []).map(s => ({ kind: 'Copy', icon: 'commands', c: 'grey', name: 'artisan ' + s.command, sub: s.what, go: () => { copyText('artisan ' + s.command); say('Copied: artisan ' + s.command); } })),
       ]);
@@ -394,7 +418,7 @@
       return { d, made, page, f, chips, open, lang, group, note, said, dark, present, menu, short, mod, feature, count, many, num, base, source, langs, switches, toSet, odd, missing, lines, opener, emptyIds, hidden,
         sections, current, has, fixes, verdict, facts, formats, troubles, kindOf, big, map, look, pickNode, chosen, fix, fixBox, wayAt, stepAt, playStep, newLines, copied, copyStep, closeFix, fixIt, stepFix, oddEvent, graph, overMod, focusMod, litMod, nearMod, tone, blocks, layers, leaned,
         quick, rows, toggle, filtered, clear, keep, areas, eventScreens, configFiles, stops, board, cell, langName, langMissing, pickLang, commands, link, show, flip, tabled, asTable, view, csv, saveCsv, printPage, setPresent, step,
-        term, termBox, worth, all, copyIssues, copyContext,
+        term, termBox, worth, all, copyIssues, copyContext, tests, run, totals, broken, testGroups, copyTests, RESULT,
         dialog, box, list, q, at, hits, ask, choose, move, cols, issueCmd, isScreen: n => !!by.value.screen[n] };
     },
   });

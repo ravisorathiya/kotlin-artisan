@@ -1,0 +1,28 @@
+package {{APP}}.boot
+
+import android.app.Application
+import {{APP}}.domain.Container
+import org.junit.After
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * Boots the app's own Providers.kt and makes every binding once, with a real Context and no phone. A provider you add is
+ * tested here with no new line. Without this, a missing binding shows up only when a user opens the screen that needs it.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class) // a plain Application: App.kt would start the ads and Firebase
+class ContainerWiringTest {
+
+    @After
+    fun tearDown() = Container.reset()
+
+    @Test
+    fun `everything the app needs can be made`() {
+        Container.boot(Providers.all(RuntimeEnvironment.getApplication()))
+        Container.verify()
+    }
+}

@@ -239,7 +239,7 @@ private fun planModule(run: PurgeRun, plan: PurgePlan, module: Module, libs: Lis
     File(p.root, "gradle/libs.versions.toml").takeIf { it.isFile }?.let { tomlFile ->
         val builds = (p.modules.mapNotNull { it.buildFile } + listOf("build.gradle.kts", "build.gradle").map { File(p.root, it) }.filter { it.isFile })
             .distinct().filter { f -> run.deleting.none { isInside(f, it) } }.map { run.text(it) }
-        val (toml, removed) = removeUnusedLibraries(run.text(tomlFile), libs, builds)
+        val (toml, removed) = removeUnusedLibraries(run.text(tomlFile), libs + TEST_ONLY_LIBS, builds)
         if (removed.isNotEmpty()) {
             run.edit(plan, tomlFile, toml)
             plan.kept += "Catalog entries nothing uses now: ${removed.joinToString(", ")} (removed)"

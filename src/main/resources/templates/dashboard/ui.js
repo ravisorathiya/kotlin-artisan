@@ -11,6 +11,7 @@
     folder: 'M3 6.500a1 1 0 0 1 1-1h5l2 2.500h9a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
     overview: 'M4 5h7v7H4z M15 5h5v4h-5z M15 13h5v6h-5z M4 16h7v3H4z',
     health: 'M3 12h4l2.5-6 4 12 2.5-6h5',
+    tests: 'M9 3h6 M10 3v6l-5.500 9.500A1.700 1.700 0 0 0 6 21h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3 M7.500 15h9',
     screens: 'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M10.5 18h3',
     routes: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M8 17h6a4 4 0 0 0 0-8h-4a2 2 0 0 1 0-4h6',
     modules: 'M12 3l7.5 4.3v9.4L12 21l-7.500-4.300V7.300z M4.500 7.300L12 11.700l7.500-4.400 M12 11.700V21',
@@ -64,8 +65,8 @@
   };
   /** Opens the terminal with a prompt for an AI agent, already copied. */
   const CopyPrompt = {
-    props: { n: Number, what: { type: String, default: 'prompt' }, right: Boolean }, emits: ['go'],
-    template: `<button class="cmd over" :class="right && 'right'" @click.stop="$emit('go')"><span class="truncate"><i>$ copy</i> {{ what }}<i v-if="n"> · {{ n }} {{ n === 1 ? 'issue' : 'issues' }}</i></span><span class="tip" role="tooltip">{{ what === 'prompt' ? 'The issue, its code and the fix, to paste in your AI agent.' : 'What it is made of, to paste in your AI agent before your task.' }}</span></button>`,
+    props: { n: Number, what: { type: String, default: 'prompt' }, one: { type: String, default: 'issue' }, right: Boolean }, emits: ['go'],
+    template: `<button class="cmd over" :class="right && 'right'" @click.stop="$emit('go')"><span class="truncate"><i>$ copy</i> {{ what }}<i v-if="n"> · {{ n }} {{ n === 1 ? one : one + 's' }}</i></span><span class="tip" role="tooltip">{{ what === 'prompt' ? one === 'test' ? 'The test, what came, and the files it tests, to paste in your AI agent.' : 'The issue, its code and the fix, to paste in your AI agent.' : 'What it is made of, to paste in your AI agent before your task.' }}</span></button>`,
   };
   /** A terminal over the page: the command types itself, then the text it prints. The text was copied by the click that opened it.
       term: { command, note, text }. command: what prints the same; note: what to say when no command does. */

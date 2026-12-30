@@ -1,0 +1,38 @@
+package {{APP}}.feature.settings
+
+import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+import {{APP}}.R
+import {{APP}}.testing.ScreenRule
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+
+class SettingsViewModelTest {
+    /** Stands in for AppPrefs.theme. */
+    private var savedTheme = MODE_NIGHT_NO
+
+    @get:Rule
+    val screen = ScreenRule { SettingsViewModel(::savedTheme) }
+
+    @Test
+    fun `settings open with the saved theme`() = screen.test {
+        start()
+        assertThat(state.themeMode).isEqualTo(MODE_NIGHT_NO)
+        assertThat(state.themeLabel).isEqualTo(R.string.theme_light)
+    }
+
+    @Test
+    fun `a picked theme shows and is saved`() = screen.test {
+        start()
+        send(SettingsAction.SetTheme(MODE_NIGHT_YES))
+        assertThat(state.themeMode).isEqualTo(MODE_NIGHT_YES)
+        assertThat(savedTheme).isEqualTo(MODE_NIGHT_YES)
+    }
+
+    @Test
+    fun `an unknown saved theme reads as the system's`() {
+        assertThat(SettingsState(themeMode = 99).themeLabel).isEqualTo(SettingsState(MODE_NIGHT_FOLLOW_SYSTEM).themeLabel)
+    }
+}

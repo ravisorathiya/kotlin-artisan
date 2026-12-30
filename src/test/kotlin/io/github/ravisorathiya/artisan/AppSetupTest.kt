@@ -140,7 +140,11 @@ class AppSetupTest {
         // the app reaches them through bootstrap only
         val app = read("app/build.gradle.kts")
         assertTrue("implementation(project(\":core:platform:bootstrap\"))" in app, app)
-        assertEquals(1, Regex("""project\(":core:""").findAll(app).count(), app)
+        assertEquals(1, Regex("""implementation\(project\(":core:""").findAll(app).count(), app)
+        // its screens come with their tests, on the testing module (tests only)
+        assertTrue("\n\n    testImplementation(project(\":core:platform:testing\"))\n}" in app && "isReturnDefaultValues = true" in app, app)
+        for (t in listOf("splash/Splash", "language/Language", "settings/Settings")) assertTrue(File(tmp, "app/src/test/java/com/demo/fx/feature/${t}ViewModelTest.kt").isFile, t)
+        assertFalse("testing" in read("core/platform/bootstrap/build.gradle.kts"), "never in the app")
         assertTrue("viewBinding = true" in app && "apply(from = " in app && "core/integration/firebase/debug_config.gradle" in app && "core-splashscreen" in read("gradle/libs.versions.toml"), app)
         assertEquals(1, Regex("""implementation\(libs\.androidx\.appcompat\)""").findAll(app).count(), "the app's own appcompat line, not a second one")
         val bootstrap = read("core/platform/bootstrap/build.gradle.kts")
@@ -151,11 +155,11 @@ class AppSetupTest {
         assertTrue("namespace = \"com.demo.fx.core.theme\"" in read("core/foundation/theme/build.gradle.kts"))
         assertTrue("core:integration:firebase" in read("core/integration/firebase/debug_config.gradle"))
 
-        // SDK levels: 36 / 36 / 26 on the app and every module
-        assertTrue("    compileSdk = 36\n" in app && "        minSdk = 26\n" in app && "        targetSdk = 36\n" in app && "release(35)" !in app, app)
+        // SDK levels: 37 / 37 / 28 on the app and every module
+        assertTrue("    compileSdk = 37\n" in app && "        minSdk = 28\n" in app && "        targetSdk = 37\n" in app && "release(35)" !in app, app)
         for (m in layered) {
             val b = read("core/$m/build.gradle.kts")
-            assertTrue("compileSdk = 36" in b && "minSdk = 26" in b, "$m:\n$b")
+            assertTrue("compileSdk = 37" in b && "minSdk = 28" in b, "$m:\n$b")
         }
 
         // the theme: the palette from the colour (Red = the reference app's), the scheme, AppTheme
@@ -286,9 +290,9 @@ class AppSetupTest {
     @Test
     fun `sdk levels in every form`() {
         val agp9 = "android {\n    compileSdk {\n        version = release(36) {\n            minorApiLevel = 1\n        }\n    }\n    defaultConfig {\n        minSdk = 24\n    }\n}\n"
-        assertEquals("android {\n    compileSdk = 36\n    defaultConfig {\n        minSdk = 26\n        targetSdk = 36\n    }\n}\n", setSdkLevels(agp9, kts = true))
+        assertEquals("android {\n    compileSdk = 37\n    defaultConfig {\n        minSdk = 28\n        targetSdk = 37\n    }\n}\n", setSdkLevels(agp9, kts = true))
         val groovy = "android {\r\n    compileSdkVersion 34\r\n    defaultConfig {\r\n        minSdkVersion 21\r\n        targetSdkVersion 34\r\n    }\r\n}\r\n"
-        assertEquals("android {\r\n    compileSdk 36\r\n    defaultConfig {\r\n        minSdk 26\r\n        targetSdk 36\r\n    }\r\n}\r\n", setSdkLevels(groovy, kts = false))
+        assertEquals("android {\r\n    compileSdk 37\r\n    defaultConfig {\r\n        minSdk 28\r\n        targetSdk 37\r\n    }\r\n}\r\n", setSdkLevels(groovy, kts = false))
     }
 
     @Test

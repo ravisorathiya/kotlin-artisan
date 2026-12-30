@@ -238,6 +238,8 @@ class DashboardTest {
         assertFalse(assertNotNull(bindingInfos(p)).single().listed)
         val problems = moduleInfos(p).associate { it.name to it.problems }
         assertEquals(listOf("nothing uses it"), problems[":lost"])
+        File(tmp, "app/build.gradle.kts").appendText("\ndependencies { testImplementation(project(\":lost\")) }\n")
+        assertEquals(emptyList(), moduleInfos(project()).first { it.name == ":lost" }.problems, "the tests use it")
         assertEquals(listOf("a feature that uses another feature: :feature:b"), problems[":feature:a"])
         assertEquals(emptyList(), problems[":app"])
         assertEquals(emptyList(), problems[":ai"])

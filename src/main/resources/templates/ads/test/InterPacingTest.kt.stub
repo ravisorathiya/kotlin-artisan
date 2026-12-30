@@ -1,0 +1,75 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
+package {{APP}}.ads.inter
+
+import android.app.Activity
+import {{APP}}.firebase.remote.AdsConstant
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+/** The user is not shown too many ads: how many, how far apart, how soon after the last one. */
+class InterPacingTest {
+    private val main = StandardTestDispatcher()
+    private val screen = Activity()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(main)
+        InterPacing.onShowing() // the gap counts from zero
+        AdsConstant.googleInterMaxInterAdsShow = 3
+        AdsConstant.googleInterGapBetweenTwoInter = 2
+        AdsConstant.googleInterCountDownTimer = 3_000L
+    }
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun ask(ready: Boolean = true, force: Boolean = false, shown: Int = 0) =
+        InterPacing.skipReason(screen, force, ready, shown)
+
+    @Test
+    fun `the first ad may show`() {
+        assertThat(ask()).isNull()
+    }
+
+    @Test
+    fun `an ad that is not loaded is skipped`() {
+        assertThat(ask(ready = false)).isEqualTo("not_ready")
+    }
+
+    @Test
+    fun `after the most ads per session none shows, not even a forced one`() {
+        assertThat(ask(shown = 3)).isEqualTo("max")
+        assertThat(ask(shown = 3, force = true)).isEqualTo("max")
+    }
+
+    @Test
+    fun `two calls pass without an ad between two ads`() {
+        assertThat(List(3) { ask(shown = 1) }).containsExactly("gap", "gap", null).inOrder()
+    }
+
+    @Test
+    fun `a forced ad ignores the gap`() {
+        assertThat(ask(shown = 1, force = true)).isNull()
+    }
+
+    @Test
+    fun `it stays quiet for a while after an ad`() = runTest(main) {
+        InterPacing.startCooldown()
+        runCurrent()
+        assertThat(ask()).isEqualTo("cooldown")
+        assertThat(ask(force = true)).isNull()
+        advanceTimeBy(3_001)
+        assertThat(ask()).isNull()
+    }
+}

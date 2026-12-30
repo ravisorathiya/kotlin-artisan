@@ -110,14 +110,15 @@ The user comes back | `onStart()` runs again, so the data is fresh. | onStart()
 The screen is closed | The ViewModel is cleared, and everything stops.
 ```
 
-There's no trick behind it. `BaseViewModel` puts `onStart()` in front of `_state` and shares the result with `stateIn`:
+There's no trick behind it. `BaseViewModel` runs `onStart()` next to `_state`, so the screen draws the loading too, and
+shares the result with `stateIn`:
 
 ```kotlin title="core/platform/base/.../BaseViewModel.kt" {5}
 protected val _state = MutableStateFlow(initial)
 
 open val state: StateFlow<S> by lazy {
     val config = viewModelConfig
-    (if (config.loadOnStart) _state.onStart { onStart() } else _state)
+    (if (config.loadOnStart) _state.withLoad { onStart() } else _state)
         .stateIn(viewModelScope, config.sharing.started(config.stopTimeoutMs), initial)
 }
 ```
@@ -139,7 +140,7 @@ and you can write the whole chain. Here the gallery sorts again whenever the set
 ```kotlin
 override val state: StateFlow<GalleryState> =
     combine(_state, settings.sortOrder) { s, order -> s.copy(items = s.items.sortedBy(order)) }
-        .onStart { load() }
+        .withLoad { load() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), _state.value)
 ```
 
@@ -357,7 +358,30 @@ handle["query"] = text
 val query = handle.getStateFlow("query", "")
 ```
 
-Because everything arrives through the constructor, a test builds the same ViewModel with `SavedStateHandle()` and a fake.
+## Test it without a phone
+
+Because everything arrives through the constructor, a test builds the same ViewModel with a fake. Every screen artisan
+writes brings its test:
+
+```kotlin title="EditorViewModelTest.kt"
+@get:Rule
+val screen = ScreenRule { handle -> EditorViewModel(handle, repo) }
+
+@Test
+fun `a failed load can be tried again`() = screen.test {
+    repo.fails = true
+    start()
+    repo.fails = false
+    send(EditorAction.Refresh)
+    assertThat(state.error).isNull()
+}
+```
+
+```sh
+artisan test editor
+```
+
+It fails? The last line of the output is a prompt for your agent: [test](#/commands/checks#test).
 
 ## The language
 

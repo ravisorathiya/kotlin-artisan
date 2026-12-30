@@ -10,3 +10,4 @@ src firebase.kt
 src events.kt
 src features.kt
 src Flags.kt
+test FlagsTest.kt

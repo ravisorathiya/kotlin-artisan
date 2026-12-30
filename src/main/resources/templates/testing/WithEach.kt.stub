@@ -1,0 +1,22 @@
+package {{APP}}.testing
+
+/**
+ * One check, many values. A failure names the value, and the other values still run:
+ *
+ *     withEach("", " ", "\n") { title -> assertThat(isValidTitle(title)).isFalse() }
+ */
+fun <T> withEach(vararg values: T, check: (T) -> Unit) {
+    val failed = values.mapNotNull { value ->
+        try {
+            check(value)
+            null
+        } catch (e: Throwable) {
+            value to e
+        }
+    }
+    if (failed.isEmpty()) return
+    val message = failed.joinToString("\n") { (value, e) -> "with ${show(value)}: ${e.message?.trim() ?: e}" }
+    throw AssertionError(message, failed.first().second)
+}
+
+private fun show(value: Any?): String = if (value is String) "\"" + value.replace("\n", "\\n") + "\"" else value.toString()

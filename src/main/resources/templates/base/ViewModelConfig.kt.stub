@@ -1,6 +1,9 @@
 package {{APP}}.base
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
 
 /**
  * Per-ViewModel switches for its `state`, read by [BaseViewModel] and [BaseAndroidViewModel], the way [ScreenConfig] is
@@ -42,4 +45,14 @@ internal fun StateSharing.started(timeoutMs: Long): SharingStarted = when (this)
     StateSharing.WHILE_VISIBLE -> SharingStarted.WhileSubscribed(timeoutMs)
     StateSharing.ONCE -> SharingStarted.Lazily
     StateSharing.EAGER -> SharingStarted.Eagerly
+}
+
+/**
+ * This state while [load] runs next to it, so the screen draws every step: `loading = true` first, then the data. (Flow's
+ * own `onStart { load() }` holds the state back until the load is done: the spinner would never show.) When the screen
+ * stops collecting, the load is cancelled with it.
+ */
+fun <S> Flow<S>.withLoad(load: suspend () -> Unit): Flow<S> = channelFlow {
+    launch { load() }
+    collect { send(it) }
 }

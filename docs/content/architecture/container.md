@@ -152,6 +152,9 @@ Container.fake<EditorRepository>(FakeEditorRepository())
 // ... the test ...
 Container.reset()
 ```
+
+One test comes with the app: `ContainerWiringTest` makes everything `Providers.kt` lists, once. A binding you forgot, or two that
+need each other, fails there with its name, before a user opens the screen that needs it.
 :::
 
 ::: details In what order does it start?

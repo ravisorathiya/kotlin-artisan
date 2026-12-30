@@ -28,7 +28,7 @@ import java.io.File
 internal val CORE_ORDER = listOf(
     ModuleKind.CONFIG, ModuleKind.COMMON, ModuleKind.PREFS, ModuleKind.ANIM, ModuleKind.THEME, ModuleKind.NETWORK,
     ModuleKind.FIREBASE, ModuleKind.ADS, ModuleKind.PLAYSTORE,
-    ModuleKind.BASE, ModuleKind.PIPELINE, ModuleKind.BOOTSTRAP,
+    ModuleKind.BASE, ModuleKind.PIPELINE, ModuleKind.BOOTSTRAP, ModuleKind.TESTING,
 )
 
 /** The libraries the app's screens use directly (the core modules come through :core:platform:bootstrap). */
@@ -62,18 +62,19 @@ internal fun ensureCommonModule(p: Project, latest: (String) -> String? = ::fetc
 /**
  * Brings an existing core module's library code up to this artisan (an older :core:common lacks what today's theme
  * and ads code call): adds the files it lacks, updates the ones nobody changed, puts a `.new` next to an edited one.
- * Owned files, res and the build file are left alone. (path, what) for each file that changed.
+ * Owned files, res and the build file are left alone. [tests]: the module's tests instead of its code (addCoreTests).
+ * (path, what) for each file that changed.
  */
-internal fun refreshCoreCode(p: Project, kind: ModuleKind): List<Pair<String, String>> {
+internal fun refreshCoreCode(p: Project, kind: ModuleKind, tests: Boolean = false): List<Pair<String, String>> {
     val path = kind.pathIn(p) ?: return emptyList()
     val module = p.modules.firstOrNull { it.name == path } ?: return emptyList()
     val appNs = p.appModule?.buildFile?.readText()?.let { Gradle.namespace(it) } ?: p.packageName ?: return emptyList()
     val r = module.buildFile?.readText()?.let { Gradle.namespace(it) } ?: coreNamespace(appNs, kind.pkgSuffix)
     val pkgPath = "$appNs.${kind.pkgSuffix}".replace('.', '/')
     val out = mutableListOf<Pair<String, String>>()
-    for (f in coreFiles(kind.templates).filter { it.kind == "src" }) {
+    for (f in coreFiles(kind.templates).filter { it.kind == if (tests) "test" else "src" }) {
         val t = fillCore(coreStub(kind.templates, f), appNs, r)
-        val file = File(module.dir, "src/main/java/$pkgPath/${f.path}")
+        val file = File(module.dir, "src/${if (tests) "test" else "main"}/java/$pkgPath/${f.path}")
         if (f.path in kind.owned) {
             ownedRefresh(file, t)?.let { (suffix, what) -> out += p.rel(file) + suffix to what }
             continue
@@ -144,9 +145,9 @@ internal fun addLibraries(
 }
 
 /** The SDK levels make:app sets on the app; the core modules copy them from the app. */
-internal const val APP_COMPILE_SDK = 36
-internal const val APP_TARGET_SDK = 36
-internal const val APP_MIN_SDK = 26
+internal const val APP_COMPILE_SDK = 37
+internal const val APP_TARGET_SDK = 37
+internal const val APP_MIN_SDK = 28
 
 /**
  * [build] with compileSdk and targetSdk at [APP_COMPILE_SDK] / [APP_TARGET_SDK] and minSdk at [APP_MIN_SDK], whatever
@@ -260,7 +261,7 @@ internal fun wireAppManifest(manifest: String, main: Boolean = true): String {
     m = setApplicationAttr(m, "android:allowBackup", "false")
     m = setApplicationAttr(m, "android:fullBackupContent", "@xml/backup_rules")
     m = setApplicationAttr(m, "android:dataExtractionRules", "@xml/data_extraction_rules")
-    // Android 13+: Main asks for it once, so Firebase Messaging pushes can show
+    // Android 13+: without this line the app can never ask to show pushes. When to ask is the app's choice: nothing here asks
     if ("android.permission.POST_NOTIFICATIONS" !in m) {
         val app = Regex("""(?m)^([ \t]*)<application\b""").find(m) ?: throw CliError("No <application> in the app manifest.")
         m = m.substring(0, app.range.first) + app.groupValues[1] + "<uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />" + nl + nl + m.substring(app.range.first)
@@ -361,7 +362,12 @@ internal fun planAppScreens(p: Project, latest: (String) -> String? = ::fetchLat
             }
             continue
         }
-        val path = if (f.kind == "src") "$javaRoot/${namespace.replace('.', '/')}/${f.path}" else f.target(dir, "")
+        val pkgPath = namespace.replace('.', '/')
+        val path = when (f.kind) {
+            "src" -> "$javaRoot/$pkgPath/${f.path}"
+            "test" -> "${javaRoot.replace("src/main/", "src/test/")}/$pkgPath/${f.path}"
+            else -> f.target(dir, "")
+        }
         val text = fill(coreStub("app", f))
         val target = File(p.root, path)
         when {
@@ -411,6 +417,13 @@ internal fun planAppScreens(p: Project, latest: (String) -> String? = ::fetchLat
     if (!Regex("""project\(\s*["']${Regex.escape(bootstrap)}["']\s*\)""").containsMatchIn(build)) {
         build = addDependencyLine(build, "implementation(project(${if (kts) "\"$bootstrap\"" else "'$bootstrap'"}))")
     }
+    // the screens' tests run on :core:platform:testing
+    testingPath(p)?.let { testing ->
+        if (!Regex("""project\(\s*["']${Regex.escape(testing)}["']\s*\)""").containsMatchIn(build)) {
+            build = addTestLine(build, "testImplementation(project(${if (kts) "\"$testing\"" else "'$testing'"}))")
+        }
+        build = addTestOptions(build, kts, resources = multi)
+    }
     if (build != build0) changed[p.rel(buildFile)] = build
     // the Kotlin the newest Firebase libraries need, declared at the root (Studio's template has AGP's own, older one)
     val rootBuildFile = listOf("build.gradle.kts", "build.gradle").map { File(p.root, it) }.firstOrNull { it.isFile }
@@ -429,7 +442,7 @@ internal fun planAppScreens(p: Project, latest: (String) -> String? = ::fetchLat
  * The Kotlin make:app sets, tested with AGP 9.5 and Firebase BOM 35.x: the newest Firebase libraries carry Kotlin 2.4
  * metadata, which the compiler AGP brings (2.2) can't read. Raise it when it's older, never lower it.
  */
-internal const val KOTLIN_VERSION = "2.4.21"
+internal const val KOTLIN_VERSION = "2.5.0"
 private const val KOTLIN_PLUGIN = "org.jetbrains.kotlin.android"
 
 /**
@@ -502,6 +515,7 @@ internal fun writeCoreModules(
         val leveled = setSdkLevels(text, f.name.endsWith(".kts"))
         if (leveled != text) f.writeText(leveled)
     }
+    Project.find(root)?.let { raiseLibraries(it, latest) }
     val plans = CORE_ORDER.map { kind ->
         val p = Project.find(root) ?: throw CliError("No Android project in $root.")
         planAnalyticsModule(p, kind.defaultPath, latest, kind, wire = false).also { plan ->
@@ -515,6 +529,21 @@ internal fun writeCoreModules(
         if (grouped != text) f.writeText(grouped)
     }
     return plans
+}
+
+/**
+ * The libraries Studio's template brought (core-ktx, appcompat, material...) raised to the latest, in the catalog and the
+ * app's build file, so the modules start on today's versions. Never lowered; offline nothing changes.
+ */
+internal fun raiseLibraries(p: Project, latest: (String) -> String?) {
+    val files = listOfNotNull(File(p.root, "gradle/libs.versions.toml"), p.appModule?.buildFile).filter { it.isFile }
+    for (lib in CORE_FALLBACKS.keys) for (f in files) {
+        val text = f.readText()
+        val current = pinnedVersion(text, lib) ?: continue
+        val version = latest(mavenMetadata(lib)) ?: continue
+        if (compareVersions(version, current) <= 0) continue
+        f.writeText(if (f.name.endsWith(".toml")) bumpCatalogVersion(text, lib, version).first else text.replace("$lib:$current", "$lib:$version"))
+    }
 }
 
 /**
@@ -546,6 +575,8 @@ internal fun groupCoreIncludes(settings: String, kts: Boolean): String {
         "",
         "// platform: what the app and feature modules plug into (screen bases, screen behaviours, the one-chain setup)",
         inc(ModuleKind.BASE.defaultPath), inc(ModuleKind.PIPELINE.defaultPath), inc(ModuleKind.BOOTSTRAP.defaultPath),
+        "// only for tests: ScreenRule",
+        inc(ModuleKind.TESTING.defaultPath),
     ).joinToString(nl) + nl
     if (block.trimStart('\r', '\n') in settings) return settings // grouped already
     val at = found.first().range.first
@@ -569,7 +600,7 @@ internal fun pinnedVersion(text: String, lib: String): String? {
  */
 private fun fitCompileSdk(p: Project, plans: List<AnalyticsModulePlan>): Boolean {
     val app = p.appModule ?: return true
-    val libs = (plans.flatMap { it.pinned.keys } + APP_LIBS.map { it.first }).distinct()
+    val libs = (plans.flatMap { it.pinned.keys } + APP_LIBS.map { it.first } + CORE_FALLBACKS.keys).distinct()
     val files = (listOf(File(p.root, "gradle/libs.versions.toml")) + p.modules.mapNotNull { it.buildFile }).filter { it.isFile }
     val tried = mutableMapOf<String, MutableList<String>>()
     repeat(10) {
@@ -601,8 +632,8 @@ private fun fitCompileSdk(p: Project, plans: List<AnalyticsModulePlan>): Boolean
 
 internal fun registerAppSetup() {
     Registry.add(
-        "make:app", "make:app [--color <name|#RRGGBB>] [--multi|--single] [--no-verify]",
-        "A whole app on a fresh project: :config and 11 core modules by layer, a theme from one colour, Splash, Language, Main and Settings screens and the :ai workspace, wired",
+        "make:app", "make:app [--color <name|#RRGGBB>] [--multi|--single] [--no-verify] [--no-test]",
+        "A whole app on a fresh project: :config and 12 core modules by layer, a theme from one colour, Splash, Language, Main and Settings screens and the :ai workspace, wired",
     ) { makeApp(it); suggestPrompt("main \"what the first screen should show\"") }
 }
 
@@ -715,12 +746,13 @@ private fun makeApp(ctx: Ctx) {
             verifyAnalyticsModule(p, fb) { fetchBody(MAVEN_FIREBASE_BOM)?.let { stableVersions(it) } ?: emptyList() }
                 ?: throw CliError("${fb.module} didn't compile (see above).")
         }
-        // every library must fit compileSdk 36: one that needs more steps down to the newest version that fits
+        // every library must fit compileSdk 37: one that needs more steps down to the newest version that fits
         if (!fitCompileSdk(p, plans)) throw CliError("A library needs a newer compileSdk than $APP_COMPILE_SDK (see above).")
         val task = "${p.appModule?.name ?: ":app"}:assembleDebug"
         val cmd = if (Os.isWindows) listOf("cmd", "/c", p.gradlew.absolutePath, task, "-q") else listOf(p.gradlew.absolutePath, task, "-q")
         val code = Proc.stream(cmd, p.root)
         if (code != 0) throw CliError("gradlew $task failed (exit $code). Fix it, or rerun the build in Android Studio.")
         Ui.say("$task: OK", Tone.OK)
+        if (!ctx.has("--no-test")) testNewApp(Project.find(root) ?: p)
     } else if (!p.gradlew.isFile) Ui.say("  No ${p.gradlew.name}: not verified. Sync Gradle and build once.", Tone.WARN)
 }

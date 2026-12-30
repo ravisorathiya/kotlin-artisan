@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/screens.md 46220bb51fbf -->
+  <!-- written by site/pages.js from content/basics/screens.md 4d59041c6d9a -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android screens with ViewModel and state · kotlin-artisan</title>
@@ -40,7 +40,7 @@
   </style>
 
   <!-- tailwind.css and vendor/ are built by site/ (npm run build). tailwind.css stays after style.css: its utilities win -->
-  <link rel="preload" href="../../vendor/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../vendor/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../vendor/fonts.css">
   <link rel="stylesheet" href="../../style.css">
   <link rel="stylesheet" href="../../assets/tailwind.css">
@@ -101,12 +101,13 @@ screen has no one-time events, like a toast. A screen that has them, and a repos
 <h3 id="how-state-and-onstart-run">How <code>state</code> and <code>onStart()</code> run</h3><p>That raises a fair question: if it runs when the screen starts watching, does it run again each time Android rebuilds
 the Activity? No. The state stays alive for 5 seconds after the screen stops watching, and a rebuild is over long before
 that:</p>
-<div class="walk is-ordered"><div class="walk-row"><div class="walk-words"><strong>The screen opens</strong><p>It starts watching the state, and <code>onStart()</code> runs.</p></div><div class="walk-code"><code>onStart()</code></div></div><div class="walk-row"><div class="walk-words"><strong>The screen is rebuilt</strong><p>A rotation, a new theme or language. It's back within 5 seconds, so nothing loads again.</p></div><div class="walk-code"></div></div><div class="walk-row"><div class="walk-words"><strong>The user is away for longer</strong><p>The state stops. A load that's still running is cancelled.</p></div><div class="walk-code"></div></div><div class="walk-row"><div class="walk-words"><strong>The user comes back</strong><p><code>onStart()</code> runs again, so the data is fresh.</p></div><div class="walk-code"><code>onStart()</code></div></div><div class="walk-row"><div class="walk-words"><strong>The screen is closed</strong><p>The ViewModel is cleared, and everything stops.</p></div><div class="walk-code"></div></div></div><p>There&#39;s no trick behind it. <code>BaseViewModel</code> puts <code>onStart()</code> in front of <code>_state</code> and shares the result with <code>stateIn</code>:</p>
+<div class="walk is-ordered"><div class="walk-row"><div class="walk-words"><strong>The screen opens</strong><p>It starts watching the state, and <code>onStart()</code> runs.</p></div><div class="walk-code"><code>onStart()</code></div></div><div class="walk-row"><div class="walk-words"><strong>The screen is rebuilt</strong><p>A rotation, a new theme or language. It's back within 5 seconds, so nothing loads again.</p></div><div class="walk-code"></div></div><div class="walk-row"><div class="walk-words"><strong>The user is away for longer</strong><p>The state stops. A load that's still running is cancelled.</p></div><div class="walk-code"></div></div><div class="walk-row"><div class="walk-words"><strong>The user comes back</strong><p><code>onStart()</code> runs again, so the data is fresh.</p></div><div class="walk-code"><code>onStart()</code></div></div><div class="walk-row"><div class="walk-words"><strong>The screen is closed</strong><p>The ViewModel is cleared, and everything stops.</p></div><div class="walk-code"></div></div></div><p>There&#39;s no trick behind it. <code>BaseViewModel</code> runs <code>onStart()</code> next to <code>_state</code>, so the screen draws the loading too, and
+shares the result with <code>stateIn</code>:</p>
 <div class="code-block"><div class="code-title" title="core/platform/base/.../BaseViewModel.kt">core/platform/base/.../BaseViewModel.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">protected val _state = MutableStateFlow(initial)
 
 open val state: StateFlow&lt;S&gt; by lazy {
     val config = viewModelConfig
-    (if (config.loadOnStart) _state.onStart { onStart() } else _state)
+    (if (config.loadOnStart) _state.withLoad { onStart() } else _state)
         .stateIn(viewModelScope, config.sharing.started(config.stopTimeoutMs), initial)
 }</code></pre></div></div><p>So there are two of them: <code>_state</code> is the one your ViewModel changes, and <code>state</code> is the one the screen draws.</p>
 <h3 id="take-control-when-a-screen-needs-it">Take control when a screen needs it</h3><p>Loading again after 5 seconds suits most screens. A heavy download that never changes is different, and one line in that
@@ -115,7 +116,7 @@ ViewModel says so:</p>
 and you can write the whole chain. Here the gallery sorts again whenever the setting changes:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">override val state: StateFlow&lt;GalleryState&gt; =
     combine(_state, settings.sortOrder) { s, order -&gt; s.copy(items = s.items.sortedBy(order)) }
-        .onStart { load() }
+        .withLoad { load() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), _state.value)</code></pre></div></div><p>Either way, the Activity doesn&#39;t change. It watches <code>viewModel.state</code> and can&#39;t tell the difference.</p>
 <h3 id="the-activity">The Activity</h3><p>With the deciding done elsewhere, two things are left for the Activity: send what the user did, and draw what comes back:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">class EditorActivity : BaseActivity() {
@@ -341,7 +342,19 @@ on every rotation:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">private val viewModel by screenViewModel { handle -&gt; GalleryViewModel(application, handle) }</code></pre></div></div><p>In all three, <code>handle</code> does more than carry the extras. What you put in it survives even when Android kills the app in the
 background, so a half-typed search is still there when the user comes back:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-kotlin">handle[&quot;query&quot;] = text
-val query = handle.getStateFlow(&quot;query&quot;, &quot;&quot;)</code></pre></div></div><p>Because everything arrives through the constructor, a test builds the same ViewModel with <code>SavedStateHandle()</code> and a fake.</p>
+val query = handle.getStateFlow(&quot;query&quot;, &quot;&quot;)</code></pre></div></div><h2 id="test-it-without-a-phone">Test it without a phone</h2><p>Because everything arrives through the constructor, a test builds the same ViewModel with a fake. Every screen artisan
+writes brings its test:</p>
+<div class="code-block"><div class="code-title" title="EditorViewModelTest.kt">EditorViewModelTest.kt</div><div class="code-body"><pre><code class="hljs language-kotlin">@get:Rule
+val screen = ScreenRule { handle -&gt; EditorViewModel(handle, repo) }
+
+@Test
+fun `a failed load can be tried again`() = screen.test {
+    repo.fails = true
+    start()
+    repo.fails = false
+    send(EditorAction.Refresh)
+    assertThat(state.error).isNull()
+}</code></pre></div></div><div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan test editor</code></pre></div></div><p>It fails? The last line of the output is a prompt for your agent: <a href="/kotlin-artisan/commands/checks/#test">test</a>.</p>
 <h2 id="the-language">The language</h2><p>Every screen opens in the user&#39;s language, and none of them has code for it. <code>AppLocale</code> keeps the choice in
 <code>AppPrefs.language</code> and applies it in <code>attachBaseContext</code>, before the first frame, so there&#39;s no restart and no flash. On
 Android 13 and up, a language picked in the phone&#39;s own settings is taken over too.</p>
@@ -413,6 +426,7 @@ how they open each other without knowing each other.</p>
       <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
       <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
       <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/batteries/">Add a Battery</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
       <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
@@ -523,7 +537,7 @@ how they open each other without knowing each other.</p>
             </h1>
             <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
             <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-              One command turns a new Android Studio project into a whole app: eleven core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
+              One command turns a new Android Studio project into a whole app: twelve core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
             </p>
             <div class="mt-8 flex flex-wrap gap-3">
               <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
@@ -550,10 +564,17 @@ how they open each other without knowing each other.</p>
       <section class="mx-auto max-w-6xl px-6 pb-16 pt-4 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl">Artisan makes the base. Your agent adds the toppings.</h2>
         <p class="mx-auto mt-3 max-w-2xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-          Three friends, one app. artisan sits between you and your AI: it does the work that repeats, hands over the rest, and checks what comes back.
+          Three friends, one app. artisan does what repeats and sets the structure, so you never explain your architecture to your agent. It writes what's new, and you decide what it becomes.
         </p>
         <friends-banner></friends-banner>
         <p class="mt-6 text-sm"><a :href="href('/workspace/agent')" class="font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How the three work together →</a></p>
+      </section>
+
+      <!-- one feature, a file per tab: SHOWCASE in home.js -->
+      <section class="mx-auto max-w-6xl px-6 pb-20 pt-4">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl">Code it like your next big thing</h2>
+        <p class="mx-auto mb-9 mt-3 max-w-2xl text-center text-lg leading-relaxed text-slate-600 dark:text-slate-400">From <code>make:app</code> to a tested app, one file at a time: the code artisan writes, and the few lines you add.</p>
+        <code-showcase></code-showcase>
       </section>
 
       <!-- install -->

@@ -233,6 +233,7 @@ private fun refreshProject(ctx: Ctx, root: File) {
     ensurePipelineModule(now()).forEach { rows += it.substringBefore(": ") to it.substringAfter(": ", "") }
     for (kind in PLAIN_KINDS) if (kind.pathIn(now()) != null) rows += refreshCoreCode(now(), kind)
     wireCoreUses(now()).forEach { (file, module) -> rows += file to "uses $module" }
+    rows += addCoreTests(root)
     Ui.table("$UPDATE_COMMAND: the other core modules", listOf("File", "What"),
         rows.map { (f, what) -> Row(listOf(f, what), colors = listOf(null, if (f.endsWith(".new")) Tone.WARN else Tone.OK)) }, empty = "Already current")
 

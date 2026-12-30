@@ -63,7 +63,7 @@
             <p class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-dim"><span class="mono">{{ d.app.packageName }}</span><span v-for="x in facts" :key="x">{{ x }}</span></p>
           </div>
           <div class="flex flex-col items-start md:items-end gap-3">
-            <a href="#/health" class="inline-flex items-center gap-3 rounded-full py-2 pl-2 pr-5 text-base font-semibold" :class="fixes.length ? 'c-bad' : 'c-good'" style="background:var(--tint)"><span class="tile full" style="border-radius:99px"><icon :n="fixes.length ? 'health' : 'done'"></icon></span>{{ verdict }}</a>
+            <a :href="!fixes.length && broken ? '#/tests' : '#/health'" class="inline-flex items-center gap-3 rounded-full py-2 pl-2 pr-5 text-base font-semibold" :class="fixes.length || broken ? 'c-bad' : 'c-good'" style="background:var(--tint)"><span class="tile full" style="border-radius:99px"><icon :n="fixes.length || broken ? 'health' : 'done'"></icon></span>{{ verdict }}</a>
             <cmd :c="source('app').command" :what="source('app').what" right></cmd>
           </div>
         </div>
@@ -89,6 +89,13 @@
               <div class="flex-1 min-w-56"><issue-list v-if="d.health.length" class="over" brief :items="d.health.slice(0, 4)" :open="open" @fix="fixIt"></issue-list>
                 <p v-else>Every check passed.</p><p v-if="d.health.length > 4" class="text-dim pl-8 pt-1">and {{ d.health.length - 4 }} more</p></div>
             </div>
+          </article>
+
+          <article v-if="has('tests')" class="panel basis-[24rem]" :class="broken ? 'c-bad' : totals.PASSED ? 'c-good' : 'c-grey'">
+            <div class="flex items-start justify-between gap-3"><h2 class="font-semibold text-base"><a class="cover" href="#/tests">Tests</a></h2><cmd :c="source('tests').command" :what="source('tests').what" right></cmd></div>
+            <div class="mt-4 flex items-end gap-5"><p class="big">{{ broken && totals.FAILED ? totals.FAILED : totals.PASSED }}</p><p class="pb-1">{{ totals.FAILED ? 'failed' : 'passed' }}<span class="block">{{ totals.FAILED ? totals.PASSED + ' passed' : run.stopped.length ? 'some code doesn\'t compile' : totals.NOT_RUN ? totals.NOT_RUN + ' not run yet' : 'of ' + tests.length }}</span></p></div>
+            <div class="test-strip mt-5" role="img" :aria-label="totals.PASSED + ' of ' + tests.length + ' tests passed'"><i v-for="(t, i) in tests" :key="i" :class="t.outcome" :title="t.name + ': ' + RESULT[t.outcome][1]"></i></div>
+            <ul v-if="totals.FAILED" class="mt-4 space-y-1.5"><li v-for="(t, i) in tests.filter(t => t.outcome === 'FAILED').slice(0, 4)" :key="i" class="flex gap-2"><b class="text-bad">✕</b><span class="min-w-0">{{ t.name }}</span></li></ul>
           </article>
 
           <article v-if="has('modules')" class="panel c-violet basis-[34rem] !grow-[2]">
@@ -161,6 +168,7 @@
           <input v-model="f" type="search" class="field w-full sm:w-64" placeholder="Filter this page" aria-label="Filter this page" @input="keep">
           <button v-for="c in quick" :key="c.id" class="chip" :aria-pressed="chips.includes(c.id)" @click="toggle(c.id)">{{ c.name }}<small>{{ c.n }}</small></button>
           <button v-if="filtered" class="btn" @click="clear"><icon n="close"></icon>Clear</button>
+          <copy-prompt v-if="page === 'tests' && totals.FAILED && run.prompts.tests" class="sm:ml-auto" right one="test" :n="totals.FAILED" aria-label="Copy a prompt for every failed test" @go="copyTests('')"></copy-prompt>
           <copy-prompt v-if="page === 'health' && all.length" class="sm:ml-auto" right :n="all.length" aria-label="Copy a prompt for every issue shown" @go="copyIssues(all)"></copy-prompt>
         </div>
 
@@ -170,6 +178,38 @@
           <article v-for="[area, items] in areas" :key="area" class="panel white mb-4 break-inside-avoid"><div class="flex items-center justify-between gap-3 mb-1"><h2 class="text-lg font-semibold">{{ area }}</h2><copy-prompt v-if="d.prompts && items.length > 1" right :n="worth(items).length" :aria-label="'Copy a prompt for ' + area" @go="copyIssues(worth(items))"></copy-prompt></div><issue-list :items="items" :open="open" @fix="fixIt" @prompt="i => copyIssues([i])"></issue-list></article>
           <p v-if="!areas.length" class="panel white">{{ filtered ? 'Nothing matches.' : '✓ Every check passed.' }}</p>
         </div>
+
+        <template v-else-if="page === 'tests'">
+          <div v-if="run.errors.length || run.stopped.length" class="panel white c-bad mb-4"><div class="flex flex-wrap items-center gap-3"><span class="verdict FAIL">NOT RUN</span><h2 class="text-lg font-semibold">The code doesn't compile</h2><copy-prompt v-if="run.prompts.tests" class="ml-auto" right one="test" @go="copyTests('')"></copy-prompt></div>
+            <ul class="mt-3 space-y-2"><li v-for="e in run.errors.slice(0, 5)" :key="e.file + e.line"><p class="text-bad">{{ e.message }}</p><copy-path :path="e.file + ':' + e.line"></copy-path></li></ul><p v-if="run.stopped.length" class="mt-3 text-dim">Waiting for it: {{ run.stopped.join(', ') }}</p></div>
+          <div v-if="asTable" class="panel white"><t-table :rows="rows('tests')" :cols="cols.tests"><template #outcome="{ r }"><span class="whitespace-nowrap" :class="RESULT[r.outcome][2]">{{ RESULT[r.outcome][0] }} {{ RESULT[r.outcome][1] }}</span></template><template #seconds="{ r }">{{ r.outcome === 'NOT_RUN' ? '' : r.seconds.toFixed(2) }}</template></t-table></div>
+          <template v-else>
+            <section v-for="g in testGroups" :key="g.name" class="mb-7">
+              <h2 class="px-2 mb-3 text-lg font-semibold">{{ g.name }}</h2>
+              <div class="columns-1 xl:columns-2 gap-4">
+                <article v-for="p in g.parts" :key="p.name" class="panel white mb-4 break-inside-avoid">
+                  <div class="flex flex-wrap items-center gap-3"><span class="verdict" :class="p.is.replace(' ', '_')">{{ p.is }}</span><h3 class="text-lg font-semibold">{{ p.name }}</h3>
+                    <p class="ml-auto flex gap-3 tabular-nums"><span v-for="(r, k) in RESULT" v-show="p.n[k]" :key="k" :class="r[2]" :title="p.n[k] + ' ' + r[1]">{{ r[0] }} {{ p.n[k] }}</span></p></div>
+                  <div v-for="r in p.rows" :key="r.name" class="mt-4">
+                    <p v-if="p.rows.length > 1 || r.name !== p.name" class="text-dim"><b class="font-semibold text-ink">{{ r.name }}</b> <span class="mono">{{ r.layer }}</span></p>
+                    <ul class="mt-1"><li v-for="(t, i) in r.tests" :key="t.cls + t.name + i" class="test" :class="t.outcome">
+                      <p class="flex gap-3" :title="t.file + ':' + t.line"><b class="shrink-0 w-3 text-center" :class="RESULT[t.outcome][2]" role="img" :aria-label="RESULT[t.outcome][1]">{{ RESULT[t.outcome][0] }}</b><span class="min-w-0 flex-1 break-words">{{ t.name }}<small v-for="c in t.cases" :key="c" class="pill mono ml-2">{{ c }}</small></span>
+                        <span class="shrink-0 text-dim tabular-nums">{{ t.outcome === 'TODO' || t.outcome === 'NOT_RUN' ? RESULT[t.outcome][1] : t.seconds.toFixed(2) + 's' }}</span></p>
+                      <div v-if="t.outcome === 'FAILED'" class="why">
+                        <dl v-if="t.expected != null" class="grid gap-2 sm:grid-cols-2"><div class="came good"><dt>Expected</dt><dd class="mono">{{ t.expected }}</dd></div><div class="came bad"><dt>But was</dt><dd class="mono">{{ t.actual }}</dd></div></dl>
+                        <p v-else class="came bad mono whitespace-pre-wrap">{{ t.error }}</p>
+                        <div v-if="t.code.length" class="code mt-2"><div class="code-in"><div class="code-lines"><div v-for="l in t.code" :key="l.n" class="ln" :class="l.n === t.line && 'OUT'"><i>{{ l.n }}</i><b>{{ l.n === t.line ? '>' : '' }}</b><code>{{ l.text }}</code></div></div></div></div>
+                        <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1"><copy-prompt v-if="run.prompts['test:' + t.cls]" one="test" :aria-label="'Copy a prompt for your AI agent: ' + t.name" @go="copyTests(t.cls)"></copy-prompt><copy-path :path="t.file + ':' + t.line" short></copy-path><span v-if="t.from" class="mono text-dim" style="font-size:.75rem">from {{ t.from }}</span></div>
+                      </div>
+                    </li></ul>
+                  </div>
+                </article>
+                <article v-for="n in g.none" :key="n" class="panel white mb-4 break-inside-avoid flex items-center gap-3"><span class="verdict TODO">NONE</span><h3 class="text-lg font-semibold">{{ n }}</h3><span class="ml-auto text-warn">no test yet</span></article>
+              </div>
+            </section>
+            <p v-if="!testGroups.length" class="panel white">Nothing matches.</p>
+          </template>
+        </template>
 
         <template v-else-if="page === 'screens'">
           <div v-if="asTable" class="panel white"><t-table :rows="rows('screens')" :cols="cols.screens"><template #name="{ r }"><button class="link" @click="show(r.name)">{{ r.name }}</button></template><template #events="{ r }">{{ r.events.length }}</template></t-table></div>

@@ -220,6 +220,14 @@
   .ln .fill { background: var(--fill); color: var(--ink); font-weight: 600; }
   .sign { display: grid; place-items: center; flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; font-size: .78rem; font-weight: 700; color: var(--panel); background: var(--dim); }
   .sign.FIX { background: var(--bad); } .sign.LOOK { background: var(--warn); }
+  /* ---------- tests: PASS and FAIL as in the terminal ---------- */
+  .verdict { flex: none; padding: .16rem .6rem; border-radius: .4rem; font: 700 .75rem/1.4 var(--mono); letter-spacing: .04em; color: var(--panel); background: var(--dim); }
+  .verdict.PASS { background: var(--good); } .verdict.FAIL { background: var(--bad); } .verdict.TODO { background: var(--warn); }
+  .test { padding: .34rem 0; } .test.FAILED { margin: .3rem -.7rem; padding: .6rem .7rem .75rem; border-radius: 1rem; background: color-mix(in oklab, var(--bad) 7%, var(--panel)); } .test.FAILED > p { font-weight: 600; }
+  .why { margin: .6rem 0 0 1.5rem; }
+  .came { padding: .45rem .75rem .5rem; border-radius: .7rem; min-width: 0; overflow-wrap: anywhere; } .came.good { background: var(--in); } .came.bad { background: var(--out); } .came dt { font-size: .75rem; color: var(--dim); }
+  .test-strip { display: flex; flex-wrap: wrap; gap: 3px; } .test-strip i { width: 9px; height: 9px; border-radius: 3px; background: var(--good); }
+  .test-strip i.FAILED { background: var(--bad); } .test-strip i.TODO { background: var(--warn); } .test-strip i.NOT_RUN { background: none; box-shadow: inset 0 0 0 1.5px var(--dim); }
   .link { text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); text-underline-offset: 3px; }
   .link:hover { text-decoration-color: currentColor; }
 }
@@ -242,6 +250,7 @@
   .find { flex: 1; }
   .st-body { grid-template-columns: 1fr; grid-template-rows: auto 17rem; height: auto; } .st-tree { border-right: 0; border-bottom: 1px solid var(--line); min-height: 9rem; } .st-app { display: none; } .st-top { flex-wrap: wrap; }
   .fix-body { padding: .75rem; }
+  .why { margin-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

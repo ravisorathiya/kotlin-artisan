@@ -1,0 +1,16 @@
+package {{PKG}}.data
+
+import android.app.Application
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+
+/** The real repository. When it gets a database or an API: pass a fake one here, and test what it does when that fails. */
+class {{Name}}RepositoryTest {
+    private val repository = {{Name}}RepositoryImpl(Application())
+
+    @Test
+    fun `load gives an item with a title`() = runTest {
+        assertThat(repository.load().title).isNotEmpty()
+    }
+}

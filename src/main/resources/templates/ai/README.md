@@ -41,6 +41,7 @@ Before changing production code:
    - a new screen or feature, a route between modules, a repository (`make:feature`, `make:screen`): `skill/feature.md`;
    - Firebase, a remote key, push: `skill/firebase_module.md`;
    - anything the core modules do (`make:app`: events, logs, ads, share / rate, update / review, helpers): `skill/bootstrap.md`;
+   - something no core module does yet (an SDK, payments, reminders): `skill/new_battery.md`;
    - placing an ad in a screen: `skill/wire_ad.md`;
    - a colour, light / dark, a rebrand (`?attr/app*`): `skill/theme.md`;
    - an ad (placement, More Apps fallback, interstitial, app open, splash): `skill/ads.md`;

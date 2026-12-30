@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/commands/tools.md b4abcbd7bf78 -->
+  <!-- written by site/pages.js from content/commands/tools.md 339e94bd93f9 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Build, sign, version and clean up · kotlin-artisan</title>
@@ -40,7 +40,7 @@
   </style>
 
   <!-- tailwind.css and vendor/ are built by site/ (npm run build). tailwind.css stays after style.css: its utilities win -->
-  <link rel="preload" href="../../vendor/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../vendor/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../vendor/fonts.css">
   <link rel="stylesheet" href="../../style.css">
   <link rel="stylesheet" href="../../assets/tailwind.css">
@@ -94,7 +94,9 @@ from last year. These commands are for that part.</p>
 </tbody></table>
 </div><h2 id="make-apk">make:apk</h2><p>Builds an APK, signs it, and puts it in <code>ai/src/main/java/ai/release/apk/</code> with your name, the app, the version and the date in
 its name. The whole walk, first question to last: <a href="/kotlin-artisan/recipes/build/">Build an APK or AAB</a>.</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:apk --release             # signed with your key from release/artisan make:apk --debug               # no key neededartisan make:apk --release --install   # install on the phone without asking</code></pre></div></div><p>The first <code>--release</code> changes these, once:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:apk --release             # signed with your key from release/artisan make:apk --debug               # no key neededartisan make:apk --release --install   # install on the phone without asking</code></pre></div></div><p>A release runs <a href="/kotlin-artisan/commands/checks/#test">the tests</a> first and stops when one fails, so a bug you already have a test for can&#39;t ship. In a hurry, and
+you know why it&#39;s red? <code>--skip-tests</code> builds anyway.</p>
+<p>The first <code>--release</code> changes these, once:</p>
 <ul>
 <li><strong>The key:</strong> creates one or copies yours into <code>release/</code>, with <code>signing.properties</code> next to it. Git ignores both.</li>
 <li><strong>The app&#39;s build file:</strong> gets a <code>signingConfigs</code> block that reads that key. On a computer without the key, like your CI, the
@@ -136,7 +138,7 @@ project to this version: the core modules, the <a class="term" href="/kotlin-art
 </div><p>Files you edited are kept, and your config values never change. The whole walk, and the notes of each version:
 <a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a>.</p>
 <h2 id="prompt">prompt</h2><p>Your agent is only as good as what you tell it. This tells it the files, the skills and the checks, and copies that for you:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan prompt                                        # asks what it is forartisan prompt gallery &quot;add a favourite button&quot;       # a screen and a taskartisan prompt :domain &quot;move the photo rules here&quot;    # a module and a taskartisan prompt &quot;add a dark mode switch in settings&quot;   # the whole app and a taskartisan prompt ads                                    # what is wrong with the ads, and the fixartisan prompt release-EVENT_BOX                      # one issue, by its idartisan prompt all                                    # everything check:health wants fixed</code></pre></div></div><ul>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan prompt                                        # asks what it is forartisan prompt gallery &quot;add a favourite button&quot;       # a screen and a taskartisan prompt :domain &quot;move the photo rules here&quot;    # a module and a taskartisan prompt &quot;add a dark mode switch in settings&quot;   # the whole app and a taskartisan prompt ads                                    # what is wrong with the ads, and the fixartisan prompt release-EVENT_BOX                      # one issue, by its idartisan prompt tests                                  # what failed in the last artisan testartisan prompt all                                    # everything check:health wants fixed</code></pre></div></div><ul>
 <li><strong>A name</strong> is a screen (<code>gallery</code> or <code>GalleryActivity</code>), a module, an area of <a href="/kotlin-artisan/commands/checks/#what-to-fix"><code>check:health</code></a> or an issue. The rest is the task.</li>
 <li><strong>Skills</strong> are picked from the words of your task and the parts of the screen, three at most.</li>
 <li><strong>At a terminal</strong> it&#39;s copied, and you see the first lines. In a pipe, or run by an agent, it prints only the prompt:</li>
@@ -257,6 +259,7 @@ as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><c
       <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
       <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
       <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/batteries/">Add a Battery</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
       <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
@@ -367,7 +370,7 @@ as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><c
             </h1>
             <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
             <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-              One command turns a new Android Studio project into a whole app: eleven core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
+              One command turns a new Android Studio project into a whole app: twelve core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
             </p>
             <div class="mt-8 flex flex-wrap gap-3">
               <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
@@ -394,10 +397,17 @@ as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><c
       <section class="mx-auto max-w-6xl px-6 pb-16 pt-4 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl">Artisan makes the base. Your agent adds the toppings.</h2>
         <p class="mx-auto mt-3 max-w-2xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-          Three friends, one app. artisan sits between you and your AI: it does the work that repeats, hands over the rest, and checks what comes back.
+          Three friends, one app. artisan does what repeats and sets the structure, so you never explain your architecture to your agent. It writes what's new, and you decide what it becomes.
         </p>
         <friends-banner></friends-banner>
         <p class="mt-6 text-sm"><a :href="href('/workspace/agent')" class="font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How the three work together →</a></p>
+      </section>
+
+      <!-- one feature, a file per tab: SHOWCASE in home.js -->
+      <section class="mx-auto max-w-6xl px-6 pb-20 pt-4">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl">Code it like your next big thing</h2>
+        <p class="mx-auto mb-9 mt-3 max-w-2xl text-center text-lg leading-relaxed text-slate-600 dark:text-slate-400">From <code>make:app</code> to a tested app, one file at a time: the code artisan writes, and the few lines you add.</p>
+        <code-showcase></code-showcase>
       </section>
 
       <!-- install -->

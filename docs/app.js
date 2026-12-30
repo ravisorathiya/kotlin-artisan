@@ -3,7 +3,7 @@ const { createApp, nextTick } = Vue;
 
 const REPO = 'https://github.com/ravisorathiya/kotlin-artisan';
 const RAW = 'https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/';
-const FALLBACK_VERSION = 'v0.29.0';
+const FALLBACK_VERSION = 'v0.30.0';
 
 /* Search and social metadata. index.html holds the same values for crawlers that don't run JavaScript. */
 const SITE_URL = 'https://ravisorathiya.github.io/kotlin-artisan/';
@@ -61,6 +61,7 @@ const SIDEBAR = [
     { text: 'Modules and Features', path: '/architecture/modules', file: 'architecture/modules.md' },
     { text: 'The Container', path: '/architecture/container', file: 'architecture/container.md' },
     { text: 'Swap a Driver', path: '/architecture/drivers', file: 'architecture/drivers.md' },
+    { text: 'Add a Battery', path: '/architecture/batteries', file: 'architecture/batteries.md' },
     { text: 'Navigation', path: '/architecture/navigation', file: 'architecture/navigation.md' },
     { text: 'Conventions', path: '/architecture/conventions', file: 'architecture/conventions.md' },
     { text: 'The Config Folder', path: '/architecture/configuration', file: 'architecture/configuration.md' },
@@ -159,6 +160,7 @@ const SEO = {
   '/architecture/structure': ['Android modular project structure', 'A layered module structure for Android apps in Kotlin: foundation, integration and platform modules, what each one owns, and which may depend on which.'],
   '/architecture/modules': ['Android feature modules', 'Split an Android app into feature modules without cycles: navigation by route, shared domain and data modules, and generated Gradle wiring.'],
   '/architecture/container': ['Android dependency injection without Hilt', 'Manual dependency injection for Android in plain Kotlin: a small service container, service providers per module, and fakes in tests. No library.'],
+  '/architecture/batteries': ['Add a module to an Android app with AI', 'Where a new SDK or core module goes in a Kotlin Android app, so your AI agent writes the code and the architecture stays the same: module, config, start and tests.'],
   '/architecture/drivers': ['Swap an SDK with one line in Android', 'Put payments, storage or any SDK behind a Kotlin interface, and swap Play Billing for RevenueCat with one line of config. The driver pattern for Android.'],
   '/architecture/navigation': ['Android navigation between modules', 'Open Android screens across feature modules by route. One Kotlin routes file with required extras, feature flags and guards such as a paywall.'],
   '/architecture/conventions': ['Android project conventions', 'Naming and file conventions for Android apps in Kotlin: five files per screen, event names, string keys, theme colours, logging and generated files.'],
@@ -749,7 +751,7 @@ function search(entries, q) {
 /* ---------------- the app ---------------- */
 
 createApp({
-  components: { FriendsBanner, SeeItRun },   // home.js, run.js
+  components: { FriendsBanner, CodeShowcase, SeeItRun },   // home.js, run.js
   data: () => ({
     repo: REPO,
     sidebar: SIDEBAR,
@@ -780,7 +782,7 @@ createApp({
     typing: { line: 0, n: 0, run: 0, on: false },
     terminal: [
       { cmd: 'artisan make:app --color red', note: '  # a new Studio project' },
-      { c: '  ✓ 11 core modules: foundation · integration · platform' },
+      { c: '  ✓ 12 core modules: foundation · integration · platform' },
       { c: '  ✓ App.kt: Bootstrap.inject(this), the start in boot/' },
       { c: '  ✓ Splash → Language → Main ↔ Settings, 12 languages' },
       { c: '  ✓ :app:assembleDebug OK' },
@@ -788,7 +790,7 @@ createApp({
       { cmd: 'artisan app:dashboard', note: '          # see your whole app' },
     ],
     layers: [
-      { name: 'platform', modules: ['base', 'bootstrap'], text: 'What every screen plugs into: BaseActivity, BaseViewModel, the one init chain.' },
+      { name: 'platform', modules: ['base', 'pipeline', 'bootstrap', 'testing'], text: 'What every screen plugs into: BaseActivity, BaseViewModel, the one init chain, and its tests.' },
       { name: 'integration', modules: ['firebase', 'ads', 'playstore'], text: 'One SDK each, wrapped: events, logs, Remote Config, every ad format, update and review.' },
       { name: 'foundation', modules: ['common', 'prefs', 'anim', 'theme', 'network', 'database'], text: 'Helpers, saved settings, every animation, the colour scheme, HTTP, the database.' },
     ],

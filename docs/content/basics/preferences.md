@@ -41,7 +41,7 @@ AppPrefs.languageDone = true
 How does it know which file to open, with no Context? `PrefsInitializer` gave it the application's one through App
 Startup, before `Application.onCreate` ran. That's why even the first line of your `App.kt` can read a setting.
 
-`make:app` writes four of them: `language`, `languageDone`, `theme` and `notificationsAsked`. Sooner or later you need
+`make:app` writes three of them: `language`, `languageDone` and `theme`. Sooner or later you need
 one of your own.
 
 ## Add a setting

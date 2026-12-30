@@ -183,9 +183,11 @@ moment to arrive. No app-open ad on resume here.
 ## 5. Main
 
 The empty shell you [build on](#/build/screens): a toolbar with Settings, the native banner at the bottom (SMALL), the exit sheet on
-back, the resume app-open ad's first load (`Ads.loadAppOpen()`), the Play
-in-app update check, and the notification permission (asked once, Android 13+). Your content replaces the
-`main_content` frame.
+back, the resume app-open ad's first load (`Ads.loadAppOpen()`) and the Play
+in-app update check. Your content replaces the `main_content` frame.
+
+It asks for no permission. Want to send pushes on Android 13 and up? Ask when the user sees why, for example after they
+turn on a reminder. The manifest line is there, and the skill `permission.md` has the flow.
 
 ## 6. Settings
 

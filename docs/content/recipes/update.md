@@ -109,6 +109,25 @@ The old and new name of every switch are on the [Configuration](#/architecture/c
 
 <!-- commands:upgrade -->
 
+### 0.30.0: proven code
+
+**New:** every screen, feature and core module comes with tests that pass, on the new `:core:platform:testing` module.
+`artisan test` runs them live, every test by name; `artisan prompt tests` hands a failure to your agent; the dashboard has a Tests page.
+
+**artisan does:**
+- Adds `:core:platform:testing`, the core modules' tests and what they need in each build file.
+- Fixes the first load of a screen: `loading = true` reaches the screen now (`withLoad` in the base module).
+- Adds `Container.verify()` and `ContainerWiringTest`, when your `Container.kt` is the one artisan wrote.
+
+**By hand:**
+- A ViewModel that overrides `state` with `.onStart { load() }`: write `.withLoad { load() }`, or its loading state never shows.
+- Only if you want it: `MainActivity` asks for notifications on the first start. A new app doesn't any more. Take out `askNotificationsOnce()`,
+  `notificationPermission`, `AppPrefs.notificationsAsked` and the two `main_notifications_` events.
+- In `SplashViewModel` read `_state.value`, not `state.value`: `state` stops while an ad covers the splash.
+
+**Stays as it is:** your SDK levels and library versions, your screens, and Splash, Language and Settings (they are yours). `make:app` now
+uses compileSdk and targetSdk 37 and minSdk 28; move an older app when you are ready.
+
 ### 0.29.0: a prompt for your agent
 
 **New:** `artisan prompt` copies a prompt for your AI agent: the files, the skills and the checks for a task, or the exact fix of an issue. Every

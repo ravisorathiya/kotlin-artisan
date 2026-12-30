@@ -51,6 +51,9 @@ artisan make:apk --debug               # no key needed
 artisan make:apk --release --install   # install on the phone without asking
 ```
 
+A release runs [the tests](#/commands/checks#test) first and stops when one fails, so a bug you already have a test for can't ship. In a hurry, and
+you know why it's red? `--skip-tests` builds anyway.
+
 The first `--release` changes these, once:
 
 - **The key:** creates one or copies yours into `release/`, with `signing.properties` next to it. Git ignores both.
@@ -120,6 +123,7 @@ artisan prompt :domain "move the photo rules here"    # a module and a task
 artisan prompt "add a dark mode switch in settings"   # the whole app and a task
 artisan prompt ads                                    # what is wrong with the ads, and the fix
 artisan prompt release-EVENT_BOX                      # one issue, by its id
+artisan prompt tests                                  # what failed in the last artisan test
 artisan prompt all                                    # everything check:health wants fixed
 ```
 

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/recipes/dashboard.md 32285ec6c3d4 -->
+  <!-- written by site/pages.js from content/recipes/dashboard.md ad7b52fe12e8 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android project dashboard · kotlin-artisan</title>
@@ -40,7 +40,7 @@
   </style>
 
   <!-- tailwind.css and vendor/ are built by site/ (npm run build). tailwind.css stays after style.css: its utilities win -->
-  <link rel="preload" href="../../vendor/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../vendor/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../vendor/fonts.css">
   <link rel="stylesheet" href="../../style.css">
   <link rel="stylesheet" href="../../assets/tailwind.css">
@@ -83,6 +83,10 @@ What only you know, like an ad unit id, says <code>&lt;ASK&gt;</code>: the agent
 copies what it&#39;s made of and ends with <code>Task:</code>. Type what you want built there.</p>
 <p>The first line of that terminal is a real command. Your agent can run it too, so this is all you have to say:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">Run &quot;artisan prompt ads&quot; and do what it says.</code></pre></div></div><p>How prompts, skills and checks work together: <a href="/kotlin-artisan/workspace/agent/">You and Your Agent</a>.</p>
+<h2 id="you-want-to-know-that-it-works">You want to know that it works</h2><p>Open <strong>Tests</strong>. Every test is there by name, with PASS or FAIL on its feature, as <a href="/kotlin-artisan/commands/checks/#test"><code>artisan test</code></a> prints them. One that failed is already open: what was
+expected, what came, and the line that broke.</p>
+<p><a href="/kotlin-artisan/demo/dashboard/index.html#/tests">Try it on PhotoCraft</a>, where two tests are red. <strong>$ copy prompt</strong> hands them to your agent.</p>
+<p>The page shows your last run and its date, so run <code>artisan test</code> first. A test that hasn&#39;t run says so; it&#39;s never counted as passed.</p>
 <h2 id="you-keep-it-open-while-you-work">You keep it open while you work</h2><p>Leave it running in a second terminal:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan app:dashboard --watch</code></pre></div></div><p>Save a file, and the open page follows a few seconds later. If you were looking at that issue, you see this:</p>
 <img src="/kotlin-artisan/assets/dashboard-fixed.webp" alt="The window has turned green and says Fixed: AppConfig.EVENT_BOX isn't ready for a release, crossed out" width="1424" height="320" loading="lazy">
@@ -101,6 +105,11 @@ copies what it&#39;s made of and ends with <code>Task:</code>. Type what you wan
 <td>Health</td>
 <td>What do I fix first?</td>
 <td><code>check:health</code></td>
+</tr>
+<tr>
+<td>Tests</td>
+<td>What passes, what fails, and why?</td>
+<td><code>test</code></td>
 </tr>
 <tr>
 <td>Screens</td>
@@ -257,6 +266,7 @@ name built at run time, or a Remote Config value set in the console isn&#39;t th
       <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
       <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
       <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/batteries/">Add a Battery</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
       <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
@@ -367,7 +377,7 @@ name built at run time, or a Remote Config value set in the console isn&#39;t th
             </h1>
             <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
             <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-              One command turns a new Android Studio project into a whole app: eleven core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
+              One command turns a new Android Studio project into a whole app: twelve core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
             </p>
             <div class="mt-8 flex flex-wrap gap-3">
               <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
@@ -394,10 +404,17 @@ name built at run time, or a Remote Config value set in the console isn&#39;t th
       <section class="mx-auto max-w-6xl px-6 pb-16 pt-4 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl">Artisan makes the base. Your agent adds the toppings.</h2>
         <p class="mx-auto mt-3 max-w-2xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-          Three friends, one app. artisan sits between you and your AI: it does the work that repeats, hands over the rest, and checks what comes back.
+          Three friends, one app. artisan does what repeats and sets the structure, so you never explain your architecture to your agent. It writes what's new, and you decide what it becomes.
         </p>
         <friends-banner></friends-banner>
         <p class="mt-6 text-sm"><a :href="href('/workspace/agent')" class="font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How the three work together →</a></p>
+      </section>
+
+      <!-- one feature, a file per tab: SHOWCASE in home.js -->
+      <section class="mx-auto max-w-6xl px-6 pb-20 pt-4">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl">Code it like your next big thing</h2>
+        <p class="mx-auto mb-9 mt-3 max-w-2xl text-center text-lg leading-relaxed text-slate-600 dark:text-slate-400">From <code>make:app</code> to a tested app, one file at a time: the code artisan writes, and the few lines you add.</p>
+        <code-showcase></code-showcase>
       </section>
 
       <!-- install -->

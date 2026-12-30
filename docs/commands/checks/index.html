@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/commands/checks.md cacabd3bdd62 -->
+  <!-- written by site/pages.js from content/commands/checks.md 3babde32ad57 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Check an Android project · kotlin-artisan</title>
@@ -40,7 +40,7 @@
   </style>
 
   <!-- tailwind.css and vendor/ are built by site/ (npm run build). tailwind.css stays after style.css: its utilities win -->
-  <link rel="preload" href="../../vendor/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../vendor/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../vendor/fonts.css">
   <link rel="stylesheet" href="../../style.css">
   <link rel="stylesheet" href="../../assets/tailwind.css">
@@ -70,6 +70,68 @@
  5 routes. Open one with open(Routes.MAIN).</code></pre></div></div><p>It reads <a href="/kotlin-artisan/architecture/navigation/"><code>navigation/routes.kt</code></a>: the last three columns show up once a route has a rule.
 A name in <code>Routes.kt</code> with no line there shows &quot;no route line&quot; (open() logs and stays put); a line whose name isn&#39;t in
 <code>Routes.kt</code> shows &quot;not in Routes.kt&quot;.</p>
+<h2 id="test">test</h2><p>Does it still work? The code artisan writes comes with tests, and they run on your computer, without a phone. One command runs them and
+names every one, passed or failed:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan test                          # everythingartisan test editor                   # one featureartisan test editor data              # one layer of it: rules, data, screen or wiringartisan test EditorViewModelTest      # one classartisan test --filter &quot;no internet&quot;   # by the words in a test's nameartisan test --compact                # a line per feature, without the names</code></pre></div></div><p>A test&#39;s name is a sentence, so the list reads like what your app can do:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext"> FEATURES
+
+   PASS   Editor › Data   data
+  ✓ load gives an item with a title                                       0.01s
+
+   FAIL   Editor › Screen   viewmodel
+  ✓ it shows what the repository has                                      0.02s
+  ✓ a double tap on refresh loads once                                    0.01s
+  ⨯ a failed load can be tried again                                      0.02s</code></pre></div></div><p>In your terminal it&#39;s live. You see which test runs now, each one is ticked the moment it finishes, and a bar shows how far you are:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">   RUNS   Editor › Screen   viewmodel
+  ✓ it shows what the repository has                                      0.02s
+  ⠹ a failed load can be tried again
+
+  ━━━━━━━━━━━━━━━━━━━━━━━━  52 of 87   12s</code></pre></div></div><p>The tests really run each time, also when nothing changed. In a pipe or for an agent, only the finished list is printed.</p>
+<p>What failed is explained at the end, next to the totals, so you never scroll up for it:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">   FAILED   Editor › Screen › a failed load can be tried again
+  expected   Seven
+  but was    null
+
+  at feature/editor/presentation/src/test/.../EditorViewModelTest.kt:49
+    47 |     send(EditorAction.Refresh)
+    48 |     assertThat(state.error).isNull()
+  &gt; 49 |     assertThat(state.message).isEqualTo(&quot;Seven&quot;)
+    50 | }
+
+  $ artisan prompt test:EditorViewModelTest
+
+  Tests:  1 failed, 3 passed (4)
+  Time:   6s</code></pre></div></div><p>The last line of a failure is the way out. <code>artisan prompt test:EditorViewModelTest</code> copies a prompt for your agent with the test, both values, the line
+that broke and the files it tests. <code>artisan prompt tests</code> does it for every failure at once, and ten tests that broke for one reason become
+one thing to fix. The prompt also says: fix the code, not the test.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>What&#39;s in it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Features</td>
+<td>Your screens, one part per feature</td>
+</tr>
+<tr>
+<td>App start</td>
+<td>Splash, Language, Settings, and the wiring of the container</td>
+</tr>
+<tr>
+<td>Foundation</td>
+<td>The core modules every screen stands on</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li><strong>To write</strong> is a test with <code>@Ignore</code>. It&#39;s never counted as passed.</li>
+<li><strong>No test yet</strong> is a feature with a ViewModel and not one test.</li>
+<li><strong>Not run</strong> means the code doesn&#39;t compile. You see the file and the line, and <code>artisan prompt tests</code> has them too.</li>
+</ul>
+<p>The same list, with colours and a prompt on each failure, is on the <a href="/kotlin-artisan/recipes/dashboard/">dashboard</a> under <strong>Tests</strong>.</p>
+<p>A release build runs the tests first and stops when one fails: <a href="/kotlin-artisan/commands/tools/#make-apk">make:apk</a>. How to write one:
+<a href="/kotlin-artisan/basics/screens/#test-it-without-a-phone">Test it without a phone</a>.</p>
 <h2 id="the-whole-app-on-one-page">The whole app on one page</h2><p>Tables are good for one question. For all of them at once, there&#39;s a page: <a href="/kotlin-artisan/recipes/dashboard/">See Your Whole App</a>.</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan app:dashboard            # reads the code, writes the page, opens itartisan app:dashboard --watch    # keeps the open page up to date while you codeartisan app:dashboard --no-open  # only writes it (scripts, agents)</code></pre></div></div><p>It starts with <code>app:</code> but needs no phone.</p>
 <h2 id="what-to-fix">What to fix</h2><p>What would go wrong if you shipped today? This runs every check and puts the worst first:</p>
@@ -130,6 +192,7 @@ nowhere, a live ad id nobody filled in.</p>
       <li><a href="/kotlin-artisan/architecture/modules/">Modules and Features</a></li>
       <li><a href="/kotlin-artisan/architecture/container/">The Container</a></li>
       <li><a href="/kotlin-artisan/architecture/drivers/">Swap a Driver</a></li>
+      <li><a href="/kotlin-artisan/architecture/batteries/">Add a Battery</a></li>
       <li><a href="/kotlin-artisan/architecture/navigation/">Navigation</a></li>
       <li><a href="/kotlin-artisan/architecture/conventions/">Conventions</a></li>
       <li><a href="/kotlin-artisan/architecture/configuration/">The Config Folder</a></li>
@@ -240,7 +303,7 @@ nowhere, a live ad id nobody filled in.</p>
             </h1>
             <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">The Android app, already set up.</p>
             <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-              One command turns a new Android Studio project into a whole app: eleven core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
+              One command turns a new Android Studio project into a whole app: twelve core modules in three layers, a theme from one colour, Firebase, every ad format, in-app update and review, twelve languages. You start on your first screen, not on setup.
             </p>
             <div class="mt-8 flex flex-wrap gap-3">
               <a :href="href('/guide/first-app')" class="rounded-full bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Build your first app</a>
@@ -267,10 +330,17 @@ nowhere, a live ad id nobody filled in.</p>
       <section class="mx-auto max-w-6xl px-6 pb-16 pt-4 text-center">
         <h2 class="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl">Artisan makes the base. Your agent adds the toppings.</h2>
         <p class="mx-auto mt-3 max-w-2xl text-lg leading-relaxed text-slate-600 dark:text-slate-400">
-          Three friends, one app. artisan sits between you and your AI: it does the work that repeats, hands over the rest, and checks what comes back.
+          Three friends, one app. artisan does what repeats and sets the structure, so you never explain your architecture to your agent. It writes what's new, and you decide what it becomes.
         </p>
         <friends-banner></friends-banner>
         <p class="mt-6 text-sm"><a :href="href('/workspace/agent')" class="font-semibold text-slate-600 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300">How the three work together →</a></p>
+      </section>
+
+      <!-- one feature, a file per tab: SHOWCASE in home.js -->
+      <section class="mx-auto max-w-6xl px-6 pb-20 pt-4">
+        <h2 class="text-center text-3xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-4xl">Code it like your next big thing</h2>
+        <p class="mx-auto mb-9 mt-3 max-w-2xl text-center text-lg leading-relaxed text-slate-600 dark:text-slate-400">From <code>make:app</code> to a tested app, one file at a time: the code artisan writes, and the few lines you add.</p>
+        <code-showcase></code-showcase>
       </section>
 
       <!-- install -->

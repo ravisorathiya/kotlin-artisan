@@ -21,7 +21,7 @@ same change. `<app>` is the app's package (`com.example.app`), `<pkg>` the same 
    already resolves in `:app`. Never add `implementation(project(":core:integration:ads"))` etc. to the app.
 3. **No setup in screens.** Everything is set up once, at start: `App.kt` calls `Bootstrap.inject(this)`, and `boot/AppBoot.kt` runs the `Bootstrap` chain. Screens only call.
 4. **Nothing exists for it?** Generic and stateless → add it to `:core:foundation:common` (§5). About ads / analytics / Play →
-   the module that owns it, with its README. Not sure → `ASK DEV`.
+   the module that owns it, with its README. A new job → a battery of its own ([new_battery.md](new_battery.md)). Not sure → `ASK DEV`.
 
 | Module | Kotlin package | What you call it for |
 |---|---|---|
@@ -269,8 +269,7 @@ Import and call; `Anim` starts from `AnimConfig` (`config/anim.kt`) on its own. 
    folders under `core/`, and the `"<app>.firebase"` string in `core/integration/firebase/debug_config.gradle`
    (miss it and the app silently gets the **test** AdMob id). Then searching the old package in `core/` and `ai/`
    must find nothing.
-10. **A new core module:** `include` it, `api(project(":core:<x>"))` in `core/platform/bootstrap/build.gradle.kts`, a
-    `setX { }` step + one line in `Bootstrap.init`, a README, and a row in §0 here.
+10. **A new core module** (a battery): [new_battery.md](new_battery.md) says where each part goes.
 
 **Verify:** `./gradlew :app:assembleDebug`, `./gradlew checkLogging` (`Logging guard: OK`), and
 `checkReleaseSwitches` (warns on a debug setup: report it). On device (`VERIFY ON DEVICE`): the event box bubble,

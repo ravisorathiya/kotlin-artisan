@@ -80,6 +80,15 @@ Run "artisan prompt ads" and do what it says.
 
 How prompts, skills and checks work together: [You and Your Agent](#/workspace/agent).
 
+## You want to know that it works
+
+Open **Tests**. Every test is there by name, with PASS or FAIL on its feature, as [`artisan test`](#/commands/checks#test) prints them. One that failed is already open: what was
+expected, what came, and the line that broke.
+
+[Try it on PhotoCraft](demo/dashboard/index.html#/tests), where two tests are red. **$ copy prompt** hands them to your agent.
+
+The page shows your last run and its date, so run `artisan test` first. A test that hasn't run says so; it's never counted as passed.
+
 ## You keep it open while you work
 
 Leave it running in a second terminal:
@@ -101,6 +110,7 @@ The lists on the page come from commands. Next to each panel is its own; click i
 | Section | The question it answers | In the terminal |
 |---|---|---|
 | Health | What do I fix first? | `check:health` |
+| Tests | What passes, what fails, and why? | `test` |
 | Screens | What is a screen made of, and what does it open? | `list:screens` |
 | Routes | What does it take to open a screen? | `route:list` |
 | Modules | Who uses `:core:integration:ads`, and how big is it? | `list:modules` |

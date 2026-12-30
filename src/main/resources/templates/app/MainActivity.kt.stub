@@ -1,11 +1,6 @@
 package {{APP}}.feature.main
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import {{R}}.R
@@ -18,7 +13,6 @@ import {{APP}}.base.nav.open
 import {{R}}.databinding.ActivityMainBinding
 import {{APP}}.firebase.events.firebaseEvent
 import {{APP}}.playstore.update.InAppUpdate
-import {{APP}}.prefs.AppPrefs
 
 /**
  * The main screen, an empty shell to build on:
@@ -27,17 +21,11 @@ import {{APP}}.prefs.AppPrefs
  * - the resume app-open ad loads from here ([Ads.loadAppOpen]);
  * - back opens the exit sheet with the exit native ([AdPlacements.exit]).
  * An interstitial before a screen: `Ads.inter(this, "main_open_x") { open(Routes.X) }`.
- * Also: the Play in-app update check, and the notification permission asked once (Android 13+).
+ * Also: the Play in-app update check.
  */
 class MainActivity : BaseActivity() {
 
     private lateinit var binding: ActivityMainBinding
-
-    /** Android 13+: pushes (Firebase Messaging) show only once this is granted. */
-    private val notificationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) firebaseEvent("main_notifications_granted") else firebaseEvent("main_notifications_denied")
-        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,16 +78,5 @@ class MainActivity : BaseActivity() {
 
         // Play in-app update: flexible (immediate = true for the full-screen one)
         InAppUpdate.check(this)
-
-        if (savedInstanceState == null) askNotificationsOnce()
-    }
-
-    /** Android 13+: asks for the notification permission once, on the first Main after install. */
-    private fun askNotificationsOnce() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || AppPrefs.notificationsAsked) return
-        AppPrefs.notificationsAsked = true
-        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
-        if (!granted) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }

@@ -1,0 +1,6 @@
+root README.md
+root src/main/AndroidManifest.xml
+src ScreenRule.kt
+src ScreenTest.kt
+src WithEach.kt
+test BaseViewModelTest.kt

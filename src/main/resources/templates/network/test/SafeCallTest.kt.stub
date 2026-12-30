@@ -1,0 +1,101 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
+package {{APP}}.network
+
+import com.google.common.truth.Truth.assertThat
+import com.google.gson.JsonParseException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.After
+import org.junit.Test
+import retrofit2.HttpException
+import retrofit2.Response
+import java.io.IOException
+import java.net.SocketTimeoutException
+
+/** What happens to a call when the network is bad: it never crashes the app, and it tries again only when that can help. */
+class SafeCallTest {
+    private var calls = 0
+
+    @After
+    fun tearDown() {
+        callsRunOn = Dispatchers.IO
+        isOnlineNow = Network::isOnline
+    }
+
+    /** Runs on the test's clock, so the waits between the tries take no real time. */
+    private fun call(body: suspend TestScope.() -> Unit) = runTest {
+        callsRunOn = StandardTestDispatcher(testScheduler)
+        body()
+    }
+
+    private fun failing(error: Throwable): suspend () -> String = { calls++; throw error }
+
+    private fun http(code: Int) = HttpException(Response.error<String>(code, "".toResponseBody()))
+
+    @Test
+    fun `the answer comes back as a success`() = call {
+        assertThat(safeCall { "hello" }).isEqualTo(ApiResult.Success("hello"))
+    }
+
+    @Test
+    fun `without internet the call is not tried`() = call {
+        isOnlineNow = { false }
+        val result = safeCall { calls++ }
+        assertThat(result).isEqualTo(ApiResult.Failure(ApiResult.Reason.NoInternet))
+        assertThat(calls).isEqualTo(0)
+    }
+
+    @Test
+    fun `a request the server refuses is not sent again`() = call {
+        val result = safeCall(block = failing(http(404)))
+        assertThat((result as ApiResult.Failure).reason).isEqualTo(ApiResult.Reason.Http(404))
+        assertThat(calls).isEqualTo(1)
+    }
+
+    @Test
+    fun `a server error is tried again, a little later each time`() = call {
+        val result = safeCall(block = failing(http(503)))
+        assertThat((result as ApiResult.Failure).reason).isEqualTo(ApiResult.Reason.Http(503))
+        assertThat(calls).isEqualTo(3)
+        assertThat(currentTime).isEqualTo(500 + 1_000)
+    }
+
+    @Test
+    fun `a timeout is tried again`() = call {
+        val result = safeCall(block = failing(SocketTimeoutException()))
+        assertThat((result as ApiResult.Failure).reason).isEqualTo(ApiResult.Reason.Timeout)
+        assertThat(calls).isEqualTo(3)
+    }
+
+    @Test
+    fun `a connection that comes back gives the answer`() = call {
+        val result = safeCall { if (++calls < 3) throw IOException("lost") else "back" }
+        assertThat(result).isEqualTo(ApiResult.Success("back"))
+    }
+
+    @Test
+    fun `an answer that cannot be read is not asked for again`() = call {
+        val result = safeCall(block = failing(JsonParseException("not json")))
+        assertThat((result as ApiResult.Failure).reason).isEqualTo(ApiResult.Reason.Parse)
+        assertThat(calls).isEqualTo(1)
+    }
+
+    @Test
+    fun `closing the screen stops the call`() = call {
+        val stopped = try {
+            safeCall(block = failing(CancellationException("screen closed")))
+            false
+        } catch (e: CancellationException) {
+            true
+        }
+        assertThat(stopped).isTrue()
+        assertThat(calls).isEqualTo(1)
+    }
+}

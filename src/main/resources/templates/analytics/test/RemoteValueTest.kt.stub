@@ -1,0 +1,80 @@
+package {{APP}}.firebase.remote
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Before
+import org.junit.Test
+
+/** A wrong value in the Firebase console must never break the app. */
+class RemoteValueTest {
+    /** Keys like the ones in AdsConstant. */
+    private object Keys {
+        var testGap by remoteInt(defaultValue = 30, invalidFallback = 10)
+        var testWait by remoteLong(defaultValue = 3_000L)
+        var testShow by remoteBoolean(true)
+        var testLink by remoteString("https://example.com")
+        var testNote by remoteString("hello", keepCurrentWhenEmpty = false)
+        var testUnit by remoteAdUnit("unit-1")
+        var testRenamed by remoteString("local", legacyKeys = listOf("testOldName"))
+    }
+
+    @Before
+    fun setUp() = with(Keys) {
+        testGap = 30
+        testWait = 3_000L
+        testShow = true
+        testLink = "https://example.com"
+        testNote = "hello"
+        testUnit = "unit-1"
+        testRenamed = "local"
+    }
+
+    /** What the console sends; a key it doesn't have comes as an empty text. */
+    private fun console(vararg values: Pair<String, String>) = RemoteRegistry.apply { values.toMap()[it].orEmpty() }
+
+    @Test
+    fun `a value from the console is used`() {
+        console("testGap" to "45", "testWait" to "500", "testShow" to "no")
+        assertThat(Keys.testGap).isEqualTo(45)
+        assertThat(Keys.testWait).isEqualTo(500L)
+        assertThat(Keys.testShow).isFalse()
+    }
+
+    @Test
+    fun `an empty console keeps the values in use`() {
+        console()
+        assertThat(Keys.testGap).isEqualTo(30)
+        assertThat(Keys.testShow).isTrue()
+        assertThat(Keys.testLink).isEqualTo("https://example.com")
+    }
+
+    @Test
+    fun `text where a number belongs gives the safe number`() {
+        console("testGap" to "soon", "testWait" to "3 seconds")
+        assertThat(Keys.testGap).isEqualTo(10)
+        assertThat(Keys.testWait).isEqualTo(3_000L)
+    }
+
+    @Test
+    fun `a missing ad unit never leaves an ad without one`() {
+        console("testUnit" to "")
+        assertThat(Keys.testUnit).isEqualTo("unit-1")
+    }
+
+    @Test
+    fun `a text can be emptied on purpose`() {
+        console("testNote" to "")
+        assertThat(Keys.testNote).isEmpty()
+    }
+
+    @Test
+    fun `a renamed key still reads its old name`() {
+        console("testOldName" to "from the old key")
+        assertThat(Keys.testRenamed).isEqualTo("from the old key")
+    }
+
+    @Test
+    fun `a switch is read in any form, a typo is off`() {
+        listOf("yes", "YES ", "true", "1", "on").forEach { assertThat(it.isOn).isTrue() }
+        listOf("no", "", "yess", "0").forEach { assertThat(it.isOn).isFalse() }
+    }
+}

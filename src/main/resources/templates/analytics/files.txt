@@ -14,3 +14,4 @@ src remote/AdsConstant.kt
 src remote/RemoteConfig.kt
 src remote/RemoteValue.kt
 src remote/TestAdIds.kt
+test remote/RemoteValueTest.kt

@@ -1,5 +1,44 @@
 # You and Your Agent
 
+::: picture
+You play a game on your phone. You know where to go, one thumb walks, the other one aims. Each does what the other two can't. Alone, none of them gets far.
+Together, you win.
+:::
+
+You're the player. In one hand you have **artisan**, in the other **your agent**. You use each one directly, and the three of you build one app: yours.
+
+<figure class="hands">
+<svg viewBox="0 0 640 350" role="img" aria-label="A developer holds artisan in one hand and an AI agent in the other. artisan puts a screen in the phone above, the agent adds stars to it. The idea is the developer's. A line joins artisan and the agent too: the three complete each other.">
+<path class="th-floor" d="M0 318H640V350H0z"/>
+<g class="th-phone"><rect x="280" y="10" width="80" height="122" rx="13"/>
+<rect class="th-title" x="290" y="21" width="42" height="9" rx="4.5"/>
+<g class="th-base"><rect class="tile" x="290" y="38" width="28" height="38" rx="5"/><rect class="tile b" x="322" y="38" width="28" height="38" rx="5"/><rect class="tile b" x="290" y="81" width="28" height="38" rx="5"/><rect class="tile" x="322" y="81" width="28" height="38" rx="5"/></g>
+<g class="th-stars"><path id="th-star" d="M304 47l3.300 6.900 7.500 1-5.500 5.200 1.400 7.500-6.700-3.700-6.700 3.700 1.400-7.500-5.500-5.200 7.500-1z"/><use href="#th-star" x="32" y="43"/></g></g>
+<path class="th-join" d="M198 246Q210 296 320 296T442 244"/>
+<path class="dd-leg" d="M308 272V316M332 272V316"/>
+<path class="dd-arm" d="M302 222L238 206"/><path class="dd-arm" d="M338 222L402 206"/>
+<rect class="dd-shirt" x="294" y="210" width="52" height="68" rx="15"/><text class="th-you" x="320" y="250">you</text>
+<circle class="dd-skin" cx="320" cy="184" r="22"/><path class="dd-hair" d="M297 184a23 23 0 0 1 46 0c-8-9-31-12-46 0z"/><circle class="dd-eye" cx="312" cy="187" r="2.500"/><circle class="dd-eye" cx="328" cy="187" r="2.500"/><path class="th-smile" d="M313 195q7 6 14 0"/>
+<g class="th-hold"><rect class="th-tile" x="160" y="164" width="76" height="76" rx="17"/><path class="th-sign" d="M181 188l14 14-14 14M202 218h16"/></g>
+<g class="th-hold two"><path class="th-antenna" d="M442 172V156"/><circle class="th-dot" cx="442" cy="152" r="6"/><rect class="th-head" x="402" y="170" width="80" height="66" rx="20"/><rect class="th-face" x="412" y="182" width="60" height="40" rx="13"/><g class="th-eyes"><rect x="426" y="193" width="9" height="16" rx="4.500"/><rect x="449" y="193" width="9" height="16" rx="4.500"/></g></g>
+<g class="th-idea"><circle cx="320" cy="146" r="9"/><path d="M316 158h8"/></g>
+<g class="th-card one"><rect x="68" y="92" width="136" height="38" rx="9"/><text x="136" y="117">make:feature</text></g>
+<g class="th-card two"><rect x="436" y="92" width="136" height="38" rx="9"/><text x="504" y="117">★ favourites</text></g>
+<text class="th-name" x="112" y="198">artisan</text><text class="th-sub" x="104" y="222">what repeats</text>
+<text class="th-name" x="542" y="198">your agent</text><text class="th-sub" x="548" y="222">what's new</text>
+</svg>
+</figure>
+
+**The three complete each other.** You know what the app should be. artisan knows how it's built, the same way every time. Your agent writes what nobody has written
+before. And those two know each other: artisan writes the prompt your agent reads, and your agent runs the commands artisan has.
+
+**So you never explain your architecture to an agent.** What repeats and what gives the app its structure is there already, made by a command. Your agent finds the
+screen, the ViewModel and the route where they always are, and you only say what's new.
+
+## The base and the toppings
+
+So which hand for which job? Some of the work is the same in every app:
+
 ::: tip Artisan makes the base. Your agent adds the toppings.
 The work that repeats in every app is a command. What makes it *your* app goes to your AI agent.
 :::
@@ -14,8 +53,14 @@ toppings.
 
 ## The problem
 
-An agent can do the heavy lifting too: write the ads module, wire Firebase, copy every text into eleven languages. But you've done that work in every app, and the
-agent starts from zero each time. It costs you time and tokens, and it comes out a little different in each app. That's asking the cook to invent dough.
+Let's be honest: an agent could build everything artisan gives you. The modules, the ads, Firebase, eleven languages, all of it.
+
+But somebody has to teach it the architecture first. Where does a screen live? Who may talk to the database? What happens when the phone turns? To explain that well, you
+need to have built a few apps, and lived with the mistakes. Not everyone has, and nobody should have to before their first good app. **artisan fills that gap:** the
+architecture is there from the first command.
+
+And if you do know it, there's still the boilerplate: five classes, a layout, a test and a route for every screen. It's the same each time, and the agent writes it from zero
+each time. It costs you time and tokens, and it comes out a little different. That's asking the cook to invent dough.
 
 Then there's the part you do want from it. You type "add a favourite button to the gallery". The agent doesn't know your app yet, so it searches: which file is the gallery, how are
 screens built here, where does saved data go? It reads twenty files to change two. What it can't find, it guesses.

@@ -41,7 +41,7 @@ object DocsTables {
             "Test a flow" to "app:open app:text app:flag app:grant app:revoke app:reset-perms app:clear",
         ),
         "checks" to linkedMapOf(
-            "Before you ship" to "check:health check:strings check:events check:staged config:show list:verify",
+            "Before you ship" to "test check:health check:strings check:events check:staged config:show list:verify",
             "See what's there" to "app:dashboard list:screens route:list list:modules list:bindings list:pipes list:placements list:keys list:todo list:plans",
             "Keep files in sync" to "plan:set plan:sync event:sheet event:box",
             "Tidy the notes" to "check:links check:assets del:asset",

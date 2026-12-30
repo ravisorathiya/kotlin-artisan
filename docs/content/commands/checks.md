@@ -46,6 +46,84 @@ It reads [`navigation/routes.kt`](#/architecture/navigation): the last three col
 A name in `Routes.kt` with no line there shows "no route line" (open() logs and stays put); a line whose name isn't in
 `Routes.kt` shows "not in Routes.kt".
 
+## test
+
+Does it still work? The code artisan writes comes with tests, and they run on your computer, without a phone. One command runs them and
+names every one, passed or failed:
+
+```sh
+artisan test                          # everything
+artisan test editor                   # one feature
+artisan test editor data              # one layer of it: rules, data, screen or wiring
+artisan test EditorViewModelTest      # one class
+artisan test --filter "no internet"   # by the words in a test's name
+artisan test --compact                # a line per feature, without the names
+```
+
+A test's name is a sentence, so the list reads like what your app can do:
+
+```text
+ FEATURES
+
+   PASS   Editor › Data   data
+  ✓ load gives an item with a title                                       0.01s
+
+   FAIL   Editor › Screen   viewmodel
+  ✓ it shows what the repository has                                      0.02s
+  ✓ a double tap on refresh loads once                                    0.01s
+  ⨯ a failed load can be tried again                                      0.02s
+```
+
+In your terminal it's live. You see which test runs now, each one is ticked the moment it finishes, and a bar shows how far you are:
+
+```text
+   RUNS   Editor › Screen   viewmodel
+  ✓ it shows what the repository has                                      0.02s
+  ⠹ a failed load can be tried again
+
+  ━━━━━━━━━━━━━━━━━━━━━━━━  52 of 87   12s
+```
+
+The tests really run each time, also when nothing changed. In a pipe or for an agent, only the finished list is printed.
+
+What failed is explained at the end, next to the totals, so you never scroll up for it:
+
+```text
+   FAILED   Editor › Screen › a failed load can be tried again
+  expected   Seven
+  but was    null
+
+  at feature/editor/presentation/src/test/.../EditorViewModelTest.kt:49
+    47 |     send(EditorAction.Refresh)
+    48 |     assertThat(state.error).isNull()
+  > 49 |     assertThat(state.message).isEqualTo("Seven")
+    50 | }
+
+  $ artisan prompt test:EditorViewModelTest
+
+  Tests:  1 failed, 3 passed (4)
+  Time:   6s
+```
+
+The last line of a failure is the way out. `artisan prompt test:EditorViewModelTest` copies a prompt for your agent with the test, both values, the line
+that broke and the files it tests. `artisan prompt tests` does it for every failure at once, and ten tests that broke for one reason become
+one thing to fix. The prompt also says: fix the code, not the test.
+
+| Group | What's in it |
+|---|---|
+| Features | Your screens, one part per feature |
+| App start | Splash, Language, Settings, and the wiring of the container |
+| Foundation | The core modules every screen stands on |
+
+- **To write** is a test with `@Ignore`. It's never counted as passed.
+- **No test yet** is a feature with a ViewModel and not one test.
+- **Not run** means the code doesn't compile. You see the file and the line, and `artisan prompt tests` has them too.
+
+The same list, with colours and a prompt on each failure, is on the [dashboard](#/recipes/dashboard) under **Tests**.
+
+A release build runs the tests first and stops when one fails: [make:apk](#/commands/tools#make-apk). How to write one:
+[Test it without a phone](#/basics/screens#test-it-without-a-phone).
+
 ## The whole app on one page
 
 Tables are good for one question. For all of them at once, there's a page: [See Your Whole App](#/recipes/dashboard).

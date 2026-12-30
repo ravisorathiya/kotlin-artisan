@@ -1,0 +1,98 @@
+@file:OptIn(ExperimentalCoroutinesApi::class, ExperimentalTypeInference::class)
+
+package {{APP}}.testing
+
+import android.app.Application
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import {{APP}}.base.BaseAndroidViewModel
+import {{APP}}.base.BaseViewModel
+import app.cash.turbine.turbineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import kotlin.experimental.ExperimentalTypeInference
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║ 🧪 SCREEN RULE · test a screen's ViewModel, no phone needed  ║
+// ║ @get:Rule val screen = ScreenRule { EditorViewModel(it, r) } ║
+// ║ @Test fun `loads the photo`() = screen.test {                ║
+// ║     start()                          · the screen shows      ║
+// ║     send(EditorAction.Refresh)       · the user does this    ║
+// ║     assertThat(state.message).isEqualTo("Photo")             ║
+// ║ }                                                            ║
+// ╟──────────────────────────────────────────────────────────────╢
+// ║ ⏱ Time is the test's own: after(5_000) takes no real time    ║
+// ╚══════════════════════════════════════════════════════════════╝
+
+/**
+ * Makes a screen's ViewModel the way `screenViewModel { handle -> ... }` does in the Activity, on a clock the test moves.
+ * The same constructor, with a fake where the app passes the real one. Each [test] gets a new ViewModel.
+ */
+class ScreenRule<S, A, E> internal constructor(
+    private val maker: ScreenMaker<S, A, E>,
+) : TestWatcher() {
+    private val dispatcher = StandardTestDispatcher()
+    private val extras = mutableMapOf<String, Any?>()
+
+    /** What the Intent brought: `.extras("id" to 7L)`, read by the ViewModel as `handle.get<Long>("id")`. */
+    fun extras(vararg pairs: Pair<String, Any?>) = apply { extras += pairs }
+
+    /** Runs [body] against a new ViewModel. It isn't loading yet: [ScreenTest.start] shows the screen. */
+    fun test(body: suspend ScreenTest<S, A, E>.() -> Unit) = runTest(dispatcher) {
+        Dispatchers.setMain(dispatcher) // this screen's clock, also when the class tests two screens
+        val setup = ScreenSetup(testScheduler)
+        turbineScope {
+            val screen = ScreenTest(this@runTest, this, extras.toMap()) { handle -> maker.make(setup, handle) }
+            try {
+                screen.body()
+            } finally {
+                screen.close()
+            }
+        }
+    }
+
+    override fun starting(description: Description) = Dispatchers.setMain(dispatcher)
+
+    override fun finished(description: Description) = Dispatchers.resetMain()
+}
+
+/** What a [ScreenRule]'s block can use besides the handle: [app] for a BaseAndroidViewModel, [clock] for one that reads the time. */
+class ScreenSetup internal constructor(private val scheduler: TestCoroutineScheduler) {
+    /** An empty Application: enough for a constructor. Code that reads files or resources needs Robolectric. */
+    val app: Application = Application()
+
+    /** The test's time in milliseconds, in place of `SystemClock::elapsedRealtime`. */
+    val clock: () -> Long = { scheduler.currentTime }
+}
+
+/** Makes a new [Screen] for each test. */
+internal class ScreenMaker<S, A, E>(val make: (ScreenSetup, SavedStateHandle) -> Screen<S, A, E>)
+
+/** The parts of a ViewModel a test touches, the same for both base classes. */
+internal class Screen<S, A, E>(
+    val viewModel: ViewModel,
+    val state: StateFlow<S>,
+    val event: Flow<E>,
+    val onAction: (A) -> Unit,
+)
+
+/** For a [BaseViewModel]: `ScreenRule { handle -> EditorViewModel(handle, repo) }`. */
+@OverloadResolutionByLambdaReturnType
+@JvmName("screenRule")
+fun <S, A, E> ScreenRule(create: ScreenSetup.(SavedStateHandle) -> BaseViewModel<S, A, E>): ScreenRule<S, A, E> =
+    ScreenRule(ScreenMaker { setup, handle -> setup.create(handle).let { Screen(it, it.state, it.event, it::onAction) } })
+
+/** For a [BaseAndroidViewModel]: `ScreenRule { handle -> GalleryViewModel(app, handle) }`. */
+@OverloadResolutionByLambdaReturnType
+@JvmName("androidScreenRule")
+fun <S, A, E> ScreenRule(create: ScreenSetup.(SavedStateHandle) -> BaseAndroidViewModel<S, A, E>): ScreenRule<S, A, E> =
+    ScreenRule(ScreenMaker { setup, handle -> setup.create(handle).let { Screen(it, it.state, it.event, it::onAction) } })

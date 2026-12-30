@@ -1,0 +1,73 @@
+package {{APP}}.config
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ApplicationInfo
+import com.google.common.truth.Truth.assertThat
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+/** Who decides a flag: a test, then Remote Config, then the default. */
+class FlagsTest {
+    private object Sample {
+        val NEW_EDITOR by flag(false)
+        val OLD_EDITOR by flag(true, key = "legacy_editor")
+    }
+
+    private val remote = mutableMapOf<String, Boolean>()
+
+    /** A release build: no overrides from the phone. */
+    private val release: Context = object : ContextWrapper(null) {
+        override fun getApplicationInfo() = ApplicationInfo()
+    }
+
+    @Before
+    fun setUp() = Flags.init(release, remote = { remote[it] })
+
+    @After
+    fun tearDown() {
+        Flags.reset()
+        Flags.init(release)
+    }
+
+    @Test
+    fun `without an answer a flag is its default`() {
+        assertThat(Sample.NEW_EDITOR.isOn).isFalse()
+        assertThat(Sample.OLD_EDITOR.isOn).isTrue()
+    }
+
+    @Test
+    fun `Remote Config turns a flag on without a release`() {
+        remote["new_editor"] = true
+        assertThat(Sample.NEW_EDITOR.isOn).isTrue()
+    }
+
+    @Test
+    fun `a flag can have its own key`() {
+        remote["legacy_editor"] = false
+        assertThat(Sample.OLD_EDITOR.isOff).isTrue()
+    }
+
+    @Test
+    fun `a fake wins until it is reset`() {
+        remote["new_editor"] = false
+        Flags.fake(Sample.NEW_EDITOR, true)
+        assertThat(Sample.NEW_EDITOR.isOn).isTrue()
+        Flags.reset()
+        assertThat(Sample.NEW_EDITOR.isOn).isFalse()
+    }
+
+    @Test
+    fun `a source that breaks does not break the app`() {
+        Flags.init(release, remote = { error("no Firebase") })
+        assertThat(Sample.OLD_EDITOR.isOn).isTrue()
+    }
+
+    @Test
+    fun `yes and no are read in any form, anything else is no answer`() {
+        listOf("true", "YES", " 1 ", "on").forEach { assertThat(Flags.parse(it)).isTrue() }
+        listOf("false", "No", "0", "off").forEach { assertThat(Flags.parse(it)).isFalse() }
+        listOf(null, "", "maybe", "2").forEach { assertThat(Flags.parse(it)).isNull() }
+    }
+}

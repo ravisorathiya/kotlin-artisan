@@ -42,7 +42,7 @@ Module                       Files     Package
 :core:platform:bootstrap     4 files   com.demo.photocraft.bootstrap
 ...
 == Verify ==
-  Every library fits compileSdk 36: OK
+  Every library fits compileSdk 37: OK
 :app:assembleDebug: OK
 ```
 
@@ -79,14 +79,14 @@ way round. The screens, `config/` and `boot/` are yours, and artisan [never touc
 ::: details What changed in the project
 | File | What changed |
 |---|---|
-| `settings.gradle.kts` | `:config`, the 11 core modules grouped by layer; `:feature:main`, `:domain`, `:data`, `:ai`; JitPack (for Event Box) |
-| `app/build.gradle.kts` | View binding, SDK 36 / 36 / 26, `implementation(project(":core:platform:bootstrap"))`, the switches script on the last line |
+| `settings.gradle.kts` | `:config`, the 12 core modules grouped by layer; `:feature:main`, `:domain`, `:data`, `:ai`; JitPack (for Event Box) |
+| `app/build.gradle.kts` | View binding, SDK 37 / 37 / 28, `implementation(project(":core:platform:bootstrap"))`, the switches script on the last line |
 | `AndroidManifest.xml` | `.App`, `AppTheme`, the locale config, `POST_NOTIFICATIONS`, the AdMob id from `config/ads.kt`, the screens (Splash is the launcher) |
 | `res/values*/strings.xml` | The screens' texts in 12 languages. Your strings stay |
 | `MainActivity.kt`, `activity_main.xml` | Studio's are replaced by `feature/main/`. If you had changed them, make:app asks first |
 
 Every version is the latest stable, fetched when you run it. When the newest Firebase BOM needs a newer Kotlin than
-your project has, artisan steps down to the newest one that compiles; when a library needs a compileSdk above 36, it
+your project has, artisan steps down to the newest one that compiles; when a library needs a compileSdk above 37, it
 steps that library down too. `--no-verify` skips the build at the end.
 :::
 

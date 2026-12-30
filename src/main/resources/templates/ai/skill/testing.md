@@ -1,111 +1,91 @@
-# Skill: Unit-test a screen's ViewModel
+# Skill: Test what you write
 
-Use it when the user asks for tests, or when a ViewModel gets logic worth guarding: a calculation, a state change
-with conditions, an event that must fire once. The screens here are five files (Activity, ViewModel, State, Action,
-Event; see [feature.md](feature.md)). The ViewModel is where the logic is, and it is plain Kotlin, so it is tested on
-the JVM with no phone.
+Use it whenever you add or change logic: a ViewModel, a repository, a rule in `:domain`. Every screen artisan makes comes
+with its test; this skill grows it. The tests run on the computer, no phone needed.
 
-## 1. The shape being tested
+**Fix the code, not the test.** Never delete, skip or loosen a test to get green. If the test itself is wrong, say why and ask.
 
-```kotlin
-class EditorViewModel(
-    private val handle: SavedStateHandle,
-    private val repo: EditorRepository,          // from Container.get() in the Activity
-) : BaseViewModel<EditorState, EditorAction, EditorEvent>(EditorState(id = handle["id"] ?: 0)) {
-    override fun onAction(action: EditorAction) { ... _state.update { ... }  ...  _event.trySend(...) }
-}
-```
+## 1. What is there
 
-- `state: StateFlow<S>`: read `viewModel.state.value` after an action.
-- `onStart()` loads on the first collect of `state`, and again after 5 s with no collector (`WhileSubscribed(5_000)`).
-  A test that checks loaded data collects it first: `backgroundScope.launch { vm.state.collect { } }`, then asserts.
-  To test the reload, cancel that collector, advance 5 s of virtual time, collect again. A ViewModel with
-  `viewModelConfig` `sharing = StateSharing.ONCE` loads once only; with `loadOnStart = false`, send `Refresh` first.
-- `event: Flow<E>`: a Channel. Read the next one with `viewModel.event.first()` inside `runTest`.
-- Dependencies are constructor parameters, so a test passes a **fake**. Never call the `Container` in a unit test.
+| Where | What |
+|---|---|
+| `:core:platform:testing` | `ScreenRule`, `withEach`; brings JUnit 4, Truth (`assertThat`), Turbine, coroutines-test |
+| `<screen>/src/test/` | `<Name>ViewModelTest`, written by `make:feature` and `make:screen` |
+| `feature/<name>/domain/src/testFixtures/` | `Fake<Name>Repository` (`--layers`): `item` to give, `fails`, `takes`, `calls` |
+| `feature/<name>/data/src/test/` | `<Name>RepositoryTest` |
+| `app/src/test/.../boot/` | `ContainerWiringTest`: makes every binding in `Providers.kt` once |
 
-## 2. Setup (once per module)
-
-In the module's build file (Kotlin DSL shown; Groovy uses `testImplementation '...'`):
-
-```kotlin
-android {
-    testOptions { unitTests.isReturnDefaultValues = true }   // android.* calls return defaults instead of throwing
-}
-dependencies {
-    testImplementation(libs.junit)                            // or "junit:junit:4.13.2"
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:<the project's coroutines version>")
-}
-```
-
-A rule that swaps `Dispatchers.Main` (the ViewModel's `viewModelScope` uses it), in `src/test/java/<pkg>/MainRule.kt`:
-
-```kotlin
-@OptIn(ExperimentalCoroutinesApi::class)
-class MainRule(val dispatcher: TestDispatcher = UnconfinedTestDispatcher()) : TestWatcher() {
-    override fun starting(description: Description) = Dispatchers.setMain(dispatcher)
-    override fun finished(description: Description) = Dispatchers.resetMain()
-}
-```
-
-## 3. A test
+## 2. A screen's test
 
 ```kotlin
 class EditorViewModelTest {
-    @get:Rule val main = MainRule()
+    private val repo = FakeEditorRepository()
 
-    private class FakeRepo : EditorRepository {
-        var saved: Note? = null
-        override suspend fun save(note: Note) { saved = note }
-    }
+    @get:Rule
+    val screen = ScreenRule { handle -> EditorViewModel(handle, repo) }
 
-    @Test fun `save sends Saved once and stores the note`() = runTest {
-        val repo = FakeRepo()
-        val vm = EditorViewModel(SavedStateHandle(mapOf("id" to 7)), repo)
-
-        vm.onAction(EditorAction.Save)
-
-        assertEquals(EditorEvent.Saved, vm.event.first())
-        assertEquals(7, repo.saved?.id)
+    @Test
+    fun `a failed load can be tried again`() = screen.test {
+        repo.fails = true
+        start()
+        repo.fails = false
+        send(EditorAction.Refresh)
+        assertThat(state.error).isNull()
     }
 }
 ```
 
-| Placeholder | Meaning |
+The same constructor as in the Activity; the app passes the real repository, the test passes the fake.
+
+| In a test | What it is |
 |---|---|
-| `<Screen>ViewModel` | the ViewModel under test |
-| `Fake<Repo>` | a small class implementing the repository interface, with fields the test reads |
-| `SavedStateHandle(mapOf(...))` | the Intent's extras the screen gets |
+| `start()` / `stop()` | the screen shows (it loads) / goes out of sight |
+| `send(action)` | the user did something |
+| `state`, `nextEvent()`, `noEvent()` | what the screen draws, the next one-time event, none left |
+| `after(millis)` | time goes by, with no real waiting |
+| `rotate()` / `restore()` | the phone turns / Android closed the app: a new ViewModel with what `handle` kept |
+| `ScreenRule { ... }.extras("id" to 7L)` | what the Intent brought |
+| `ScreenRule { GalleryViewModel(app, it) }` | `app` is an empty Application, for a `BaseAndroidViewModel` |
+| `ScreenRule { TimerViewModel(clock) }` | `clock` is the test's time, in place of `SystemClock::elapsedRealtime` |
+| `withEach("", " ") { ... }` | one check, many values; a failure names the value |
 
-## 4. What's worth testing
+## 3. The rule that keeps it easy
 
-- Yes: state changes with conditions, calculations, validation, which event fires and how many times, what the
-  ViewModel does with the SavedStateHandle values, error paths of a repository call.
-- No: that `copy()` copies, layouts, the Activity, ads, analytics.
+A ViewModel never calls `Container`, `AppPrefs` or another singleton. It takes what it needs in its constructor: a repository, a
+value (`languageDone: Boolean`), or a property (`savedTheme: KMutableProperty0<Int>`, given `AppPrefs::theme`). `firebaseEvent`
+is fine: it is logging, and does nothing in a test.
+
+## 4. The edge cases that matter, by layer
+
+| Layer | Test | Always first |
+|---|---|---|
+| Domain (rules) | plain JUnit, `withEach` | empty, zero, negative, the largest value, wrong format, duplicate |
+| Data (repository) | a fake DAO and a fake API | no internet, timeout, server error, empty answer, broken answer |
+| Screen (ViewModel) | `ScreenRule` and the fake repository | loading, empty, error then retry, double tap, rotation, restored, a late answer |
+
+Not worth a test: that `copy()` copies, layouts, ads, analytics.
 
 ## Checklist
 
-1. The module has `isReturnDefaultValues`, JUnit and coroutines-test (add them if missing).
-2. `MainRule` in the module's `src/test`.
-3. One test class per ViewModel: `src/test/java/<package>/<Screen>ViewModelTest.kt`.
-4. Fakes for each constructor dependency.
-5. `./gradlew :<module>:testDebugUnitTest`.
+1. Name the test as a sentence about what the user gets: `a double tap on refresh loads once`.
+2. A bug fix starts with a test that fails.
+3. A new function in a repository interface gets its line in `Fake<Name>Repository`.
+4. A new provider needs no test: `ContainerWiringTest` makes everything `Providers.kt` lists.
+5. Run the feature's tests, then all of them: `artisan test <feature>`, `artisan test`. A failure in full, with its files: `artisan prompt test:<Class>`.
 
 ## Gotchas
 
-- A ViewModel that calls singletons (`AppPrefs`, `firebaseEvent`, `Analytics`) directly is hard to test. With
-  `isReturnDefaultValues` the Android calls return defaults and `firebaseEvent` does nothing. `AppPrefs` still needs
-  a real Context: move that value behind a repository interface, or use Robolectric when the user wants it.
-- `BaseAndroidViewModel` needs an `Application`. Test the logic through a plain helper class, or use Robolectric.
-- Don't read `event` with `toList()`: the Channel never closes, so the test hangs. Use `first()` or `take(n)`.
-- `UnconfinedTestDispatcher` runs coroutines at once. For code with `delay`, use `StandardTestDispatcher` and
-  `advanceUntilIdle()`.
+- `state` stays at its first value until `start()`: a screen that isn't shown isn't loading.
+- Inside a ViewModel read `_state.value`, not `state.value`: `state` stops when nobody watches the screen.
+- A real Context (files, resources, a content resolver) needs Robolectric: `@RunWith(RobolectricTestRunner::class)`,
+  `@Config(sdk = [35], application = Application::class)`, as in `ContainerWiringTest`.
+- An API is behind `safeCall`: a fake API throws `IOException`, and the repository gives back an `ApiResult.Failure`.
 
 ## Connected
 
 | | |
 |---|---|
 | Start from | `artisan prompt <screen> "..."` |
-| Commands | `artisan list:screens` |
-| Prove it | `./gradlew test` |
+| Commands | `artisan test <feature>`, `artisan prompt tests`, `artisan make:feature <name> --layers`, `artisan list:screens` |
+| Prove it | `artisan test` |
 | Next to it | [feature.md](feature.md), [container.md](container.md) |

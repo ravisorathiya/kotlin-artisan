@@ -62,3 +62,4 @@ res layout/shimmer_native_medium.xml
 res layout/shimmer_native_small.xml
 res values/ads_exit.xml
 res values/ads_styles.xml
+test inter/InterPacingTest.kt

@@ -48,7 +48,7 @@ object Container {
 
     /** The one bound for [type]. Nothing bound is a wiring mistake, so it says where to fix it. */
     @Suppress("UNCHECKED_CAST")
-    fun <T : Any> get(type: KClass<T>): T = bindings[type]?.value() as? T
+    fun <T : Any> get(type: KClass<T>): T = make(type) as? T
         ?: error("Nothing bound for ${type.simpleName}: add singleton<${type.simpleName}> { ... } to its module's ServiceProvider, listed in Providers.kt")
 
     inline fun <reified T : Any> get(): T = get(T::class)
@@ -60,6 +60,42 @@ object Container {
     fun boot(providers: List<ServiceProvider>) {
         providers.forEach { it.register() }
         providers.forEach { it.boot() }
+    }
+
+    /** What [verify] is making now, the first class first; null outside a test. */
+    @Volatile
+    private var making: List<KClass<*>>? = null
+
+    private fun make(type: KClass<*>): Any? {
+        val before = making ?: return bindings[type]?.value()
+        if (type in before) {
+            error((before.dropWhile { it != type } + type).joinToString(" needs ") { it.simpleName.orEmpty() } + ": they need each other, so none can be made first")
+        }
+        making = before + type
+        return try {
+            bindings[type]?.value()
+        } finally {
+            making = before
+        }
+    }
+
+    /**
+     * For a test: makes every binding once and names each one that can't be made (something it needs isn't bound, two
+     * need each other, its constructor fails). ContainerWiringTest in :app runs it on the app's own Providers.kt.
+     */
+    fun verify() {
+        val wrong = bindings.keys.sortedBy { it.simpleName }.mapNotNull { type ->
+            making = emptyList()
+            try {
+                make(type)
+                null
+            } catch (e: Exception) {
+                "${type.simpleName}: ${e.message ?: e}"
+            } finally {
+                making = null
+            }
+        }
+        check(wrong.isEmpty()) { "The container can't make ${wrong.size} of ${bindings.size}:\n" + wrong.joinToString("\n") { "  $it" } }
     }
 
     /** For tests: [instance] is what [get] returns for [T]. */

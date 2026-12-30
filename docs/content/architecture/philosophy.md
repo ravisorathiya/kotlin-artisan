@@ -52,7 +52,7 @@ ready on day one, made to work together. An Android app deserves the same start:
 
 And a battery can be changed. In Laravel, moving the cache from the database to Redis is one line of config. An artisan
 app has one way to do that too, the same for payments, a database or anything else you put behind an interface:
-[Swap a Driver](#/architecture/drivers).
+[Swap a Driver](#/architecture/drivers). Missing one? Your agent builds it, and artisan says where it goes: [Add a Battery](#/architecture/batteries).
 
 ## Not a library, on purpose
 
@@ -190,7 +190,7 @@ An opinion is a starting point, not a wall. Take only the step you need:
 <span class="ln add" style="--k:3">        combine(_state, settings.fontSize) { s, size -&gt;</span>
 <span class="ln add" style="--k:4">            s.copy(fontSize = size)</span>
 <span class="ln add" style="--k:5">        }</span>
-<span class="ln add" style="--k:6">            .onStart { load() }</span>
+<span class="ln add" style="--k:6">            .withLoad { load() }</span>
 <span class="ln add" style="--k:7">            .stateIn(</span>
 <span class="ln add" style="--k:8">                viewModelScope,</span>
 <span class="ln add" style="--k:9">                <span class="t">SharingStarted</span>.<span class="f">WhileSubscribed</span>(<span class="n">5_000</span>),</span>

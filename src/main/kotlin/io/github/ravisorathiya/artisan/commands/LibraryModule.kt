@@ -70,12 +70,15 @@ internal class ModuleStyle(
     fun buildFile(
         header: String, module: String, ns: String, deps: List<String>,
         viewBinding: Boolean = false, consumerRules: Boolean = false,
+        /** Kotlin code other modules' tests share: src/testFixtures (AGP 9, [kotlinFixtures]). */
+        fixtures: Boolean = false,
     ): String {
+        val tests = module == ModuleKind.TESTING.defaultPath || deps.any { it.startsWith("testImplementation") }
         fun block(s: String?) = s?.prependIndent("    ")
         return buildString {
             if (kotlinBlock != null && imports.isNotEmpty()) append(imports.joinToString("\n")).append("\n\n")
             append(header)
-            append("// Use it: implementation(project(${q(module)}))\n")
+            if (module != ModuleKind.TESTING.defaultPath) append("// Use it: implementation(project(${q(module)}))\n")
             append("plugins {\n    $libLine\n").append(kotlinLine?.let { "    $it\n" } ?: "").append("}\n\n")
             append("android {\n")
             append("    namespace ${if (kts) "= " else ""}${q(ns)}\n")
@@ -87,6 +90,8 @@ internal class ModuleStyle(
             compileOptions?.let { append("\n").append(block(it)).append("\n") }
             kotlinOptions?.let { append("\n").append(block(it)).append("\n") }
             if (viewBinding) append("\n    buildFeatures {\n        viewBinding ${if (kts) "= " else ""}true\n    }\n")
+            if (fixtures) append("\n    testFixtures {\n        enable ${if (kts) "= " else ""}true\n    }\n")
+            if (tests) append("\n").append(block(testOptions(kts))).append("\n")
             append("}\n")
             kotlinBlock?.let { append("\n").append(it).append("\n") }
             append("\ndependencies {\n").append(deps.joinToString("") { if (it.isEmpty()) "\n" else "    $it\n" }).append("}\n")
@@ -153,8 +158,8 @@ internal fun moduleStyle(p: Project, latest: (String) -> String? = ::fetchLatest
     val kotlinLine = appPlugins.firstOrNull { pluginIdOf(it, toml) in KOTLIN_ANDROID }
 
     // android { } copied from the app
-    val compileSdk = buildStatement(appBuild, "compileSdk(?:Version)?") ?: (if (kts) "compileSdk = 36" else "compileSdk 36").also { notes += "No compileSdk in the app; used 36." }
-    val minSdk = buildStatement(appBuild, "minSdk(?:Version)?") ?: (if (kts) "minSdk = 24" else "minSdk 24").also { notes += "No minSdk in the app; used 24." }
+    val compileSdk = buildStatement(appBuild, "compileSdk(?:Version)?") ?: (if (kts) "compileSdk = $APP_COMPILE_SDK" else "compileSdk $APP_COMPILE_SDK").also { notes += "No compileSdk in the app; used $APP_COMPILE_SDK." }
+    val minSdk = buildStatement(appBuild, "minSdk(?:Version)?") ?: (if (kts) "minSdk = $APP_MIN_SDK" else "minSdk $APP_MIN_SDK").also { notes += "No minSdk in the app; used $APP_MIN_SDK." }
     val compileOptions = buildStatement(appBuild, "compileOptions\\s*\\{")
     val kotlinOptions = buildStatement(appBuild, "kotlinOptions\\s*\\{")
     // the Kotlin JVM target: `kotlin { ... }` or `configure<KotlinAndroidProjectExtension> { ... }` (must match compileOptions)

@@ -56,7 +56,8 @@ universal APK next to the AAB) and check:
 1. versionCode + 1, versionName.
 2. Config: live ads on, event box off (`app.kt`), live app id (`ads.kt`).
 3. Live ad unit ids filled in (or in the console). Privacy policy and feedback email are real.
-4. `artisan make:aab --release` (and `make:apk --release` for testers).
+4. `artisan make:aab --release` (and `make:apk --release` for testers). It runs the tests first and stops when one fails: fix the code
+   (`artisan prompt tests`). `--skip-tests` only when the developer says so.
 5. Install the release build and test the list above.
 6. Upload the `.aab` from `ai/.../release/aab/`. Publish `remote_config.json` if keys changed.
 7. Note the version and what changed in the `:ai` workflow.

@@ -51,6 +51,7 @@ internal class DataSource(val part: String, val command: String, val what: Strin
 internal val DASHBOARD_SOURCES = linkedMapOf(
     "app" to "about",
     "health" to "check:health",
+    "tests" to "test",
     "screens" to "list:screens",
     "routes" to "route:list",
     "modules" to "list:modules",
@@ -100,6 +101,9 @@ internal class DashboardData(
     val prompts: PromptParts,
     /** What "copy context" copies: a screen's or a module's name to its text. */
     val contexts: Map<String, String>,
+    val tests: List<TestInfo>,
+    /** Null: the project has no tests. */
+    val testRun: TestRunInfo?,
 )
 
 /** Reads the whole app. One part failing never stops the others. */
@@ -111,6 +115,7 @@ internal fun dashboardData(p: Project): DashboardData {
     val input = healthInput(p, ::fail)
     val appBuild = p.appModule?.buildFile?.takeIf { it.isFile }?.readText().orEmpty()
     val health = withPrompts(p, withGuides(p, input, healthIssues(input)))
+    val (tests, testRun) = read("tests", emptyList<TestInfo>() to null) { testInfos(p) }
     return DashboardData(
         app = AppInfo(
             name = read("app", null) { appName(p) } ?: p.root.name, packageName = p.packageName, versionName = p.versionName, versionCode = p.versionCode,
@@ -136,6 +141,7 @@ internal fun dashboardData(p: Project): DashboardData {
         biggest = read("files", emptyList()) { p.codeModules.flatMap(::kotlinFiles).sortedByDescending { it.lines }.take(10).map { FileInfo(p.rel(it.file), it.lines) } },
         failed = failed, sources = dataSources(),
         prompts = promptParts(p), contexts = read("screens", emptyMap()) { contexts(p, input, health) },
+        tests = tests, testRun = testRun,
     )
 }
 

@@ -1,0 +1,36 @@
+package {{PKG}}
+
+import {{APP}}.testing.ScreenRule
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+
+/** What {{Title}} does, without a phone. A new action or a new edge case: one more test here. */
+class {{Name}}ViewModelTest {
+    @get:Rule
+    val screen = ScreenRule { handle -> {{Name}}ViewModel({{TEST_ARGS}}) }
+
+    @Test
+    fun `it loads when the screen shows`() = screen.test {
+        assertThat(state).isEqualTo({{Name}}State())
+        start()
+        assertThat(state).isEqualTo({{Name}}State(loading = false, message = "{{Title}}"))
+        noEvent()
+    }
+
+    @Test
+    fun `refresh ends with the loading gone`() = screen.test {
+        start()
+        send({{Name}}Action.Refresh)
+        assertThat(state.loading).isFalse()
+        assertThat(state.message).isNotEmpty()
+    }
+
+    @Test
+    fun `turning the phone keeps what is on screen`() = screen.test {
+        start()
+        val before = state
+        rotate()
+        assertThat(state).isEqualTo(before)
+    }
+}

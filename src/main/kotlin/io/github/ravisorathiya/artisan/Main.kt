@@ -38,6 +38,7 @@ import io.github.ravisorathiya.artisan.commands.rememberVersion
 import io.github.ravisorathiya.artisan.commands.ProjectVersion
 import io.github.ravisorathiya.artisan.commands.sayWhenBehind
 import io.github.ravisorathiya.artisan.commands.registerTerminal
+import io.github.ravisorathiya.artisan.commands.registerTesting
 import io.github.ravisorathiya.artisan.commands.StatusCache
 import io.github.ravisorathiya.artisan.commands.registerUpdate
 import io.github.ravisorathiya.artisan.commands.UpdateCheck
@@ -77,6 +78,7 @@ fun registerBuiltIns() {
     registerScreens()
     registerHealth()
     registerPrompt()
+    registerTesting()
     registerDashboard()
     registerFlags()
     registerDatabase()

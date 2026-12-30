@@ -35,6 +35,21 @@ object Proc {
         return ProcResult(p.waitFor(), out.trim())
     }
 
+    /** Like [run], and [onLine] sees each line as it comes (a long Gradle run). */
+    fun follow(cmd: List<String>, dir: File? = null, env: Map<String, String> = emptyMap(), onLine: (String) -> Unit): ProcResult {
+        val pb = ProcessBuilder(cmd).redirectErrorStream(true).redirectInput(ProcessBuilder.Redirect.from(Os.nullFile))
+        dir?.let { pb.directory(it) }
+        pb.environment().putAll(env)
+        val p = try {
+            pb.start()
+        } catch (e: IOException) {
+            throw CliError("${cmd.first()} not found (is it installed and on PATH?)")
+        }
+        val out = StringBuilder()
+        p.inputStream.bufferedReader().forEachLine { out.append(it).append('\n'); onLine(it) }
+        return ProcResult(p.waitFor(), out.toString().trim())
+    }
+
     /** Runs a program attached to this terminal (live output, Ctrl+C works). Returns the exit code. */
     fun stream(cmd: List<String>, dir: File? = null): Int {
         val pb = ProcessBuilder(cmd).inheritIO()

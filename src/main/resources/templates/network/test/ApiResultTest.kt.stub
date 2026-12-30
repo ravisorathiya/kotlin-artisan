@@ -1,0 +1,29 @@
+package {{APP}}.network
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+class ApiResultTest {
+    private val success: ApiResult<Int> = ApiResult.Success(2)
+    private val failure: ApiResult<Int> = ApiResult.Failure(ApiResult.Reason.Timeout)
+
+    @Test
+    fun `a success gives its data, a failure gives null`() {
+        assertThat(success.getOrNull()).isEqualTo(2)
+        assertThat(failure.getOrNull()).isNull()
+    }
+
+    @Test
+    fun `map changes the data and keeps a failure as it is`() {
+        assertThat(success.map { it * 10 }).isEqualTo(ApiResult.Success(20))
+        assertThat(failure.map { it * 10 }).isEqualTo(failure)
+    }
+
+    @Test
+    fun `only the matching side runs`() {
+        val ran = mutableListOf<String>()
+        success.onSuccess { ran += "data $it" }.onFailure { ran += "wrong" }
+        failure.onSuccess { ran += "wrong" }.onFailure { ran += "failed ${it.reason}" }
+        assertThat(ran).containsExactly("data 2", "failed Timeout").inOrder()
+    }
+}

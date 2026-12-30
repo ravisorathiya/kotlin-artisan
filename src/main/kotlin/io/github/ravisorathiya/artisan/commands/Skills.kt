@@ -46,6 +46,8 @@ internal val AGENT_SKILLS = listOf(
         "Use when a feature should ship off, roll out to some users, or be switched off remotely: one line in config/features.kt (val X by flag(false)), read with .isOn; Remote Config and artisan app:flag turn it on.", ::hasConfig),
     AgentSkill("bootstrap", "bootstrap",
         "Use for anything the core modules already do: an event, a log, a remote flag, an ad, share / rate, an in-app update or review, a small helper, or the Bootstrap chain in App.kt.", ::hasApp),
+    AgentSkill("new-battery", "new_battery",
+        "Use when the app needs something no core module does yet (an SDK, payments, reminders, maps, chat): a new core module. Says where everything goes, from the layer and the config to the Bootstrap step and the tests; what it does is yours.", ::hasApp),
     AgentSkill("figma-screen", "figma_screen",
         "Use when a screen is built from a Figma design, made to match one, or checked against one: read every layer (Figma MCP or the REST API with FIGMA_ACCESS_TOKEN), map it onto the theme roles, text styles and ScreenConfig in the screen's own toolkit (XML views or Compose), run it on a phone, and compare the screenshot with the Figma export (scripts/figma_compare.py) until only rendering differences are left.", ::hasApp),
     AgentSkill("theme", "theme",
@@ -91,6 +93,7 @@ internal val AGENT_SKILLS = listOf(
  * favourites"` names the database skill. A skill without a line is found by its area or its screen only.
  */
 internal val SKILL_WORDS = mapOf(
+    "new-battery" to "batter(y|ies)\\b|new (core )?module|sdk\\b|billing|in-app purchase|payment|subscription|reminders?\\b|support chat|google maps",
     "wire-ad" to "ads?\\b|advert|banner|native ad|interstitial",
     "database" to "database|room\\b|tables?\\b|dao|offline|favou?rit|history|remember|keep ",
     "network" to "api\\b|server|backend|retrofit|download|fetch|from the internet|request",

@@ -96,5 +96,5 @@ private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Con
 |---|---|
 | Start from | `artisan prompt <screen> "..."` |
 | Commands | `artisan make:feature`, `artisan make:screen`, `artisan list:screens` |
-| Prove it | `artisan check:strings`, `artisan check:events` |
+| Prove it | `artisan test <feature>`, `artisan check:strings`, `artisan check:events` |
 | Next to it | [navigation.md](navigation.md), [container.md](container.md), [screen_pipeline.md](screen_pipeline.md), [testing.md](testing.md) |

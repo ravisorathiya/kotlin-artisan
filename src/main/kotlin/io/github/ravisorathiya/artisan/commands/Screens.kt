@@ -138,6 +138,8 @@ internal fun moduleInfos(p: Project): List<ModuleInfo> {
     val names = p.modules.map { it.name }.toSet()
     val builds = p.modules.associate { it.name to it.buildFile?.readText().orEmpty() }
     val uses = builds.mapValues { (name, text) -> moduleDependencies(text, names).filter { it != name } }
+    // :core:platform:testing: only the tests use it, and that is its job
+    val forTests = builds.values.flatMap { Regex("""test(?:Fixtures)?Implementation\s*\(?\s*project\s*\(\s*(?:path\s*[:=]\s*)?["']([^"']+)""").findAll(it).map { m -> m.groupValues[1] } }.toSet()
     val cycles = moduleCycles(uses)
     return p.modules.map { m ->
         val usedBy = uses.filterValues { m.name in it }.keys.toList()
@@ -145,7 +147,7 @@ internal fun moduleInfos(p: Project): List<ModuleInfo> {
         val problems = buildList {
             cycles.firstOrNull { m.name in it }?.let { add("in a circle: ${it.joinToString(" ")}") }
             uses.getValue(m.name).filter { feature != null && it.startsWith(":feature:") && it.split(':')[2] != feature }.forEach { add("a feature that uses another feature: $it") }
-            if (usedBy.isEmpty() && m.name != ":ai" && m != p.appModule && !Gradle.isApplication(builds.getValue(m.name))) add("nothing uses it")
+            if (usedBy.isEmpty() && m.name != ":ai" && m != p.appModule && m.name !in forTests && !Gradle.isApplication(builds.getValue(m.name))) add("nothing uses it")
         }
         val kt = kotlinFiles(m)
         ModuleInfo(m.name, moduleLayer(m.name), uses.getValue(m.name), usedBy, kt.size, kt.sumOf { it.lines }, problems)

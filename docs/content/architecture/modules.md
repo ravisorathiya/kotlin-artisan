@@ -32,7 +32,7 @@ PhotoCraft/
 ├── domain/                   Shared: models, repository interfaces, the Container (plain Kotlin)
 ├── data/                     Shared: the repository implementations, DataServiceProvider
 ├── config/                   Every switch, one file per concern (app.kt, ads.kt ...)
-└── core/                     The 11 core modules (the same in every app)
+└── core/                     The 12 core modules (the same in every app)
 ```
 
 <figure class="mods">

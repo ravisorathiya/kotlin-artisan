@@ -63,6 +63,8 @@ Read these instead of guessing from memory: they read the code each time. In an 
 
 | Check | Run |
 |---|---|
+| It still works: every test, by feature | `artisan test`, `artisan test <feature>` |
+| Why a test failed: the values, the line, the files | `artisan prompt tests` |
 | Everything at once, the worst first | `artisan check:health` |
 | How to fix them: file, line, old and new code, what to ask the developer | `artisan prompt <area or issue>`, or `artisan prompt all` |
 | Every string translated in every language | `artisan check:strings` |
@@ -92,8 +94,9 @@ screenshot, `app:dark on|off`, `app:lang <code>`, `app:font <scale>` and `app:ro
 1. Unsure where it goes: `artisan about`, `artisan list:screens`, `artisan route:list`, `artisan config:show`.
 2. New UI or module: the generator first (`make:screen`, `make:feature`, `make:ads`...), then your code.
 3. Follow the skill for the area (app map, feature, ads, Firebase, theme, logging).
-4. `artisan check:strings` and `artisan check:events` before the commit.
-5. Try it on a phone with `app:install`, `app:logcat`, `app:shot`.
+4. `artisan test <feature>` until it passes. Fix the code, not the test.
+5. `artisan check:strings` and `artisan check:events` before the commit.
+6. Try it on a phone with `app:install`, `app:logcat`, `app:shot`.
 
 ## Gotchas
 

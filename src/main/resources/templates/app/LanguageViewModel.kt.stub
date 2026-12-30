@@ -5,9 +5,9 @@ import {{APP}}.base.BaseViewModel
 import {{APP}}.firebase.events.firebaseEvent
 import kotlinx.coroutines.flow.update
 
-/** The language list and the pick. */
-class LanguageViewModel : BaseViewModel<LanguageState, LanguageAction, Nothing>(
-    LanguageState(selected = AppLanguage.current())
+/** The language list and the pick. [inUse]: the code of the language the app is in now (AppLanguage.current()). */
+class LanguageViewModel(inUse: String) : BaseViewModel<LanguageState, LanguageAction, Nothing>(
+    LanguageState(selected = inUse)
 ) {
 
     override fun onAction(action: LanguageAction) {

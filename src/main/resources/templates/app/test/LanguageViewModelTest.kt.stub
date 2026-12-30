@@ -1,0 +1,44 @@
+package {{APP}}.feature.language
+
+import {{APP}}.testing.ScreenRule
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+
+class LanguageViewModelTest {
+    @get:Rule
+    val screen = ScreenRule { LanguageViewModel(inUse = "hi") }
+
+    @Test
+    fun `the language in use is selected at first`() = screen.test {
+        start()
+        assertThat(state.selected).isEqualTo("hi")
+        assertThat(state.languages).isEqualTo(AppLanguage.all)
+    }
+
+    @Test
+    fun `a tap selects that language`() = screen.test {
+        start()
+        send(LanguageAction.Select("ar"))
+        assertThat(state.selected).isEqualTo("ar")
+    }
+
+    @Test
+    fun `the pick is still there after the phone turns`() = screen.test {
+        start()
+        send(LanguageAction.Select("ar"))
+        rotate()
+        assertThat(state.selected).isEqualTo("ar")
+    }
+
+    @Test
+    fun `a language the app does not have falls back to the first one`() {
+        assertThat(AppLanguage.of("xx")).isEqualTo(AppLanguage.all.first())
+        assertThat(AppLanguage.isSupported("xx")).isFalse()
+    }
+
+    @Test
+    fun `no language is listed twice`() {
+        assertThat(AppLanguage.all.map { it.code }).containsNoDuplicates()
+    }
+}

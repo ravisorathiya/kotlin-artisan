@@ -32,11 +32,11 @@ internal const val MAVEN_COROUTINES = "https://repo1.maven.org/maven2/org/jetbra
 internal const val JITPACK_EVENT_BOX = "https://jitpack.io/api/builds/com.github.JpOriginDev/event-box/latest"
 
 /** Used only when the version can't be fetched (offline) and the project has none. */
-internal const val FIREBASE_BOM_FALLBACK = "34.17.0"
+internal const val FIREBASE_BOM_FALLBACK = "35.3.0"
 internal const val TIMBER_FALLBACK = "5.0.1"
-internal const val COROUTINES_FALLBACK = "1.10.2"
-internal const val GOOGLE_SERVICES_FALLBACK = "4.4.3"
-internal const val CRASHLYTICS_PLUGIN_FALLBACK = "3.0.6"
+internal const val COROUTINES_FALLBACK = "1.11.0"
+internal const val GOOGLE_SERVICES_FALLBACK = "4.6.0"
+internal const val CRASHLYTICS_PLUGIN_FALLBACK = "3.0.8"
 internal const val PERF_PLUGIN_FALLBACK = "2.0.2"
 
 /** The app's Firebase Gradle plugins: id, where its latest version is, the offline version, the catalog key. */
@@ -95,8 +95,13 @@ internal fun latestStable(body: String): String? {
         ?: Regex("""<release>([^<]+)</release>""").find(body)?.groupValues?.get(1)
 }
 
-/** The body at [url], or null (offline, timeout). */
-internal fun fetchBody(url: String): String? = runCatching {
+/** What was fetched in this run: make:app asks for the same libraries from several modules. */
+private val fetched = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+/** The body at [url], or null (offline, timeout). A slow answer is asked for twice. */
+internal fun fetchBody(url: String): String? = fetched[url] ?: (fetchOnce(url) ?: fetchOnce(url))?.also { fetched[url] = it }
+
+private fun fetchOnce(url: String): String? = runCatching {
     val c = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
         connectTimeout = 3000
         readTimeout = 3000
@@ -122,7 +127,7 @@ internal fun catalogVersion(toml: String, lib: String): String? {
  */
 internal fun bumpCatalogVersion(toml: String, lib: String, version: String): Pair<String, String?> {
     val key = libraryKey(toml, lib) ?: return toml to null
-    val line = Regex("""(?m)^(\s*${Regex.escape(key)}\s*=.*)$""").find(toml) ?: return toml to null
+    val line = libraryLine(toml, key) ?: return toml to null
     Regex("""\bversion\s*=\s*"([^"]+)"""").find(line.value)?.let { v ->
         if (compareVersions(version, v.groupValues[1]) <= 0) return toml to null
         return toml.replaceRange(line.range, line.value.replaceRange(v.groups[1]!!.range, version)) to v.groupValues[1]
@@ -149,12 +154,16 @@ internal fun bumpCatalogVersion(toml: String, lib: String, version: String): Pai
     return toml to null
 }
 
+/** The line of [key] in `[libraries]`: a version may have the same name (`material = "1.13.0"`). */
+private fun libraryLine(toml: String, key: String): MatchResult? =
+    Regex("""(?m)^(\s*${Regex.escape(key)}\s*=.*)$""").find(toml, toml.indexOf("[libraries]").coerceAtLeast(0))
+
 /** How many catalog entries (libraries and plugins) use `version.ref = "[ref]"`. */
 internal fun refUses(toml: String, ref: String): Int = Regex("""\bversion\.ref\s*=\s*"${Regex.escape(ref)}"""").findAll(toml).count()
 
 /** The entry [key] gets its own `version = "[version]"` in place of a shared `version.ref`. */
 internal fun detachVersion(toml: String, key: String, version: String): String {
-    val line = Regex("""(?m)^(\s*${Regex.escape(key)}\s*=.*)$""").find(toml) ?: return toml
+    val line = libraryLine(toml, key) ?: return toml
     return toml.replaceRange(line.range, line.value.replace(Regex("""\bversion\.ref\s*=\s*"[^"]+""""), "version = \"$version\""))
 }
 
@@ -301,7 +310,9 @@ internal enum class ModuleKind(
     PLAYSTORE(":core:integration:playstore", ":core:playstore", "playstore", "playstore"),
     BASE(":core:platform:base", null, "base", "base", setOf("nav/Routes.kt", "ScreenConfig.kt")),
     PIPELINE(":core:platform:pipeline", null, "pipeline", "pipeline", setOf("pipeline.kt")),
-    BOOTSTRAP(":core:platform:bootstrap", ":core:bootstrap", "bootstrap", "bootstrap", setOf("Bootstrap.kt"));
+    BOOTSTRAP(":core:platform:bootstrap", ":core:bootstrap", "bootstrap", "bootstrap", setOf("Bootstrap.kt")),
+    // only tests use it. On :core:platform:base (ScreenRule makes a BaseViewModel), so it's in the platform layer
+    TESTING(":core:platform:testing", null, "testing", "testing");
 
     /** Both places this module may be: today's layered path, then the old flat one. */
     val paths: List<String> get() = listOfNotNull(defaultPath, legacyPath)
@@ -329,8 +340,8 @@ internal const val LIFECYCLE_FALLBACK = "2.11.1"
 
 /** Fallback versions (offline) for the libraries the core modules add, as the reference app has them. */
 internal val CORE_FALLBACKS = mapOf(
-    "androidx.core:core-ktx" to "1.19.1",
-    "androidx.activity:activity-ktx" to "1.13.0",
+    "androidx.core:core-ktx" to "1.20.0",
+    "androidx.activity:activity-ktx" to "1.13.1",
     "androidx.appcompat:appcompat" to "1.8.0",
     "androidx.startup:startup-runtime" to "1.2.0",
     "androidx.core:core-splashscreen" to "1.2.0",
@@ -340,14 +351,17 @@ internal val CORE_FALLBACKS = mapOf(
     "androidx.lifecycle:lifecycle-viewmodel-ktx" to "2.11.1",
     "androidx.lifecycle:lifecycle-viewmodel-savedstate" to "2.11.1",
     "androidx.lifecycle:lifecycle-runtime-ktx" to "2.11.1",
-    "com.google.android.ump:user-messaging-platform" to "3.2.0",
+    "com.google.android.ump:user-messaging-platform" to "4.0.0",
     "com.google.android.play:app-update" to "2.1.0",
     "com.google.android.play:review" to "2.0.2",
     "junit:junit" to "4.13.2",
+    "com.google.truth:truth" to "1.4.5",
+    "app.cash.turbine:turbine" to "1.2.1",
+    "org.robolectric:robolectric" to "4.18.1",
     "com.squareup.retrofit2:retrofit" to "3.0.0",
     "com.squareup.retrofit2:converter-gson" to "3.0.0",
-    "com.squareup.okhttp3:okhttp" to "5.3.2",
-    "com.squareup.okhttp3:logging-interceptor" to "5.3.2",
+    "com.squareup.okhttp3:okhttp" to "5.5.1",
+    "com.squareup.okhttp3:logging-interceptor" to "5.5.1",
 )
 
 /** Maven metadata of [lib]: Google Maven for Google / AndroidX groups, else Maven Central. */
@@ -547,8 +561,6 @@ internal fun planAnalyticsModule(
             lib("implementation", "androidx.core:core-ktx", "androidx-core-ktx"),
             "// enableEdgeToEdge (ui/EdgeToEdge)",
             lib("implementation", "androidx.activity:activity-ktx", "androidx-activity-ktx"),
-            "",
-            lib("testImplementation", "junit:junit", "junit"),
         )
         ModuleKind.PREFS -> listOf(
             lib("implementation", "androidx.core:core-ktx", "androidx-core-ktx"),
@@ -600,8 +612,6 @@ internal fun planAnalyticsModule(
             lib("implementation", "androidx.lifecycle:lifecycle-runtime-ktx", "androidx-lifecycle-runtime-ktx"),
             "// list/: items animated in as they scroll in, the tuned item animator (api: the extensions take a RecyclerView)",
             lib("api", "androidx.recyclerview:recyclerview", "androidx-recyclerview"),
-            "",
-            lib("testImplementation", "junit:junit", "junit"),
         )
         ModuleKind.BASE -> listOf(
             "// the saved language (AppPrefs.language)",
@@ -659,6 +669,12 @@ internal fun planAnalyticsModule(
             project("api", core(ModuleKind.BASE)),
             project("api", core(ModuleKind.PIPELINE)),
         )
+        ModuleKind.TESTING -> listOf(
+            "// BaseViewModel and BaseAndroidViewModel, the ViewModels ScreenRule makes",
+            project("api", core(ModuleKind.BASE)),
+            "",
+            "// JUnit runs the tests, Truth checks (assertThat), coroutines-test moves the clock, Turbine reads events",
+        ) + listOf("junit", TRUTH, COROUTINES_TEST, TURBINE).map { style.testLib(it, "api") }
         ModuleKind.FIREBASE -> {
             appBom = appVersion("com.google.firebase:firebase-bom")
             bom = resolve("com.google.firebase:firebase-bom", MAVEN_FIREBASE_BOM, FIREBASE_BOM_FALLBACK)
@@ -720,6 +736,7 @@ internal fun planAnalyticsModule(
             lib("implementation", "androidx.activity:activity-ktx", "androidx-activity-ktx"),
         )
     }
+    val testDeps = style.testBlock(testLibsOf(kind))
     if (bumped.isNotEmpty()) notes += "Catalog moved to the latest: ${bumped.joinToString(", ")}"
 
     // the module's build file
@@ -736,10 +753,11 @@ internal fun planAnalyticsModule(
         ModuleKind.FIREBASE -> "// Firebase for every module: events, Crashlytics, Performance, Messaging, Remote Config, Timber (artisan make:firebase). See README.md.\n"
         ModuleKind.ADS -> "// Ads for every module: banner, native, interstitial, app open, splash, exit sheet, GDPR, More Apps fallback (artisan make:ads). See README.md.\n"
         ModuleKind.PLAYSTORE -> "// Google Play in-app update and in-app review for every module; logs and sends events through the Firebase module (artisan make:app). See README.md.\n"
+        ModuleKind.TESTING -> "// For tests only, never in the app: ScreenRule (a screen's ViewModel on the test's own clock) and withEach\n// (artisan make:app). Use it: testImplementation(project(...)). See README.md.\n"
         ModuleKind.BOOTSTRAP -> "// The glue between the core modules and the app: Bootstrap.setTheme(...).setAnalytics { }.setAnim { }.setAds { }.setPlayStore { }.init(this) (artisan make:app). See README.md.\n"
     }
     // every ad layout (native, More Apps, shimmer, exit sheet, wait loader) is inflated through its generated binding
-    val build = style.buildFile(header, module, ns, deps, viewBinding = kind == ModuleKind.ADS, consumerRules = kind == ModuleKind.FIREBASE || kind == ModuleKind.NETWORK)
+    val build = style.buildFile(header, module, ns, deps + testDeps, viewBinding = kind == ModuleKind.ADS, consumerRules = kind == ModuleKind.FIREBASE || kind == ModuleKind.NETWORK)
 
     // the code: <app package>.<suffix>, one subpackage (folder) per feature; files from templates/<kind.templates>
     val pkg = "$namespace.${kind.pkgSuffix}"
@@ -1068,8 +1086,6 @@ internal val APP_EVENTS: List<Triple<String, String, List<Triple<String, String,
         Triple("main_on_pause", "onPause", "The main screen went to the back"),
         Triple("main_on_destroy", "onDestroy", "The main screen closed"),
         Triple("main_settings_click", "toolbar", "User opened Settings"),
-        Triple("main_notifications_granted", "permission prompt", "Android 13+: user allowed notifications (asked once)"),
-        Triple("main_notifications_denied", "permission prompt", "Android 13+: user refused notifications (asked once)"),
     )),
     Triple("Settings", "/SettingsActivity.kt", listOf(
         Triple("settings_on_create", "onCreate", "Settings opened"),

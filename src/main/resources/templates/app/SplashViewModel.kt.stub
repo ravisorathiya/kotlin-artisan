@@ -3,7 +3,6 @@ package {{APP}}.feature.splash
 import android.os.SystemClock
 import androidx.lifecycle.viewModelScope
 import {{APP}}.base.BaseViewModel
-import {{APP}}.prefs.AppPrefs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
@@ -21,20 +20,21 @@ import {{APP}}.config.SplashConfig
  * - LOADING: it eases toward 95% over the splash timer (only loading time counts, so it never jumps);
  * - AD_SHOWING: it holds exactly where the ad came up;
  * - the ad closed / the step is done → FINISHING: from there to 100% in [FINISH_MILLIS], then [SplashEvent.Go] once.
+ *
+ * [languageDone]: the user picked a language before (AppPrefs.languageDone). [clock]: the time in milliseconds; a test
+ * passes its own.
  */
-class SplashViewModel : BaseViewModel<SplashState, SplashAction, SplashEvent>(
-    SplashState(
-        destination = if (firstLanguage) SplashDestination.LANGUAGE else SplashDestination.MAIN,
-        preloadLanguageAd = firstLanguage && LanguageConfig.PRELOAD_AD,
-    )
-) {
+class SplashViewModel(
+    languageDone: Boolean,
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
+) : BaseViewModel<SplashState, SplashAction, SplashEvent>(firstState(languageDone)) {
     private var ticker: Job? = null
     private var timerMillis = 1L
     /** loading time so far, without the time the ad was up */
     private var loadingMillis = 0L
     private var sent = false
     /** when the splash started: it leaves no sooner than SplashConfig.MIN_MILLIS after */
-    private val startedAt = SystemClock.elapsedRealtime()
+    private val startedAt = clock()
 
     /**
      * Starts the bar for a splash timer of [timerMillis]. True the first time (start the ad step then); false after
@@ -44,13 +44,13 @@ class SplashViewModel : BaseViewModel<SplashState, SplashAction, SplashEvent>(
         if (ticker != null) return false
         this.timerMillis = timerMillis.coerceAtLeast(1L)
         ticker = viewModelScope.launch {
-            var last = SystemClock.elapsedRealtime()
+            var last = clock()
             while (isActive) {
                 delay(TICK_MILLIS)
-                val now = SystemClock.elapsedRealtime()
+                val now = clock()
                 val step = now - last
                 last = now
-                when (state.value.phase) {
+                when (_state.value.phase) {
                     SplashPhase.LOADING -> {
                         loadingMillis += step
                         val t = (loadingMillis.toFloat() / this@SplashViewModel.timerMillis).coerceIn(0f, 1f)
@@ -63,7 +63,7 @@ class SplashViewModel : BaseViewModel<SplashState, SplashAction, SplashEvent>(
                     SplashPhase.FINISHING -> {
                         val add = (FULL * step / FINISH_MILLIS).toInt().coerceAtLeast(1)
                         _state.update { it.copy(progress = (it.progress + add).coerceAtMost(FULL)) }
-                        if (state.value.progress >= FULL) {
+                        if (_state.value.progress >= FULL) {
                             go()
                             break
                         }
@@ -90,17 +90,24 @@ class SplashViewModel : BaseViewModel<SplashState, SplashAction, SplashEvent>(
     private fun go() {
         if (sent) return
         sent = true
-        val wait = SplashConfig.MIN_MILLIS - (SystemClock.elapsedRealtime() - startedAt)
-        if (wait <= 0) _event.trySend(SplashEvent.Go(state.value.destination))
+        val wait = SplashConfig.MIN_MILLIS - (clock() - startedAt)
+        if (wait <= 0) _event.trySend(SplashEvent.Go(_state.value.destination))
         else viewModelScope.launch {
             delay(wait)
-            _event.trySend(SplashEvent.Go(state.value.destination))
+            _event.trySend(SplashEvent.Go(_state.value.destination))
         }
     }
 
     private companion object {
-        /** first launch shows the language screen (unless LanguageConfig.SHOW_FIRST_LAUNCH is off) */
-        val firstLanguage get() = !AppPrefs.languageDone && LanguageConfig.SHOW_FIRST_LAUNCH
+        /** The first launch shows the language screen (unless LanguageConfig.SHOW_FIRST_LAUNCH is off). */
+        fun firstState(languageDone: Boolean): SplashState {
+            val pickLanguage = !languageDone && LanguageConfig.SHOW_FIRST_LAUNCH
+            return SplashState(
+                destination = if (pickLanguage) SplashDestination.LANGUAGE else SplashDestination.MAIN,
+                preloadLanguageAd = pickLanguage && LanguageConfig.PRELOAD_AD,
+            )
+        }
+
         const val FULL = 1000
         const val CREEP_MAX = 950f
         const val TICK_MILLIS = 16L

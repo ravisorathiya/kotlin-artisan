@@ -272,7 +272,7 @@ class AnalyticsModuleTest {
         assertTrue("plugins {\n    id 'com.android.library'\n    id 'org.jetbrains.kotlin.android'\n}" in build, build)
         assertTrue("    namespace 'com.demo.gv.core.firebase'\n    compileSdk 36\n" in build && "        minSdk 26\n" in build)
         assertTrue("    kotlinOptions {\n        jvmTarget = \"11\"\n    }" in build, build)
-        assertTrue("    api(platform('com.google.firebase:firebase-bom:34.17.0'))\n" in build, "offline, no BOM in the app: the pinned one")
+        assertTrue("    api(platform('com.google.firebase:firebase-bom:35.3.0'))\n" in build, "offline, no BOM in the app: the pinned one")
         assertTrue("    api('com.google.firebase:firebase-perf')\n" in build, build)
         assertTrue("    api('com.google.firebase:firebase-messaging')\n" in build && "    api('com.jakewharton.timber:timber:5.0.1')\n" in build)
         assertTrue("    implementation('com.github.JpOriginDev:event-box:1.6.0')\n" in build, "offline: the app's Event Box 1.2.0 is too old for Analytics.kt")
@@ -283,7 +283,7 @@ class AnalyticsModuleTest {
         // google-services is there; crashlytics is added (json present), with a root entry at the pinned version
         val app = read("app/build.gradle")
         assertTrue("    id 'com.google.gms.google-services'\n    id 'com.google.firebase.crashlytics'\n    id 'com.google.firebase.firebase-perf'\n}" in app && "    implementation(project(':core:firebase'))\n" in app, app)
-        assertTrue("    id 'com.google.firebase.crashlytics' version '3.0.6' apply false\n" in read("build.gradle"))
+        assertTrue("    id 'com.google.firebase.crashlytics' version '3.0.8' apply false\n" in read("build.gradle"))
         assertTrue("    id 'com.google.firebase.firebase-perf' version '2.0.2' apply false\n" in read("build.gradle"), "offline: the fallback")
         assertEquals("core/firebase/build.gradle", plan.bomFile)
     }
@@ -382,4 +382,10 @@ class AnalyticsModuleTest {
         assertEquals(null, documentModuleEvents(q, plan), "second time: nothing to add")
     }
 
+
+    @Test
+    fun `a library whose version has the same name moves too`() {
+        val toml = "[versions]\nmaterial = \"1.13.0\"\n\n[libraries]\nmaterial = { group = \"com.google.android.material\", name = \"material\", version.ref = \"material\" }\n"
+        assertEquals(toml.replace("1.13.0", "1.14.0") to "1.13.0", bumpCatalogVersion(toml, "com.google.android.material:material", "1.14.0"))
+    }
 }

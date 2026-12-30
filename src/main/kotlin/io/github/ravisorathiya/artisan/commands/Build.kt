@@ -25,8 +25,8 @@ import java.util.zip.ZipFile
  */
 
 fun registerBuild() {
-    Registry.add("make:apk", "make:apk [--release|--debug] [--install]", "Debug or release APK into the :ai release/ folder (signing key there too), then install it", BUILD_TYPES) { makeBuild(it, aab = false) }
-    Registry.add("make:aab", "make:aab [--release|--debug] [--install]", "Play Store bundle into the :ai release/ folder, + a universal APK to install", BUILD_TYPES) { makeBuild(it, aab = true) }
+    Registry.add("make:apk", "make:apk [--release|--debug] [--install] [--skip-tests]", "Debug or release APK into the :ai release/ folder (signing key there too), then install it", BUILD_TYPES) { makeBuild(it, aab = false) }
+    Registry.add("make:aab", "make:aab [--release|--debug] [--install] [--skip-tests]", "Play Store bundle into the :ai release/ folder, + a universal APK to install", BUILD_TYPES) { makeBuild(it, aab = true) }
 }
 
 private val BUILD_TYPES = listOf("--release" to "Signed with your key from release/", "--debug" to "Debug build, no key needed")
@@ -221,6 +221,8 @@ private fun makeBuild(ctx: Ctx, aab: Boolean) {
         else -> Ui.pick(if (aab) "make:aab" else "make:apk", listOf("release" to "Signed with your key, for Play or testers", "debug" to "Debug build, no key needed")) == 0
     }
     val folder = releaseFolder(p)
+    // before a key or the build file is touched
+    if (release && !ctx.has("--skip-tests")) testsBeforeRelease(p)
     prepareReleaseFolder(p, folder)
     val developer = developerName(folder)
     val signing = if (release) ensureSigning(folder) else null

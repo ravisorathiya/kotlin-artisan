@@ -16,6 +16,7 @@ shape, the event names, the checklist and the traps. It isn't tied to one bug or
 | [container.md](container.md) | Code needs something another module makes (a repository, the database, the API): bind it in a `ServiceProvider`, take it in the constructor |
 | [firebase_module.md](firebase_module.md) | Anything Firebase: a remote key / ad unit / ad switch (`AdsConstant`), events, Crashlytics, push, a new Firebase product, versions |
 | [bootstrap.md](bootstrap.md) | Anything the core modules already do (`make:app`): an event, a log, a remote flag, an ad, share / rate, an in-app update or review, a small helper; the `Bootstrap` chain in `App.kt` |
+| [new_battery.md](new_battery.md) | The app needs something no core module does yet (an SDK, payments, reminders): where a new core module goes and how it is joined; what it does is up to you |
 | [figma_screen.md](figma_screen.md) | A screen from a Figma design, pixel-perfect (XML or Compose): read every layer, map it onto the theme and ScreenConfig, run it on a phone, compare the screenshot (`scripts/figma_compare.py`) until it matches |
 | [theme.md](theme.md) | A colour in a layout, drawable or code, light / dark, a rebrand (`?attr/app*`, `app_colors.xml`) |
 | [wire_ad.md](wire_ad.md) | Placing an ad in a screen, step by step: keys, the `AdPlacements` line, the layout slot, the call |
@@ -31,7 +32,7 @@ shape, the event names, the checklist and the traps. It isn't tied to one bug or
 | [database.md](database.md) | Data on the phone (Room): a table with `artisan make:database`, a column and its Migration, a DAO in a repository, an in-memory test |
 | [network.md](network.md) | Data from a server: a Retrofit API, `@Keep` response classes, `safeCall`, `ApiResult` errors on screen |
 | [release_build.md](release_build.md) | A release APK / AAB: version, switches, live ids, signing in `release/`, `make:aab`, testing the build that ships |
-| [testing.md](testing.md) | Unit tests for a screen's ViewModel: fakes, SavedStateHandle, the Main dispatcher rule, the event Channel |
+| [testing.md](testing.md) | Tests with `ScreenRule` and a fake repository: a screen's ViewModel, a repository, the container's wiring |
 
 ## Writing a new skill
 

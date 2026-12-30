@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.30.0: proven code
+
+- **The code artisan writes comes with tests that pass.** `make:app` brings tests for the container, the flags, network calls, remote values, ad
+  pacing, the screen base, Splash, Language and Settings. `make:feature` and `make:screen` bring the screen's own. They run on your computer, with no phone.
+- **`:core:platform:testing`**: `ScreenRule` makes a screen's ViewModel on the test's own clock. A test reads like what the user does:
+  `start()`, `send(EditorAction.Refresh)`, `rotate()`, `after(5_000)`.
+- **`make:feature --layers` writes a fake repository** next to the real one: give it data, make it fail, make it slow. The new screen handles a
+  failed load, and a double tap on refresh loads once.
+- **`artisan test`** runs them and names every one, PASS or FAIL, grouped by feature. What failed is explained at the end: the expected and the real value, and the line. `artisan test editor`,
+  `artisan test editor data` or `--filter "no internet"` runs a part; `--compact` is a line per feature.
+- **You watch the tests run.** In a terminal `artisan test` is live: the test that runs now, a tick as each one finishes, and a bar with how many are left.
+- **Tests on the dashboard.** `app:dashboard` has a Tests page: PASS or FAIL per feature, every test by name, and a failure opened with both values, the line and `$ copy prompt`.
+- **A failed test becomes a prompt.** `artisan prompt tests` copies the test, the values, the line that broke and the files it tests, for your agent. Tests that broke for
+  one reason are one thing to fix.
+- **Main no longer asks for notifications.** A new app opened with that question before the user knew why. The manifest line stays, so ask when it makes sense
+  (the skill `permission.md` has the flow).
+- **`make:app` ends with its own tests**, all green before you wrote a line (`--no-test` skips them).
+- **A release build runs the tests first** and stops when one fails (`make:apk`, `make:aab`; `--skip-tests` builds anyway).
+- **`ContainerWiringTest`** makes everything `Providers.kt` lists. A binding you forgot, or two that need each other, fails there and not on a user's phone.
+- **Splash, Language and Settings take what they need in the constructor**, so a test can pass its own.
+- **A skill for a new battery.** `artisan prompt "add a battery: reminders"` tells your agent where a new core module goes: the layer, the names, the switch, the
+  `Bootstrap` step, the tests. What it does is up to the agent, and you check five things at the end. New docs page: Add a Battery.
+- **Fixed: a screen's first load never showed that it was loading.** The state now reaches the screen while the load runs. The tests found it.
+- **Fixed: the splash bar could miss a change** while an ad covered the screen.
+- **`make:app` uses compileSdk and targetSdk 37, minSdk 28 and Kotlin 2.5.0**, and raises the libraries Android Studio's template brought to their latest version.
+- **Docs:** the home page shows one feature from `make:app` to its test, a tab per file next to the project's folders, and the switches of `config/` to flip. The text is set in Instrument Sans.
+- `make:app` and `make:feature` ask for each library's latest version once, and again when the answer was slow.
+- **No more Java warnings** above every command on Java 24 and up.
+
 ## 0.29.0: a prompt for your agent
 
 - **`artisan prompt`**: a prompt for your AI agent, copied and ready to paste. `artisan prompt gallery "add a favourite button"` has the

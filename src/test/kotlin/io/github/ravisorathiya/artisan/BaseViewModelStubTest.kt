@@ -6,7 +6,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The base ViewModels give `state` a sensible default (the `onStart { }.stateIn(...)` chain, shaped by ViewModelConfig),
+ * The base ViewModels give `state` a sensible default (the `withLoad { }.stateIn(...)` chain, shaped by ViewModelConfig),
  * and a screen takes control by overriding `viewModelConfig` or `state`. These checks keep that shape in the stubs.
  */
 class BaseViewModelStubTest {
@@ -20,7 +20,7 @@ class BaseViewModelStubTest {
         for (stub in bases) {
             val text = resource(stub)
             assertTrue("open val state: StateFlow<S> by lazy {" in text, "$stub: state is open, built on first read")
-            assertTrue("_state.onStart { onStart() }" in text, "$stub: the onStart step of the chain")
+            assertTrue("_state.withLoad { onStart() }" in text, "$stub: the load step of the chain")
             assertTrue(".stateIn(viewModelScope, config.sharing.started(config.stopTimeoutMs), initial)" in text, "$stub: shared as the config says")
             assertTrue("open val viewModelConfig: ViewModelConfig get() = ViewModelConfig()" in text, "$stub: the config switch")
             assertFalse("ScreenStore" in text, "$stub does not use ScreenStore")

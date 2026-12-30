@@ -8,7 +8,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 
@@ -37,12 +36,12 @@ abstract class BaseAndroidViewModel<S, A, E>(app: Application, initial: S) : And
     protected val _state = MutableStateFlow(initial)
 
     /**
-     * What the screen draws: [_state] with [onStart] in front, shared as [viewModelConfig] says. Built on first read
+     * What the screen draws: [_state] while [onStart] loads it (so "loading" shows too), shared as [viewModelConfig] says. Built on first read
      * (after construction, so an overridden [viewModelConfig] is in place). Override it for a chain of your own.
      */
     open val state: StateFlow<S> by lazy {
         val config = viewModelConfig
-        (if (config.loadOnStart) _state.onStart { onStart() } else _state)
+        (if (config.loadOnStart) _state.withLoad { onStart() } else _state)
             .stateIn(viewModelScope, config.sharing.started(config.stopTimeoutMs), initial)
     }
 
