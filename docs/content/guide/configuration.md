@@ -88,6 +88,7 @@ Some choices belong to your computer, not to the project. Those are environment 
 | `-v` | Show details |
 | `-md` | Print markdown (`list:verify`) |
 | `--plain` / `--table` | Force tab-separated rows / boxed tables |
+| `--json` | One JSON document, for `list:` and `check:` commands ([in your terminal](#/guide/terminal)) |
 
 ## From here
 

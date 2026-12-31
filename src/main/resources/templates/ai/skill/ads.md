@@ -95,6 +95,9 @@ Ads.interThenFinish(this, "detail_back")                 // back press: finish()
   `ads_body`, `ads_accent`, `ads_accent_text`, `ads_shimmer` and the strings `ads_badge`, `ads_install`, `ads_loading`
   (same names in the app win). A whole layout: copy `native_<size>.xml` (or `more_apps_<size>.xml`, `shimmer_native_<size>.xml`) into the app's
   `res/layout` with the same name, keeping the ids.
+- **Right-to-left languages:** natives, shimmers and More Apps mirror by `android:layoutDirection="@integer/ads_direction"`. In a native layout it goes on the
+  first view inside the `NativeAdView`, never on the `NativeAdView` itself: that one stays `ltr`, so Google's "i" stays at the top right. Keep the right 20dp free
+  with `paddingRight` (not `paddingEnd`): Google doesn't allow anything under the "i". Look at it once in Arabic.
 - **The feed:** `moreAppUrl` + `moreAccountName` (keys in `AdsConstant`). It loads after Remote Config answers and
   reloads when either key changes. Its events: `more_apps_load`, `more_apps_success` (with `count`), `more_apps_fail`.
 - **Plain `http://` URL:** the app needs a network security config entry for that host. Suggest `https://`.

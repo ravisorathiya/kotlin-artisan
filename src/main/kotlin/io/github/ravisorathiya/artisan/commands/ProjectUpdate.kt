@@ -239,8 +239,9 @@ private fun refreshProject(ctx: Ctx, root: File) {
 
     val p = now()
     p.notes?.dir?.takeIf { p.rel(it) == Project.AI_WORKSPACE }?.let { ws ->
-        val r = refreshAiTemplates(ws)
-        Ui.say("  Workspace: ${r.updated.size} updated, ${r.added.size} added, ${r.newCopies.size} to merge (skills and scripts in ${p.rel(ws)})", Tone.DIM)
+        val r = refreshAiTemplates(ws, workspaceFiles(p, ws))
+        ensureAppCases(ws)
+        Ui.say("  Workspace: ${r.updated.size} updated, ${r.added.size} added, ${r.newCopies.size} to merge (skills, scripts and edge cases in ${p.rel(ws)})", Tone.DIM)
     }
     refreshInstalledSkills(p)
 }

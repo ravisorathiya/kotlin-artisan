@@ -7,15 +7,18 @@
     tools:viewBindingIgnore="true">
 
     <LinearLayout
+        android:layoutDirection="@integer/ads_direction"
         android:layout_width="match_parent"
         android:layout_height="60dp"
         android:background="@drawable/ads_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="10dp"
+        android:paddingLeft="10dp"
+        android:paddingRight="30dp"
         android:paddingVertical="5dp"
         android:tag="ads_card"
-        tools:backgroundTint="#FFA1A1AA">
+        tools:backgroundTint="#FFA1A1AA"
+        tools:ignore="RtlHardcoded">
 
         <View
             android:layout_width="50dp"

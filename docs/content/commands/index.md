@@ -59,6 +59,7 @@ Plain `artisan` searches all of these as you type, by name, word, initials or de
 | Command | What it does |
 |---|---|
 | `make:ai [x.y] [stage] [--refresh-skills]` | Add the :ai agent-workspace module (README, workflow, events + sheet, skills, scripts, plans, assets); on an existing one, add what's missing |
+| `make:cases [kind]` | Add the edge cases of one kind of app (phone\_call), on top of the common ones every app has |
 | `make:plan [name]` | New plan file: plans/&lt;name&gt;.md (plan/&lt;name&gt;.md in the :ai workspace) |
 | `make:version [x.y] [stage]` | Create workflow/v\_x\_y(\_stage) with overview.md + phase\_1.md |
 | `make:phase [summary]` | Create the next phase\_&lt;n&gt;.md + its overview row |
@@ -128,6 +129,7 @@ More in [Phone](#/commands/phone).
 | `check:health [area\|issue]` | Everything to fix in one list: release switches, ad ids, routes, events, languages, modules, big files |
 | `check:strings [lang] [-v]` | Missing/extra translations per module and language |
 | `check:events` | firebaseEvent calls in the code vs event.md, both ways, plus names that break the rules |
+| `check:skills` | The agent skills against the code: commands, files and classes they name that are gone, and skills from an older artisan |
 | `check:staged` | What the pre-commit hook checks: staged firebaseEvent / string changes |
 | `config:show [file]` | Every switch in config/\*.kt with its value; the ones not ready for a release flagged |
 | `list:verify [-md]` | All VERIFY ON DEVICE items as a checklist |
@@ -144,6 +146,7 @@ More in [Phone](#/commands/phone).
 | `list:pipes` | Every screen pipe: when it runs, the ScreenConfig setting it reads, the screens that set it |
 | `list:placements` | Every ad placement: format, size, its ad unit and switch keys, and where it shows |
 | `list:keys` | Every Remote Config key: type, default, its test and live value; the empty live ones flagged |
+| `list:cases [area\|words\|id]` | The edge cases to get right, the common ones and the ones of your kind of app: by area, by words, or one in full by its id |
 | `list:todo [module] [-v]` | TODO / FIXME / HACK comments in source |
 | `list:plans` | Every plan with its status |
 
@@ -223,7 +226,7 @@ More in [Open, Build, Tools](#/commands/tools).
 | Command | What it does |
 |---|---|
 | `prompt [screen\|module\|area\|issue\|tests\|all] ["task"]` | A prompt for your AI agent, copied: the files, the skills and the checks for a task, or the exact fix of an issue |
-| `install:skills [--agent claude\|codex\|cursor] [--all]` | Install the project's agent skills (Claude Code, Codex / AGENTS.md, Cursor) for the modules it has, so agents use them |
+| `install:skills [--agent claude\|codex\|cursor] [--all]` | Install the project's agent skills (Claude Code, Codex / AGENTS.md, Cursor) for the modules it has, and tell them this is an artisan project (CLAUDE.md, AGENTS.md) |
 
 ### Set up a project
 

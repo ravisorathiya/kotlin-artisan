@@ -39,6 +39,8 @@ internal class HealthInput(
     val configName: (String) -> String = { it },
     val keys: List<KeyInfo>? = null,
     val bindings: List<BindingInfo>? = null,
+    /** What the code asks the container for and nobody binds. */
+    val unbound: List<ContainerAsk> = emptyList(),
     val placements: List<PlacementInfo>? = null,
     val routes: List<RouteInfo>? = null,
     val screens: List<ScreenInfo> = emptyList(),
@@ -65,6 +67,11 @@ internal fun healthIssues(i: HealthInput): List<HealthIssue> {
     }
     i.bindings?.filter { !it.listed }?.groupBy { it.provider }?.forEach { (provider, b) ->
         add(Level.FIX, "Container", "$provider isn't in Providers.kt, so ${some(b.map { it.type })} can't be found at run time", b.first().file, "add $provider(app) to Providers.kt", "container-$provider", Fault.Unlisted(b.first()))
+    }
+    i.unbound.groupBy { it.type }.forEach { (type, asks) ->
+        val first = asks.first()
+        add(Level.FIX, "Container", "${some(asks.map { it.by }.distinct())} ${if (asks.map { it.by }.distinct().size == 1) "asks" else "ask"} for $type, and nothing is bound for it: a crash when it opens", "${first.file}:${first.line}",
+            "bind it in its module's ServiceProvider: singleton<$type> { ... }", "container-needs-$type", Fault.Unbound(asks))
     }
     i.routes?.filter { it.activity == null }?.forEach { add(Level.FIX, "Routes", "Routes.${it.route} opens nothing", "navigation/routes.kt", "add: Routes.${it.route} opens XActivity::class", "route-${it.route}", Fault.NoActivity(it.route)) }
     i.routes?.filter { it.value == null }?.forEach { add(Level.FIX, "Routes", "${it.route} has a route line but isn't in Routes.kt", "Routes.kt", "add const val ${it.route}", "route-name-${it.route}", Fault.NoName(it.route)) }
@@ -113,6 +120,7 @@ internal fun healthInput(p: Project, failed: (String, Throwable) -> Unit = { _, 
         configName = { switchName(p, it) },
         keys = read("keys") { keyInfos(p) },
         bindings = read("bindings") { bindingInfos(p) },
+        unbound = read("bindings") { unboundAsks(p) }.orEmpty(),
         placements = read("placements") { placementInfos(p) },
         routes = read("routes") { projectRoutes(p) },
         screens = read("screens") { screenInfos(p) }.orEmpty(),

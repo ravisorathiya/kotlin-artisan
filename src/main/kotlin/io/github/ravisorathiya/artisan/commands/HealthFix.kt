@@ -15,6 +15,7 @@ internal sealed interface Fault {
     class Switch(val key: String) : Fault
     class LiveIds(val keys: List<KeyInfo>) : Fault
     class Unlisted(val binding: BindingInfo) : Fault
+    class Unbound(val asks: List<ContainerAsk>) : Fault
     class NoActivity(val route: String) : Fault
     class NoName(val route: String) : Fault
     class Circle(val modules: List<String>) : Fault
@@ -222,6 +223,29 @@ private fun unlistedGuide(p: Project, input: HealthInput, b: BindingInfo): FixGu
         steps.add(0, step(p, "Let ${app.name} see ${b.module}", build, listOfNotNull(dependencyChange(build, b.module))))
     }
     return FixGuide(why, steps)
+}
+
+/** Where it is asked for, and the line to add in the provider of the module that makes it. */
+private fun unboundGuide(p: Project, input: HealthInput, asks: List<ContainerAsk>): FixGuide {
+    val type = asks.first().type
+    val code = appCode(p)
+    // the class that is one: `class XImpl(...) : X`, or X itself when it's a class
+    val made = Regex("""(?m)^\s*(?:(?:internal|private|public|open)\s+)?class\s+(\w+)\s*(?:\(([^)]*)\))?\s*:[^{\n]*\b${Regex.escape(type)}\b""")
+    val itself = Regex("""(?m)^\s*(?:(?:internal|public|open)\s+)?class\s+(${Regex.escape(type)})\b\s*(?:\(([^)]*)\))?""")
+    val maker = listOf(made, itself).firstNotNullOfOrNull { r -> code.mapNotNull { (f, t) -> r.find(t)?.let { f to it } }.singleOrNull() }
+    val steps = mutableListOf<FixStep>()
+    asks.first().let { a -> steps += step(p, "${a.by} asks for it here", File(p.root, a.file), listOf(CodeEdit(a.line..a.line, mark = true, note = "needs a $type"))) }
+    val call = maker?.second?.let { m -> m.groupValues[1] + topLevelParts(m.groupValues[2]).joinToString(", ", "(", ")") { if (plainType(it.substringAfter(':').substringBefore('=')) == "Context") "app" else "get()" } }
+    val line = "singleton<$type> { ${call ?: "TODO()"} }"
+    val module = maker?.first?.let { f -> p.codeModules.filter { f.startsWith(it.dir) }.maxByOrNull { it.dir.path.length } }
+    val provider = code.map { it.first }.filter { it.name.endsWith("ServiceProvider.kt") && (module == null || it.startsWith(module.dir)) }.singleOrNull()
+    val place = provider?.readLines()?.let { lines -> lines to lines.indexOfFirst { Regex("""\bfun\s+register\s*\(\s*\)\s*\{\s*$""").containsMatchIn(it) } }?.takeIf { it.second >= 0 }
+    steps += if (place != null) step(p, "Bind it", provider, listOfNotNull(
+        maker?.let { importChange(place.first, fqnOf(it.first).substringBeforeLast('.', "") + "." + it.second.groupValues[1]) },
+        CodeEdit(put = listOf(put(indentOf(place.first[place.second]) + "    " + line, if (call == null) "TODO()" else "")), after = place.second + 1),
+    ), note = if (call == null) "No class here is a $type yet: write it, then make it in this line." else "")
+    else FixStep("Bind it in the ServiceProvider of ${module?.name ?: "the module that makes it"}", code = listOf(put(line, if (call == null) "TODO()" else "")), note = "And list that provider in Providers.kt.")
+    return FixGuide("Container.get() has nothing to give, so the app crashes when this opens. The tests don't see it: they pass a fake.", steps, "check:health container")
 }
 
 private val OPENS = Regex("""^\s*(Routes\.\w+\s+opens\b|route\(\s*Routes\.)""")
@@ -480,6 +504,7 @@ internal fun guideFor(p: Project, input: HealthInput, fault: Fault): FixGuide = 
     is Fault.Switch -> switchGuide(p, fault.key)
     is Fault.LiveIds -> liveIdsGuide(p, fault.keys)
     is Fault.Unlisted -> unlistedGuide(p, input, fault.binding)
+    is Fault.Unbound -> unboundGuide(p, input, fault.asks)
     is Fault.NoActivity -> noActivityGuide(p, input, fault.route)
     is Fault.NoName -> FixGuide("The route has a screen but no name, so the app doesn't compile.", listOf(nameStep(p, fault.route, "Add the name")))
     is Fault.Circle -> circleGuide(p, input, fault.modules)

@@ -211,6 +211,12 @@ and they read the old key from the console until you set theirs (`legacyKeys`).
 
 Each size has a shimmer (`shimmer_native_<size>`) and a More Apps twin (`more_apps_<size>`).
 
+**No icon or image**, or one that can't be loaded: that view is hidden, so the ad has no empty space.
+
+**Right-to-left languages:** they all mirror with the screen's language (`@integer/ads_direction`, in `values/` and `values-ldrtl/`).
+Google's "i" (AdChoices) stays at the top right: the `NativeAdView` is always `ltr`, and the right 20dp are kept free with
+`paddingRight`. Keep both in a copied layout. A Google banner isn't mirrored: Google draws what is inside.
+
 ## The look
 
 - **Colors:** the module has none. The app must pass them to `Ads.init(colors = AdColors(...))`

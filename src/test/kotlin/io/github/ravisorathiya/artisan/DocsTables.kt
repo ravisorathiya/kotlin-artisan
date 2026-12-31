@@ -32,7 +32,7 @@ object DocsTables {
             "Build the app" to "make:app make:feature make:screen make:pipe make:guard",
             "Add a service" to "make:firebase make:ads make:network make:database make:lang",
             "Ship it" to "make:apk make:aab bump",
-            "Plan the work" to "make:ai make:plan make:version make:phase make:bug make:bundle",
+            "Plan the work" to "make:ai make:cases make:plan make:version make:phase make:bug make:bundle",
         ),
         "phone" to linkedMapOf(
             "Run and watch" to "app:install app:logcat app:mirror app:clean",
@@ -41,8 +41,8 @@ object DocsTables {
             "Test a flow" to "app:open app:text app:flag app:grant app:revoke app:reset-perms app:clear",
         ),
         "checks" to linkedMapOf(
-            "Before you ship" to "test check:health check:strings check:events check:staged config:show list:verify",
-            "See what's there" to "app:dashboard list:screens route:list list:modules list:bindings list:pipes list:placements list:keys list:todo list:plans",
+            "Before you ship" to "test check:health check:strings check:events check:skills check:staged config:show list:verify",
+            "See what's there" to "app:dashboard list:screens route:list list:modules list:bindings list:pipes list:placements list:keys list:cases list:todo list:plans",
             "Keep files in sync" to "plan:set plan:sync event:sheet event:box",
             "Tidy the notes" to "check:links check:assets del:asset",
         ),

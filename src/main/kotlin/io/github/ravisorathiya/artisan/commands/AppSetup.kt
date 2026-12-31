@@ -247,6 +247,8 @@ private const val MAIN_ENTRY_END = "<!-- main end -->"
 internal fun wireAppManifest(manifest: String, main: Boolean = true): String {
     val nl = if ("\r\n" in manifest) "\r\n" else "\n"
     var m = manifest
+    // the app comes in Arabic and Urdu: without this nothing mirrors (Android Studio's template has it)
+    if (applicationAttr(m, "android:supportsRtl") == null) m = addApplicationAttr(m, "android:supportsRtl", "true") ?: m
     when (val name = manifestAppName(m)) {
         null -> m = addApplicationAttr(m, "android:name", ".App") ?: throw CliError("No <application> in the app manifest.")
         ".App" -> {}
@@ -709,6 +711,10 @@ private fun makeApp(ctx: Ctx) {
         plans.firstOrNull { it.module == ModuleKind.PLAYSTORE.defaultPath }?.let { documentEvents(p, PLAYSTORE_EVENTS, it.created.keys) }
         documentEvents(p, APP_EVENTS, screens.created.keys)
     }
+    // every agent knows from its first session that this is an artisan project, also when the build below fails.
+    // The version goes first: the project-update skill is written for it.
+    rememberVersion("make:app", root, null)
+    val agentFiles = (Project.find(root) ?: p).let { fresh -> installSkills(fresh, skillsFor(fresh), SkillAgent.entries) }
 
     Ui.table("make:app: the core modules", listOf("Module", "Files", "Package"), rows)
     Ui.table(
@@ -720,6 +726,11 @@ private fun makeApp(ctx: Ctx) {
     )
     releaseRules.forEach { Ui.say("  $it", if ("R8 is off" in it) Tone.WARN else Tone.DIM) }
     if (aiFiles != null) Ui.say("Workspace: ai/ (${aiFiles.size} files, version folder $aiVersion), the :ai include. Agents start at ai/src/main/java/ai/README.md.", Tone.OK)
+    (Project.find(root) ?: p).takeIf { casesDir(it) != null }?.let { fresh ->
+        Ui.say("Edge cases: ${caseFiles(fresh).sumOf { it.cases.size }} in ${fresh.rel(casesDir(fresh)!!)}/, one file per area. Your agent reads the ones it needs: artisan list:cases", Tone.OK)
+        if (missingKinds(fresh).isNotEmpty()) Ui.say("  They fit any app. Your kind of app may have its own (${missingKinds(fresh).joinToString(", ") { it.slug }}): artisan make:cases", Tone.DIM)
+    }
+    Ui.say("Agents: CLAUDE.md, AGENTS.md and ${agentFiles.count { it.first.name.startsWith("SKILL.md") || it.first.path.contains(".mdc") }} skill files (Claude Code, Codex, Cursor). They know this is an artisan project, and keep the plans themselves.", Tone.OK)
     if (modules != null) Ui.table(
         "make:app: the modules", listOf("File", "What"),
         modules.created.keys.map { Row(listOf(it, "created"), colors = listOf(null, Tone.OK)) } +

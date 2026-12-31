@@ -241,8 +241,13 @@ languages, and you can go as far as replacing a layout:
   `ads_badge`, always reads "Ad" (`translatable="false"`), whatever the language.
 - **The layouts:** a rounded icon (`Ads.IconShape`), the "Ad" tag beside the title, the text, and a button with 16dp
   corners (`ads_button`, natives and More Apps cards alike): in one 60dp row for SMALL, over the media for MEDIUM,
-  BIG and FULL. In SMALL the button sits 20dp in from the edge, clear of Google's "i" (AdChoices) in the corner. In the exit sheet the media is shortened to
+  BIG and FULL. The right 20dp stay free, clear of Google's "i" (AdChoices) in the corner. In the exit sheet the media is shortened to
   `ads_exit_media_height` (110dp), so the sheet stays compact.
+- **A missing picture:** an ad without an icon or image, or with one that can't be loaded, hides that view. No empty space is left.
+- **Arabic, Urdu and other right-to-left languages:** the natives, their shimmers and the More Apps views mirror with the app: the icon on the right, the
+  button on the left. Google's "i" stays at the top right in every language. `ads_direction` (`values/` and `values-ldrtl/`) decides it, from the language of
+  the screen. In a native layout of your own keep three things: the `NativeAdView` stays `ltr`, the first view in it has
+  `android:layoutDirection="@integer/ads_direction"`, and the right 20dp are free (`paddingRight`, not `paddingEnd`).
 - **A whole layout:** copy it from this module's `res/layout` into the app with the same name and change it. The
   app's copy wins. make:app does this already for `native_*`, `shimmer_native_*` and `more_apps_*`, with
   `values/ads_overrides.xml` for the shapes: restyle those files in `app/src/main/res`. Keep the ids:

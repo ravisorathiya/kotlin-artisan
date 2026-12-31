@@ -48,9 +48,16 @@ object Ui {
      */
     var plain = false
 
-    fun say(text: String = "", style: TextStyle? = null) = terminal.println(style?.invoke(text) ?: text)
+    /** Set by `--json`: tables and lines are collected here, and Main prints them as one document. */
+    var json: JsonOut? = null
+
+    fun say(text: String = "", style: TextStyle? = null) {
+        json?.let { return it.note(text) }
+        terminal.println(style?.invoke(text) ?: text)
+    }
 
     fun head(text: String) {
+        if (json != null) return
         terminal.println()
         terminal.println(cyan("== $text =="))
     }
@@ -60,6 +67,7 @@ object Ui {
      * PowerShell 5.1 puts in front of text piped into a program (`'2' | artisan open:firebase`).
      */
     fun readLine(prompt: String): String {
+        if (json != null) throw CliError("--json can't ask: put the value on the command line. ($prompt)")
         space()
         terminal.print(if (prompt.endsWith("> ")) prompt else "$prompt: ")
         val raw = readlnOrNull() ?: return ""
@@ -105,7 +113,7 @@ object Ui {
     }
 
     /** `  label  D:\full\path` with the path clickable. */
-    fun sayFile(label: String, f: File) = terminal.println("  " + label + "  " + fileLink(f))
+    fun sayFile(label: String, f: File) = json?.note("$label ${f.absoluteFile.normalize().path}") ?: terminal.println("  " + label + "  " + fileLink(f))
 
     /**
      * After making [f]: `--open` shows it in the file manager. With [ask], a person at a terminal is asked first
@@ -129,6 +137,7 @@ object Ui {
 
     /** Numbered picker of (option, description). Returns the chosen index. Enter cancels. */
     fun pick(title: String, items: List<Pair<String, String>>): Int {
+        if (json != null) throw CliError("--json can't ask: $title? One of: ${items.joinToString(", ") { it.first }}")
         table(
             title, listOf("#", "Option", "What it does"),
             items.mapIndexed { i, (opt, desc) -> Row(listOf("${i + 1}", opt, desc), colors = listOf(cyan, green, null)) },
@@ -183,6 +192,7 @@ object Ui {
         title: String?, headers: List<String>, rows: List<Row>, right: Set<Int> = emptySet(),
         empty: String = "(none)", flex: Int = headers.size - 1,
     ) {
+        json?.let { return it.table(title, headers, rows) }
         if (plain) {
             // == Title ==, then TSV: header line + one line per row. Tabs/newlines inside cells become spaces.
             if (title != null) terminal.println("== $title ==")

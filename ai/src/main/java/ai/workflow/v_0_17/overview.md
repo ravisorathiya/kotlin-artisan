@@ -55,6 +55,8 @@ updated in the same change (`DocsSyncTest` checks it).
 | 0.29.0 | See It Run, a docs page behind the header's `>_` button: the commands by group, played in one big terminal | [see_it_run.md](../../plan/see_it_run.md) | `[x]` |
 | 0.30.0 | `make:billing`: `:core:integration:billing`, Premium turns off ads | [make_billing.md](../../plan/make_billing.md) | `[ ]` |
 | 0.30.0 | Generated code comes with passing tests; `artisan test`, 207 edge cases, tests that grow with the app, a Tests page on the dashboard and in the docs | [testing.md](../../plan/testing.md) | `[~]` |
+| 0.31.0 | Native ads, shimmers and More Apps mirror in Arabic and Urdu; Google's "i" stays top right with its corner free; `project:update` edits the app's copies | [ads_rtl.md](../../plan/ads_rtl.md) | `[x]` |
+| 0.31.0 | 207 edge cases in the scaffold (`list:cases`, the skill `edge-cases`); `make:app` writes `CLAUDE.md`, `AGENTS.md` and the skills; the agent keeps the workflow itself | [artisan_project.md](../../plan/artisan_project.md) | `[x]` |
 | 0.31.0 | `make:update`: in-app update + review in `:core:firebase` | [make_update.md](../../plan/make_update.md) | `[ ]` |
 | 0.32.0 | `make:notify`: push (FirebaseMessagingService) + Notifier in `:core:firebase` | [make_notify.md](../../plan/make_notify.md) | `[ ]` |
 | 0.33.0 | `make:worker`: a WorkManager worker + its schedule | [make_worker.md](../../plan/make_worker.md) | `[ ]` |

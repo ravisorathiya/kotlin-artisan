@@ -1,7 +1,7 @@
 <!-- The More Apps card, NativeSize.BIG: the head row, a 180dp media view, a button. To change it, copy it into the app with the same name (keep the ids). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layoutDirection="ltr"
+    android:layoutDirection="@integer/ads_direction"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
@@ -80,6 +80,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="2"
+                    android:textAlignment="viewStart"
                     android:tag="ads_body"
                     tools:textColor="#FF52525B"
                     android:textSize="12sp"

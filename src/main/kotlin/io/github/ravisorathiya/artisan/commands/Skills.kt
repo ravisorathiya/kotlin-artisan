@@ -28,6 +28,7 @@ private fun hasConfig(p: Project) = ModuleKind.CONFIG.existsIn(p)
 private fun hasDatabase(p: Project) = databaseModule(p) != null
 private fun hasBase(p: Project) = ModuleKind.BASE.existsIn(p)
 private fun hasWorkspace(p: Project) = File(p.root, Project.AI_WORKSPACE).isDirectory
+private fun hasCases(p: Project) = File(p.root, "${Project.AI_WORKSPACE}/$CASES_INDEX").isFile
 
 internal val AGENT_SKILLS = listOf(
     AgentSkill("artisan", "artisan",
@@ -63,7 +64,9 @@ internal val AGENT_SKILLS = listOf(
     AgentSkill("wire-ad", "wire_ad",
         "Use to place an ad in a screen, step by step: the keys, the AdPlacements line, the layout slot, the call.", ::hasAds),
     AgentSkill("workflow", "workflow",
-        "Use when work starts, changes stage or ends: a plan per feature, artisan plan:set, bug lists, release folders in the :ai workspace.", ::hasWorkspace),
+        "Use by yourself, without being asked, when work starts, changes stage or ends: a plan per feature, artisan plan:set, bug lists, release folders in the :ai workspace. You keep it, not the developer.", ::hasWorkspace),
+    AgentSkill("edge-cases", "edge_cases",
+        "Use before you build or change anything a user can touch (a screen, search, list, selection, dialog, bottom sheet, permission, ad, notification, offline behaviour), and when a bug is fixed: the workspace's library of edge cases by area (artisan list:cases), which ones to cover, and how.", ::hasCases),
     AgentSkill(UPDATE_SKILL, "project_update",
         "Use when this project moves to a newer artisan: after artisan self:update or artisan project:update, when .new files sit next to edited ones, or when asked to update, migrate or catch up with artisan. Holds what changed since the project's version and the steps left to do.", ::hasArtisanCode),
     AgentSkill("permission", "permission",
@@ -107,6 +110,7 @@ internal val SKILL_WORDS = mapOf(
     "figma-screen" to "figma",
     "container" to "container|inject|provider|repositor",
     "testing" to "tests?\\b",
+    "edge-cases" to "edge cases?|test cases?|corner cases?|qa\\b",
     "crash-hardening" to "crash|exception|stack ?trace|anr\\b",
     "r8-keep" to "r8\\b|proguard|minif|obfuscat",
     "release-build" to "release|aab\\b|apk\\b|publish|play store|signing",
@@ -195,20 +199,51 @@ internal fun writeSkillFile(f: File, front: String, body: String): Pair<File, Sk
 internal const val AGENTS_BLOCK_START = "<!-- artisan:skills -->"
 internal const val AGENTS_BLOCK_END = "<!-- /artisan:skills -->"
 
-/** The AGENTS.md block that lists the installed skills for agents that read AGENTS.md. */
-internal fun agentsBlock(skills: List<AgentSkill>): String = buildString {
+/**
+ * What every agent reads at the start of a session: what artisan is, and what the agent does by itself. AGENTS.md also
+ * [list]s the skills; Claude Code finds its own, so CLAUDE.md goes without. The rules follow [skills]: no workspace, no
+ * workflow rules.
+ */
+internal fun agentsBlock(skills: List<AgentSkill>, list: Boolean = true): String = buildString {
+    fun has(name: String) = skills.any { it.name == name }
     append(AGENTS_BLOCK_START).append('\n')
-    append("## Project skills (artisan)\n\n")
+    append("## This is an artisan project\n\n")
+    append("When the developer says **artisan**, they mean **kotlin-artisan**: the `artisan` command on this computer that generated this\n")
+    append("Android app's setup, checks it and drives the phone. It is a command-line tool, not a library in the app, and not Laravel's `php artisan`.\n\n")
     append("**artisan first.** To make, scaffold, show, check, manage or remove something, look for a command before you write\n")
     append("it by hand: `artisan find <words>` or `artisan list`. No command for it? Write it the way the skills say.\n\n")
-    append("This app was generated with artisan. Before a task, read the skill that matches it:\n\n")
-    for (s in skills) append("- `.agents/skills/artisan-${s.name}/SKILL.md`: ${s.description}\n")
-    append("\nRefresh them with `artisan install:skills`.\n")
+    append("- What the app is made of: `artisan about`, `artisan list:screens`, `artisan config:show`.\n")
+    append("- Before you work on a screen: `artisan prompt <screen>` prints its files, the skills and the checks.\n")
+    append("- A question about artisan itself: `artisan list`, and the `artisan-artisan` skill. Don't guess a command.\n")
+    if (has("edge-cases")) {
+        append("\n**Edge cases, on every feature.** Before you build or change something a user can touch, run `artisan list:cases <area>` and read\n")
+        append("that file in `${Project.AI_WORKSPACE}/test/cases/`. Cover the ones that apply. A bug no case covers goes in `cases/app.md`.\n")
+        append("Those fit any app. A kind of app has its own on top, in `cases/apps/`: ${CASE_KINDS.joinToString { "`artisan make:cases ${it.slug}`" }}. Add them when this app is one.\n")
+    }
+    if (has("workflow")) {
+        append("\n**You keep the workflow, not the developer.** The workspace is `${Project.AI_WORKSPACE}/`. Without being asked:\n\n")
+        append("- A new feature or a bigger change: `artisan make:plan <name>`, fill it in from what the developer said, `artisan plan:set <name> building`.\n")
+        append("- While you work: tick its steps, and write what changed and why.\n")
+        append("- It builds and is ready to try: `artisan plan:set <name> installed`, and say what to try.\n")
+        append("- Bugs and feedback: the newest `workflow/<version>/phase_N.md`, ticked when fixed.\n")
+        append("- `published` only when the developer says it is released. A typo or a one-line fix needs no plan.\n")
+    }
+    if (list) {
+        append("\n### Skills\n\nBefore a task, read the skill that matches it:\n\n")
+        for (s in skills) append("- `.agents/skills/artisan-${s.name}/SKILL.md`: ${s.description}\n")
+    }
+    append("\nRefresh this part and the skills with `artisan install:skills`.\n")
     append(AGENTS_BLOCK_END)
 }
 
-/** [text] (AGENTS.md, maybe empty) with the artisan block replaced, or added at the end. Null [block] removes it. */
-internal fun withAgentsBlock(text: String, block: String?): String {
+/** The files that carry the block, and the agent each is for. */
+internal val AGENT_FILES = listOf(SkillAgent.CLAUDE to "CLAUDE.md", SkillAgent.CODEX to "AGENTS.md")
+
+/** `@AGENTS.md` on a line of its own: Claude Code reads that file too. */
+private val IMPORTS_AGENTS = Regex("""(?m)^\s*(?:[-*]\s+)?@(?:\./)?AGENTS\.md\s*$""")
+
+/** [text] ([file]: AGENTS.md or CLAUDE.md, maybe empty) with the artisan block replaced, or added at the end. Null [block] removes it. */
+internal fun withAgentsBlock(text: String, block: String?, file: String = "AGENTS.md"): String {
     val nl = if ("\r\n" in text) "\r\n" else "\n"
     val start = text.indexOf(AGENTS_BLOCK_START)
     val end = text.indexOf(AGENTS_BLOCK_END)
@@ -222,7 +257,7 @@ internal fun withAgentsBlock(text: String, block: String?): String {
         return listOf(head, tail).filter { it.isNotEmpty() }.joinToString(nl + nl).let { if (it.isEmpty()) "" else it + nl }
     }
     if (b == null) return text
-    if (text.isBlank()) return "# AGENTS.md$nl$nl$b$nl"
+    if (text.isBlank()) return "# $file$nl$nl$b$nl"
     return text.trimEnd() + nl + nl + b + nl
 }
 
@@ -233,10 +268,13 @@ internal fun skillsFor(p: Project, all: Boolean = false): List<AgentSkill> = AGE
 internal fun installSkills(p: Project, skills: List<AgentSkill>, agents: Collection<SkillAgent>): List<Pair<File, SkillFileState>> {
     val out = mutableListOf<Pair<File, SkillFileState>>()
     for (agent in agents) for (s in skills) out += writeSkillFile(agent.file(p.root, s), agent.frontmatter(s), skillBody(s, agent, p))
-    if (SkillAgent.CODEX in agents) {
-        val f = File(p.root, "AGENTS.md")
+    for ((agent, name) in AGENT_FILES) if (agent in agents) {
+        val f = File(p.root, name)
         val old = if (f.isFile) f.readText() else ""
-        val new = withAgentsBlock(old, agentsBlock(skills))
+        // a CLAUDE.md that reads AGENTS.md has the block already
+        if (agent == SkillAgent.CLAUDE && AGENTS_BLOCK_START !in old && IMPORTS_AGENTS.containsMatchIn(old) &&
+            (SkillAgent.CODEX in agents || File(p.root, "AGENTS.md").let { it.isFile && AGENTS_BLOCK_START in it.readText() })) continue
+        val new = withAgentsBlock(old, agentsBlock(skills, list = agent == SkillAgent.CODEX), name)
         if (new != old) {
             f.writeText(new, Charsets.UTF_8)
             out += f to if (old.isEmpty()) SkillFileState.ADDED else SkillFileState.UPDATED
@@ -278,7 +316,7 @@ internal fun afterGeneratorSkills(command: String, cwd: File) {
 fun registerSkills() {
     Registry.add(
         "install:skills", "install:skills [--agent claude|codex|cursor] [--all]",
-        "Install the project's agent skills (Claude Code, Codex / AGENTS.md, Cursor) for the modules it has, so agents use them",
+        "Install the project's agent skills (Claude Code, Codex / AGENTS.md, Cursor) for the modules it has, and tell them this is an artisan project (CLAUDE.md, AGENTS.md)",
     ) { installSkillsCommand(it) }
 }
 

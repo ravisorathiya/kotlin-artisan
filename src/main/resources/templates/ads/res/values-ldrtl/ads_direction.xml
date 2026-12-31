@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?><!-- Right-to-left languages: android:layoutDirection's 1 is rtl. See values/ads_direction.xml. -->
+<resources>
+    <integer name="ads_direction">1</integer>
+</resources>

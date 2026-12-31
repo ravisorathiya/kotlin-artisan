@@ -8,15 +8,18 @@
     tools:viewBindingIgnore="true">
 
     <LinearLayout
+        android:layoutDirection="@integer/ads_direction"
         android:layout_width="match_parent"
         android:layout_height="60dp"
         android:background="@drawable/ads_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="10dp"
+        android:paddingLeft="10dp"
+        android:paddingRight="30dp"
         android:paddingVertical="5dp"
         android:tag="ads_card"
-        tools:backgroundTint="#FFF4F4F5">
+        tools:backgroundTint="#FFF4F4F5"
+        tools:ignore="RtlHardcoded">
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/ads_icon"
@@ -110,7 +113,6 @@
             android:layout_width="100dp"
             android:layout_height="40dp"
             android:layout_marginStart="5dp"
-            android:layout_marginEnd="20dp"
             android:background="@drawable/ads_button"
             android:clickable="true"
             android:focusable="true"

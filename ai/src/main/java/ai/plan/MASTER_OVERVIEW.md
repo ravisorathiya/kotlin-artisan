@@ -48,6 +48,8 @@ One file per feature. The roadmap and the order are in [workflow/v_0_17/overview
 | [see_it_run.md](see_it_run.md) | 0.29.0 | `[x]` |
 | [make_billing.md](make_billing.md) | 0.30.0 | `[ ]` |
 | [testing.md](testing.md) | 0.30.0 | `[~]` |
+| [ads_rtl.md](ads_rtl.md) | 0.31.0 | `[x]` |
+| [artisan_project.md](artisan_project.md) | 0.31.0 | `[x]` |
 | [make_update.md](make_update.md) | 0.31.0 | `[ ]` |
 | [make_notify.md](make_notify.md) | 0.32.0 | `[ ]` |
 | [make_worker.md](make_worker.md) | 0.33.0 | `[ ]` |

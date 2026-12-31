@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?><!-- The direction of the ad layouts: android:layoutDirection's 0 is ltr. values-ldrtl has 1, rtl, for Arabic, Urdu and the others. A NativeAdView itself stays ltr: that keeps Google's "i" at the top right. -->
+<resources>
+    <integer name="ads_direction">0</integer>
+</resources>

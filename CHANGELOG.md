@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.31.0: edge cases, and ads right to left
+
+- **Ads follow right-to-left languages.** In Arabic and Urdu the native ads, their shimmers and the More Apps views mirror with the app. Google's "i" stays at the top right,
+  with nothing under it. `project:update` and `make:ads` edit the ad layouts `make:app` put in your app; one you restyled is left alone, with a note.
+  `make:app` makes sure the manifest has `android:supportsRtl="true"`.
+- **No empty hole in an ad without a picture.** An icon or image that is missing or can't be loaded is hidden, on Google's natives and on the More Apps cards.
+- **Fixed: a crash in a `make:app` app when a More Apps card took the place of a native ad.** The card layouts had the wrong root view, and one missed a view the ads module needs. `project:update` and `make:ads` fix them.
+- **207 edge cases in every new app.** `make:app` and `make:ai` add them to the workspace, `test/cases/`, one file per area: search, offline, permissions, ads,
+  dialogs, bottom sheets, selection and more. `test/cases/app.md` is for the ones only your app has, and artisan never overwrites it.
+- **Your kind of app has its own.** `artisan make:cases phone_call` adds 31 cases for apps that make, name, block or record calls, and says which common cases change there.
+  An app that already asks for call permissions gets them with `project:update`. Your own set for another kind goes in `test/cases/apps/`.
+- **`artisan list:cases`**: the areas, the cases of one (`list:cases search`), by words, or one in full (`list:cases TC-107`).
+- **Your agent knows them while it builds.** A new skill, `edge-cases`, says which to cover and how. `artisan prompt` names the files that fit the task, and
+  `make:feature` and `make:screen` end with them.
+- **Your agent knows this is an artisan project.** `make:app` now writes `CLAUDE.md`, `AGENTS.md` and the agent skills itself. They say what artisan is and to look for a
+  command first. `install:skills` adds the same part to `CLAUDE.md` in an app you already have. Your own text stays.
+- **The agent keeps the workflow.** It opens the plan, moves its stage and writes down bugs without being asked. Only `published` waits for you.
+- **A screen that asks for something nobody binds is found before a user opens it.** `check:health` reads every `Container.get()` and `inject()`, and says which class asks,
+  where, and the line to add. `list:bindings` shows who asks for each binding.
+- **`artisan check:skills`** compares your agent's skills with the code: commands, files and classes they name that are gone, and skills from another artisan version.
+- **`--json`** on every `list:` and `check:` command, and on `about`, `status`, `stats`, `version`, `config:show` and `route:list`: one JSON document, for an agent or a script.
+
 ## 0.30.0: proven code
 
 - **The code artisan writes comes with tests that pass.** `make:app` brings tests for the container, the flags, network calls, remote values, ad

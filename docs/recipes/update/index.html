@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/recipes/update.md 08b8ad887b0b -->
+  <!-- written by site/pages.js from content/recipes/update.md 7f6f5ad469b0 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Update generated Android modules · kotlin-artisan</title>
@@ -126,6 +126,22 @@ team is on the same version then. <code>artisan about</code> shows it, and tells
 The old and new name of every switch are on the <a href="/kotlin-artisan/architecture/configuration/">Configuration</a> page.</p>
 <!-- commands:upgrade -->
 
+<h3 id="0-31-0-edge-cases-and-ads-right-to-left">0.31.0: edge cases, and ads right to left</h3><p><strong>New:</strong> ads mirror in Arabic and Urdu. 207 edge cases by area in the <code>:ai</code> workspace (<code>test/cases/</code>), <code>artisan list:cases</code>, and the skill <code>artisan-edge-cases</code>.
+<code>CLAUDE.md</code> and <code>AGENTS.md</code> tell every agent what artisan is, to read the edge cases before it builds, and to keep the plans itself.
+<a class="term" href="/kotlin-artisan/commands/checks/#what-to-fix"><code>artisan check:health</code></a> finds a <code>Container.get()</code> nobody binds, <code>artisan check:skills</code> finds what a skill names and the code no longer has, and <code>--json</code> works on
+every <code>list:</code> and <code>check:</code> command.</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Adds <code>test/test_cases.md</code>, <code>test/cases/</code> and the skill to the workspace. <code>test/cases/app.md</code> is yours from then on.</li>
+<li>Adds <code>test/cases/apps/phone_call.md</code> (31 cases) when the manifest asks for call permissions. Otherwise <code>artisan make:cases phone_call</code> does.</li>
+<li>Adds its part to <code>CLAUDE.md</code> and refreshes the one in <code>AGENTS.md</code>, when the project has artisan&#39;s agent skills. Your own text stays.</li>
+<li>Fixes a crash: <code>more_apps_small</code>, <code>_medium</code>, <code>_big</code> and <code>_full</code> in your app had a <code>FrameLayout</code> root where the ads module needs a
+<code>LinearLayout</code>, and <code>_medium</code> had no <code>ads_more_image</code>.</li>
+<li>Hides an ad&#39;s icon or image when there is none or it can&#39;t be loaded, instead of leaving an empty space.</li>
+<li>Makes the ad layouts follow right-to-left languages, in the ads module and in your app&#39;s copies (<code>native_*</code>, <code>shimmer_native_*</code>, <code>more_apps_*</code>). Google&#39;s &quot;i&quot; stays at the top
+right. It tells you when the app manifest has no <code>android:supportsRtl=&quot;true&quot;</code>: without it nothing mirrors. A copy you restyled is left as it is: the update names it and says which lines to change.</li>
+</ul>
+<p><strong>By hand:</strong> nothing. No agent skills in this project yet? Run <code>artisan install:skills</code> once.</p>
 <h3 id="0-30-0-proven-code">0.30.0: proven code</h3><p><strong>New:</strong> every screen, feature and core module comes with tests that pass, on the new <code>:core:platform:testing</code> module.
 <code>artisan test</code> runs them live, every test by name; <code>artisan prompt tests</code> hands a failure to your agent; the dashboard has a Tests page.</p>
 <p><strong>artisan does:</strong></p>
@@ -151,7 +167,7 @@ skill ends with <strong>Connected</strong>: the prompt to start from, its comman
 </ul>
 <p><strong>By hand:</strong> nothing.</p>
 <h3 id="0-28-0-see-your-whole-app">0.28.0: see your whole app</h3><p><strong>New:</strong> <code>artisan project:update</code> moves a project to a newer artisan, and the skill <code>artisan-project-update</code> finishes it. The project&#39;s version is in
-<code>artisan.json</code>. <a class="term" href="/kotlin-artisan/recipes/dashboard/"><code>artisan app:dashboard</code></a> shows the whole app on one page; <a class="term" href="/kotlin-artisan/commands/checks/#what-to-fix"><code>check:health</code></a> and <code>list:screens</code>, <code>list:modules</code>,
+<code>artisan.json</code>. <a class="term" href="/kotlin-artisan/recipes/dashboard/"><code>artisan app:dashboard</code></a> shows the whole app on one page; <code>check:health</code> and <code>list:screens</code>, <code>list:modules</code>,
 <code>list:bindings</code>, <code>list:placements</code>, <code>list:keys</code> print its parts.</p>
 <p><strong>artisan does:</strong></p>
 <ul>

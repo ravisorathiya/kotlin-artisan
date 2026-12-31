@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.LruCache
+import android.view.View
 import android.widget.ImageView
 import androidx.annotation.Keep
 import {{APP}}.ads.Ads
@@ -176,9 +177,12 @@ object MoreApps {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
 
-    /** Shows the image at [url] in [view] (the view's tag guards against recycled views). */
+    /**
+     * Shows the image at [url] in [view] (the view's tag guards against recycled views). Its place is kept while it loads. No url, or
+     * an image that can't be loaded: the view goes, so the ad has no empty hole.
+     */
     fun loadImage(view: ImageView, url: String) {
-        if (url.isBlank()) return
+        if (url.isBlank()) { view.visibility = View.GONE; return }
         view.tag = url
         images.get(url)?.let { view.setImageBitmap(it); return }
         Ads.scope.launch {
@@ -188,11 +192,12 @@ object MoreApps {
                         if (r.isSuccessful) r.body?.byteStream()?.let { BitmapFactory.decodeStream(it) } else null
                     }
                 } catch (e: Exception) {
-                    null // a missing icon isn't worth a log line: the view keeps its placeholder
+                    null // a missing icon isn't worth a log line: the view is hidden
                 }
-            } ?: return@launch
-            images.put(url, bitmap)
-            if (view.tag == url) view.setImageBitmap(bitmap)
+            }
+            if (bitmap != null) images.put(url, bitmap)
+            if (view.tag != url) return@launch
+            if (bitmap != null) view.setImageBitmap(bitmap) else view.visibility = View.GONE
         }
     }
 }

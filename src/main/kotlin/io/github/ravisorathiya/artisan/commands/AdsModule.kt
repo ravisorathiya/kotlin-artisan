@@ -251,6 +251,7 @@ internal fun refreshAdsModule(p: Project, module: Module, pkg: String, fm: Fireb
             else -> row(f, "your version (restyled), kept", Tone.DIM)
         }
     }
+    directAppAdLayouts(p, res).let { (edited, left) -> rows += edited; notes += left }
     // 0.21's layout names: an unedited one goes (the new name replaces it), an edited one stays with a note
     for ((old, new) in RENAMED_ADS_LAYOUTS) {
         val f = File(res, "layout/$old.xml")

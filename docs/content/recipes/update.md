@@ -109,6 +109,25 @@ The old and new name of every switch are on the [Configuration](#/architecture/c
 
 <!-- commands:upgrade -->
 
+### 0.31.0: edge cases, and ads right to left
+
+**New:** ads mirror in Arabic and Urdu. 207 edge cases by area in the `:ai` workspace (`test/cases/`), `artisan list:cases`, and the skill `artisan-edge-cases`.
+`CLAUDE.md` and `AGENTS.md` tell every agent what artisan is, to read the edge cases before it builds, and to keep the plans itself.
+`artisan check:health` finds a `Container.get()` nobody binds, `artisan check:skills` finds what a skill names and the code no longer has, and `--json` works on
+every `list:` and `check:` command.
+
+**artisan does:**
+- Adds `test/test_cases.md`, `test/cases/` and the skill to the workspace. `test/cases/app.md` is yours from then on.
+- Adds `test/cases/apps/phone_call.md` (31 cases) when the manifest asks for call permissions. Otherwise `artisan make:cases phone_call` does.
+- Adds its part to `CLAUDE.md` and refreshes the one in `AGENTS.md`, when the project has artisan's agent skills. Your own text stays.
+- Fixes a crash: `more_apps_small`, `_medium`, `_big` and `_full` in your app had a `FrameLayout` root where the ads module needs a
+  `LinearLayout`, and `_medium` had no `ads_more_image`.
+- Hides an ad's icon or image when there is none or it can't be loaded, instead of leaving an empty space.
+- Makes the ad layouts follow right-to-left languages, in the ads module and in your app's copies (`native_*`, `shimmer_native_*`, `more_apps_*`). Google's "i" stays at the top
+  right. It tells you when the app manifest has no `android:supportsRtl="true"`: without it nothing mirrors. A copy you restyled is left as it is: the update names it and says which lines to change.
+
+**By hand:** nothing. No agent skills in this project yet? Run `artisan install:skills` once.
+
 ### 0.30.0: proven code
 
 **New:** every screen, feature and core module comes with tests that pass, on the new `:core:platform:testing` module.

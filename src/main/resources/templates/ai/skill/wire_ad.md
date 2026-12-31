@@ -143,6 +143,8 @@ Same as A, with:
   | `BIG` | MEDIUM + a 160dp media view | `wrap_content` |
   | `FULL` | fills the container | `match_parent` (or a fixed height) |
 
+  Restyling one of these layouts? Keep `android:layoutDirection="@integer/ads_direction"` and the 20dp `paddingRight` for Google's "i": [ads.md](ads.md) says where they go.
+
 - **Call**: `Ads.native(this, AdPlacements.detail, binding.detailNative)` (add `cache = true` to
   keep it across
   configuration changes: see [Cache](#cache-true--false)).
@@ -402,7 +404,7 @@ ActivityStack.recreateAllExcept(SettingsActivity::class.java)
 
 - **`finishAllExcept(Main)` when Main isn't open closes the whole app**: check `isOpen` first, as
   above. Live example:
-  `LanguageActivity.openMain()` (first-run Done / back → Main, the rest closed).
+  `LanguageActivity` (first-run Done / back → Main, the rest closed).
 - **Theme and language need no `recreate`**: `AppCompatDelegate.setDefaultNightMode` and
   `AppLanguage.apply` already
   restart every screen. Use `recreateAllExcept` only for your own setting.

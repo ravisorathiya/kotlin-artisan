@@ -153,9 +153,12 @@ Each agent reads its own folder:
 
 | Agent | Files |
 |---|---|
-| Claude Code | `.claude/skills/artisan-<name>/SKILL.md` |
+| Claude Code | `.claude/skills/artisan-<name>/SKILL.md` + the `<!-- artisan:skills -->` block in `CLAUDE.md` |
 | Codex, other `AGENTS.md` agents | `.agents/skills/artisan-<name>/SKILL.md` + the `<!-- artisan:skills -->` block in `AGENTS.md` |
 | Cursor | `.cursor/rules/artisan-<name>.mdc` |
+
+The block tells an agent what artisan is, to look for a command first, and to read the edge cases and keep the plans by itself. The rest of both
+files is yours. A `CLAUDE.md` that already has `@AGENTS.md` is left alone. `make:app` runs this for you.
 
 Which skill is for what, and how they reach your agent: [Agent Skills](#/workspace/skills).
 
@@ -188,7 +191,7 @@ Each one removes the whole setup, not only the folder:
 | `notes` | The notes workspace (your own notes) |
 | `hooks` | Artisan's git hooks (your own hooks come back) |
 | `config` | `artisan.json`, `artisan/stubs/`, the `.gradle/artisan` cache |
-| `skills` | What `install:skills` wrote: `.claude/skills/artisan-*`, `.agents/skills/artisan-*`, `.cursor/rules/artisan-*.mdc`, and artisan's block in `AGENTS.md` (the rest of the file stays) |
+| `skills` | What `install:skills` wrote: `.claude/skills/artisan-*`, `.agents/skills/artisan-*`, `.cursor/rules/artisan-*.mdc`, and artisan's block in `CLAUDE.md` and `AGENTS.md` (the rest of the files stays) |
 | `feature <name>` | A feature from `make:feature`: its module (or `feature/<name>/` package, layout, strings, manifest entry), includes, the app dependency, the route and provider lines in `boot/` (App.kt in older apps), its events |
 
 A command that deletes files should make you nervous. This one is careful by design:

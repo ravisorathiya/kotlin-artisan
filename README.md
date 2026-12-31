@@ -165,9 +165,12 @@ artisan make:feature gallery                       # the screen, wired in and em
 artisan prompt gallery "show my photos in a grid"  # its files, skills and checks, copied for your agent
 artisan prompt ads                                 # or what is wrong with the ads, and the fix
 artisan prompt tests                               # or what failed in the last artisan test
+artisan list:cases search                          # the edge cases to get right, 207 in 15 areas
+artisan make:cases phone_call                      # and the ones of your kind of app
 ```
 
-To set it up:
+A new app from `make:app` has all of this: its `CLAUDE.md` and `AGENTS.md` say what artisan is, so your agent looks for a command first, reads the
+edge cases before it builds a feature, and keeps the plans itself. In an app you already have:
 
 ```sh
 artisan install:skills    # skills for Claude Code, Codex and Cursor, for the modules this project has
@@ -176,7 +179,7 @@ artisan make:ai           # the :ai workspace: plans, events sheet, release fold
 
 | Agent | Where `install:skills` writes |
 |---|---|
-| Claude Code | `.claude/skills/artisan-<name>/SKILL.md` |
+| Claude Code | `.claude/skills/artisan-<name>/SKILL.md`, and a part of `CLAUDE.md` |
 | Codex and other `AGENTS.md` agents | `.agents/skills/artisan-<name>/SKILL.md`, listed in `AGENTS.md` |
 | Cursor | `.cursor/rules/artisan-<name>.mdc` |
 
@@ -200,13 +203,13 @@ More: [AI workspace](https://ravisorathiya.github.io/kotlin-artisan/#/workspace/
 | **Build the app** | `make:app` · `make:feature` · `make:screen` · `make:pipe` · `make:guard` |
 | **Add a service** | `make:firebase` · `make:ads` · `make:network` · `make:database` · `make:lang` |
 | **Ship it** | `make:apk` · `make:aab` · `bump` |
-| **Plan the work** | `make:ai` · `make:plan` · `make:version` · `make:phase` · `make:bug` · `make:bundle` |
+| **Plan the work** | `make:ai` · `make:cases` · `make:plan` · `make:version` · `make:phase` · `make:bug` · `make:bundle` |
 | **Run and watch** | `app:install` · `app:logcat` · `app:mirror` · `app:clean` |
 | **Capture** | `app:shot` · `app:record` · `app:demo` |
 | **Change how it looks** | `app:dark` · `app:light` · `app:font` · `app:rotate` · `app:lang` |
 | **Test a flow** | `app:open` · `app:text` · `app:flag` · `app:grant` · `app:revoke` · `app:reset-perms` · `app:clear` |
-| **Before you ship** | `test` · `check:health` · `check:strings` · `check:events` · `check:staged` · `config:show` · `list:verify` |
-| **See what's there** | `app:dashboard` · `list:screens` · `route:list` · `list:modules` · `list:bindings` · `list:pipes` · `list:placements` · `list:keys` · `list:todo` · `list:plans` |
+| **Before you ship** | `test` · `check:health` · `check:strings` · `check:events` · `check:skills` · `check:staged` · `config:show` · `list:verify` |
+| **See what's there** | `app:dashboard` · `list:screens` · `route:list` · `list:modules` · `list:bindings` · `list:pipes` · `list:placements` · `list:keys` · `list:cases` · `list:todo` · `list:plans` |
 | **Keep files in sync** | `plan:set` · `plan:sync` · `event:sheet` · `event:box` |
 | **Tidy the notes** | `check:links` · `check:assets` · `del:asset` |
 | **In the browser** | `open:firebase` · `open:play` · `open:admob` · `open:report` |

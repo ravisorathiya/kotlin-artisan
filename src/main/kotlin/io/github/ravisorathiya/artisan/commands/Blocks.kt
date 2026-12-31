@@ -178,16 +178,18 @@ internal fun keyInfos(p: Project): List<KeyInfo>? {
 internal fun registerBlocks() {
     Registry.add("list:bindings", "list:bindings", "What the container binds: each type, what makes it, once or each time, its provider") { ctx ->
         val rows = bindingInfos(ctx.project) ?: throw CliError("No Providers.kt here: the container comes with artisan make:app --multi or make:feature --layers.")
+        val asks = containerAsks(ctx.project).groupBy { it.type }
         Ui.table(
-            "Container bindings", listOf("Type", "Made by", "When", "Provider", "Module"),
+            "Container bindings", listOf("Type", "Made by", "When", "Provider", "Module", "Asked for by"),
             rows.map { b ->
                 Row(
-                    listOf(b.type, short(b.make, 60), if (b.once) "once" else "each time", b.provider + if (b.listed) "" else " (not in Providers.kt)", b.module),
-                    colors = listOf(Tone.OK, null, Tone.DIM, if (b.listed) null else Tone.WARN, Tone.DIM),
+                    listOf(b.type, short(b.make, 60), if (b.once) "once" else "each time", b.provider + if (b.listed) "" else " (not in Providers.kt)", b.module, asks[plainType(b.type)].orEmpty().joinToString(", ") { it.by }.ifEmpty { "-" }),
+                    colors = listOf(Tone.OK, null, Tone.DIM, if (b.listed) null else Tone.WARN, Tone.DIM, null),
                 )
             },
             empty = "Nothing bound yet: artisan make:feature <name> --layers binds a repository.",
         )
+        unboundAsks(ctx.project).orEmpty().forEach { Ui.say("${it.by} asks for ${it.type}, and nothing is bound for it (${it.file}:${it.line}): it crashes when it opens. The fix: artisan prompt container", Tone.BAD) }
         val lost = rows.filter { !it.listed }.map { it.provider }.distinct()
         if (lost.isEmpty()) Ui.say("${rows.size} binding${if (rows.size == 1) "" else "s"}. Ask for one with Container.get(), or by inject() in an Activity.", Tone.DIM)
         else Ui.say("${lost.joinToString()} is not in Providers.kt: nothing it binds exists at run time. Add its line there.", Tone.WARN)

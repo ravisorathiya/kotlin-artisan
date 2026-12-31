@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/integrations/ads.md ff1e83037a28 -->
+  <!-- written by site/pages.js from content/integrations/ads.md 3d1b25fce498 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AdMob ads for Android in Kotlin · kotlin-artisan</title>
@@ -346,8 +346,13 @@ app&#39;s languages apply. <code>make:app</code> adds them (<code>ads_install</c
 <code>ads_badge</code>, always reads &quot;Ad&quot; (<code>translatable=&quot;false&quot;</code>), whatever the language.</li>
 <li><strong>The layouts:</strong> a rounded icon (<code>Ads.IconShape</code>), the &quot;Ad&quot; tag beside the title, the text, and a button with 16dp
 corners (<code>ads_button</code>, natives and More Apps cards alike): in one 60dp row for SMALL, over the media for MEDIUM,
-BIG and FULL. In SMALL the button sits 20dp in from the edge, clear of Google&#39;s &quot;i&quot; (AdChoices) in the corner. In the exit sheet the media is shortened to
+BIG and FULL. The right 20dp stay free, clear of Google&#39;s &quot;i&quot; (AdChoices) in the corner. In the exit sheet the media is shortened to
 <code>ads_exit_media_height</code> (110dp), so the sheet stays compact.</li>
+<li><strong>A missing picture:</strong> an ad without an icon or image, or with one that can&#39;t be loaded, hides that view. No empty space is left.</li>
+<li><strong>Arabic, Urdu and other right-to-left languages:</strong> the natives, their shimmers and the More Apps views mirror with the app: the icon on the right, the
+button on the left. Google&#39;s &quot;i&quot; stays at the top right in every language. <code>ads_direction</code> (<code>values/</code> and <code>values-ldrtl/</code>) decides it, from the language of
+the screen. In a native layout of your own keep three things: the <code>NativeAdView</code> stays <code>ltr</code>, the first view in it has
+<code>android:layoutDirection=&quot;@integer/ads_direction&quot;</code>, and the right 20dp are free (<code>paddingRight</code>, not <code>paddingEnd</code>).</li>
 <li><strong>A whole layout:</strong> copy it from this module&#39;s <code>res/layout</code> into the app with the same name and change it. The
 app&#39;s copy wins. make:app does this already for <code>native_*</code>, <code>shimmer_native_*</code> and <code>more_apps_*</code>, with
 <code>values/ads_overrides.xml</code> for the shapes: restyle those files in <code>app/src/main/res</code>. Keep the ids:

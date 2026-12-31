@@ -40,9 +40,11 @@ class Ctx(args: List<String>, val cwd: File = File(System.getProperty("user.dir"
     val yes = args.any { it == "-y" || it == "--yes" }
     val verbose = "-v" in args
     val markdown = "-md" in args
+    /** One JSON document on stdout instead of tables (JsonOut). */
+    val json = "--json" in args
     /** true = force compact TSV, false = force boxes, null = decide by whether output is a terminal. */
     val plain: Boolean? = when {
-        "--plain" in args -> true
+        "--plain" in args || "--json" in args -> true
         "--table" in args -> false
         else -> null
     }
@@ -58,7 +60,7 @@ class Ctx(args: List<String>, val cwd: File = File(System.getProperty("user.dir"
     fun arg(i: Int): String? = args.getOrNull(i)
 
     companion object {
-        val FLAGS = setOf("-y", "--yes", "-v", "-md", "--plain", "--table")
+        val FLAGS = setOf("-y", "--yes", "-v", "-md", "--plain", "--table", "--json")
 
         /** Options that take the next word as their value. */
         val VALUE_OPTIONS = setOf("--module", "--package", "--since", "--screen", "--from", "--path", "--ui", "--color",
@@ -165,6 +167,7 @@ object Registry {
     )
 
     fun printList() {
+        if (Ui.json != null) return Ui.table("Commands", listOf("Command", "Usage", "What"), all().map { Row(it.name, it.usage, it.description) })
         Ui.say()
         Ui.say("Usage:", Tone.WARN)
         Ui.say("  artisan <command> [args] [-y]")
@@ -180,6 +183,7 @@ object Registry {
         Ui.say()
         Ui.say("  Leave out an argument and the command asks or shows a picker. Enter cancels.", Tone.DIM)
         Ui.say("  -y   skip the \"yes\" confirmation", Tone.DIM)
+        Ui.say("  --json   one JSON document, for list and check commands", Tone.DIM)
         Ui.say()
     }
 }

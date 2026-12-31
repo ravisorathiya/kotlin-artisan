@@ -29,7 +29,7 @@ internal val PURGE_KINDS = listOf(
     "hooks" to "artisan's git hooks (yours come back)",
     "config" to "artisan.json, artisan/stubs/ and the .gradle/artisan cache",
     "release" to "The signing and proguardFiles lines make:apk / make:aab added to the app's build file (the key in release/ stays)",
-    "skills" to "The agent skills install:skills wrote (.claude/skills, .agents/skills + AGENTS.md block, .cursor/rules)",
+    "skills" to "The agent skills install:skills wrote (.claude/skills, .agents/skills, .cursor/rules, and its block in CLAUDE.md and AGENTS.md)",
     "feature" to "A feature make:feature wrote: purge feature <name> (its module or package, route, events)",
     "pipe" to "A screen pipe: purge pipe <name> (its file, its line in ScreenPipeline, the setting make:pipe wrote)",
     "guard" to "A route guard: purge guard <name> (its file in navigation/guards/, and every behind XGuard in routes.kt)",
@@ -419,12 +419,11 @@ internal fun planPurge(run: PurgeRun, kind: String): PurgePlan {
             plan.kept += "app/proguard-rules.pro stays (it's yours); without the proguardFiles line release builds no longer read it"
         }
         "skills" -> {
-            val agents = File(p.root, "AGENTS.md")
-            val block = agents.isFile && AGENTS_BLOCK_START in run.text(agents)
-            plan.delete += installedSkillFiles(p.root).ifEmpty { if (block) emptyList() else throw CliError("No agent skills from install:skills here.") }
-            if (block) {
-                val left = withAgentsBlock(run.text(agents), null)
-                if (left.isBlank() || left.trim() == "# AGENTS.md") plan.delete += agents else run.edit(plan, agents, left)
+            val blocks = AGENT_FILES.map { File(p.root, it.second) }.filter { it.isFile && AGENTS_BLOCK_START in run.text(it) }
+            plan.delete += installedSkillFiles(p.root).ifEmpty { if (blocks.isNotEmpty()) emptyList() else throw CliError("No agent skills from install:skills here.") }
+            for (f in blocks) {
+                val left = withAgentsBlock(run.text(f), null)
+                if (left.isBlank() || left.trim() == "# ${f.name}") plan.delete += f else run.edit(plan, f, left)
             }
         }
     }

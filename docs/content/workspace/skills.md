@@ -62,6 +62,7 @@ Every agent you use gets the same skill, in the folder it reads.
 .claude/skills/artisan-wire-ad/SKILL.md  Claude Code
 .agents/skills/artisan-wire-ad/SKILL.md  Codex, others
 AGENTS.md                                + the list of skills
+CLAUDE.md                                what artisan is
 .cursor/rules/artisan-wire-ad.mdc        Cursor
 
 One skill, three places: each agent reads the folder it knows.
@@ -117,6 +118,12 @@ Step 5 loops back to 4: every update teaches your agent the new rule.
 </div>
 </div>
 
+## It knows what artisan is
+
+Say "artisan" to an agent in a new chat, and it may think of Laravel. Not in your project: `make:app` writes a short part in `CLAUDE.md` and
+`AGENTS.md`, the files an agent reads first. It says that artisan made this app, to look for a command first, to read the
+[edge cases](#/commands/checks) before it builds, and to keep the plans itself. What you wrote in those files stays.
+
 ## Run it
 
 You can also install them yourself, for one agent or for all:
@@ -137,6 +144,7 @@ You don't pick a skill: the agent does, from the task. But it's good to know wha
 | Skill | Use it for | Comes with |
 |---|---|---|
 | `artisan` | The commands that generate and check the app | Always |
+| `edge-cases` | The cases to get right before a feature is built, by area | The `:ai` workspace |
 | `project-update` | Moving this project to a newer artisan: what changed since its version, and the steps left | Any artisan module |
 | `permission`, `crash-hardening`, `r8-keep` | Runtime permissions, crash stack traces, reflection classes | Always |
 | `dependency-update`, `upgrade`, `release-build` | Libraries, AGP and SDK levels, the signed release | Always |
@@ -153,7 +161,7 @@ Each agent looks in its own folder, so the same skill is written in each:
 
 | Agent | Folder | Also |
 |---|---|---|
-| Claude Code | `.claude/skills/artisan-<name>/SKILL.md` | |
+| Claude Code | `.claude/skills/artisan-<name>/SKILL.md` | The same block in `CLAUDE.md`, without the list |
 | Codex and other `AGENTS.md` agents | `.agents/skills/artisan-<name>/SKILL.md` | A list in `AGENTS.md`, between `<!-- artisan:skills -->` markers |
 | Cursor | `.cursor/rules/artisan-<name>.mdc` | |
 
@@ -166,13 +174,15 @@ Each agent looks in its own folder, so the same skill is written in each:
 
 Each skill carries a managed marker with a hash of its text. That is how artisan tells an untouched file from one you changed.
 
+After you rename something, `artisan check:skills` finds the skills that still use the old name.
+
 ## Teach it your rule
 
 Open a skill and add your team's rule under the artisan text, for example "our screens always log `_on_resume`". On the next
 run, artisan keeps your edit and shows the new artisan text as `.new`, so nothing you wrote is lost.
 
 ::: info Remove it
-`artisan purge skills` removes what `install:skills` wrote and leaves the rest of `AGENTS.md` alone.
+`artisan purge skills` removes what `install:skills` wrote and leaves the rest of `CLAUDE.md` and `AGENTS.md` alone.
 :::
 
 ## A skill is found by its prompt

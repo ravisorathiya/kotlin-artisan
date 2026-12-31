@@ -5,6 +5,21 @@ testing, a release. **A status is written in one place only, the plan file.** ar
 repeats it (`workflow/<version>/overview.md`, `plan/MASTER_OVERVIEW.md`). Don't type a status into those tables:
 the next `artisan plan:sync` overwrites it.
 
+## You do this, without being asked
+
+The workspace is kept by the agent that does the work, never left to the developer. They tell you what they want; you write it down.
+
+| When | You do |
+|---|---|
+| The developer asks for a feature or a bigger change | `artisan make:plan <name>`, fill it in from what they said, `artisan plan:set <name> building` |
+| You go on with work that has a plan | Read the plan first (`artisan list:plans`), then go on from its **Steps** |
+| A step is done | Tick it, and write in **Done** what changed and why |
+| It builds, and its tests pass | `artisan plan:set <name> installed`, then tell the developer what to try |
+| They report bugs | Into the newest `phase_N.md` in their words; tick each one when it's fixed |
+| They say it is released | `artisan plan:set <name> published`. Never on your own |
+
+A typo, a colour or a one-line fix needs no plan. Say in one line what you wrote down; don't ask if you may.
+
 ## Where each thing goes
 
 | Thing | Where | Who writes it |

@@ -88,15 +88,27 @@ internal fun skillsNamed(task: String): List<String> =
         .filterValues { it > 0 }.entries.sortedByDescending { it.value }.map { it.key }
 
 /** The part of a prompt that says how: the skills for the task's words, then [usual], three at most. */
-private fun howTo(p: Project, usual: List<String>, task: String): List<String> {
+private fun howTo(p: Project, usual: List<String>, task: String, screen: String = ""): List<String> {
     val named = skillsNamed(task)
     val paths = (named + usual).distinct().mapNotNull { n -> skillPath(p, n)?.let { n to it } }.take(3)
         .ifEmpty { listOfNotNull(skillPath(p, "app-map")?.let { "app-map" to it }) }
     val missing = named.filter { n -> n in MADE_BY && !AGENT_SKILLS.first { it.name == n }.applies(p) }.mapNotNull { MADE_BY[it] }.distinct()
     return (if (paths.isEmpty()) emptyList() else listOf("", "## Skills for this job") + paths.map { (n, path) -> "- ${if ("artisan-$n" in path) "artisan-$n" else n}: $path" }) +
+        casesToCover(p, "$screen $task") +
         listOf("", "## Rules") + missing.map { "- The app doesn't have this part yet: run artisan $it first." } +
         "- Read these files before you change them, and keep their style." +
         "- Need a new screen, module or setup? Look for a command before you write it by hand: artisan find <words>"
+}
+
+/** The files of edge cases for this job. Nothing in a project without them. */
+private fun casesToCover(p: Project, text: String): List<String> {
+    if (casesDir(p) == null) return emptyList()
+    val files = caseFilesFor(p, text)
+    return listOf("", "## Edge cases to cover") +
+        files.map { "- ${it.title}: ${it.cases.size} cases in ${p.rel(it.file!!)}" } +
+        listOfNotNull(kindToAdd(p, text)?.let { "- This kind of app has its own cases, not here yet: run artisan make:cases ${it.slug} first, then read them." }) +
+        if (files.isEmpty()) "- Find the ones for this job, before you write the code: artisan list:cases <words>"
+        else "- Read them before you write the code, cover the ones that apply, and name their ids when you are done. More: artisan list:cases <words>"
 }
 
 private fun whenDone(i: HealthInput, extra: String? = null): List<String> = listOfNotNull(
@@ -222,7 +234,7 @@ internal fun contexts(p: Project, i: HealthInput, issues: List<HealthIssue>, tas
     fun line(label: String, words: List<String>) = if (words.isEmpty()) null else "- $label: ${words.joinToString(", ")}"
     fun path(label: String, name: String?, file: String?) = name?.let { "- $label: $it" + file?.let { f -> " in $f" }.orEmpty() }
     fun open(list: List<HealthIssue>) = if (list.isEmpty()) emptyList() else listOf("", "Open issues here (the fix: artisan prompt <id>):") + list.map { "- ${it.id}: ${it.what}" }
-    fun ending(skills: List<String>) = howTo(p, skills, task) + whenDone(i) + listOf("", "Task: $task")
+    fun ending(skills: List<String>, screen: String = "") = howTo(p, skills, task, screen) + whenDone(i) + listOf("", "Task: $task")
     val uses = i.modules.associate { it.name to it.uses }
 
     val screens = i.screens.associate { s ->
@@ -239,7 +251,7 @@ internal fun contexts(p: Project, i: HealthInput, issues: List<HealthIssue>, tas
             if (s.launcher) "- It starts the app" else null,
             line("Opened from", i.screens.filter { s.name in it.opens }.map { it.name }), line("Opens", s.opens),
             line("Ads", s.ads), line("Events", s.events), line("Sets these screen pipes", s.pipes),
-        ) + open(mine) + ending(listOfNotNull("feature", "ads".takeIf { s.ads.isNotEmpty() }, "theme"))).joinToString("\n")
+        ) + open(mine) + ending(listOfNotNull("feature", "ads".takeIf { s.ads.isNotEmpty() }, "theme"), s.name)).joinToString("\n")
     }
     val modules = i.modules.associate { m ->
         val dir = p.modules.firstOrNull { it.name == m.name }

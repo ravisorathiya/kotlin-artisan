@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/commands/checks.md 3babde32ad57 -->
+  <!-- written by site/pages.js from content/commands/checks.md 89485a8c2d52 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Check an Android project · kotlin-artisan</title>
@@ -151,8 +151,49 @@ one thing to fix. The prompt also says: fix the code, not the test.</p>
 <p>Name an area to see only that. To give the fixes to your AI agent, with the lines of your code, use <code>prompt</code> with the same names:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan check:health ads           # release, ads, container, routes, modules, events, languages or codeartisan prompt all                 # everything to fix, for your agentartisan prompt ads                 # one area, or one issue by its id</code></pre></div></div><p>The notes stay out of a prompt unless you name their area or their id. <a class="term" href="/kotlin-artisan/integrations/events/#keep-them-in-sync"><code>check:events</code></a> and <code>check:strings</code> end with their own prompt when they find something. <a href="/kotlin-artisan/workspace/agent/">You and Your Agent</a>.</p>
 <h2 id="what-the-app-is-made-of">What the app is made of</h2><p>Five lists, each read from the code when you ask:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan list:screens        # every Activity: module, route, layout, ViewModel, events, ads, the screens it opensartisan list:modules        # what each module uses, what uses it, its sizeartisan list:bindings       # what the container binds, and the provider that does itartisan list:placements     # every line of AdPlacements.kt, and where it's shownartisan list:keys           # every Remote Config key: default, test and live value</code></pre></div></div><p>They point at what doesn&#39;t fit: modules that depend on each other in a circle, a provider missing from <a class="term" href="/kotlin-artisan/architecture/container/"><code>Providers.kt</code></a>, a placement shown
-nowhere, a live ad id nobody filled in.</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan list:screens        # every Activity: module, route, layout, ViewModel, events, ads, the screens it opensartisan list:modules        # what each module uses, what uses it, its sizeartisan list:bindings       # what the container binds, its provider, and who asks for itartisan list:placements     # every line of AdPlacements.kt, and where it's shownartisan list:keys           # every Remote Config key: default, test and live value</code></pre></div></div><p>They point at what doesn&#39;t fit: modules that depend on each other in a circle, a provider missing from <a class="term" href="/kotlin-artisan/architecture/container/"><code>Providers.kt</code></a>, a screen that asks the
+container for something nobody binds, a placement shown nowhere, a live ad id nobody filled in.</p>
+<h2 id="list-cases">list:cases</h2><p>You built a search. It works, until someone types fast, turns the phone, or presses Back with the keyboard open. Real apps got these
+wrong before yours, so a new app comes with <strong>207 edge cases</strong> that fit any app, sorted by area:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan list:cases                  # the areas, and how many cases each hasartisan list:cases search           # one area, and the cases elsewhere that name itartisan list:cases &quot;theme change&quot;   # by wordsartisan list:cases TC-107           # one case in full: steps, and what should happen</code></pre></div></div><p>They are in the <a href="/kotlin-artisan/workspace/ai/"><code>:ai</code> workspace</a>, in <code>test/cases/</code>. Your agent reads the ones that fit before it builds a feature, and
+<code>artisan prompt</code> names their files. A bug only your app had goes in <code>cases/app.md</code>: artisan never overwrites that one.</p>
+<h3 id="common-or-only-for-your-kind-of-app">Common, or only for your kind of app</h3><p>Every app has a search, a list or a dialog. Only some have an incoming call. So the cases come in three groups:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Example</th>
+<th>Where</th>
+<th>Who adds it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Every app</strong></td>
+<td>Back closes the keyboard, then the search</td>
+<td><code>test/<wbr>cases/<wbr>search.<wbr>md</code></td>
+<td><code>make:app</code>, always</td>
+</tr>
+<tr>
+<td><strong>Your kind of app</strong></td>
+<td>The caller hangs up while it rings</td>
+<td><code>test/<wbr>cases/<wbr>apps/<wbr>phone_call.<wbr>md</code></td>
+<td><code>artisan make:cases phone_call</code></td>
+</tr>
+<tr>
+<td><strong>Only your app</strong></td>
+<td>The bug you fixed last week</td>
+<td><code>test/<wbr>cases/<wbr>app.<wbr>md</code></td>
+<td>You and your agent</td>
+</tr>
+</tbody></table>
+</div><p>A kind&#39;s file also says which common cases change. Back opens the exit dialog in most apps, and never on a call screen.</p>
+<p>A case is something to get right, not a test that ran. <code>artisan test</code> says what passed.</p>
+<h2 id="make-cases">make:cases</h2><p>You build a phone app, so the common cases aren&#39;t enough:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:cases               # asks what kind of app it isartisan make:cases phone_call    # 31 cases: ringing on a locked phone, two SIMs, a private number, a second call...</code></pre></div></div><p>From then on <code>list:cases</code>, <code>artisan prompt</code> and your agent know them. An app whose manifest already asks for call permissions gets the set by itself with
+<code>make:ai</code> or <a class="term" href="/kotlin-artisan/recipes/update/"><code>project:update</code></a>. No set for your kind of app yet? Write your own file in <code>test/cases/apps/</code>, in the same layout: artisan lists it and leaves it alone.</p>
+<h2 id="check-skills">check:skills</h2><p>Your agent does what a skill says, also when the code has moved on. After you rename a class or edit a skill, ask:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan check:skills</code></pre></div></div><p>It lists the commands, files and classes a skill names that aren&#39;t there, with the line, and the skills that came from another artisan version.
+In artisan&#39;s own text it leaves the made-up examples alone (<code>Routes.EDITOR</code>). In the lines you added, every file and screen has to exist.</p>
 <h2 id="translations">Translations</h2><p>A string you added last week is still English in eleven languages. Which one was it?</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan check:strings          # one row per module, one column per languageartisan check:strings hi       # one languageartisan check:strings -v       # the keys themselves</code></pre></div></div><p>It counts both missing strings and extra ones (a key left in <code>values-xx/</code> after you removed it from <code>values/</code>).</p>
 <h2 id="analytics-events">Analytics events</h2><p>Does the list of events still match the code?</p>

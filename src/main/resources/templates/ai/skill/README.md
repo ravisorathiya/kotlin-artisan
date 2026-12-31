@@ -32,6 +32,7 @@ shape, the event names, the checklist and the traps. It isn't tied to one bug or
 | [database.md](database.md) | Data on the phone (Room): a table with `artisan make:database`, a column and its Migration, a DAO in a repository, an in-memory test |
 | [network.md](network.md) | Data from a server: a Retrofit API, `@Keep` response classes, `safeCall`, `ApiResult` errors on screen |
 | [release_build.md](release_build.md) | A release APK / AAB: version, switches, live ids, signing in `release/`, `make:aab`, testing the build that ships |
+| [edge_cases.md](edge_cases.md) | Before you build or change anything a user can touch, and after a bug: the edge cases by area in `test/cases/` (`artisan list:cases`), which to cover and how |
 | [testing.md](testing.md) | Tests with `ScreenRule` and a fake repository: a screen's ViewModel, a repository, the container's wiring |
 
 ## Writing a new skill
@@ -44,5 +45,6 @@ shape, the event names, the checklist and the traps. It isn't tied to one bug or
   the skills next to it. Copy it from another skill.
 - Add a row to the table above. Keep it current: when the code it describes changes, update the skill in the same change.
 - No secrets, keys or customer data.
+- `artisan check:skills` finds what a skill names and the code no longer has. Run it after a rename, and after you edit a skill.
 - `artisan install:skills` copies these skills into the project's agent folders (`.claude/skills/`, `.agents/skills/`
-  + `AGENTS.md`, `.cursor/rules/`) so Claude Code, Codex and Cursor load them by themselves.
+  + `AGENTS.md`, `.cursor/rules/`, and `CLAUDE.md`) so Claude Code, Codex and Cursor load them by themselves.

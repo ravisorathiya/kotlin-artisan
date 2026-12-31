@@ -56,6 +56,11 @@ val vm = EditorViewModel(SavedStateHandle(mapOf("id" to 7L)), FakeEditorReposito
 A test that starts the real wiring (a feature test) can swap one binding: `Container.fake<EditorRepository>(FakeEditorRepository())`,
 and `Container.reset()` after it.
 
+## Asked for, and not bound
+
+`ContainerWiringTest` makes everything that is bound. It can't see a screen that asks for something nobody binds: that is `artisan check:health container`,
+and the fix is in `artisan prompt container`.
+
 ## Checklist
 
 1. The interface in `:domain` (or `:feature:<name>:domain`), the implementation in the data module.

@@ -119,10 +119,7 @@ object MoreAppsViews {
         views.name.text = app.name
         if (app.description.isBlank()) views.text.visibility = View.GONE else views.text.text = app.description
         MoreApps.loadImage(views.icon, app.icon)
-        views.image?.let { image ->
-            val url = app.banner.ifBlank { app.screenshot }
-            if (url.isBlank()) image.visibility = View.GONE else MoreApps.loadImage(image, url)
-        }
+        views.image?.let { MoreApps.loadImage(it, app.banner.ifBlank { app.screenshot }) }
         val open = View.OnClickListener { MoreApps.open(context = views.root.context, app = app, placement = placement) }
         views.install.setOnClickListener(open)
         views.root.setOnClickListener(open)

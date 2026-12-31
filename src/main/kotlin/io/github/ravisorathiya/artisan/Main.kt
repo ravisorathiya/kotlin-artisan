@@ -38,6 +38,8 @@ import io.github.ravisorathiya.artisan.commands.rememberVersion
 import io.github.ravisorathiya.artisan.commands.ProjectVersion
 import io.github.ravisorathiya.artisan.commands.sayWhenBehind
 import io.github.ravisorathiya.artisan.commands.registerTerminal
+import io.github.ravisorathiya.artisan.commands.registerCases
+import io.github.ravisorathiya.artisan.commands.registerSkillCheck
 import io.github.ravisorathiya.artisan.commands.registerTesting
 import io.github.ravisorathiya.artisan.commands.StatusCache
 import io.github.ravisorathiya.artisan.commands.registerUpdate
@@ -45,6 +47,7 @@ import io.github.ravisorathiya.artisan.commands.UpdateCheck
 import io.github.ravisorathiya.artisan.core.Cancelled
 import io.github.ravisorathiya.artisan.core.CliError
 import io.github.ravisorathiya.artisan.core.Ctx
+import io.github.ravisorathiya.artisan.core.JsonOut
 import io.github.ravisorathiya.artisan.core.Palette
 import io.github.ravisorathiya.artisan.core.Registry
 import io.github.ravisorathiya.artisan.core.Tone
@@ -79,6 +82,8 @@ fun registerBuiltIns() {
     registerHealth()
     registerPrompt()
     registerTesting()
+    registerCases()
+    registerSkillCheck()
     registerDashboard()
     registerFlags()
     registerDatabase()
@@ -89,16 +94,19 @@ fun registerBuiltIns() {
 }
 
 fun main(argv: Array<String>) {
-    val ctx = Ctx(argv.drop(1))
+    // --json may come first: artisan --json list:screens
+    val ctx = Ctx((if (argv.firstOrNull() == "--json") argv.drop(1) + "--json" else argv.toList()).drop(1))
     Ui.assumeYes = ctx.yes
     Ui.plain = ctx.plain ?: (System.getenv("ARTISAN_PLAIN")?.let { it != "0" } ?: !Ui.interactive)
     // No command: the live search for a person at a terminal, the plain list for scripts and agents.
-    val command = argv.firstOrNull() ?: if (Palette.available) "find" else "list"
+    val command = argv.firstOrNull { it != "--json" } ?: if (Palette.available && !ctx.json) "find" else "list"
+    if (ctx.json) Ui.json = JsonOut(command)
     UpdateCheck.start()
     var before: ProjectVersion? = null
     var ran = false
     val code = try {
         registerBuiltIns()
+        if (ctx.json && !JsonOut.reads(command)) throw CliError("--json is for the commands that only read: list, list:*, check:*, ${JsonOut.ALSO.joinToString(", ")}.")
         ctx.projectOrNull?.let { registerCustom(it) }
         val updated = UpdateCheck.gate(command, argv.toList())
         if (updated != null) exitProcess(updated)
@@ -110,15 +118,16 @@ fun main(argv: Array<String>) {
         runCatching { sayWhenBehind(command, ctx.cwd) }
         saySuggestedPrompt()
         runCatching { Completion.refresh() }
-        UpdateCheck.notifyIfNewer(command)
+        if (!ctx.json) UpdateCheck.notifyIfNewer(command)
         0
     } catch (e: Cancelled) {
         Ui.say("Cancelled.", Tone.WARN)
         0
     } catch (e: CliError) {
-        Ui.say("error: ${e.message}", Tone.BAD)
+        Ui.json?.let { it.error = e.message } ?: Ui.say("error: ${e.message}", Tone.BAD)
         1
     } catch (e: Exception) {
+        Ui.json?.let { it.error = e.message ?: e.javaClass.simpleName }
         Ui.say("error: ${e.message ?: e.javaClass.simpleName}", Tone.BAD)
         if (System.getenv("ARTISAN_DEBUG") != null) e.printStackTrace() else Ui.say("Set ARTISAN_DEBUG=1 for the stack trace.", Tone.DIM)
         1
@@ -127,5 +136,6 @@ fun main(argv: Array<String>) {
     if (ran && code != 0) runCatching { rememberVersion(command, ctx.cwd, before) }
     // what the prompt, hotkeys and shell suggestions read (no Java on their side)
     runCatching { ctx.projectOrNull?.let { StatusCache.write(it) } }
+    Ui.json?.print()
     exitProcess(code)
 }

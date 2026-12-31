@@ -2,6 +2,8 @@ package io.github.ravisorathiya.artisan
 
 import io.github.ravisorathiya.artisan.commands.*
 import io.github.ravisorathiya.artisan.core.CliError
+import io.github.ravisorathiya.artisan.commands.CASE_FILES
+import io.github.ravisorathiya.artisan.commands.aiTemplate
 import io.github.ravisorathiya.artisan.project.Project
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -105,6 +107,18 @@ class PromptTest {
         assertTrue(path.all { File(tmp, it).isFile })
         // nothing fits: the map of the app
         assertTrue("- artisan-app-map: " in text(p, "say hello")!!)
+    }
+
+    @Test
+    fun `a prompt names the edge cases of the job, when the workspace has them`() {
+        val p = app()
+        assertTrue("Edge cases" !in text(p, "gallery", "add a search field").orEmpty())
+        write("${Project.AI_WORKSPACE}/README.md", "# ws")
+        for (f in CASE_FILES) write("${Project.AI_WORKSPACE}/$f", aiTemplate(f))
+        val with = Project.find(tmp)!!
+        val t = text(with, "gallery", "add a search field").orEmpty()
+        assertTrue("## Edge cases to cover" in t && "ai/src/main/java/ai/test/cases/search.md" in t, t)
+        assertTrue("artisan list:cases <words>" in text(with, "gallery", "make it blue").orEmpty())
     }
 
     @Test

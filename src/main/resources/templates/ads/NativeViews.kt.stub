@@ -11,6 +11,7 @@ import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
 import {{APP}}.ads.AdStyle
 import {{APP}}.ads.Ads
+import {{APP}}.ads.moreapps.MoreApps
 import {{R}}.databinding.NativeBigBinding
 import {{R}}.databinding.ShimmerNativeBigBinding
 import {{R}}.databinding.NativeFullBinding
@@ -45,7 +46,8 @@ internal object NativeLayouts {
         v.badge.setText(Ads.texts.badge)
         v.headline.text = ad.headline
         if (ad.body.isNullOrBlank()) v.body.visibility = View.GONE else v.body.text = ad.body
-        ad.icon?.drawable?.let { v.icon.setImageDrawable(it) } ?: run { v.icon.visibility = View.GONE }
+        // the SDK usually brings the icon loaded; only its address: load it here. Neither: the icon goes, without a hole
+        ad.icon?.drawable?.let { v.icon.setImageDrawable(it) } ?: MoreApps.loadImage(v.icon, ad.icon?.uri?.toString().orEmpty())
         if (ad.callToAction.isNullOrBlank()) v.cta.visibility = View.INVISIBLE else v.cta.text = ad.callToAction
         v.root.headlineView = v.headline
         v.root.bodyView = v.body

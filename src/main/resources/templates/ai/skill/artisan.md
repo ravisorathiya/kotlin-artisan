@@ -15,7 +15,8 @@ the message? Run `artisan prompt <screen>` first and read what it prints: it cos
 **Connected**: where to start, its commands, its check, and the skills next to it.
 
 Run `artisan <command>` with a value left out to have it ask. When the output
-goes to an agent it prints compact tab-separated rows (`== Title ==`, a header line, the rows).
+goes to an agent it prints compact tab-separated rows (`== Title ==`, a header line, the rows). To read it with code, add `--json` to a
+`list:` or `check:` command, `about`, `status`, `config:show` or `route:list`: `{"command", "error", "tables": [{"title", "rows"}], "notes"}`.
 
 ## 1. Generate, don't hand-write
 
@@ -32,6 +33,7 @@ goes to an agent it prints compact tab-separated rows (`== Title ==`, a header l
 | The ads module (every format, More Apps fallback) | `artisan make:ads` | one line per placement in `AdPlacements.kt` |
 | Every language with every string | `artisan make:lang [codes]` | |
 | The `:ai` agent workspace (plans, events sheet, skills) | `artisan make:ai` | |
+| The edge cases of this kind of app (phone calls), on top of the common ones | `artisan make:cases phone_call` | edge-cases |
 
 Re-running a generator **updates** the files artisan owns and never overwrites the ones the app owns
 (`AdsConstant` values, `AdPlacements.kt`, `Routes.kt`, `Bootstrap.kt`, `app_colors.xml`). So after an artisan update,
@@ -49,10 +51,11 @@ checks below keep it honest.
 | One screen before you work on it: its files, route, events, ads, the skills for it | `artisan prompt <screen>` |
 | Every screen: module, route, layout, ViewModel, events, ads, the screens it opens | `artisan list:screens` |
 | The module graph: what each uses, what uses it, circles | `artisan list:modules` |
-| What the container binds, and its provider | `artisan list:bindings` |
+| What the container binds, its provider, and who asks for it | `artisan list:bindings` |
 | Every ad placement and where it shows; every Remote Config key | `artisan list:placements`, `artisan list:keys` |
 | Every route, the Activity it opens and its module | `artisan route:list` |
 | Every screen pipe, its setting and the screens that set it | `artisan list:pipes` |
+| The edge cases of what you build, by area or by words | `artisan list:cases search` |
 | The feature flags and the phone's overrides | `artisan config:show features`, `artisan app:flag` |
 
 Read these instead of guessing from memory: they read the code each time. In an app you don't know, start with
@@ -69,6 +72,7 @@ Read these instead of guessing from memory: they read the code each time. In an 
 | How to fix them: file, line, old and new code, what to ask the developer | `artisan prompt <area or issue>`, or `artisan prompt all` |
 | Every string translated in every language | `artisan check:strings` |
 | Every `firebaseEvent` documented in the events table, and the sheet current | `artisan check:events` |
+| The skills still match the code: commands, files and classes they name | `artisan check:skills` |
 | What's staged (strings, events, links, assets) | `artisan check:staged` |
 | Broken links in Markdown, unused assets | `artisan check:links`, `artisan check:assets` |
 | Java, SDK, adb, phone and project health | `artisan doctor` |
@@ -87,7 +91,7 @@ screenshot, `app:dark on|off`, `app:lang <code>`, `app:font <scale>` and `app:ro
 - `artisan self:update` installs the latest artisan. Before a generator, artisan offers to update first.
 - `artisan project:update` then moves this project to it: every module artisan made, the workspace and the skills. The
   installed skill `artisan-project-update` has what changed since this project's version and how to finish.
-- `artisan install:skills` refreshes these agent skills (after an update, or when a new module came in).
+- `artisan install:skills` refreshes these agent skills and artisan's part of `CLAUDE.md` and `AGENTS.md` (after an update, or when a new module came in).
 
 ## Checklist
 

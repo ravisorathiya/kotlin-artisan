@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/workspace/skills.md a5c87ff73640 -->
+  <!-- written by site/pages.js from content/workspace/skills.md f009d25a6c01 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android skills for AI coding agents · kotlin-artisan</title>
@@ -81,6 +81,7 @@ Use this when the developer says &quot;wire &lt;ad&gt; in &lt;screen&gt;&quot;
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">.claude/skills/artisan-wire-ad/SKILL.md  Claude Code
 .agents/skills/artisan-wire-ad/SKILL.md  Codex, others
 AGENTS.md                                + the list of skills
+CLAUDE.md                                what artisan is
 .cursor/rules/artisan-wire-ad.mdc        Cursor
 
 One skill, three places: each agent reads the folder it knows.</code></pre></div></div><h3 id="4-your-agent-uses-it">4. Your agent uses it</h3><p>Ask in plain words. The agent picks the skill and follows artisan&#39;s conventions, step by step.</p>
@@ -117,8 +118,11 @@ agent  event.md         editor_native_* events</code></pre></div></div><h3 id="5
 </div>
 </div>
 
+<h2 id="it-knows-what-artisan-is">It knows what artisan is</h2><p>Say &quot;artisan&quot; to an agent in a new chat, and it may think of Laravel. Not in your project: <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> writes a short part in <code>CLAUDE.md</code> and
+<code>AGENTS.md</code>, the files an agent reads first. It says that artisan made this app, to look for a command first, to read the
+<a href="/kotlin-artisan/commands/checks/">edge cases</a> before it builds, and to keep the plans itself. What you wrote in those files stays.</p>
 <h2 id="run-it">Run it</h2><p>You can also install them yourself, for one agent or for all:</p>
-<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan install:skills                  # every agent, the skills for what this project hasartisan install:skills --agent claude   # Claude Code onlyartisan install:skills --all            # every skill, even for modules not added yet</code></pre></div></div><p>You don&#39;t have to remember it: <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a>, <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a>, <a class="term" href="/kotlin-artisan/integrations/firebase/"><code>make:firebase</code></a>, <a class="term" href="/kotlin-artisan/basics/network/"><code>make:network</code></a>, <a class="term" href="/kotlin-artisan/basics/database/"><code>make:database</code></a> and <a class="term" href="/kotlin-artisan/workspace/ai/"><code>make:ai</code></a> refresh the skills they bring, and
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan install:skills                  # every agent, the skills for what this project hasartisan install:skills --agent claude   # Claude Code onlyartisan install:skills --all            # every skill, even for modules not added yet</code></pre></div></div><p>You don&#39;t have to remember it: <code>make:app</code>, <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a>, <a class="term" href="/kotlin-artisan/integrations/firebase/"><code>make:firebase</code></a>, <a class="term" href="/kotlin-artisan/basics/network/"><code>make:network</code></a>, <a class="term" href="/kotlin-artisan/basics/database/"><code>make:database</code></a> and <a class="term" href="/kotlin-artisan/workspace/ai/"><code>make:ai</code></a> refresh the skills they bring, and
 artisan asks <strong>Update first?</strong> before a generator when a newer release is out.</p>
 <h2 id="which-skill-when">Which skill when</h2><p>You don&#39;t pick a skill: the agent does, from the task. But it&#39;s good to know what it has:</p>
 <div class="table-wrap is-wide"><table>
@@ -133,6 +137,11 @@ artisan asks <strong>Update first?</strong> before a generator when a newer rele
 <td><code>artisan</code></td>
 <td>The commands that generate and check the app</td>
 <td>Always</td>
+</tr>
+<tr>
+<td><code>edge-cases</code></td>
+<td>The cases to get right before a feature is built, by area</td>
+<td>The <code>:ai</code> workspace</td>
 </tr>
 <tr>
 <td><code>project-update</code></td>
@@ -192,7 +201,7 @@ artisan asks <strong>Update first?</strong> before a generator when a newer rele
 <tbody><tr>
 <td>Claude Code</td>
 <td><code>.<wbr>claude/<wbr>skills/<wbr>artisan-&lt;name&gt;/<wbr>SKILL.<wbr>md</code></td>
-<td></td>
+<td>The same block in <code>CLAUDE.<wbr>md</code>, without the list</td>
 </tr>
 <tr>
 <td>Codex and other <code>AGENTS.<wbr>md</code> agents</td>
@@ -212,11 +221,12 @@ artisan asks <strong>Update first?</strong> before a generator when a newer rele
 <li>Merge the two, then delete the <code>.new</code>.</li>
 </ol>
 <p>Each skill carries a managed marker with a hash of its text. That is how artisan tells an untouched file from one you changed.</p>
+<p>After you rename something, <code>artisan check:skills</code> finds the skills that still use the old name.</p>
 <h2 id="teach-it-your-rule">Teach it your rule</h2><p>Open a skill and add your team&#39;s rule under the artisan text, for example &quot;our screens always log <code>_on_resume</code>&quot;. On the next
 run, artisan keeps your edit and shows the new artisan text as <code>.new</code>, so nothing you wrote is lost.</p>
 <div class="custom-block info"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">Remove it</p>
 
-<p><a class="term" href="/kotlin-artisan/commands/tools/#remove-what-artisan-made"><code>artisan purge skills</code></a> removes what <code>install:skills</code> wrote and leaves the rest of <code>AGENTS.md</code> alone.</p>
+<p><a class="term" href="/kotlin-artisan/commands/tools/#remove-what-artisan-made"><code>artisan purge skills</code></a> removes what <code>install:skills</code> wrote and leaves the rest of <code>CLAUDE.md</code> and <code>AGENTS.md</code> alone.</p>
 </div></div>
 
 

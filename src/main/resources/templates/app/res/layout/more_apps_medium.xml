@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?><!-- App override of :core:integration:ads more_apps_medium (same name and ids win over the managed module file). -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layoutDirection="ltr"
+    android:layoutDirection="@integer/ads_direction"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:orientation="vertical"
     tools:viewBindingIgnore="true">
 
     <LinearLayout
@@ -111,6 +112,14 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
+        <!-- the module's MoreAppsMediumBinding requires ads_more_image; the 130dp design shows no image -->
+        <ImageView
+            android:id="@+id/ads_more_image"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:contentDescription="@null"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/ads_more_install"
             android:layout_width="match_parent"
@@ -130,4 +139,4 @@
             android:textStyle="bold"
             tools:text="Install" />
     </LinearLayout>
-</FrameLayout>
+</LinearLayout>

@@ -6,6 +6,7 @@
     android:layout_height="wrap_content">
 
     <LinearLayout
+        android:layoutDirection="@integer/ads_direction"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/ads_card"
@@ -18,7 +19,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingRight="20dp"
+            tools:ignore="RtlHardcoded">
 
             <View
                 android:layout_width="44dp"

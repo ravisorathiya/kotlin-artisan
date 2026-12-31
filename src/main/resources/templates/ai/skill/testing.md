@@ -63,6 +63,8 @@ is fine: it is logging, and does nothing in a test.
 | Data (repository) | a fake DAO and a fake API | no internet, timeout, server error, empty answer, broken answer |
 | Screen (ViewModel) | `ScreenRule` and the fake repository | loading, empty, error then retry, double tap, rotation, restored, a late answer |
 
+The workspace has these by area, from real apps: `artisan list:cases search` ([edge_cases.md](edge_cases.md)). A test for one has its ID in the name.
+
 Not worth a test: that `copy()` copies, layouts, ads, analytics.
 
 ## Checklist
@@ -88,4 +90,4 @@ Not worth a test: that `copy()` copies, layouts, ads, analytics.
 | Start from | `artisan prompt <screen> "..."` |
 | Commands | `artisan test <feature>`, `artisan prompt tests`, `artisan make:feature <name> --layers`, `artisan list:screens` |
 | Prove it | `artisan test` |
-| Next to it | [feature.md](feature.md), [container.md](container.md) |
+| Next to it | [edge_cases.md](edge_cases.md), [feature.md](feature.md), [container.md](container.md) |

@@ -19,6 +19,7 @@ Written by agents for agents: it doesn't need polish, but it must be accurate, s
 | `core/integration/firebase/` (a Gradle module) | All of Firebase: `firebaseEvent`, remote keys in `AdsConstant`, Crashlytics, push, Timber. Not part of `:ai` | `make:firebase`, `event:box`, `app:logcat RemoteConfigAudit` |
 | `core/integration/ads/` (a Gradle module) | Every ad: banner, native, interstitial, app open, splash, More Apps fallback. Not part of `:ai` | `make:ads` |
 | [`skill/`](#skill) | Reusable how-tos: the workflow itself, logging, permission flow, analytics events, crash hardening | `make:firebase`, `make:ads` |
+| [`test/`](#test) | `test_cases.md`: the index of the edge cases and the rules of a test run · `cases/<area>.md`: the cases · `cases/app.md`: this app's own | `list:cases` |
 | [`scripts/`](#scripts) | Helper scripts agents run (resource variants, bulk edits, checks) | |
 | `dashboard/` | The app on one page: screens, modules, ads, events, what to fix. Generated and git-ignored: never edit it | `app:dashboard`, `check:health`, `list:screens` |
 | [`assets/`](#assets) | Screenshots, mockups, screen recordings | `app:shot`, `app:record`, `make:bug --shot` |
@@ -54,6 +55,7 @@ Before changing production code:
    - data from a server (Retrofit, `safeCall`): `skill/network.md`;
    - data on the phone (Room tables, migrations): `skill/database.md`;
    - a release APK or AAB, signing: `skill/release_build.md`;
+   - anything a user can touch, before you build it: the edge cases of its area, `skill/edge_cases.md`;
    - unit tests for a ViewModel: `skill/testing.md`;
    - a screen from a Figma design, checked on a phone: `skill/figma_screen.md`.
 5. Only then change code. Search for an existing implementation, utility or earlier fix first — extend, don't duplicate.
@@ -141,6 +143,17 @@ create folders ahead of time. The developer may rename, move, add or remove fold
   `:core:platform:bootstrap`): which call to use for what, and the start in `boot/` (`App.kt` is one line, `Bootstrap.inject(this)`).
 - `wire_ad.md`: placing an ad in a screen, step by step (keys, the `AdPlacements` line, the slot, the call).
 - Add a skill when the same kind of task comes up a second time. Update it when the code it describes changes.
+
+### test
+
+**What goes here:** the edge cases an Android app should get right, and the last test run.
+
+- **`test_cases.md`**: the index of the areas, the status values, and the rules and order of a run on a phone.
+- **`cases/<area>.md`**: the `TC-` cases of one area, for any app. They come from artisan: don't change them.
+- **`cases/apps/<kind>.md`**: the cases of one kind of app (phone calls), only when this app is one: `artisan make:cases <kind>`.
+- **`cases/app.md`**: this app's own cases, `APP-001` and up. Add one for each bug that no other case covers.
+- Before you build something a user can touch, read its area: `artisan list:cases <words>`. [skill/edge_cases.md](skill/edge_cases.md) has the way to cover them.
+- `last_run.json` is written by `artisan test` and git-ignored.
 
 ### scripts
 
@@ -295,6 +308,8 @@ from {{PROD_LIST}} or any other production module:
 
 ### Working rules
 
+- **You keep this workspace, not the developer.** Open the plan, move its stage, tick what is done and write down bugs without being
+  asked ([skill/workflow.md](skill/workflow.md)). Only `published` waits for the developer.
 - **Smallest sensible change.** Keep the existing architecture and behaviour; don't rename or reorganise unrelated
   code, add a dependency without need, or replace working code because another way looks cleaner. If a big refactor
   is truly needed, explain why in the task.

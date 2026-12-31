@@ -72,6 +72,23 @@ Module  de  fr  hi
 
 That's about half the size, never truncated, and ready for `cut -f2` or `awk -F'\t'`. Force it either way with `--plain` / `--table`, or `ARTISAN_PLAIN=1` / `ARTISAN_PLAIN=0`.
 
+### JSON, to read it with code
+
+Add `--json` to a `list:` or `check:` command, or to `about`, `status`, `stats`, `version`, `config:show` and `route:list`:
+
+```sh
+artisan list:bindings --json
+```
+
+```json
+{"command": "list:bindings", "error": null,
+ "tables": [{"title": "Container bindings", "rows": [{"type": "PhotoRepository", "made_by": "PhotoRepositoryImpl(get())", "when": "once"}]}],
+ "notes": ["1 binding. Ask for one with Container.get(), or by inject() in an Activity."]}
+```
+
+A row's keys are the table's headers, and every value is text. When something goes wrong, `error` says what and the exit code is 1.
+It never asks a question, and a command that changes something doesn't take it.
+
 ## From here
 
 Your hands are ready. Now build something with them: [Build PhotoCraft](#/build/), one app, five short steps.

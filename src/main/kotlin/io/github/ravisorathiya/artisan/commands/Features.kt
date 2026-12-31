@@ -819,6 +819,7 @@ internal fun registerFeatures() {
         if (routesFile(p) != null) Ui.say("Open it from any module: ${openExample(n.route, needsOption(ctx))}", Tone.OK)
         else Ui.say("Open it: start<${n.pascal}Activity>()", Tone.OK)
         Ui.say("Its tests came with it: artisan test ${n.kebab}", Tone.OK)
+        sayCasesFor(p, n.pascal)
         Ui.say("  Sync Gradle in Android Studio. Its texts are in English in every language folder: translate them there.", Tone.DIM)
         suggestPrompt("${n.kebab} \"what it should do\"")
     }
@@ -845,6 +846,7 @@ internal fun registerFeatures() {
         if (ctx.has("--route") && routesFile(p) != null) Ui.say("Open it from any module: ${openExample(n.route, needsOption(ctx))}", Tone.OK)
         else Ui.say("Open it from $module: start<${n.pascal}Activity>()", Tone.OK)
         Ui.say("Its tests came with it: artisan test ${n.pascal}ViewModelTest", Tone.OK)
+        sayCasesFor(p, n.pascal)
         suggestPrompt("${n.kebab} \"what it should do\"")
     }
 }

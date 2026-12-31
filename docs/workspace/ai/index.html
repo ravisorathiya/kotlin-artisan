@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/workspace/ai.md 2f545081ab94 -->
+  <!-- written by site/pages.js from content/workspace/ai.md 08060850d1fc -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI agent workspace for Android · kotlin-artisan</title>
@@ -93,6 +93,10 @@ it a place to read that, and to write it down for the next one.</p>
 <td>Reusable how-tos: <code>workflow.<wbr>md</code> (plans, stages, release folders), <code>firebase_module.<wbr>md</code>, <code>ads.<wbr>md</code>, <code>logging.<wbr>md</code> (how and where to log), <code>permission.<wbr>md</code>, <code>analytics_events.<wbr>md</code>, <code>crash_hardening.<wbr>md</code>, <code>r8_keep.<wbr>md</code> (<code>@Keep</code> on classes read by reflection), <code>remote_keys.<wbr>md</code> (Remote Config values that can&#39;t break the app), <code>dependency_update.<wbr>md</code>, <code>upgrade.<wbr>md</code> (AGP, Kotlin, targetSdk), <code>release_build.<wbr>md</code>, <code>testing.<wbr>md</code> (ViewModel tests)</td>
 </tr>
 <tr>
+<td><code>test/<wbr></code></td>
+<td>207 edge cases for any app, by area (<code>list:cases</code>), the ones of your kind of app (<code>make:cases phone_call</code>), and <code>cases/<wbr>app.<wbr>md</code> for the ones only your app has</td>
+</tr>
+<tr>
 <td><code>scripts/<wbr></code></td>
 <td>Helper scripts agents run (rules in its README; <code>recolor.<wbr>py</code> makes theme image variants)</td>
 </tr>
@@ -106,7 +110,10 @@ it a place to read that, and to write it down for the next one.</p>
 <h3 id="start-from-the-readme">Start from the README</h3><p>The workspace README tells an agent where everything is, what to read first, and how to log its work.</p>
 <h3 id="follow-a-skill">Follow a skill</h3><p>The skills an agent reads, and how they reach Claude Code, Codex and Cursor, are on <a href="/kotlin-artisan/workspace/skills/">Agent Skills</a>.</p>
 <p>When the task touches Firebase, ads, permissions or events, the matching <code>skill/*.md</code> explains how this project does it. An agent doesn&#39;t have to rediscover it.</p>
-<h3 id="record-the-work">Record the work</h3><p>Bugs go to the current <code>phase_N.md</code> (<a class="term" href="/kotlin-artisan/recipes/qa/"><code>make:bug</code></a>), plans to <code>plan/</code> (<code>make:plan</code>), and events to <a class="term" href="/kotlin-artisan/integrations/events/"><code>event.md</code></a> (<a class="term" href="/kotlin-artisan/integrations/events/#keep-them-in-sync"><code>check:events</code></a> keeps it honest). A plan&#39;s stage is written once, in the plan: <code>plan:set &lt;plan&gt; &lt;stage&gt;</code> updates the tables in the release overview and <code>MASTER_OVERVIEW.md</code>, so an agent never edits the same status in three files. The next session, human or agent, starts from there.</p>
+<h3 id="know-the-edge-cases">Know the edge cases</h3><p>Before it builds a search, a bottom sheet or anything that needs internet, the agent reads that area in <code>test/cases/</code>. A bug no case covers becomes a new
+case in <code>cases/app.md</code>, so the app gets harder to break as it grows.</p>
+<h3 id="record-the-work">Record the work</h3><p>You don&#39;t do this part. The agent opens the plan, moves its stage and writes down the bugs without being asked. Only <code>published</code> waits for your word.</p>
+<p>Bugs go to the current <code>phase_N.md</code> (<a class="term" href="/kotlin-artisan/recipes/qa/"><code>make:bug</code></a>), plans to <code>plan/</code> (<code>make:plan</code>), and events to <a class="term" href="/kotlin-artisan/integrations/events/"><code>event.md</code></a> (<a class="term" href="/kotlin-artisan/integrations/events/#keep-them-in-sync"><code>check:events</code></a> keeps it honest). A plan&#39;s stage is written once, in the plan: <code>plan:set &lt;plan&gt; &lt;stage&gt;</code> updates the tables in the release overview and <code>MASTER_OVERVIEW.md</code>, so an agent never edits the same status in three files. The next session, human or agent, starts from there.</p>
 </div>
 
 
@@ -114,7 +121,7 @@ it a place to read that, and to write it down for the next one.</p>
 <h2 id="keeping-it-current">Keeping it current</h2><p>A workspace that&#39;s out of date is worse than none. These commands keep it true:</p>
 <div class="cmd-list"><div class="cmd-row"><div class="cmd-about"><p>Adds only the missing skills, scripts and sheet</p><div class="cmd-opts"><span class="cmd-opt is-needed">on</span><span class="cmd-opt is-needed">an</span><span class="cmd-opt is-needed">existing</span><span class="cmd-opt is-needed">workspace</span></div></div><div class="cmd-side"></div></div><div class="cmd-row"><div class="cmd-about"><p>Also brings existing skills up to date</p><div class="cmd-opts"><span class="cmd-opt is-needed">--refresh-skills</span></div></div><div class="cmd-side"><a class="cmd-guide" href="/kotlin-artisan/workspace/ai/">Guide</a></div></div><div class="cmd-row"><div class="cmd-about"><p>Add or update their own skill files</p><div class="cmd-opts"><span class="cmd-opt is-needed">`make:ads</span></div></div><div class="cmd-side"></div></div><div class="cmd-row"><div class="cmd-about"><p>A plan&#39;s stage, and the plan tables in the release overview and <code>MASTER_OVERVIEW.md</code></p><div class="cmd-opts"><span class="cmd-opt is-needed">&lt;plan&gt;</span><span class="cmd-opt is-needed">&lt;stage&gt;</span></div></div><div class="cmd-side"></div></div><div class="cmd-row"><div class="cmd-about"><p>Just the plan tables</p><p class="cmd-more">(adds them to an older workspace on the first run)</p></div><div class="cmd-side"></div></div></div><p>A skill you edited is never overwritten: the new version goes next to it as <code>.new</code>.</p>
 <h3 id="in-the-agents-own-folders">In the agents&#39; own folders</h3><p><code>artisan install:skills</code> copies the skills for what the project has (plus an <code>artisan</code> skill on the commands) into
-<code>.claude/skills/</code>, <code>.agents/skills/</code> with a list in <code>AGENTS.md</code>, and <code>.cursor/rules/</code>, so Claude Code, Codex and
+<code>.claude/skills/</code>, <code>.agents/skills/</code> and <code>.cursor/rules/</code>, and adds its part to <code>CLAUDE.md</code> and <code>AGENTS.md</code>, so Claude Code, Codex and
 Cursor load the right one without being pointed at <code>ai/</code>. It works without the <code>:ai</code> module too. See
 <a href="/kotlin-artisan/commands/tools/">install:skills</a>.</p>
 <div class="custom-block tip"><span class="cb-ic"></span><div class="cb-in"><p class="custom-block-title">Output made for agents</p>

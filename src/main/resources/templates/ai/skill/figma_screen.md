@@ -245,7 +245,7 @@ val Title = TextStyle(
 @Preview(widthDp = 393, heightDp = 852, showBackground = true)
 @Preview(widthDp = 393, heightDp = 852, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun SettingsScreenPreview() = SettingsScreen(state = SettingsState.sample, onEvent = {})
+private fun ProfileScreenPreview() = ProfileScreen(state = ProfileState.sample, onEvent = {})
 ```
 
 **Modifier order is layout.** `padding` then `background` pads outside the fill, `background` then `padding` inside

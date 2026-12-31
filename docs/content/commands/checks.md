@@ -175,13 +175,65 @@ Five lists, each read from the code when you ask:
 ```sh
 artisan list:screens        # every Activity: module, route, layout, ViewModel, events, ads, the screens it opens
 artisan list:modules        # what each module uses, what uses it, its size
-artisan list:bindings       # what the container binds, and the provider that does it
+artisan list:bindings       # what the container binds, its provider, and who asks for it
 artisan list:placements     # every line of AdPlacements.kt, and where it's shown
 artisan list:keys           # every Remote Config key: default, test and live value
 ```
 
-They point at what doesn't fit: modules that depend on each other in a circle, a provider missing from `Providers.kt`, a placement shown
-nowhere, a live ad id nobody filled in.
+They point at what doesn't fit: modules that depend on each other in a circle, a provider missing from `Providers.kt`, a screen that asks the
+container for something nobody binds, a placement shown nowhere, a live ad id nobody filled in.
+
+## list:cases
+
+You built a search. It works, until someone types fast, turns the phone, or presses Back with the keyboard open. Real apps got these
+wrong before yours, so a new app comes with **207 edge cases** that fit any app, sorted by area:
+
+```sh
+artisan list:cases                  # the areas, and how many cases each has
+artisan list:cases search           # one area, and the cases elsewhere that name it
+artisan list:cases "theme change"   # by words
+artisan list:cases TC-107           # one case in full: steps, and what should happen
+```
+
+They are in the [`:ai` workspace](#/workspace/ai), in `test/cases/`. Your agent reads the ones that fit before it builds a feature, and
+`artisan prompt` names their files. A bug only your app had goes in `cases/app.md`: artisan never overwrites that one.
+
+### Common, or only for your kind of app
+
+Every app has a search, a list or a dialog. Only some have an incoming call. So the cases come in three groups:
+
+| Group | Example | Where | Who adds it |
+|---|---|---|---|
+| **Every app** | Back closes the keyboard, then the search | `test/cases/search.md` | `make:app`, always |
+| **Your kind of app** | The caller hangs up while it rings | `test/cases/apps/phone_call.md` | `artisan make:cases phone_call` |
+| **Only your app** | The bug you fixed last week | `test/cases/app.md` | You and your agent |
+
+A kind's file also says which common cases change. Back opens the exit dialog in most apps, and never on a call screen.
+
+A case is something to get right, not a test that ran. `artisan test` says what passed.
+
+## make:cases
+
+You build a phone app, so the common cases aren't enough:
+
+```sh
+artisan make:cases               # asks what kind of app it is
+artisan make:cases phone_call    # 31 cases: ringing on a locked phone, two SIMs, a private number, a second call...
+```
+
+From then on `list:cases`, `artisan prompt` and your agent know them. An app whose manifest already asks for call permissions gets the set by itself with
+`make:ai` or `project:update`. No set for your kind of app yet? Write your own file in `test/cases/apps/`, in the same layout: artisan lists it and leaves it alone.
+
+## check:skills
+
+Your agent does what a skill says, also when the code has moved on. After you rename a class or edit a skill, ask:
+
+```sh
+artisan check:skills
+```
+
+It lists the commands, files and classes a skill names that aren't there, with the line, and the skills that came from another artisan version.
+In artisan's own text it leaves the made-up examples alone (`Routes.EDITOR`). In the lines you added, every file and screen has to exist.
 
 ## Translations
 

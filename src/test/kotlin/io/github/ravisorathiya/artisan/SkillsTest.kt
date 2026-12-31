@@ -122,13 +122,41 @@ class SkillsTest {
     }
 
     @Test
+    fun `CLAUDE md and AGENTS md say this is an artisan project, and your own text stays`() {
+        val mine = "# Our app\n\nUse tabs.\n"
+        val claude = File(tmp, "CLAUDE.md").apply { writeText(mine) }
+        val p = project(":app")
+        installSkills(p, skillsFor(p), SkillAgent.entries)
+        for (f in listOf(claude, File(tmp, "AGENTS.md"))) assertTrue("not Laravel's `php artisan`" in f.readText(), f.name)
+        assertTrue(claude.readText().startsWith(mine.trimEnd()))
+        assertFalse("SKILL.md`:" in claude.readText(), "Claude Code finds its skills by itself")
+        assertFalse("keep the workflow" in claude.readText(), "no workspace, no workflow rules")
+
+        val all = agentsBlock(AGENT_SKILLS)
+        assertTrue("You keep the workflow, not the developer" in all && "artisan list:cases <area>" in all)
+
+        val purge = planPurgeRun(p, listOf("skills"))
+        assertEquals(mine, purge.texts[claude])
+        assertTrue(File(tmp, "AGENTS.md") in purge.plans.single().delete)
+    }
+
+    @Test
+    fun `a CLAUDE md that reads AGENTS md is left alone`() {
+        val claude = File(tmp, "CLAUDE.md").apply { writeText("@AGENTS.md\n") }
+        val p = project(":app")
+        installSkills(p, skillsFor(p), SkillAgent.entries)
+        assertEquals("@AGENTS.md\n", claude.readText())
+        assertTrue(AGENTS_BLOCK_START in File(tmp, "AGENTS.md").readText())
+    }
+
+    @Test
     fun `purge skills deletes the installed skills and only artisan's part of AGENTS md`() {
         val p = project(":app")
         File(tmp, "AGENTS.md").writeText("# Our agents\n\nUse tabs.\n")
         installSkills(p, skillsFor(p), SkillAgent.entries)
         val run = planPurgeRun(p, listOf("skills"))
         val plan = run.plans.single()
-        assertEquals(installedSkillFiles(tmp).toSet(), plan.delete.toSet())
+        assertEquals(installedSkillFiles(tmp).toSet() + File(tmp, "CLAUDE.md"), plan.delete.toSet())
         assertEquals("# Our agents\n\nUse tabs.\n", run.texts[File(tmp, "AGENTS.md")])
     }
 

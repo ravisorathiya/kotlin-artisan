@@ -40,6 +40,7 @@ Every kind of note has one folder, so neither you nor the agent has to search:
 | `event/event.md` | Every `firebaseEvent(...)` call, pre-filled from the app, one table per screen |
 | `event/event_sheet.xlsx` | The same events as a sheet for product and QA. Generated, never edited by hand |
 | `skill/` | Reusable how-tos: `workflow.md` (plans, stages, release folders), `firebase_module.md`, `ads.md`, `logging.md` (how and where to log), `permission.md`, `analytics_events.md`, `crash_hardening.md`, `r8_keep.md` (`@Keep` on classes read by reflection), `remote_keys.md` (Remote Config values that can't break the app), `dependency_update.md`, `upgrade.md` (AGP, Kotlin, targetSdk), `release_build.md`, `testing.md` (ViewModel tests) |
+| `test/` | 207 edge cases for any app, by area (`list:cases`), the ones of your kind of app (`make:cases phone_call`), and `cases/app.md` for the ones only your app has |
 | `scripts/` | Helper scripts agents run (rules in its README; `recolor.py` makes theme image variants) |
 | `assets/` | Screenshots and recordings (`app:shot`, `app:record`), and `remote_config.json`: every Remote Config key with its default, rewritten by each build, to publish in the console. Don't edit it by hand |
 
@@ -56,7 +57,14 @@ The skills an agent reads, and how they reach Claude Code, Codex and Cursor, are
 
 When the task touches Firebase, ads, permissions or events, the matching `skill/*.md` explains how this project does it. An agent doesn't have to rediscover it.
 
+### Know the edge cases
+
+Before it builds a search, a bottom sheet or anything that needs internet, the agent reads that area in `test/cases/`. A bug no case covers becomes a new
+case in `cases/app.md`, so the app gets harder to break as it grows.
+
 ### Record the work
+
+You don't do this part. The agent opens the plan, moves its stage and writes down the bugs without being asked. Only `published` waits for your word.
 
 Bugs go to the current `phase_N.md` (`make:bug`), plans to `plan/` (`make:plan`), and events to `event.md` (`check:events` keeps it honest). A plan's stage is written once, in the plan: `plan:set <plan> <stage>` updates the tables in the release overview and `MASTER_OVERVIEW.md`, so an agent never edits the same status in three files. The next session, human or agent, starts from there.
 :::
@@ -80,7 +88,7 @@ A skill you edited is never overwritten: the new version goes next to it as `.ne
 ### In the agents' own folders
 
 `artisan install:skills` copies the skills for what the project has (plus an `artisan` skill on the commands) into
-`.claude/skills/`, `.agents/skills/` with a list in `AGENTS.md`, and `.cursor/rules/`, so Claude Code, Codex and
+`.claude/skills/`, `.agents/skills/` and `.cursor/rules/`, and adds its part to `CLAUDE.md` and `AGENTS.md`, so Claude Code, Codex and
 Cursor load the right one without being pointed at `ai/`. It works without the `:ai` module too. See
 [install:skills](#/commands/tools).
 

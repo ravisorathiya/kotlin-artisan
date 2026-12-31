@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?><!-- App override of :core:integration:ads more_apps_full (same name and ids win over the managed module file). -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layoutDirection="ltr"
+    android:layoutDirection="@integer/ads_direction"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:orientation="vertical"
     tools:viewBindingIgnore="true">
 
     <LinearLayout
@@ -137,4 +138,4 @@
             android:textStyle="bold"
             tools:text="Install" />
     </LinearLayout>
-</FrameLayout>
+</LinearLayout>

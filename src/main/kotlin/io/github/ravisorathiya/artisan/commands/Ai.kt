@@ -17,11 +17,11 @@ fun registerAi() {
 internal val AI_TEMPLATE_FILES = listOf(
     "skill/README.md", "skill/artisan.md", "skill/app_map.md", "skill/feature.md", "skill/firebase_module.md", "skill/ads.md", "skill/bootstrap.md", "skill/new_battery.md", "skill/wire_ad.md", "skill/theme.md", "skill/logging.md", "skill/permission.md", "skill/analytics_events.md", "skill/crash_hardening.md", "skill/workflow.md",
     "skill/r8_keep.md", "skill/remote_keys.md", "skill/dependency_update.md", "skill/upgrade.md", "skill/release_build.md", "skill/testing.md", "skill/network.md", "skill/database.md", "skill/navigation.md",
-    "skill/screen_pipeline.md", "skill/flags.md", "skill/container.md", "skill/figma_screen.md",
+    "skill/screen_pipeline.md", "skill/flags.md", "skill/container.md", "skill/figma_screen.md", "skill/edge_cases.md",
     "scripts/README.md", "scripts/recolor.py", "scripts/figma_compare.py",
-)
+) + CASE_FILES
 
-private fun aiTemplate(path: String): String =
+internal fun aiTemplate(path: String): String =
     object {}.javaClass.getResource("/templates/ai/$path")?.readText()?.replace("\r\n", "\n")
         ?: throw CliError("Template ai/$path missing from the artisan install.")
 
@@ -96,13 +96,14 @@ internal fun refreshAiTemplates(ws: File, paths: List<String> = AI_TEMPLATE_FILE
 internal fun upgradeAi(p: Project, ws: File): Pair<List<File>, List<File>> {
     val added = mutableListOf<File>()
     val kept = mutableListOf<File>()
-    for (path in AI_TEMPLATE_FILES) {
+    for (path in workspaceFiles(p, ws)) {
         val f = File(ws, path)
         if (f.exists()) { kept += f; continue }
         f.parentFile.mkdirs()
         f.writeText(aiTemplateFile(path), Charsets.UTF_8)
         added += f
     }
+    if (ensureAppCases(ws)?.let { added += it } == null) kept += File(ws, APP_CASES)
     val doc = File(ws, "event/event.md")
     if (doc.isFile) {
         val sheet = eventSheetFile(doc)
@@ -121,7 +122,8 @@ private fun makeAi(ctx: Ctx) {
             ?: File(p.root, Project.AI_WORKSPACE).takeIf { it.isDirectory }
             ?: throw CliError("${p.rel(module)}/ exists but has no ${Project.AI_WORKSPACE}/ workspace.")
         if (ctx.has("--refresh-skills")) {
-            val r = refreshAiTemplates(ws)
+            val r = refreshAiTemplates(ws, workspaceFiles(p, ws))
+            ensureAppCases(ws)
             Ui.table("Refresh ${p.rel(ws)}", listOf("File", "State"),
                 r.updated.map { Row(listOf(p.rel(it), "updated (you hadn't changed it)"), colors = listOf(null, Tone.OK)) } +
                     r.added.map { Row(listOf(p.rel(it), "added"), colors = listOf(null, Tone.OK)) } +
@@ -152,6 +154,7 @@ private fun makeAi(ctx: Ctx) {
     if (events != null) Ui.say("  event.md: ${events.values.sumOf { it.size }} firebaseEvent name(s) from ${events.size} file(s), descriptions to fill in", Tone.DIM)
     else Ui.say("  event.md: no firebaseEvent calls found, an empty table is ready for the first one", Tone.DIM)
     Ui.say("  skill/: Firebase, ads, logging, permission flow, analytics events, crash hardening. scripts/: helper scripts", Tone.DIM)
+    Ui.say("  test/: ${caseFiles(null).sumOf { it.cases.size }} edge cases every app needs, by area (artisan list:cases). Your kind of app may have its own: artisan make:cases", Tone.DIM)
     Ui.say("  event_sheet.xlsx: generated from event.md (check:events, event:sheet and the git hook rebuild it)", Tone.DIM)
     Ui.say("  plan/: artisan make:plan <name> for a plan file, artisan make:bundle <feature> --since <tag> for a re-apply bundle", Tone.DIM)
     val notes = Project.find(p.root)?.notes
@@ -197,7 +200,8 @@ internal fun scaffoldAi(p: Project, version: String, events: Map<String, List<St
     write("$ws/plan/MASTER_OVERVIEW.md", planIndexDoc(p))
     write("$ws/workflow/$version/overview.md", aiOverview(p, version))
     write("$ws/workflow/$version/phase_1.md", phaseSkeleton(version, 1))
-    for (path in AI_TEMPLATE_FILES) write("$ws/$path", aiTemplateFile(path))
+    for (path in workspaceFiles(p, File(p.root, ws))) write("$ws/$path", aiTemplateFile(path))
+    ensureAppCases(File(p.root, ws))?.let { created += it }
     val doc = File(p.root, "$ws/event/event.md")
     writeEventSheet(doc, doc.readText(), sheetAppName(p))
     created += eventSheetFile(doc)
@@ -428,6 +432,9 @@ internal fun aiReadme(p: Project, version: String): String {
         add("│   └── <feature>/            (overview.md, reference/*.txt, apply_bundle.ps1)")
         add("├── scripts/                  (README.md rules, recolor.py, figma_compare.py, ... helper scripts)")
         add("├── skill/                    (logging.md, permission.md, analytics_events.md, crash_hardening.md)")
+        add("├── test/")
+        add("│   ├── test_cases.md         (the index of the edge cases, the rules of a test run)")
+        add("│   └── cases/                (one file per area; app.md: this app's own)")
         add("└── workflow/")
         add("    └── ${"$version/".padEnd(22)}(overview.md, phase_1.md)")
     }.joinToString("\n")

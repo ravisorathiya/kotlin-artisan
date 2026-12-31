@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/guide/terminal.md 7587eaba77bc -->
+  <!-- written by site/pages.js from content/guide/terminal.md f392f4e8d279 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tab completion, hotkeys and git hooks · kotlin-artisan</title>
@@ -110,6 +110,11 @@
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-plaintext">== check:strings ==
 Module  de  fr  hi
 :app    0   3   12</code></pre></div></div><p>That&#39;s about half the size, never truncated, and ready for <code>cut -f2</code> or <code>awk -F'\t'</code>. Force it either way with <code>--plain</code> / <code>--table</code>, or <code>ARTISAN_PLAIN=1</code> / <code>ARTISAN_PLAIN=0</code>.</p>
+<h3 id="json-to-read-it-with-code">JSON, to read it with code</h3><p>Add <code>--json</code> to a <code>list:</code> or <code>check:</code> command, or to <code>about</code>, <code>status</code>, <code>stats</code>, <code>version</code>, <a class="term" href="/kotlin-artisan/commands/checks/"><code>config:show</code></a> and <a class="term" href="/kotlin-artisan/architecture/navigation/"><code>route:list</code></a>:</p>
+<div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan list:bindings --json</code></pre></div></div><div class="code-block"><div class="code-body"><pre><code class="hljs language-json">{&quot;command&quot;: &quot;list:bindings&quot;, &quot;error&quot;: null,
+ &quot;tables&quot;: [{&quot;title&quot;: &quot;Container bindings&quot;, &quot;rows&quot;: [{&quot;type&quot;: &quot;PhotoRepository&quot;, &quot;made_by&quot;: &quot;PhotoRepositoryImpl(get())&quot;, &quot;when&quot;: &quot;once&quot;}]}],
+ &quot;notes&quot;: [&quot;1 binding. Ask for one with Container.get(), or by inject() in an Activity.&quot;]}</code></pre></div></div><p>A row&#39;s keys are the table&#39;s headers, and every value is text. When something goes wrong, <code>error</code> says what and the exit code is 1.
+It never asks a question, and a command that changes something doesn&#39;t take it.</p>
 <h2 id="from-here">From here</h2><p>Your hands are ready. Now build something with them: <a href="/kotlin-artisan/build/">Build PhotoCraft</a>, one app, five short steps.</p>
 </main>
   <nav aria-label="All pages">

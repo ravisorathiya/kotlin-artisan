@@ -1,5 +1,8 @@
 package io.github.ravisorathiya.artisan
 
+import io.github.ravisorathiya.artisan.commands.DIRECTED_ADS_LAYOUTS
+import io.github.ravisorathiya.artisan.commands.fixMoreApps
+import io.github.ravisorathiya.artisan.commands.followDirection
 import io.github.ravisorathiya.artisan.commands.ADS_EVENTS
 import io.github.ravisorathiya.artisan.commands.ADS_KEYS
 import io.github.ravisorathiya.artisan.commands.ModuleKind
@@ -281,6 +284,79 @@ class AdsModuleTest {
         assertEquals("| `lang_native_show` | a | b |\n| `main_on_create` | a | b |\n", dropEventRows(old, ::isOldAdEvent))
         val bad = badPlacementNames("val a = Placement.banner(\"seventeen_chars_x\", unit = { u })\nval b = Placement.native(\"Home\", NativeSize.BIG, unit = { u })")
         assertEquals(2, bad.size, bad.toString())
+    }
+
+    /** A layout as artisan wrote it before it followed the language. */
+    private fun hardLtr(name: String, xml: String): String {
+        val direction = "[ \\t]*android:layoutDirection=\"@integer/ads_direction\"\\n"
+        if (name.startsWith("more_apps")) return xml.replace("@integer/ads_direction", "ltr")
+        var x = xml.replace(Regex(direction), "").replace(Regex("\\n[ \\t]*tools:ignore=\"RtlHardcoded\""), "").replace(Regex("\\n[ \\t]*android:paddingRight=\"20dp\""), "")
+        x = x.replace(Regex("android:paddingLeft=\"8dp\"\\n[ \\t]*android:paddingRight=\"28dp\"\\n[ \\t]*android:paddingVertical=\"8dp\""), "android:padding=\"8dp\"")
+        x = x.replace(Regex("android:paddingLeft=\"10dp\"\\n[ \\t]*android:paddingRight=\"30dp\""), "android:paddingHorizontal=\"10dp\"")
+        // the margin the button had, after its other one
+        return if (name != "native_small") x else x.substringBefore("@+id/ads_cta") + "@+id/ads_cta" +
+            x.substringAfter("@+id/ads_cta").replaceFirst(Regex("(\\n[ \\t]*android:layout_)marginStart=\"\\d+dp\""), "$0$1marginEnd=\"20dp\"")
+    }
+
+    private fun layout(folder: String, name: String) = assertNotNull(javaClass.getResource("/templates/$folder/res/layout/$name.xml"), "$folder/$name").readText().replace("\r\n", "\n")
+
+    @Test
+    fun `every ad layout follows the language, and the corner of the i stays free`() {
+        for (folder in listOf("ads", "app")) for (name in DIRECTED_ADS_LAYOUTS) {
+            val x = layout(folder, name)
+            assertEquals(1, x.split("@integer/ads_direction").size - 1, "$folder/$name")
+            assertEquals(!name.startsWith("more_apps"), "layoutDirection=\"ltr\"" in x, "$folder/$name: only a native's root is ltr")
+            if (name.startsWith("native")) {
+                fun space(s: String) = Regex("android:paddingRight=\"(\\d+)dp\"").findAll(s).map { it.groupValues[1] }.toList()
+                assertEquals(1, space(x).size, "$folder/$name")
+                assertEquals(space(x), space(layout(folder, "shimmer_$name")), "$folder/$name and its shimmer")
+            }
+            val old = hardLtr(name, x)
+            assertTrue("ads_direction" !in old && "paddingRight" !in old, "$folder/$name")
+            assertEquals(x, followDirection(name, old), "$folder/$name from an older app")
+            assertEquals(x, followDirection(name, x), "$folder/$name twice")
+            assertEquals(x.replace("\n", "\r\n"), followDirection(name, old.replace("\n", "\r\n")), "$folder/$name keeps its line endings")
+        }
+        assertNull(followDirection("native_small", "<X android:layoutDirection=\"ltr\"><RelativeLayout /></X>"))
+    }
+
+    @Test
+    fun `an app's ad layout has the root and the views the module's binding needs`() {
+        fun root(x: String) = Regex("<([A-Za-z][\\w.]*)").find(Regex("(?s)<!--.*?-->|<\\?.*?\\?>").replace(x, ""))!!.groupValues[1]
+        for (name in DIRECTED_ADS_LAYOUTS) assertEquals(root(layout("ads", name)), root(layout("app", name)), name)
+        for (name in DIRECTED_ADS_LAYOUTS) for (id in Regex("@\\+id/\\w+").findAll(layout("ads", name)).map { it.value }) assertTrue(id in layout("app", name), "$name needs $id")
+        val medium = layout("app", "more_apps_medium")
+        val noImage = medium.replace(Regex(" *<!-- the module's MoreApps.*?-->\\n *<ImageView.*?/>\\n\\n", RegexOption.DOT_MATCHES_ALL), "")
+        assertTrue("ads_more_image" !in noImage)
+        assertEquals(medium, fixMoreApps("more_apps_medium", noImage))
+        for (size in listOf("small", "medium", "big", "full")) {
+            val x = layout("app", "more_apps_$size")
+            val old = x.replaceFirst("<LinearLayout", "<FrameLayout").replaceFirst("    android:orientation=\"vertical\"\n    tools:viewBindingIgnore", "    tools:viewBindingIgnore").trimEnd().removeSuffix("</LinearLayout>") + "</FrameLayout>\n"
+            assertEquals(x.trimEnd(), fixMoreApps("more_apps_$size", old).trimEnd(), size)
+            assertEquals(x, fixMoreApps("more_apps_$size", x), "$size twice")
+        }
+    }
+
+    @Test
+    fun `make ads brings the app's ad layouts to the language, and leaves a restyled one`() {
+        project(compose = false)
+        val q = assertNotNull(Project.find(tmp))
+        applyAnalyticsModule(q, planAnalyticsModule(q, ModuleKind.ADS.defaultPath, latest, ModuleKind.ADS))
+        val dir = "app/src/main/res/layout"
+        write("$dir/native_big.xml", hardLtr("native_big", layout("app", "native_big")))
+        val mine = "<X android:layoutDirection=\"ltr\"><RelativeLayout /></X>"
+        write("$dir/native_small.xml", mine)
+        fun refresh() = assertNotNull(Project.find(tmp)).let { refreshAdsModule(it, Module(":core:integration:ads", File(tmp, "core/integration/ads")), "com.demo.fx.ads", assertNotNull(findFirebaseModule(it)), latest) }
+        write("app/src/main/AndroidManifest.xml", "<manifest><application android:name=\".App\" /></manifest>")
+        val r = refresh()
+        assertEquals(layout("app", "native_big"), read("$dir/native_big.xml"))
+        assertEquals(mine, read("$dir/native_small.xml"))
+        assertTrue(r.notes.any { "native_small.xml" in it && "native_big" !in it }, r.notes.toString())
+        assertTrue("<integer name=\"ads_direction\">1" in read("core/integration/ads/src/main/res/values-ldrtl/ads_direction.xml"))
+        assertTrue(r.notes.any { "supportsRtl" in it }, "an app that can't mirror is told")
+        write("app/src/main/AndroidManifest.xml", "<manifest><application android:supportsRtl=\"true\" /></manifest>")
+        assertTrue(refresh().notes.none { "supportsRtl" in it })
+        assertTrue(refresh().rows.none { "right-to-left" in it.cells[1] }, "nothing the second time")
     }
 
     @Test

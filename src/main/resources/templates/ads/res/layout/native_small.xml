@@ -6,15 +6,19 @@
     android:layout_height="wrap_content">
 
     <LinearLayout
+        android:layoutDirection="@integer/ads_direction"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/ads_card"
         android:gravity="center_vertical"
         android:minHeight="60dp"
         android:orientation="horizontal"
-        android:padding="8dp"
+        android:paddingLeft="8dp"
+        android:paddingRight="28dp"
+        android:paddingVertical="8dp"
         android:tag="ads_card"
-        tools:backgroundTint="#FFF4F4F5">
+        tools:backgroundTint="#FFF4F4F5"
+        tools:ignore="RtlHardcoded">
 
         <ImageView
             android:id="@+id/ads_icon"
@@ -75,6 +79,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
+                android:textAlignment="viewStart"
                 android:tag="ads_body"
                 tools:textColor="#FF52525B"
                 android:textSize="12sp"
@@ -86,7 +91,6 @@
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:layout_marginStart="8dp"
-            android:layout_marginEnd="20dp"
             android:background="@drawable/ads_button"
             android:gravity="center"
             android:paddingHorizontal="12dp"

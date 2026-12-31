@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/commands/tools.md 339e94bd93f9 -->
+  <!-- written by site/pages.js from content/commands/tools.md 5b3ee49d5482 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Build, sign, version and clean up · kotlin-artisan</title>
@@ -157,7 +157,7 @@ Claude Code, Codex and Cursor look, for the modules the project has:</p>
 </thead>
 <tbody><tr>
 <td>Claude Code</td>
-<td><code>.<wbr>claude/<wbr>skills/<wbr>artisan-&lt;name&gt;/<wbr>SKILL.<wbr>md</code></td>
+<td><code>.<wbr>claude/<wbr>skills/<wbr>artisan-&lt;name&gt;/<wbr>SKILL.<wbr>md</code> + the <code>&lt;!-- artisan:skills --&gt;</code> block in <code>CLAUDE.<wbr>md</code></td>
 </tr>
 <tr>
 <td>Codex, other <code>AGENTS.<wbr>md</code> agents</td>
@@ -168,9 +168,11 @@ Claude Code, Codex and Cursor look, for the modules the project has:</p>
 <td><code>.<wbr>cursor/<wbr>rules/<wbr>artisan-&lt;name&gt;.<wbr>mdc</code></td>
 </tr>
 </tbody></table>
-</div><p>Which skill is for what, and how they reach your agent: <a href="/kotlin-artisan/workspace/skills/">Agent Skills</a>.</p>
+</div><p>The block tells an agent what artisan is, to look for a command first, and to read the edge cases and keep the plans by itself. The rest of both
+files is yours. A <code>CLAUDE.md</code> that already has <code>@AGENTS.md</code> is left alone. <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a> runs this for you.</p>
+<p>Which skill is for what, and how they reach your agent: <a href="/kotlin-artisan/workspace/skills/">Agent Skills</a>.</p>
 <p><code>project:update</code> refreshes them too. Unedited skills are replaced, an edited one is kept and the new text goes next to it
-as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><code>make:app</code></a>, <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a>, <a class="term" href="/kotlin-artisan/integrations/firebase/"><code>make:firebase</code></a> and <code>make:ai</code> refresh installed skills by themselves.
+as <code>.new</code>. <code>make:app</code>, <a class="term" href="/kotlin-artisan/integrations/ads/"><code>make:ads</code></a>, <a class="term" href="/kotlin-artisan/integrations/firebase/"><code>make:firebase</code></a> and <code>make:ai</code> refresh installed skills by themselves.
 <code>artisan purge skills</code> removes them.</p>
 <h2 id="remove-what-artisan-made">Remove what artisan made</h2><p>Changed your mind? What artisan wrote, it can take out again:</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan purge                       # picker of what artisan made in this projectartisan purge ads firebase          # those two (ads first: it's built on the Firebase module)artisan purge ai --dry-run          # only show what would goartisan purge skills                # the agent skills install:skills wroteartisan purge allartisan purge feature editor        # a feature make:feature wrote (its module or package, route, events)artisan purge undo                  # put back what the last purge removed</code></pre></div></div><p>Each one removes the whole setup, not only the folder:</p>
@@ -211,7 +213,7 @@ as <code>.new</code>. <a class="term" href="/kotlin-artisan/guide/first-app/"><c
 </tr>
 <tr>
 <td><code>skills</code></td>
-<td>What <code>install:skills</code> wrote: <code>.<wbr>claude/<wbr>skills/<wbr>artisan-*</code>, <code>.<wbr>agents/<wbr>skills/<wbr>artisan-*</code>, <code>.<wbr>cursor/<wbr>rules/<wbr>artisan-*.<wbr>mdc</code>, and artisan&#39;s block in <code>AGENTS.<wbr>md</code> (the rest of the file stays)</td>
+<td>What <code>install:skills</code> wrote: <code>.<wbr>claude/<wbr>skills/<wbr>artisan-*</code>, <code>.<wbr>agents/<wbr>skills/<wbr>artisan-*</code>, <code>.<wbr>cursor/<wbr>rules/<wbr>artisan-*.<wbr>mdc</code>, and artisan&#39;s block in <code>CLAUDE.<wbr>md</code> and <code>AGENTS.<wbr>md</code> (the rest of the files stays)</td>
 </tr>
 <tr>
 <td><code>feature &lt;name&gt;</code></td>

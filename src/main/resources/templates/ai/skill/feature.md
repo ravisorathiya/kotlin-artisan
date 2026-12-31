@@ -74,6 +74,7 @@ private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Con
 ## Checklist
 
 1. `artisan make:feature <name>` or `make:screen <name>`; never copy another screen by hand.
+   Then the edge cases of what it does, before the logic: `artisan list:cases <words>` ([edge_cases.md](edge_cases.md)).
 2. Fill State / Action / Event and the layout (`?attr/app*` colours, `@string/` texts).
 3. Cross-module navigation by route only.
 4. Translate the new strings (`artisan check:strings`), add any new event rows (`artisan check:events`).
@@ -97,4 +98,4 @@ private val viewModel by screenViewModel { handle -> EditorViewModel(handle, Con
 | Start from | `artisan prompt <screen> "..."` |
 | Commands | `artisan make:feature`, `artisan make:screen`, `artisan list:screens` |
 | Prove it | `artisan test <feature>`, `artisan check:strings`, `artisan check:events` |
-| Next to it | [navigation.md](navigation.md), [container.md](container.md), [screen_pipeline.md](screen_pipeline.md), [testing.md](testing.md) |
+| Next to it | [navigation.md](navigation.md), [container.md](container.md), [screen_pipeline.md](screen_pipeline.md), [testing.md](testing.md), [edge_cases.md](edge_cases.md) |
