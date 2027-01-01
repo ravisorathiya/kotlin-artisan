@@ -18,6 +18,7 @@ function site() {
     Vue: { createApp: () => ({ mount() {} }), nextTick() {} },
     marked: require('marked').marked,
     hljs: require('@highlightjs/cdn-assets/highlight.min.js'),
+    location: new URL(SITE), // app.js starts on the page in the address bar: home
     document: { currentScript: { src: SITE + 'app.js' }, documentElement: node },
   });
   vm.runInContext(read('live.js') + '\n' + read('home.js') + '\n' + read('run.js') + '\n' + read('app.js') + '\n;globalThis.site = { PAGES, RUN, RUN_GROUPS, SIDEBAR, SEO_HOME, renderMarkdown, seoOf, href };', context);
@@ -70,6 +71,8 @@ for (const page of [RUN, ...PAGES]) {
   for (const id of ['seo-desc', 'og-desc', 'tw-desc']) html = put(html, id, desc);
   html = put(html, 'og-url', url);
   html = fallback(html, (page === RUN ? runText : md ? `<main class="doc prose">${plain(renderMarkdown(md, false, page.path))}</main>` : `<h1>${esc(page.text)}</h1>`) + `\n  ${nav}`);
+  // the page's text comes down beside the scripts, so app.js has it for its first draw
+  if (md) html = html.replace('</head>', `  <link rel="preload" href="${'../'.repeat(folder.split('/').length)}content/${page.file}" as="fetch" crossorigin>\n</head>`);
   // DocsLinksTest compares this with the Markdown, so a page can't go out of date
   if (md) html = html.replace('<head>', `<head>\n  <!-- written by site/pages.js from content/${page.file} ${crypto.createHash('sha256').update(md).digest('hex').slice(0, 12)} -->`);
   fs.mkdirSync(path.join(DOCS, folder), { recursive: true });

@@ -676,9 +676,12 @@ function openDemo(e) {
 
 /* ---------------- loading pages ---------------- */
 
-const cache = {};
+const cache = {}, coming = {};
+/** A page's Markdown. Asked twice while it's on its way, it still downloads once. */
 async function loadPage(page) {
-  if (cache[page.path]) return cache[page.path];
+  return cache[page.path] || (coming[page.path] ||= fetchPage(page));
+}
+async function fetchPage(page) {
   let text;
   if (page.remote) {
     // the repo's own file, so the page is never out of date; the local copy (../) when served from a clone
@@ -763,17 +766,56 @@ function search(entries, q) {
 
 /* ---------------- the app ---------------- */
 
+/** The address bar -> path + heading. An old #/guide/installation#updating link moves to its real address. */
+function where() {
+  const old = decodeURIComponent(location.hash.slice(1));
+  if (old.startsWith('/')) history.replaceState(null, '', href(MOVED[old] || old));
+  const route = routeOf(location.pathname), id = decodeURIComponent(location.hash.slice(1));
+  const moved = id && MOVED[`${route}#${id}`];
+  if (moved) history.replaceState(null, '', href(moved));
+  return { path: routeOf(location.pathname), anchor: decodeURIComponent(location.hash.slice(1)) };
+}
+/** How far down the reader was before this refresh; 0 when the page was opened any other way. */
+function placeBefore(path) {
+  try {
+    const was = JSON.parse(sessionStorage.getItem('artisan-place') || 'null');
+    return was && was.path === path && performance.getEntriesByType('navigation')[0]?.type === 'reload' ? was.y : 0;
+  } catch (e) { return 0; }
+}
+
+/** Back to where the reader was. The code font may still be on its way, and the text above grows when it lands: so once more then,
+    unless the reader has moved on. */
+function returnTo(y) {
+  window.scrollTo(0, y);
+  if (!y || !document.fonts) return;
+  let moved = false;
+  const signs = ['wheel', 'touchstart', 'pointerdown', 'keydown'], stop = () => { moved = true; };
+  signs.forEach((s) => window.addEventListener(s, stop, { passive: true }));
+  document.fonts.ready.then(() => {
+    signs.forEach((s) => window.removeEventListener(s, stop));
+    if (!moved) window.scrollTo(0, y);
+  });
+}
+
+/* The app starts on the page in the address bar, with its text already there: a refresh never shows another page first.
+   A slow connection gets that page's frame and a skeleton instead, and route() fills it in. */
+async function boot() {
+const { path, anchor } = where();
+const start = { path, runGroup: path === RUN.path ? anchor : '', html: '', renderedPath: '', loading: false };
+const first = PAGES.find((p) => p.path === path);
+if (first) {
+  const md = await Promise.race([loadPage(first), new Promise((r) => setTimeout(r, 400))]);
+  if (md == null) start.loading = true;
+  else { start.html = renderMarkdown(md, !!first.remote, first.path); start.renderedPath = first.path; }
+}
+
 createApp({
   components: { FriendsBanner, CodeShowcase, SeeItRun },   // home.js, run.js
   data: () => ({
     repo: REPO,
     sidebar: SIDEBAR,
     topNav: TOP_NAV,
-    path: '/',
-    runGroup: '',          // /run#phone
-    html: '',
-    renderedPath: '',
-    loading: false,
+    ...start,              // path, runGroup (/run#phone), html, renderedPath, loading
     progress: 0,
     toc: [],
     activeId: '',
@@ -847,15 +889,6 @@ createApp({
     },
   },
   methods: {
-    /** The address bar -> path + heading. An old #/guide/installation#updating link moves to its real address. */
-    where() {
-      const old = decodeURIComponent(location.hash.slice(1));
-      if (old.startsWith('/')) history.replaceState(null, '', href(MOVED[old] || old));
-      const route = routeOf(location.pathname), id = decodeURIComponent(location.hash.slice(1));
-      const moved = id && MOVED[`${route}#${id}`];
-      if (moved) history.replaceState(null, '', href(moved));
-      return { path: routeOf(location.pathname), anchor: decodeURIComponent(location.hash.slice(1)) };
-    },
     href,
     isPage(pathname) { return pathname.startsWith(ROOT) && (pathname === ROOT || routeOf(pathname) === RUN.path || PAGES.some((p) => p.path === routeOf(pathname))); },
     /** Opens a page without loading the site again. */
@@ -897,14 +930,15 @@ createApp({
         t.n = 0;
       }
     },
-    async route() {
-      const { path, anchor } = this.where();
+    /** Draws the page in the address bar. [place]: how far down to open it, after a refresh. */
+    async route(place = 0) {
+      const { path, anchor } = where();
       const changed = path !== this.path || !this.html;
       this.path = path;
       this.menuOpen = false;
       if (!this.isHome) { this.typing.run++; this.typing.on = false; } else if (!this.typing.on) this.playTerminal();
-      if (this.isHome) { setSeo(SEO_HOME.title, SEO_HOME.desc); window.scrollTo(0, 0); return; }
-      if (this.isRun) { const { title, desc } = seoOf(RUN); setSeo(title, desc, RUN.path); this.runGroup = anchor; window.scrollTo(0, 0); return; }
+      if (this.isHome) { setSeo(SEO_HOME.title, SEO_HOME.desc); returnTo(place); return; }
+      if (this.isRun) { const { title, desc } = seoOf(RUN); setSeo(title, desc, RUN.path); this.runGroup = anchor; returnTo(place); return; }
       if (changed) {
         const page = this.page;
         if (!page) { this.html = renderMarkdown(`# Page not found\n\nThere's no page at \`${path}\`. [Back to the introduction](#/guide/introduction).`); this.toc = []; return; }
@@ -929,7 +963,8 @@ createApp({
         setSeo(title, desc, page.path);
       }
       await nextTick();
-      if (anchor) setTimeout(() => this.scrollTo(anchor, false), 180);
+      if (place) returnTo(place);
+      else if (anchor) setTimeout(() => this.scrollTo(anchor, false), 180);
     },
     buildToc() {
       const el = this.$refs.article;
@@ -1046,7 +1081,7 @@ createApp({
       } catch (e) { /* offline: keep the fallback */ }
     },
   },
-  mounted() {
+  async mounted() {
     // the article arrives after the page transition, so watch for it rather than guess when
     new MutationObserver(() => mountLives(document)).observe(document.getElementById('app'), { childList: true, subtree: true });
     window.addEventListener('popstate', () => this.route());   // back, forward, and a # typed by hand
@@ -1072,7 +1107,20 @@ createApp({
       const p = PAGES.find(x => x.path === routeOf(a.pathname));
       if (p && !cache[p.path]) loadPage(p);
     }, { passive: true });
-    this.route();
+    window.addEventListener('pagehide', () => {
+      try { sessionStorage.setItem('artisan-place', JSON.stringify({ path: this.path, y: window.scrollY })); } catch (e) { /* no storage: the top, then */ }
+    });
+    const place = placeBefore(path);
+    await nextTick();   // v-cloak is off now: nothing can scroll before that
+    if (this.html) {   // boot() drew it already
+      const { title, desc } = seoOf(first);
+      setSeo(title, desc, path);
+      mountLives(document);
+      this.buildToc();
+      if (place) returnTo(place); else if (anchor) this.scrollTo(anchor, false);
+    } else this.route(place);
     this.fetchVersion();
   },
 }).mount('#app');
+}
+boot();

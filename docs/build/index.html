@@ -44,6 +44,7 @@
   <link rel="stylesheet" href="../vendor/fonts.css">
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="../assets/tailwind.css">
+  <link rel="preload" href="../content/build/index.md" as="fetch" crossorigin>
 </head>
 <body class="bg-white text-slate-700 antialiased dark:bg-night dark:text-slate-300">
 <noscript>
@@ -253,7 +254,7 @@ lines of it are yours, half of them layouts. artisan writes the rest, and every 
     </header>
 
     <!-- ============ home ============ -->
-    <transition name="view" mode="out-in">
+    <transition name="view" mode="out-in" @enter="buildToc">
     <main v-if="isHome" key="home">
       <section class="relative overflow-hidden">
         <div class="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-16 pt-16 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
@@ -408,8 +409,8 @@ lines of it are yours, half of them layouts. artisan writes the rest, and every 
             <div class="h-4 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
             <div class="h-4 w-5/6 animate-pulse rounded bg-slate-100 dark:bg-white/5"></div>
           </div>
-          <transition name="page" mode="out-in" appear @after-enter="buildToc">
-          <article v-show="!loading" :key="renderedPath" ref="article" @click="onArticleClick"
+          <transition name="page" mode="out-in" @after-enter="buildToc">
+          <article v-if="html" v-show="!loading" :key="renderedPath" ref="article" @click="onArticleClick"
                    class="doc prose prose-slate max-w-none dark:prose-invert prose-headings:scroll-mt-24 prose-headings:tracking-tight prose-code:before:content-none prose-code:after:content-none prose-pre:bg-transparent prose-pre:p-0"
                    v-html="html"></article>
           </transition>
