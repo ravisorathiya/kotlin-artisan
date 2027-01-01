@@ -27,19 +27,22 @@ artisan make:lang hi ar de        # every language at once
 
 It's written in Kotlin and runs anywhere a JDK runs: Windows, macOS and Linux.
 
+**Who it's for:** developers who know the basics of Android. artisan shapes a project as MVI-style screens in Clean-Architecture-style layers,
+so a ViewModel, a state and a repository shouldn't be new to you. [Before You Start](#/guide/before-you-start) has the short list.
+
 ## Why it exists
 
 A good Android architecture pays off for years: you find things, you test them, and a change stays small. It also asks for two things before it gives you anything back:
 
 | It asks you to | Which means | With artisan |
 |---|---|---|
-| **Learn it** | Modules, a ViewModel, state and events, a container, routes. It takes months to know which goes where, and why. | It's right from the first command. You learn it by reading your own app. |
+| **Learn it** | Modules, a ViewModel, state and events, a container, routes. It takes months to know which goes where, and why. | You bring the concepts. Each piece is in its place from the first command, and artisan's own parts you learn by reading your app. |
 | **Type it** | One new screen is five classes, a layout, a test and a route, before the first line that is yours. Then the next screen. | One command, the same every time. |
 
 So people skip it. The first app gets everything in one Activity, and a year later nobody dares to touch it. That's not laziness: the price comes on day one, and the
 reward comes much later.
 
-**That's artisan's purpose: it takes the price away and leaves you the architecture.** The code it writes is yours, in your project, so nothing is hidden from you while you learn.
+**That's artisan's purpose: it takes the price away and leaves you the architecture.** The code it writes is yours, in your project, so nothing is hidden from you.
 
 ## Think it, then `artisan` it
 
@@ -119,6 +122,7 @@ Whole jobs (ship a release, QA on a phone, keep a project up to date), then ever
 
 ## Requirements
 
+- **The basics of Android**: [what to know first](#/guide/before-you-start).
 - **Java 17+.** Android Studio's bundled JDK works.
 - **adb**, for the phone commands (`app:*`). It comes with the Android SDK's platform-tools.
 - A Gradle project. Commands that don't need one (`doctor`, `setup`, `self:update`) work anywhere.

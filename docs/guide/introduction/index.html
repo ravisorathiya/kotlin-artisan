@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/guide/introduction.md a68fca48363a -->
+  <!-- written by site/pages.js from content/guide/introduction.md c7e247028372 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android code generator in Kotlin · kotlin-artisan</title>
@@ -64,6 +64,8 @@ project into a whole app: a config module and eleven core modules in three layer
 chain, in <a class="term" href="/kotlin-artisan/architecture/lifecycle/"><code>boot/</code></a>, that starts everything (<code>App.kt</code> is one line). Each module is the same in every app you make, so you set it up once and
 then build your own screens.</p>
 <div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan make:app --color blue     # a new Studio project becomes the whole appartisan make:feature editor       # a feature module or screen, wired in with a routeartisan make:firebase             # or one piece at a time, in an existing appartisan make:adsartisan make:lang hi ar de        # every language at once</code></pre></div></div><p>It&#39;s written in Kotlin and runs anywhere a JDK runs: Windows, macOS and Linux.</p>
+<p><strong>Who it&#39;s for:</strong> developers who know the basics of Android. artisan shapes a project as MVI-style screens in Clean-Architecture-style layers,
+so a ViewModel, a state and a repository shouldn&#39;t be new to you. <a href="/kotlin-artisan/guide/before-you-start/">Before You Start</a> has the short list.</p>
 <h2 id="why-it-exists">Why it exists</h2><p>A good Android architecture pays off for years: you find things, you test them, and a change stays small. It also asks for two things before it gives you anything back:</p>
 <div class="table-wrap is-wide"><table>
 <thead>
@@ -76,7 +78,7 @@ then build your own screens.</p>
 <tbody><tr>
 <td><strong>Learn it</strong></td>
 <td>Modules, a ViewModel, state and events, a container, routes. It takes months to know which goes where, and why.</td>
-<td>It&#39;s right from the first command. You learn it by reading your own app.</td>
+<td>You bring the concepts. Each piece is in its place from the first command, and artisan&#39;s own parts you learn by reading your app.</td>
 </tr>
 <tr>
 <td><strong>Type it</strong></td>
@@ -86,7 +88,7 @@ then build your own screens.</p>
 </tbody></table>
 </div><p>So people skip it. The first app gets everything in one Activity, and a year later nobody dares to touch it. That&#39;s not laziness: the price comes on day one, and the
 reward comes much later.</p>
-<p><strong>That&#39;s artisan&#39;s purpose: it takes the price away and leaves you the architecture.</strong> The code it writes is yours, in your project, so nothing is hidden from you while you learn.</p>
+<p><strong>That&#39;s artisan&#39;s purpose: it takes the price away and leaves you the architecture.</strong> The code it writes is yours, in your project, so nothing is hidden from you.</p>
 <h2 id="think-it-then-artisan-it">Think it, then <code>artisan</code> it</h2><p>Before you create a file by hand, ask artisan. There&#39;s a verb for most of what you do in a day:</p>
 <div class="table-wrap is-wide"><table>
 <thead>
@@ -207,6 +209,7 @@ Play Store. Each page follows the same order: what it is, how it connects, how t
 
 
 <h2 id="requirements">Requirements</h2><ul>
+<li><strong>The basics of Android</strong>: <a href="/kotlin-artisan/guide/before-you-start/">what to know first</a>.</li>
 <li><strong>Java 17+.</strong> Android Studio&#39;s bundled JDK works.</li>
 <li><strong>adb</strong>, for the phone commands (<code>app:*</code>). It comes with the Android SDK&#39;s platform-tools.</li>
 <li>A Gradle project. Commands that don&#39;t need one (<code>doctor</code>, <code>setup</code>, <a class="term" href="/kotlin-artisan/recipes/update/"><code>self:update</code></a>) work anywhere.</li>
@@ -217,6 +220,7 @@ Play Store. Each page follows the same order: what it is, how it connects, how t
     <p>Getting Started</p>
     <ul>
       <li><a href="/kotlin-artisan/guide/introduction/">Introduction</a></li>
+      <li><a href="/kotlin-artisan/guide/before-you-start/">Before You Start</a></li>
       <li><a href="/kotlin-artisan/guide/steering-wheel/">The Steering Wheel</a></li>
       <li><a href="/kotlin-artisan/guide/artisan-way/">Why the Artisan Way</a></li>
       <li><a href="/kotlin-artisan/guide/installation/">Installation</a></li>

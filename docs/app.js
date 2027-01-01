@@ -39,6 +39,7 @@ function setSeo(title, desc, path = '/') {
 const SIDEBAR = [
   { text: 'Getting Started', section: 'guide', items: [
     { text: 'Introduction', path: '/guide/introduction', file: 'guide/introduction.md' },
+    { text: 'Before You Start', path: '/guide/before-you-start', file: 'guide/before-you-start.md' },
     { text: 'The Steering Wheel', path: '/guide/steering-wheel', file: 'guide/steering-wheel.md' },
     { text: 'Why the Artisan Way', path: '/guide/artisan-way', file: 'guide/artisan-way.md' },
     { text: 'Installation', path: '/guide/installation', file: 'guide/installation.md' },
@@ -144,6 +145,7 @@ const PAGES = SIDEBAR.flatMap(g => g.items.map(i => ({ ...i, group: g.text, sect
 const SEO = {
   '/run': ['See the artisan commands run', 'Watch kotlin-artisan in a terminal: create an Android app, add screens, ads and Firebase, test on a phone, check a release and build a signed APK.'],
   '/guide/introduction': ['Android code generator in Kotlin', 'What kotlin-artisan is: a CLI that generates a whole Android app in Kotlin, with modules, Firebase, ads, themes, languages and screens, by convention.'],
+  '/guide/before-you-start': ['What to know before you use artisan', 'kotlin-artisan is for Android developers who know the basics: ViewModel, state, repository. It builds MVI screens in Clean Architecture layers.'],
   '/guide/steering-wheel': ['One convention for your Android team', 'Why one way of writing Android code helps a team and its AI agents: artisan keeps every screen, module and name on the same road.'],
   '/guide/artisan-way': ['Why a strict Android architecture pays off', 'One Android app, one year of changes: what each artisan rule costs on day one and saves later, from a rebrand to fewer ads without a release.'],
   '/guide/installation': ['Install kotlin-artisan', 'Install the kotlin-artisan CLI on Windows, macOS or Linux with one command. Check Java 17 and adb, fix what is missing, and keep it up to date.'],
