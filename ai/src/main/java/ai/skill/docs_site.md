@@ -18,6 +18,7 @@ Fonts: Instrument Sans for text, JetBrains Mono for code, both copied into `docs
   `AdPlacements.editor`, `showEditorNativeAd`. The tutorial is `docs/content/build/` (+ `guide/first-app.md`, step 1).
 - A module or recipe page opens with `::: demo` (titled "In PhotoCraft"): what it does in PhotoCraft, and the tutorial
   step that builds it.
+- **The reader knows the basics of Android** (the user, 2027-01-01): explain artisan's own parts, link out for the rest. `plan/direction.md`, Who artisan is for.
 - Focus: the result first; one job per page; lookup tables in `::: details` (keep the heading, so anchors work).
 - **Read it like a story.** Plain words first, the code beside them. Pick the block by what you're explaining:
   - ```story: plain words on the left, the code they are about on the right. `Title | one sentence | code` per line.
@@ -108,4 +109,6 @@ Fonts: Instrument Sans for text, JetBrains Mono for code, both copied into `docs
 
 ## Gotchas
 
+- The first draw is the page in the address bar, text included: `boot()` in `docs/app.js` reads the address and loads the Markdown before Vue
+  starts (400 ms at most, then the page's skeleton). Never start the app on a default page: a refresh then flashes it.
 - Opening `docs/index.html` from disk doesn't load the pages: use the local server.

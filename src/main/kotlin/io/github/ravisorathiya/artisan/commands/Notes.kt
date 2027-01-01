@@ -168,8 +168,7 @@ private fun makePlan(ctx: Ctx) {
     val version = if (Ui.canAsk) Ui.ask("Version it ships in (Enter = none yet)") else ""
     val p = ctx.project
     // one plain file, plans/<name>.md (plan/<name>.md in the :ai workspace); folder bundles come from make:bundle
-    notes.plans.mkdirs()
-    val file = File(notes.plans, "$name.md")
+    val file = File(notes.newPlanDir().apply { mkdirs() }, "$name.md")
     existingPlan(notes, name)?.let { throw CliError("Plan already exists: ${p.rel(it)}") }
     writeUtf8(file, planDoc(name, workflow, version))
     Ui.say("Created ${p.rel(file)}", Tone.OK)
@@ -208,7 +207,7 @@ private const val MASTER = "MASTER_OVERVIEW.md"
 private fun titleOf(snake: String) = snake.split('_').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
 
 /** A plan file or bundle folder whose name matches [name] ignoring - and _, or null. */
-private fun existingPlan(notes: Notes, name: String): File? = (notes.plans.listFiles() ?: emptyArray()).firstOrNull {
+private fun existingPlan(notes: Notes, name: String): File? = notes.planEntries().firstOrNull {
     (it.isDirectory || it.extension == "md") && it.nameWithoutExtension.replace(Regex("[-_]"), "") == name.replace(Regex("[-_]"), "")
 }
 
@@ -477,7 +476,7 @@ private fun checkLinks(ctx: Ctx) {
 
 private fun listVerify(ctx: Ctx) {
     val notes = ctx.notes
-    val sources = notes.versionFolders().flatMap { phaseFiles(it) } + (notes.plans.listFiles() ?: emptyArray()).filter { it.extension == "md" }.sortedBy { it.name }
+    val sources = notes.versionFolders().flatMap { phaseFiles(it) } + notes.planEntries().filter { it.extension == "md" }.sortedBy { it.name }
     val items = sources.flatMap { f ->
         val where = f.relativeTo(notes.dir).invariantSeparatorsPath.removePrefix("workflow/")
         f.readLines().mapIndexedNotNull { i, l -> if ("VERIFY ON DEVICE" in l) stripBullet(l.trim()) to "$where:${i + 1}" else null }

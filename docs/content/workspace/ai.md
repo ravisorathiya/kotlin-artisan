@@ -81,7 +81,7 @@ A workspace that's out of date is worse than none. These commands keep it true:
 | `make:ai --refresh-skills` | Also brings existing skills up to date |
 | `make:firebase`, `make:ads` | Add or update their own skill files |
 | `plan:set <plan> <stage>` | A plan's stage, and the plan tables in the release overview and `MASTER_OVERVIEW.md` |
-| `plan:sync` | Just the plan tables (adds them to an older workspace on the first run) |
+| `plan:sync` | Just the plan tables (adds them to an older workspace on the first run). With `plan/queue/` and `plan/delivered/` there, it also puts each plan in the folder of its stage |
 
 A skill you edited is never overwritten: the new version goes next to it as `.new`.
 

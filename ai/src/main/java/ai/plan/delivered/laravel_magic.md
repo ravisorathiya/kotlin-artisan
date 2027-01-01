@@ -12,7 +12,7 @@ What the user asked: more Laravel-style magic (they like the per-file config); a
 ## Done
 
 **Published in 0.27.0 (2026-12-23):** steps 1 to 4c below. Steps 5 (`make:ci` / `make:lint`) and 6 (testing) did
-not ship: they're the next work ([next.md](next.md)), planned further down in this file.
+not ship: they're the next work ([next.md](../next.md)), planned further down in this file.
 
 - **1. The container (2026-12-22).** `templates/domain/Container.kt.stub` (singleton, bind, get, boot, fake, reset,
   `inject()`, `ServiceProvider`); `data/DataServiceProvider.kt.stub`, `feature/layers/ServiceProvider.kt.stub`,
@@ -361,7 +361,7 @@ getInstance()" can't be swapped out.
 
 ## 6. Testing that feels like Pest, on Android's own JUnit: `artisan test`, tests from every generator
 
-**Moved (2026-12-30):** built in [testing.md](testing.md), which decides. What follows is the design it started from.
+**Moved (2026-12-30):** built in [testing.md](../testing.md), which decides. What follows is the design it started from.
 
 **Decided 2026-12-22: JUnit 4, not Kotest.** Kotest runs only on the JVM. Robolectric (ViewModels on `Application`,
 Activities), `androidTest` (`AndroidJUnitRunner`) and Compose rules all need JUnit 4, so Kotest would mean two styles

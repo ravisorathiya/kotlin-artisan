@@ -34,7 +34,7 @@ file) that `CoreTemplates.kt` reads; stubs sit flat by base name. Placeholders: 
 - To refresh: `python ai/src/main/java/ai/scripts/import_core.py D:/add_ons/projects/me/ArtisanPlay [module ...]`.
   It skips `.new` files and layouts nothing uses. Then:
   - put back the owned files trimmed for a generic app (`AppSwitches`, `AdsConstant`, `AdPlacements`, `AppPrefs`:
-    see `plan/make_app_v3.md`), and anything artisan has that the demo doesn't yet (Analytics' `setShake`);
+    see `plan/delivered/make_app_v3.md`), and anything artisan has that the demo doesn't yet (Analytics' `setShake`);
   - check `git diff`, and diff a generated `core/` against the demo (the plan has the script idea).
 - The app's screens (`templates/app/`) are merged by hand from the demo's `feature/{splash,language,main,settings,update}`
   (no onboarding, no premium, no demos, no ad in Settings). Keep the events scannable by `check:events`: literal

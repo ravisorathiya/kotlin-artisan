@@ -27,4 +27,4 @@ Status: `[x]` (2026-12-25)
 - Not verified: the CI step that rebuilds `site/` (it runs on the first push), Firefox and Safari.
 - Usage lines of `purge`, `app:rotate`, `open:firebase` (CHANGELOG › Unreleased).
 
-How to work on it: [../skill/docs_site.md](../skill/docs_site.md).
+How to work on it: [../skill/docs_site.md](../../skill/docs_site.md).

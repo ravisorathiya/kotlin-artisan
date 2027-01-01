@@ -43,9 +43,13 @@ feel connected to what a thing affects.
    - [x] The home page's terminal types itself once, in colour, with Replay (`playTerminal()` in `docs/app.js`). It never loops.
    - [x] `architecture/dont-reinvent.md`: fancy code from a real app (renamed, no names) next to the house rule for each; Event Box as the tool that
      earns its place.
-5. [ ] `recipes/troubleshooting.md`, with a test that its CLI messages still exist in the source.
+5. [x] `recipes/troubleshooting.md` (2027-01-01), with a test that its CLI messages still exist in the source (`DocsLinksTest`): a `###` heading in `code` is a message.
+   The user reads it.
 6. [ ] `guide/in-charge.md`.
 7. [ ] "What it affects" and "From here" on the other architecture, basics and integration pages, with a test.
+   - [x] The sample on `integrations/ads.md` (2027-01-01). The user said go on.
+   - [x] `firebase`, `remote-config`, `screens`, `database`, `languages` (2027-01-01), and the test of the table's shape (`DocsLinksTest`).
+   - [ ] The rest: `events`, `playstore`, the other basics and architecture pages.
 8. [ ] Old facts: `com.example` in `container.md` and `configuration.md`; `Providers.kt` is in `boot/` (`container.md` says
    the app package); "lined up" routes in `navigation.md`.
 

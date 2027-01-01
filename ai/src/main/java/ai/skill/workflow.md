@@ -25,6 +25,12 @@ Android projects get the same rules in `src/main/resources/templates/ai/skill/wo
 
 Text after the status on the `Status:` line stays: fix it when it no longer fits ("waiting for the test").
 
+## The folders of `plan/`
+
+`queue/` = planned, `ideas/` = parked by the user, `delivered/` = published, on top = being built or installed. `plan:set` and `plan:sync` move a
+plan to the folder of its stage and fix the links; a new plan starts in `queue/`. Only `ideas/` is by hand: move the file there (and back to `queue/`)
+when the user parks it or wants it, fix the links to it, then `artisan plan:sync`.
+
 ## What stays hand-written
 
 - The plan body: **Decisions**, **Steps**, **Done**.

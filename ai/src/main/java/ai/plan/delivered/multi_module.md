@@ -27,7 +27,7 @@ there are several, asks the name when not given). Later in the same session: a V
 - `BaseAndroidViewModel` (Context = the Application); `screenViewModel { handle -> X(handle, ...) }` builds every
   ViewModel with its SavedStateHandle and dependencies (no factory class, no reflection).
 - make:screen is back (removed in 0.21.0): it's a whole MVI screen with its wiring now, not one item
-  ([direction.md](direction.md) updated).
+  ([direction.md](../direction.md) updated).
 - The templates use routes for Main ↔ Settings and Splash / Language → Main in both layouts, so one set of templates
   serves both. **An ArtisanPlay re-import must keep them.**
 

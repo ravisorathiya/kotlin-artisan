@@ -32,7 +32,7 @@ the data has a shape. Nothing is added to the app outside the workspace. A Larav
   The page plays the steps in `Studio` (`ui.js`), an editor drawn from the same data (a recorded GIF couldn't show the app's own files). Two rules: a change only where the exact line was found, and a value only the developer knows is a placeholder (`fill`), never a guess. A new
   check needs an id, a `Fault` and a guide; `HealthFixTest` does what each guide shows and expects the issue to be gone.
 - Colours: the seven hues passed the dataviz palette check in light and dark. Text is always ink, never the hue.
-- `check:health` reports and exits 0. [check_release.md](check_release.md) stays the gate and can reuse `healthIssues`.
+- `check:health` reports and exits 0. [check_release.md](../queue/check_release.md) stays the gate and can reuse `healthIssues`.
 - Never read: `release/`, the signing files, `local.properties`.
 
 ## Done (2026-12-28)

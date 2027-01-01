@@ -28,6 +28,12 @@ internal val CONFIG_FILES: List<Pair<String, String>> = listOf(
     "features.kt" to "FeaturesConfig",
 )
 
+/** database.kt: in the same folder, but only an app with a database has it (make:database writes it, not make:app). */
+internal const val DATABASE_CONFIG = "database.kt"
+
+/** Every config file an app can have: what config:show and the dashboard read. */
+internal val READABLE_CONFIG_FILES: List<Pair<String, String>> = CONFIG_FILES + (DATABASE_CONFIG to "DatabaseConfig")
+
 /** AppSwitches name -> (config object, its name there). The nested enums move with their switches. */
 internal val SWITCH_RENAMES: Map<String, Pair<String, String>> = linkedMapOf(
     "ENABLE_EVENT_BOX" to ("AppConfig" to "EVENT_BOX"),
@@ -147,7 +153,7 @@ internal fun projectConfig(p: Project, fm: FirebaseModule?): Map<String, String>
 }
 
 /** The text of each config file in [dir] that exists. */
-internal fun configTexts(dir: File): List<String> = CONFIG_FILES.mapNotNull { (f, _) -> File(dir, f).takeIf { it.isFile }?.readText() }
+internal fun configTexts(dir: File): List<String> = READABLE_CONFIG_FILES.mapNotNull { (f, _) -> File(dir, f).takeIf { it.isFile }?.readText() }
 
 /** The AdMob app id a build with [config] uses (debug_config.gradle's admobAppId). */
 internal fun admobAppIdOf(config: Map<String, String>): String {

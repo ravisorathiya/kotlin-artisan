@@ -3,7 +3,7 @@
 Version: 0.21.0
 Workflow: v_0_17
 Summary: `make:ads` v2: one call per placement (`AdPlacements.kt`), XML native layouts + shimmer, premium switch, wait loader (shipped in 0.21.0)
-Status: `[x]` published in v0.21.0 (2026-12-02). Asked 2026-12-02. Direction: [direction.md](direction.md).
+Status: `[x]` published in v0.21.0 (2026-12-02). Asked 2026-12-02. Direction: [direction.md](../direction.md).
 
 ## Why
 
@@ -78,7 +78,7 @@ Ads.events = { e -> }
    - adds `interWaitLoader` / `interWaitMillis` to AdsConstant once;
    - adds the event.md rows for placements that have none.
 4. `purge ads` also removes the layouts and the shimmer dependency.
-5. Docs: `modules/ads.md` as a wiring guide ([direction.md](direction.md)), with a before/after of the per-screen
+5. Docs: `modules/ads.md` as a wiring guide ([direction.md](../direction.md)), with a before/after of the per-screen
    pipeline. Also `recipes/ads.md`, `skill/ads.md` and the README section.
 6. Tests: the template shape, AdPlacements parsing for the event rows, a re-run that keeps the placements file.
 7. CHANGELOG 0.22.0, version. Try it on a throwaway project in the scratch folder: follow the page's "Wire it"

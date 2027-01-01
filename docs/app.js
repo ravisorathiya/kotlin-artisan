@@ -3,7 +3,7 @@ const { createApp, nextTick } = Vue;
 
 const REPO = 'https://github.com/ravisorathiya/kotlin-artisan';
 const RAW = 'https://raw.githubusercontent.com/ravisorathiya/kotlin-artisan/main/';
-const FALLBACK_VERSION = 'v0.31.0';
+const FALLBACK_VERSION = 'v0.31.1';
 
 /* Search and social metadata. index.html holds the same values for crawlers that don't run JavaScript. */
 const SITE_URL = 'https://ravisorathiya.github.io/kotlin-artisan/';

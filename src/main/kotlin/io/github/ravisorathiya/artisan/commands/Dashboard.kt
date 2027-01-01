@@ -148,7 +148,7 @@ internal fun dashboardData(p: Project): DashboardData {
 private fun configInfo(p: Project): List<ConfigFileInfo> {
     val dir = configDir(p) ?: return emptyList()
     val all = resolveConfig(configTexts(dir))
-    return CONFIG_FILES.mapNotNull { (file, name) ->
+    return READABLE_CONFIG_FILES.mapNotNull { (file, name) ->
         val f = File(dir, file).takeIf { it.isFile && name != "FeaturesConfig" } ?: return@mapNotNull null
         ConfigFileInfo(p.rel(f), name, configSwitches(f.readText(), all))
     }.filter { it.switches.isNotEmpty() }

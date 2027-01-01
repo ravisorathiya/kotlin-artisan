@@ -47,7 +47,7 @@ Status: `[~]` (2026-12-30)
 
 1. [x] The scaffold comes with passing tests: `TestSetup.kt`, `templates/testing/`, `test` lines in each `files.txt`, `Container.verify()`.
 2. [x] `artisan test` (`Testing.kt`), prompts for a failure, `make:app` ends with its tests.
-3. [x] The edge cases: `templates/ai/test/`, `list:cases`, the skill `edge-cases` with both ways in ([artisan_project.md](artisan_project.md)). `test:set` moved to step 4.
+3. [x] The edge cases: `templates/ai/test/`, `list:cases`, the skill `edge-cases` with both ways in ([artisan_project.md](delivered/artisan_project.md)). `test:set` moved to step 4.
 4. [ ] Tests grow with the app: `test:set` (a result per case), `test:sync` (`--cases`), `check:tests` with the cases that may apply.
 5. [ ] The numbers: the dashboard's Tests page, the docs page "Tested From Day One" with the two loops and the two ways in, "like it's your next big thing", `proveApp`.
 

@@ -71,6 +71,9 @@ artisan list:plans                       # every plan, its version and stage
 artisan status                           # open plans + open items of the newest release
 ```
 
+Is `plan/` getting long? Make `plan/queue/` and `plan/delivered/` (and `plan/ideas/` for what is parked), then `artisan plan:sync`: each plan
+goes to the folder of its stage and the links follow. What is being built stays on top. From then on `plan:set` moves them.
+
 ## Checklist
 
 1. New feature: `artisan make:plan <name>`, fill the header and **Decisions** / **Steps** from what the developer said.

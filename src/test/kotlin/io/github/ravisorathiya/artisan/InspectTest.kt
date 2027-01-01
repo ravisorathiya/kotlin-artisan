@@ -3,10 +3,14 @@ package io.github.ravisorathiya.artisan
 import io.github.ravisorathiya.artisan.commands.buildNumber
 import io.github.ravisorathiya.artisan.commands.configFileFor
 import io.github.ravisorathiya.artisan.commands.configSwitches
+import io.github.ravisorathiya.artisan.commands.configTexts
+import io.github.ravisorathiya.artisan.commands.databaseConfigFile
 import io.github.ravisorathiya.artisan.commands.pluginVersion
 import io.github.ravisorathiya.artisan.commands.releaseIssues
 import io.github.ravisorathiya.artisan.commands.resolveConfig
 import io.github.ravisorathiya.artisan.commands.routeInfos
+import java.io.File
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -70,6 +74,21 @@ class InspectTest {
         assertEquals("ads.kt", configFileFor("AdsConfig"))
         assertEquals("logging.kt", configFileFor("Logging"))
         assertNull(configFileFor("nope"))
+        assertEquals("database.kt", configFileFor("database"))
+        assertEquals("database.kt", configFileFor("DatabaseConfig"))
+    }
+
+    @Test
+    fun `config show reads the file make database writes`() {
+        val dir = createTempDirectory("config").toFile()
+        try {
+            val text = databaseConfigFile("com.x.config", "photos.db")
+            File(dir, "database.kt").writeText(text)
+            val rows = configSwitches(text, resolveConfig(configTexts(dir)))
+            assertEquals(listOf("NAME" to "\"photos.db\"", "DESTRUCTIVE_IN_DEBUG" to "true"), rows.map { it.name to it.value })
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test

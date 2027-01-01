@@ -26,7 +26,7 @@ connected to the next. Red is fine, but too aggressive in the animations and in 
 2. [x] Code blocks: line numbers, a copy icon, a file strip, `{3,5-6}`, our own code colours.
 3. [x] Callouts, headings, steps, tables, command rows.
 4. [x] Diagrams in grey.
-5. [x] The four pages, and the writing rules in [../skill/docs_site.md](../skill/docs_site.md) and `docs_templates/`.
+5. [x] The four pages, and the writing rules in [../skill/docs_site.md](../../skill/docs_site.md) and `docs_templates/`.
 6. [ ] The user reads the four pages.
 7. [ ] The other pages in the same voice: `basics/`, `architecture/`, `integrations/`, then `build/` and `recipes/`.
 

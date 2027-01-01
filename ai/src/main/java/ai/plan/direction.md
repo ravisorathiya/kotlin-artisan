@@ -13,6 +13,17 @@ otherwise copy from their last app and adjust by hand, every time. The reference
 - `make:ads`: every ad format with the More Apps fallback, keys in `AdsConstant`, one call per placement.
 - `make:lang`: 11 languages with every string, and the Android 13 locale config.
 
+## Who artisan is for (2027-01-01)
+
+Developers who know the basics of Android, not beginners (the user). You need a decent base to use it: ViewModel, state, actions, a repository,
+passing dependencies in. Nobody has to know everything.
+
+- The shape is MVI-style screens in Clean-Architecture-style layers. Every new generator keeps to it.
+- Docs explain artisan's own parts fully (House Rules, the pipeline, the Container, routes) and link out for Android basics.
+- The tone is honest, never insulting: say what to know and where to learn it.
+- The friendly explanations stay (House Rules, The Screen Cycle). They teach artisan's way, not Android from zero.
+- The page: `docs/content/guide/before-you-start.md`.
+
 ## The test for a new command
 
 A new command belongs in artisan when it does at least one of these:

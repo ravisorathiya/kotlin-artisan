@@ -11,7 +11,7 @@ human or a real Android project. The next agent (or model) can pick a task up co
 | Where | What goes there | artisan |
 |---|---|---|
 | [`workflow/<version>/`](workflow/) | The roadmap for each release: `overview.md` (its feature table is written by `plan:sync`) + `phase_N.md` (bugs, notes that belong to no plan) | `status`, `list:verify` |
-| [`plan/`](plan/MASTER_OVERVIEW.md) | One file per feature: header (Version, Workflow, Summary, Status), decisions the user made, steps, what was verified | `make:plan`, `plan:set`, `list:plans` |
+| [`plan/`](plan/MASTER_OVERVIEW.md) | One file per feature, in `queue/`, `ideas/` or `delivered/` by its stage (being built: on top): header (Version, Workflow, Summary, Status), decisions the user made, steps, what was verified | `make:plan`, `plan:set`, `list:plans` |
 | [`skill/`](skill/README.md) | How this repo does a recurring task: add a command, update the docs site, change the `:ai` templates, release | |
 | `assets/` | Screenshots of the CLI output, when a task needs one | |
 
@@ -19,7 +19,7 @@ human or a real Android project. The next agent (or model) can pick a task up co
 
 1. Read `CLAUDE.md` at the repo root (build, test, the "a command changed" checklist), then this README.
 2. Open the newest `workflow/v_*/overview.md`: it says what's done, in progress and next.
-3. Open the feature's `plan/<name>.md`. **Decisions** there were made by the user: don't re-ask them, don't change them.
+3. Open the feature's plan (`plan/`, or its `queue/`, `ideas/`, `delivered/`). **Decisions** there were made by the user: don't re-ask them, don't change them.
 4. If the task is a kind `skill/` covers, read that skill.
 5. Search the code for an existing helper before writing a new one (CONTRIBUTING.md has "Where things live").
 

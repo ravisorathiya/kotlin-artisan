@@ -5,7 +5,7 @@ Features and their stages are in the plan files; [overview.md](overview.md) list
 
 ## Changes
 
-* [x] **Repo workspace:** see [repo_workspace.md](../../plan/repo_workspace.md).
+* [x] **Repo workspace:** see [repo_workspace.md](../../plan/delivered/repo_workspace.md).
   - DocsSyncTest found `stub:publish` missing from the README Commands table: added.
   - Tests share the global `Registry`: `Registry.clear()` keeps groups registered by one test (make:ads) from changing FuzzyTest results.
   - First made as `notes/` (artisan's notes format); the user wanted the `:ai` workspace: moved here 2026-11-05.

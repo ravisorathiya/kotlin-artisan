@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.31.1: sorted plans, and config/database.kt
+
+- **A long `plan/` can sort itself.** Make the folders `queue/` and `delivered/` (and `ideas/` for what is parked) in it and run `artisan plan:sync`: every plan goes to the
+  folder of its stage, and the links in the workspace follow. After that `plan:set` moves a plan, `make:plan` starts in `queue/`, and `MASTER_OVERVIEW.md` has a table per
+  folder. What is being built stays on top. A `plan/` without those folders works as before.
+- **Fixed: `config:show` and the dashboard left out `config/database.kt`**, the file `make:database` writes. Its name and `DESTRUCTIVE_IN_DEBUG` are listed now, and
+  `config:show database` works.
+
 ## 0.31.0: edge cases, and ads right to left
 
 - **Ads follow right-to-left languages.** In Arabic and Urdu the native ads, their shimmers and the More Apps views mirror with the app. Google's "i" stays at the top right,

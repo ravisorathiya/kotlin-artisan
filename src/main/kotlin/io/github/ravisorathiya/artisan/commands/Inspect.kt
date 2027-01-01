@@ -63,7 +63,7 @@ internal fun configSwitches(text: String, all: Map<String, String>): List<Config
 /** The config file [arg] names: `ads`, `ads.kt` or `AdsConfig`. */
 internal fun configFileFor(arg: String): String? {
     val a = arg.lowercase().removeSuffix(".kt")
-    return CONFIG_FILES.firstOrNull { (f, obj) -> f.removeSuffix(".kt") == a || obj.lowercase() == a || obj.lowercase().removeSuffix("config") == a }?.first
+    return READABLE_CONFIG_FILES.firstOrNull { (f, obj) -> f.removeSuffix(".kt") == a || obj.lowercase() == a || obj.lowercase().removeSuffix("config") == a }?.first
 }
 
 // ---------- route:list ----------
@@ -200,8 +200,9 @@ internal fun registerInspect() {
         val p = ctx.project
         val dir = configDir(p) ?: throw CliError("No config folder here (:config): it comes with artisan make:app, or artisan make:firebase on an older app.")
         val all = resolveConfig(configTexts(dir))
-        val files = ctx.arg(0)?.let { a -> listOf(configFileFor(a) ?: throw CliError("No config file \"$a\". One of: ${CONFIG_FILES.joinToString { it.first.removeSuffix(".kt") }}.")) }
-            ?: CONFIG_FILES.map { it.first }
+        val files = ctx.arg(0)?.let { a -> listOf(configFileFor(a) ?: throw CliError("No config file \"$a\". One of: ${READABLE_CONFIG_FILES.joinToString { it.first.removeSuffix(".kt") }}.")) }
+            ?: READABLE_CONFIG_FILES.map { it.first }.filter { it != DATABASE_CONFIG || File(dir, it).isFile }
+        if (files == listOf(DATABASE_CONFIG) && !File(dir, DATABASE_CONFIG).isFile) throw CliError("No config/$DATABASE_CONFIG here: it comes with artisan make:database.")
         var switches = 0
         val issues = releaseIssues(all)
         for (name in files) {
@@ -219,7 +220,7 @@ internal fun registerInspect() {
                 },
             )
         }
-        val shown = issues.keys.count { k -> files.any { f -> CONFIG_FILES.first { it.first == f }.second == k.substringBefore('.') } }
+        val shown = issues.keys.count { k -> files.any { f -> READABLE_CONFIG_FILES.first { it.first == f }.second == k.substringBefore('.') } }
         Ui.say("${files.size} files, $switches switches, ${if (shown == 0) "ready for a release" else "$shown not ready for a release"}.", if (shown == 0) Tone.OK else Tone.WARN)
     }
 

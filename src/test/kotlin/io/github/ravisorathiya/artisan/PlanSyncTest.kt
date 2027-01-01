@@ -8,6 +8,7 @@ import io.github.ravisorathiya.artisan.commands.planHeader
 import io.github.ravisorathiya.artisan.commands.planHeaders
 import io.github.ravisorathiya.artisan.commands.replacePlansRegion
 import io.github.ravisorathiya.artisan.commands.setPlanStatus
+import io.github.ravisorathiya.artisan.commands.shelvePlans
 import io.github.ravisorathiya.artisan.commands.sortPlans
 import io.github.ravisorathiya.artisan.commands.syncPlans
 import io.github.ravisorathiya.artisan.project.Notes
@@ -16,6 +17,7 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -115,5 +117,35 @@ class PlanSyncTest {
         assertTrue("[next.md]" !in master)
         assertEquals(listOf("c", "a", "b"), sortPlans(notes.planHeaders()).map { it.name })
         assertTrue(syncPlans(notes).isEmpty(), "a second sync changes nothing")
+        assertTrue(shelvePlans(notes).isEmpty(), "a flat plan/ stays flat")
+    }
+
+    @Test
+    fun `with folders a plan moves to the one of its stage and its links follow`() {
+        write("plan/MASTER_OVERVIEW.md", "# Plans\n\n$PLANS_START\n$PLANS_END\n")
+        write("plan/next.md", "# Next\n\n[a](a.md) then [b](b.md#steps), [skill](../skill/x.md), [gone](gone.md)\n")
+        write("plan/a.md", "# A\r\n\r\nVersion: 0.1.0\r\nStatus: `[x]`\r\n\r\n[b](b.md) [next](next.md) [skill](../skill/x.md) [web](https://a.b/c.md)\r\n")
+        write("plan/b.md", "# B\n\nVersion: 0.2.0\nStatus: `[ ]`\n")
+        write("plan/c.md", "# C\n\nVersion: 0.3.0\nStatus: `[~]`\n")
+        write("plan/ideas/d.md", "# D\n\nStatus: `[ ]`\n")
+        write("plan/bundle/overview.md", "# Bundle\n\nStatus: `[x]`\n")
+        write("skill/x.md", "# X\n\n[a](../plan/a.md)\n")
+        File(tmp, "plan/delivered").mkdirs()
+        val notes = Notes(tmp)
+        assertEquals(setOf("a.md" to "delivered", "b.md" to "queue"), shelvePlans(notes).map { (_, to) -> to.name to to.parentFile.name }.toSet())
+        assertFalse(File(tmp, "plan/a.md").exists())
+        assertEquals("# Next\n\n[a](delivered/a.md) then [b](queue/b.md#steps), [skill](../skill/x.md), [gone](gone.md)\n", File(tmp, "plan/next.md").readText())
+        assertTrue("\r\n[b](../queue/b.md) [next](../next.md) [skill](../../skill/x.md) [web](https://a.b/c.md)\r\n" in File(tmp, "plan/delivered/a.md").readText())
+        assertTrue("[a](../plan/delivered/a.md)" in File(tmp, "skill/x.md").readText())
+        assertEquals(setOf("a", "b", "bundle", "c", "d", "next"), notes.planHeaders().map { it.name }.toSet() + "next")
+        syncPlans(notes)
+        val master = File(tmp, "plan/MASTER_OVERVIEW.md").readText()
+        assertTrue("### Queue (1)\n\n| Plan | Version | Status |\n|---|---|---|\n| [b.md](queue/b.md) | 0.2.0 | `[ ]` |\n\n### Ideas (1)" in master, master)
+        assertTrue("### On the table (2)" in master && "[bundle/](bundle/overview.md)" in master && "[a.md](delivered/a.md)" in master, master)
+        assertTrue(shelvePlans(notes).isEmpty() && syncPlans(notes).isEmpty(), "a second run changes nothing")
+        // an idea that gets built goes on the table
+        File(tmp, "plan/ideas/d.md").let { it.writeText(setPlanStatus(it.readText(), Stage.BUILDING, "2026-12-31")) }
+        shelvePlans(notes)
+        assertTrue(File(tmp, "plan/d.md").isFile)
     }
 }

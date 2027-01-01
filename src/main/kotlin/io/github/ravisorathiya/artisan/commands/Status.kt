@@ -52,7 +52,7 @@ internal fun eventFile(p: Project): File? = p.notes?.let { File(it.dir, "event/e
 
 /** Plan bundles (`plan/<name>/`) and plan files. */
 internal fun projectPlans(p: Project): List<Pair<String, String>> =
-    (p.notes?.plans?.listFiles() ?: emptyArray()).mapNotNull { f ->
+    p.notes?.planEntries().orEmpty().mapNotNull { f ->
         when {
             f.isDirectory -> f.name to "bundle"
             f.extension == "md" && f.name != "MASTER_OVERVIEW.md" && f.name != "overview.md" -> f.nameWithoutExtension to "plan"

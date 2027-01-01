@@ -19,6 +19,9 @@ import java.time.LocalDate
  *
  * `plan:sync` writes the plan tables in workflow/<v>/overview.md and plan/MASTER_OVERVIEW.md from these headers,
  * between the PLANS_START / PLANS_END markers. Text outside the markers is never touched.
+ *
+ * A long plan/ can be sorted in folders: queue/ (planned), ideas/ (parked), delivered/ (published); what is being
+ * built stays on top. With queue/ or delivered/ there, a plan's folder follows its stage (shelvePlans).
  */
 
 internal const val PLANS_START = "<!-- artisan:plans: written by `artisan plan:sync` from the plan files; edit those, not this table -->"
@@ -69,8 +72,65 @@ internal fun planHeader(name: String, file: File): PlanHeader {
     return PlanHeader(name, file, title, version, workflow, status, headerValue(lines, "Summary"))
 }
 
+private const val QUEUE = "queue"
+private const val IDEAS = "ideas"
+private const val DELIVERED = "delivered"
+
+/** queue/, ideas/ or delivered/ in plan/. A bundle with that name (it has an overview.md) is a plan, not a shelf. */
+private fun isShelf(f: File) = f.isDirectory && f.name in setOf(QUEUE, IDEAS, DELIVERED) && !File(f, "overview.md").isFile
+
+/** What is in plan/ and in its shelves: files and bundle folders. */
+internal fun Notes.planEntries(): List<File> =
+    (plans.listFiles() ?: emptyArray()).flatMap { if (isShelf(it)) it.listFiles().orEmpty().toList() else listOf(it) }
+
+/** plan/ is sorted in folders: it has a queue/ or a delivered/. */
+internal fun Notes.hasShelves(): Boolean = listOf(QUEUE, DELIVERED).any { isShelf(File(plans, it)) }
+
+/** Where a new plan goes: queue/ when plan/ is sorted in folders. */
+internal fun Notes.newPlanDir(): File = if (hasShelves()) File(plans, QUEUE) else plans
+
+/** The folder of a plan [h] by its stage. A planned one in ideas/ stays there, and a blocked one stays where it is. */
+private fun Notes.shelfOf(h: PlanHeader): File = when (h.mark) {
+    'x' -> File(plans, DELIVERED)
+    '~' -> plans
+    ' ' -> if (h.file.parentFile.name == IDEAS) h.file.parentFile else File(plans, QUEUE)
+    else -> h.file.parentFile
+}
+
+private val MD_LINK = Regex("""\]\(([^)\s#:]+)(#[^)\s]*)?\)""")
+
+/**
+ * Moves every plan file to the folder of its stage, and fixes the links in the workspace's notes, both to and from it.
+ * Nothing happens in a flat plan/. Bundles stay: their apply script knows its path. Returns (from, to).
+ */
+internal fun shelvePlans(notes: Notes): List<Pair<File, File>> {
+    if (!notes.hasShelves()) return emptyList()
+    val moves = notes.planHeaders().filter { it.file.name != "overview.md" }
+        .map { it.file to File(notes.shelfOf(it), it.file.name) }
+        .filter { (from, to) -> from != to && !to.exists() }
+    if (moves.isEmpty()) return moves
+    val target = moves.associate { (from, to) -> from.absoluteFile.normalize() to to.absoluteFile.normalize() }
+    val texts = notes.dir.walkTopDown().filter { it.isFile && it.extension == "md" }.mapNotNull { md ->
+        val old = md.absoluteFile.normalize()
+        val new = target[old] ?: old
+        val text = md.readText()
+        val fixed = MD_LINK.replace(text) { m ->
+            val to = File(old.parentFile, m.groupValues[1]).normalize()
+            if (!to.exists() || (new == old && to !in target)) m.value
+            else "](" + (target[to] ?: to).relativeTo(new.parentFile).invariantSeparatorsPath + (if (m.groupValues[1].endsWith("/")) "/" else "") + m.groupValues[2] + ")"
+        }
+        if (fixed == text) null else new to fixed
+    }.toList()
+    for ((from, to) in moves) {
+        to.parentFile.mkdirs()
+        if (!from.renameTo(to)) throw CliError("Can't move ${from.name} to ${to.parentFile.name}/: is it open in another program?")
+    }
+    texts.forEach { (f, text) -> f.writeText(text, Charsets.UTF_8) }
+    return moves
+}
+
 /** Every plan: plan/<name>.md files and plan/<name>/overview.md bundles. Index files (MASTER) aren't plans. */
-internal fun Notes.planFiles(): List<Pair<String, File>> = (plans.listFiles() ?: emptyArray()).mapNotNull { f ->
+internal fun Notes.planFiles(): List<Pair<String, File>> = planEntries().mapNotNull { f ->
     when {
         f.isDirectory -> File(f, "overview.md").takeIf { it.isFile }?.let { f.name to it }
         f.extension == "md" && f.name != "MASTER_OVERVIEW.md" && f.name != "overview.md" -> f.nameWithoutExtension to f
@@ -103,7 +163,22 @@ internal fun overviewTable(overview: File, plans: List<PlanHeader>): List<String
     "| ${p.version ?: "-"} | ${cell(p.summary ?: p.title)} | [$label](${link(overview, p.file)}) | `${p.status}` |"
 }
 
-/** The table of plan/MASTER_OVERVIEW.md. */
+/** plan/MASTER_OVERVIEW.md: one table, or one per folder when plan/ is sorted in folders (the newest delivery first). */
+internal fun masterTables(notes: Notes, master: File, plans: List<PlanHeader>): List<String> {
+    if (!notes.hasShelves()) return masterTable(master, plans)
+    fun shelf(p: PlanHeader): String {
+        val dir = if (p.file.name == "overview.md") p.file.parentFile.parentFile else p.file.parentFile
+        return if (isShelf(dir)) dir.name else ""
+    }
+    val groups = plans.groupBy(::shelf)
+    return listOf("" to "On the table", QUEUE to "Queue", IDEAS to "Ideas", DELIVERED to "Delivered").flatMap { (dir, title) ->
+        val mine = groups[dir] ?: return@flatMap emptyList()
+        val table = masterTable(master, mine)
+        listOf("", "### $title (${mine.size})", "") + if (dir == DELIVERED) table.take(2) + table.drop(2).reversed() else table
+    } + ""
+}
+
+/** The rows of [plans], linked from [master]. */
 internal fun masterTable(master: File, plans: List<PlanHeader>): List<String> = listOf(
     "| Plan | Version | Status |",
     "|---|---|---|",
@@ -153,7 +228,7 @@ internal fun syncPlans(notes: Notes): List<File> {
         if (mine.isEmpty() && !hasPlansRegion(overview.readText())) continue
         write(overview, overviewTable(overview, mine))
     }
-    File(notes.plans, "MASTER_OVERVIEW.md").takeIf { it.isFile }?.let { write(it, masterTable(it, plans)) }
+    File(notes.plans, "MASTER_OVERVIEW.md").takeIf { it.isFile }?.let { write(it, masterTables(notes, it, plans)) }
     return changed
 }
 
@@ -208,10 +283,13 @@ internal fun planSetCmd(ctx: Ctx) {
     val new = setPlanStatus(old, stage, LocalDate.now().toString())
     if (new != old) file.writeText(new, Charsets.UTF_8)
     Ui.say("${p.rel(file)}: `${stage.mark}`", Tone.OK)
-    reportSync(ctx, syncPlans(notes))
+    planSyncCmd(ctx)
 }
 
-internal fun planSyncCmd(ctx: Ctx) = reportSync(ctx, syncPlans(ctx.notes))
+internal fun planSyncCmd(ctx: Ctx) {
+    shelvePlans(ctx.notes).forEach { (from, to) -> Ui.say("Moved ${from.name} to ${ctx.project.rel(to.parentFile)}/", Tone.OK) }
+    reportSync(ctx, syncPlans(ctx.notes))
+}
 
 private fun reportSync(ctx: Ctx, changed: List<File>) {
     if (changed.isEmpty()) Ui.say("Plan tables already up to date.", Tone.DIM)

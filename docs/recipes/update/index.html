@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/recipes/update.md 7f6f5ad469b0 -->
+  <!-- written by site/pages.js from content/recipes/update.md 82108648bc24 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Update generated Android modules · kotlin-artisan</title>
@@ -127,6 +127,13 @@ team is on the same version then. <code>artisan about</code> shows it, and tells
 The old and new name of every switch are on the <a href="/kotlin-artisan/architecture/configuration/">Configuration</a> page.</p>
 <!-- commands:upgrade -->
 
+<h3 id="0-31-1-sorted-plans-and-config-database-kt">0.31.1: sorted plans, and config/database.kt</h3><p><strong>New:</strong> a long <code>plan/</code> can be sorted in folders: make <code>plan/queue/</code> and <code>plan/delivered/</code>, run <code>artisan plan:sync</code>, and each plan goes to the folder of its stage.
+<a class="term" href="/kotlin-artisan/commands/checks/"><code>artisan config:show</code></a> and the dashboard list <code>config/database.kt</code>.</p>
+<p><strong>artisan does:</strong></p>
+<ul>
+<li>Updates the workspace&#39;s <code>workflow</code> skill, which says how the folders work.</li>
+</ul>
+<p><strong>By hand:</strong> nothing. Without those folders, <code>plan/</code> stays as it is.</p>
 <h3 id="0-31-0-edge-cases-and-ads-right-to-left">0.31.0: edge cases, and ads right to left</h3><p><strong>New:</strong> ads mirror in Arabic and Urdu. 207 edge cases by area in the <code>:ai</code> workspace (<code>test/cases/</code>), <code>artisan list:cases</code>, and the skill <code>artisan-edge-cases</code>.
 <code>CLAUDE.md</code> and <code>AGENTS.md</code> tell every agent what artisan is, to read the edge cases before it builds, and to keep the plans itself.
 <a class="term" href="/kotlin-artisan/commands/checks/#what-to-fix"><code>artisan check:health</code></a> finds a <code>Container.get()</code> nobody binds, <code>artisan check:skills</code> finds what a skill names and the code no longer has, and <code>--json</code> works on
@@ -180,7 +187,7 @@ skill ends with <strong>Connected</strong>: the prompt to start from, its comman
 <li>Updates the <code>artisan</code> skill: look for a command first.</li>
 </ul>
 <p><strong>By hand:</strong> nothing.</p>
-<h3 id="0-27-0-the-screen-pipeline-a-container-routes-kt">0.27.0: the Screen Pipeline, a container, routes.kt</h3><p><strong>New:</strong> <a class="term" href="/kotlin-artisan/architecture/pipeline/"><code>make:pipe</code></a>, <a class="term" href="/kotlin-artisan/architecture/navigation/"><code>make:guard</code></a>, <a class="term" href="/kotlin-artisan/basics/database/"><code>make:database</code></a>, feature flags (<code>config/features.kt</code>), <code>about</code>, <a class="term" href="/kotlin-artisan/commands/checks/"><code>config:show</code></a>, <code>route:list</code>.</p>
+<h3 id="0-27-0-the-screen-pipeline-a-container-routes-kt">0.27.0: the Screen Pipeline, a container, routes.kt</h3><p><strong>New:</strong> <a class="term" href="/kotlin-artisan/architecture/pipeline/"><code>make:pipe</code></a>, <a class="term" href="/kotlin-artisan/architecture/navigation/"><code>make:guard</code></a>, <a class="term" href="/kotlin-artisan/basics/database/"><code>make:database</code></a>, feature flags (<code>config/features.kt</code>), <code>about</code>, <code>config:show</code>, <code>route:list</code>.</p>
 <p><strong>artisan does:</strong></p>
 <ul>
 <li>Adds <code>:core:platform:pipeline</code>. What <a class="term" href="/kotlin-artisan/basics/screens/"><code>BaseActivity</code></a> did for each <a class="term" href="/kotlin-artisan/architecture/override/"><code>ScreenConfig</code></a> setting is a pipe there now.</li>

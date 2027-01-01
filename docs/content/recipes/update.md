@@ -109,6 +109,16 @@ The old and new name of every switch are on the [Configuration](#/architecture/c
 
 <!-- commands:upgrade -->
 
+### 0.31.1: sorted plans, and config/database.kt
+
+**New:** a long `plan/` can be sorted in folders: make `plan/queue/` and `plan/delivered/`, run `artisan plan:sync`, and each plan goes to the folder of its stage.
+`artisan config:show` and the dashboard list `config/database.kt`.
+
+**artisan does:**
+- Updates the workspace's `workflow` skill, which says how the folders work.
+
+**By hand:** nothing. Without those folders, `plan/` stays as it is.
+
 ### 0.31.0: edge cases, and ads right to left
 
 **New:** ads mirror in Arabic and Urdu. 207 edge cases by area in the `:ai` workspace (`test/cases/`), `artisan list:cases`, and the skill `artisan-edge-cases`.

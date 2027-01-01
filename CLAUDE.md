@@ -27,7 +27,7 @@ project (`artisan status`, `artisan list:plans` read it). Its README has the rul
 
 - `plan/next.md`: what to do next. "Go ahead" means: do what it says.
 - `workflow/<version>/overview.md`: the roadmap and what each release holds.
-- `plan/<feature>.md`: one per feature: decisions the user made, steps, what was verified.
+- `plan/{queue,ideas,delivered}/<feature>.md` (being built: `plan/`): one per feature: decisions the user made, steps, what was verified.
 - `skill/`: how this repo adds a command, updates the docs site, changes the `:ai` templates, ships a version.
 
 Keep it current in the same change as the code.

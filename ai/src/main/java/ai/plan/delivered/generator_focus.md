@@ -3,7 +3,7 @@
 Version: 0.21.0
 Workflow: v_0_17
 Summary: artisan is a generator: make:string, make:event, make:screen, stub:publish, make:permission removed; docs lead with the generators, module pages are wiring guides
-Status: `[x]` published in v0.21.0 (2026-12-02). Asked 2026-12-02. Direction: [direction.md](direction.md).
+Status: `[x]` published in v0.21.0 (2026-12-02). Asked 2026-12-02. Direction: [direction.md](../direction.md).
 
 ## Decisions (the user)
 
@@ -12,7 +12,7 @@ Status: `[x]` published in v0.21.0 (2026-12-02). Asked 2026-12-02. Direction: [d
 - **Roadmap: generators first.** 0.22.0 is ads v2 ([ads_v2.md](ads_v2.md)), then billing, update, notify and
   worker; check:release and deps after them.
 - **Docs:** README and the docs site lead with the generators. Each module page is a wiring guide
-  ([direction.md](direction.md)). Also CONTRIBUTING.md has a "What belongs in artisan" section.
+  ([direction.md](../direction.md)). Also CONTRIBUTING.md has a "What belongs in artisan" section.
 
 ## Steps
 

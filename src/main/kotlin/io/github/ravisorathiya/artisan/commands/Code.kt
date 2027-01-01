@@ -211,7 +211,7 @@ private fun stats(ctx: Ctx) {
     p.notes?.let { n ->
         val versions = n.versionFolders()
         val open = versions.sumOf { v -> phaseFiles(v).sumOf { openLines(it).size } }
-        val plans = (n.plans.listFiles() ?: emptyArray()).count { it.extension == "md" }
+        val plans = n.planEntries().count { it.extension == "md" }
         Ui.table("Notes (${p.rel(n.dir)})", listOf("Plans", "Versions", "Open items", "Assets"),
             listOf(Row("$plans", "${versions.size}", "$open", "${n.assetFiles().size}")), right = setOf(0, 1, 2, 3))
     }
