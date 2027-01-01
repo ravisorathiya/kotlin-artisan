@@ -53,6 +53,12 @@ Plus phone switches for QA (`app:dark`, `app:shot`, `app:logcat`...) and project
   <img src=".github/assets/strings.svg" alt="artisan check:strings: missing translations per module and language" width="49%" align="top">
 </p>
 
+## Who it's for
+
+Developers who know the basics of Android. artisan shapes a project as MVI-style screens in Clean-Architecture-style
+layers, so a ViewModel, a state and a repository shouldn't be new to you. Not there yet?
+[Before You Start](https://ravisorathiya.github.io/kotlin-artisan/#/guide/before-you-start) says what to learn first, and where.
+
 ## Install
 
 **Windows (PowerShell)**
