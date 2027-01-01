@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/database.md 1153d35a44bb -->
+  <!-- written by site/pages.js from content/basics/database.md 02e631b4f57c -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Room database setup in Kotlin · kotlin-artisan</title>
@@ -182,7 +182,47 @@ change tracking, and lists stop updating.</li>
 <li>Commit <code>schemas/</code>: it&#39;s how you compare one version with another.</li>
 <li>Working with an agent? The <code>database</code> skill teaches it these rules (<a class="term" href="/kotlin-artisan/workspace/skills/"><code>artisan install:skills</code></a>).</li>
 </ul>
-<h2 id="from-here">From here</h2><p>The data has a home. Show it on a <a href="/kotlin-artisan/basics/screens/">screen</a>, fill it from a server with <a href="/kotlin-artisan/basics/network/">Network</a>, or
+<h2 id="what-it-affects">What it affects</h2><p>The code is on your computer, but the data is on your users&#39; phones. So look twice at anything that touches a table:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>You change</th>
+<th>It also changes</th>
+<th>Look at it with</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A field in an entity</td>
+<td>The table. It needs a higher <code>version</code> and a migration, or the app stops when it opens the database</td>
+<td><code>schemas/<wbr></code>, after a build</td>
+</tr>
+<tr>
+<td><code>version</code> without a migration</td>
+<td>A release crashes for everybody who updates. A debug build starts empty, so you may not notice</td>
+<td><code>artisan app:install</code>, over the old version</td>
+</tr>
+<tr>
+<td><code>DatabaseConfig.<wbr>NAME</code></td>
+<td>Room opens a new, empty file. The old data is still on the phone, and nobody reads it</td>
+<td>A phone that had the old version</td>
+</tr>
+<tr>
+<td>A function in a DAO</td>
+<td>The repository that calls it, and the fake DAO in its test</td>
+<td><code>artisan test</code></td>
+</tr>
+<tr>
+<td>A converter</td>
+<td>Every column of that type, and the rows that are already saved</td>
+<td>A phone with old data on it</td>
+</tr>
+<tr>
+<td>A new table</td>
+<td><code>AppDatabase</code>, the provider, the version and the migration: <code>make:database</code> does all four</td>
+<td><code>artisan list:bindings</code></td>
+</tr>
+</tbody></table>
+</div><h2 id="from-here">From here</h2><p>The data has a home. Show it on a <a href="/kotlin-artisan/basics/screens/">screen</a>, fill it from a server with <a href="/kotlin-artisan/basics/network/">Network</a>, or
 put it behind an interface so you can <a href="/kotlin-artisan/architecture/drivers/">swap it</a> later. One small setting doesn&#39;t need a table:
 <a href="/kotlin-artisan/basics/preferences/">Preferences</a>.</p>
 <h2 id="remove-it">Remove it</h2><p><a class="term" href="/kotlin-artisan/commands/tools/#remove-what-artisan-made"><code>artisan purge database</code></a> takes out the module, <code>config/database.kt</code>, the provider and its line in <code>Providers.kt</code>, and
@@ -255,6 +295,7 @@ the Room and KSP plugins when nothing else uses them. It stops while your code s
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
       <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
+      <li><a href="/kotlin-artisan/recipes/troubleshooting/">Troubleshooting</a></li>
     </ul>
     <p>Commands</p>
     <ul>

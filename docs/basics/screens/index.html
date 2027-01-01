@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/screens.md 4d59041c6d9a -->
+  <!-- written by site/pages.js from content/basics/screens.md 6c55651a2b43 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android screens with ViewModel and state · kotlin-artisan</title>
@@ -393,6 +393,56 @@ Android 13 and up, a language picked in the phone&#39;s own settings is taken ov
 <td>The force update, on any screen, when <code>updateNow = yes</code></td>
 </tr>
 </tbody></table>
+</div><h2 id="what-it-affects">What it affects</h2><p>The five files of a screen know each other, and a few others know the screen:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>You change</th>
+<th>It also changes</th>
+<th>Look at it with</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A new <code>EditorAction</code></td>
+<td>The ViewModel: its <code>when</code> doesn&#39;t compile until it handles it</td>
+<td><code>artisan app:install</code></td>
+</tr>
+<tr>
+<td>The ViewModel&#39;s constructor</td>
+<td>The Activity&#39;s <code>screenViewModel { }</code>, the test, and <a href="/kotlin-artisan/architecture/container/">the container</a> when it&#39;s a new type</td>
+<td><code>artisan check:health</code></td>
+</tr>
+<tr>
+<td>The Activity&#39;s class name</td>
+<td>The manifest, its line in <a href="/kotlin-artisan/architecture/navigation/"><code>routes.<wbr>kt</code></a>, and the names of its ad events</td>
+<td><code>artisan route:list</code></td>
+</tr>
+<tr>
+<td><code>screenName</code></td>
+<td>The screen&#39;s ad events, and nothing the user sees</td>
+<td><code>artisan check:events</code></td>
+</tr>
+<tr>
+<td>An extra&#39;s name, like <code>&quot;id&quot;</code></td>
+<td>Everybody who opens the screen, and <code>handle[&quot;id&quot;]</code> in the ViewModel</td>
+<td><code>artisan route:list</code></td>
+</tr>
+<tr>
+<td><code>sharing</code> or <code>stopTimeoutMs</code></td>
+<td>When <code>onStart(<wbr>)</code> runs again, so how fresh the data is</td>
+<td>The screen itself: leave it, wait, come back</td>
+</tr>
+<tr>
+<td><code>insets</code> to <code>NONE</code></td>
+<td>Your layout is under the system bars now, and has to make room itself</td>
+<td><code>artisan app:shot editor</code></td>
+</tr>
+<tr>
+<td><code>BaseActivity</code> or <code>BaseViewModel</code></td>
+<td>Every screen. For one screen, use its <a href="/kotlin-artisan/architecture/override/"><code>screenConfig</code></a></td>
+<td><code>artisan test</code></td>
+</tr>
+</tbody></table>
 </div><h2 id="from-here">From here</h2><p>The editor opens, draws and saves, but its data has to come from somewhere: a server (<a href="/kotlin-artisan/basics/network/">Network</a>) or the
 phone itself (<a href="/kotlin-artisan/basics/database/">Database</a>). Once you have a few screens, <a href="/kotlin-artisan/architecture/navigation/">Navigation</a> shows
 how they open each other without knowing each other.</p>
@@ -464,6 +514,7 @@ how they open each other without knowing each other.</p>
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
       <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
+      <li><a href="/kotlin-artisan/recipes/troubleshooting/">Troubleshooting</a></li>
     </ul>
     <p>Commands</p>
     <ul>

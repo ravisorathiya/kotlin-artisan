@@ -245,6 +245,19 @@ With the [git hook](#/guide/terminal#git-hooks) on, a commit that adds a string 
   (`pt-BR`).
 - Running it again only adds what a language is missing, so it's safe to run after every change to `values/`.
 
+## What it affects
+
+A text looks like the smallest change there is. It has up to eleven copies:
+
+| You change | It also changes | Look at it with |
+|---|---|---|
+| A new string in `values/` | Every language misses it, until `make:lang` copies it | `artisan check:strings` |
+| The English text of an old string | Nothing else, and that's the catch: the translations still say the old thing, and no check can tell | Your own eyes, in `values-xx/` |
+| A string's name | Its translations stay under the old name, and count as extra | `artisan check:strings -v` |
+| A new language | Three places: its folder, `locales_config.xml`, and a row in `AppLanguage.all`, which is yours to add | `artisan app:lang de` |
+| A long text | The layout, in German or with a large font | `artisan app:font 1.3` |
+| `LanguageConfig.SHOW_FIRST_LAUNCH` to `false` | The first start goes from the splash straight to Main, without the language screen and its ad | `artisan app:clear` |
+
 ## From here
 
 Every text now exists in every language, and [the hook](#/guide/terminal#git-hooks) keeps it so. When nothing is left to

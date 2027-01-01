@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/integrations/ads.md 3d1b25fce498 -->
+  <!-- written by site/pages.js from content/integrations/ads.md 059ac81d7369 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AdMob ads for Android in Kotlin · kotlin-artisan</title>
@@ -548,6 +548,62 @@ gets a dark scrim.</p>
 <li>A new format goes in its own folder here (e.g. <code>rewarded/</code>), following the same rule and events, with its call in
 <code>Ads.kt</code>.</li>
 </ul>
+<h2 id="what-it-affects">What it affects</h2><p>Some changes here stay in one slot. Others reach every ad in the app, or an app that&#39;s already out:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>You change</th>
+<th>It also changes</th>
+<th>Look at it with</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AppConfig.<wbr>LIVE_ADS</code></td>
+<td>Every ad unit and the app id. With <code>false</code>, the console can&#39;t change a unit</td>
+<td><code>artisan config:show</code></td>
+</tr>
+<tr>
+<td><code>AdsConfig.<wbr>ADS_ENABLED</code> to <code>false</code></td>
+<td>Everything in this module: no ads, no consent form, no More Apps, and the splash goes straight on</td>
+<td><code>artisan config:show ads</code></td>
+</tr>
+<tr>
+<td>A placement&#39;s <code>name</code></td>
+<td>All its events. Firebase counts from zero under the new name, and the old rows stay in <code>event.<wbr>md</code></td>
+<td><code>artisan check:events</code></td>
+</tr>
+<tr>
+<td>A placement&#39;s <code>size</code></td>
+<td>Its shimmer and its More Apps card too</td>
+<td><code>artisan list:placements</code></td>
+</tr>
+<tr>
+<td>The name of a key in <code>AdsConstant</code></td>
+<td>The console&#39;s old value no longer arrives, until you add the new key there or the old name to <code>legacyKeys</code></td>
+<td><code>artisan list:keys</code></td>
+</tr>
+<tr>
+<td>A <code>show...<wbr></code> key in the console</td>
+<td>That slot for your users, in the version they already have</td>
+<td><code>artisan list:placements</code></td>
+</tr>
+<tr>
+<td><code>googleInter...<wbr></code>, the pacing</td>
+<td>Every interstitial: they share one count</td>
+<td><code>artisan app:logcat GlobalFirebaseEventNameTag</code></td>
+</tr>
+<tr>
+<td><code>native_small.<wbr>xml</code> in your app</td>
+<td>Every <code>SMALL</code> native, not only the one you looked at</td>
+<td><code>artisan list:placements</code></td>
+</tr>
+<tr>
+<td><code>primary</code> in <a href="/kotlin-artisan/basics/theme/#what-it-affects">the theme</a></td>
+<td>The button on every ad, in both modes</td>
+<td><code>artisan app:dark on</code></td>
+</tr>
+</tbody></table>
+</div><p>An ad is missing, and none of this explains it? <a href="/kotlin-artisan/recipes/troubleshooting/#an-ad-doesnt-show">Ask the phone</a>.</p>
 <h2 id="from-here">From here</h2><p>The units and switches are <a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a> keys, the cards wear your
 <a href="/kotlin-artisan/basics/theme/">theme</a>, and the live ids go in when you <a href="/kotlin-artisan/recipes/release/">ship a release</a>.</p>
 <h2 id="remove-it">Remove it</h2><div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan purge ads</code></pre></div></div><p>It removes the module, its include and dependency lines, the catalog entries nothing else uses (the shimmer
@@ -621,6 +677,7 @@ included) and its events in event.md, the placements&#39; too. Calls you added (
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
       <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
+      <li><a href="/kotlin-artisan/recipes/troubleshooting/">Troubleshooting</a></li>
     </ul>
     <p>Commands</p>
     <ul>

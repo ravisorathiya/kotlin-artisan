@@ -401,6 +401,21 @@ The 12 languages and their flags are in `AppLanguage`, in the app. To add one, s
 | Settings | `feature/settings` | Language, theme sheet, share, rate, privacy, GDPR options. No ad |
 | Update dialog | `feature/update` | The force update, on any screen, when `updateNow = yes` |
 
+## What it affects
+
+The five files of a screen know each other, and a few others know the screen:
+
+| You change | It also changes | Look at it with |
+|---|---|---|
+| A new `EditorAction` | The ViewModel: its `when` doesn't compile until it handles it | `artisan app:install` |
+| The ViewModel's constructor | The Activity's `screenViewModel { }`, the test, and [the container](#/architecture/container) when it's a new type | `artisan check:health` |
+| The Activity's class name | The manifest, its line in [`routes.kt`](#/architecture/navigation), and the names of its ad events | `artisan route:list` |
+| `screenName` | The screen's ad events, and nothing the user sees | `artisan check:events` |
+| An extra's name, like `"id"` | Everybody who opens the screen, and `handle["id"]` in the ViewModel | `artisan route:list` |
+| `sharing` or `stopTimeoutMs` | When `onStart()` runs again, so how fresh the data is | The screen itself: leave it, wait, come back |
+| `insets` to `NONE` | Your layout is under the system bars now, and has to make room itself | `artisan app:shot editor` |
+| `BaseActivity` or `BaseViewModel` | Every screen. For one screen, use its [`screenConfig`](#/architecture/override) | `artisan test` |
+
 ## From here
 
 The editor opens, draws and saves, but its data has to come from somewhere: a server ([Network](#/basics/network)) or the

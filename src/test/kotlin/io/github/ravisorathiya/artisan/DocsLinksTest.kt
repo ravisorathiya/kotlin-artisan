@@ -116,6 +116,39 @@ class DocsLinksTest {
         assertTrue((named - names).isEmpty(), "Not artisan commands: ${named - names}")
     }
 
+    /** A heading in `code` on the Troubleshooting page is a message: it must still be in artisan's source or its templates. */
+    @Test
+    fun `every message on the troubleshooting page still exists, and so does every command`() {
+        val page = text("recipes/troubleshooting.md")
+        val messages = Regex("""(?m)^### `([^`]+)`$""").findAll(page).map { it.groupValues[1] }.toList()
+        assertTrue(messages.size >= 12, "Only ${messages.size} messages found")
+        val source = File(root, "src/main").walk().filter { it.isFile && it.extension in setOf("kt", "stub") }.map { it.readText() }.toList()
+        assertEquals(emptyList(), messages.filter { m -> source.none { m in it } }, "No longer in src/main: change the heading to today's message")
+        val names = DocsTables.commands().map { it.name }.toSet()
+        val named = Regex("""(?ms)^```sh\n(.*?)^```|`(artisan [^`\n]+)`""").findAll(page).flatMap { it.value.trim('`').lines() }
+            .mapNotNull { Regex("""^(?:\S+=\S+ )?artisan ([a-z:-]+)""").find(it)?.groupValues?.get(1) }.toSet()
+        assertTrue(named.size > 8, "no commands found on the page")
+        assertEquals(emptySet(), named - names, "Not artisan commands")
+    }
+
+    /** The same section in the same shape on every page that has one: the reader learns where to look. */
+    @Test
+    fun `every What it affects table has the same columns and real commands`() {
+        val names = DocsTables.commands().map { it.name }.toSet()
+        val sections = pages.values.filterNotNull().filter { it.startsWith("integrations/") || it.startsWith("basics/") || it.startsWith("architecture/") }
+            .associateWith { text(it) }.filterValues { "\n## What it affects\n" in it }
+            .mapValues { (_, t) -> t.substringAfter("\n## What it affects\n").substringBefore("\n## ") }
+        val must = listOf("integrations/ads.md", "integrations/firebase.md", "integrations/remote-config.md", "basics/screens.md", "basics/database.md", "basics/languages.md", "basics/theme.md")
+        assertEquals(emptyList(), must - sections.keys, "These lost their What it affects section")
+        for ((page, section) in sections) {
+            val table = section.lines().filter { it.startsWith("|") }
+            assertEquals("| You change | It also changes | Look at it with |", table.firstOrNull(), page)
+            assertEquals(emptyList(), table.filter { it.count { c -> c == '|' } != 4 }, "$page: three columns")
+            val named = Regex("""`artisan ([a-z:-]+)""").findAll(section).map { it.groupValues[1] }.toSet()
+            assertEquals(emptySet(), named - names, "$page: not artisan commands")
+        }
+    }
+
     /** "Keep a Project Up to Date": the sidebar's names and groups, and the title of each page. */
     @Test
     fun `every title is in title case`() {

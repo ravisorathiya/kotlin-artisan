@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/integrations/firebase.md 1e6e9704d5b5 -->
+  <!-- written by site/pages.js from content/integrations/firebase.md f97f9c19867c -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Firebase in a Kotlin Android app · kotlin-artisan</title>
@@ -347,6 +347,49 @@ box on, test ads, an empty <code>AdsConfig.APP_ID_LIVE</code>, or the audit on i
 <li><code>AppConfig.EVENT_BOX = false</code> and <code>LIVE_ADS = true</code> in every Play Store build.</li>
 <li>App code logs through this module only (<code>checkLogging</code>).</li>
 </ul>
+<h2 id="what-it-affects">What it affects</h2><p>Every module stands on this one, so a small change here is heard everywhere:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>You change</th>
+<th>It also changes</th>
+<th>Look at it with</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AppConfig.<wbr>EVENT_BOX</code></td>
+<td>Logging too: Timber and the logcat volume follow it</td>
+<td><code>artisan config:show</code></td>
+</tr>
+<tr>
+<td><code>google-services.<wbr>json</code>, from another project</td>
+<td>Where everything goes from now on: events, crashes, pushes and Remote Config</td>
+<td><code>artisan open:firebase</code></td>
+</tr>
+<tr>
+<td>The BOM&#39;s version</td>
+<td>Every Firebase library, in every module</td>
+<td><code>artisan app:install</code></td>
+</tr>
+<tr>
+<td>An event&#39;s name</td>
+<td>Firebase counts from zero under the new one, and the old row stays in <a href="/kotlin-artisan/integrations/events/"><code>event.<wbr>md</code></a></td>
+<td><code>artisan check:events</code></td>
+</tr>
+<tr>
+<td><code>RECORD_CAUGHT_ERRORS</code> to <code>false</code></td>
+<td><code>logging(<wbr>tag,<wbr> e)</code>: the errors you caught no longer reach Crashlytics</td>
+<td><code>artisan open:firebase crash</code></td>
+</tr>
+<tr>
+<td><code>Analytics.<wbr>setUserId</code></td>
+<td>The crash reports too, not only the events</td>
+<td><code>artisan open:firebase crash</code></td>
+</tr>
+</tbody></table>
+</div><p>What one Remote Config key touches is on <a href="/kotlin-artisan/integrations/remote-config/#what-it-affects">its own page</a>.</p>
+<h2 id="from-here">From here</h2><p>The wiring is done. Say what users do with <a href="/kotlin-artisan/integrations/events/">Events</a>, change the app from the console with
+<a href="/kotlin-artisan/integrations/remote-config/">Remote Config</a>, or earn from it with <a href="/kotlin-artisan/integrations/ads/">Ads</a>.</p>
 <h2 id="remove-it">Remove it</h2><div class="code-block"><div class="code-body"><pre><code class="hljs language-bash">artisan purge firebase --dry-run</code></pre></div></div><p>It removes the module, its include and dependency lines, the catalog entries nothing else uses and its events in event.md (and the Analytics call it added to your Application). Calls you added (<code>firebaseEvent(...)</code>) stop it, with each <code>file:line</code> listed. See <a href="/kotlin-artisan/commands/tools/">purge</a>.</p>
 </main>
   <nav aria-label="All pages">
@@ -416,6 +459,7 @@ box on, test ads, an empty <code>AdsConfig.APP_ID_LIVE</code>, or the audit on i
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
       <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
+      <li><a href="/kotlin-artisan/recipes/troubleshooting/">Troubleshooting</a></li>
     </ul>
     <p>Commands</p>
     <ul>

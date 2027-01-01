@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/integrations/remote-config.md 5233f1e88bef -->
+  <!-- written by site/pages.js from content/integrations/remote-config.md 050d341d24b2 -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Firebase Remote Config in Kotlin · kotlin-artisan</title>
@@ -247,6 +247,42 @@ your production console.</p>
 
 
 <p>Local switches (the config files, like <code>AdsConfig.INTER_WAIT_LOADER</code>) are not in it: they never come from the console.</p>
+<h2 id="what-it-affects">What it affects</h2><p>A key has two ends, your code and the console, and each one reaches different phones:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>You change</th>
+<th>It also changes</th>
+<th>Look at it with</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A value in the console</td>
+<td>Every version of the app that knows the key, also last year&#39;s. With live updates on, even an app that&#39;s open</td>
+<td><code>artisan app:logcat RemoteConfigAudit</code></td>
+</tr>
+<tr>
+<td>The default in your code</td>
+<td>Only phones where the console has no value, or hasn&#39;t answered yet</td>
+<td><code>artisan list:keys</code></td>
+</tr>
+<tr>
+<td>The property&#39;s name</td>
+<td>The key. The console&#39;s old value no longer arrives, unless the old name is in <code>legacyKeys</code></td>
+<td><code>artisan list:keys</code></td>
+</tr>
+<tr>
+<td><code>AppConfig.<wbr>LIVE_ADS</code></td>
+<td>The ad units in the next <code>remote_config.<wbr>json</code>: test ids or yours</td>
+<td><code>artisan config:show</code></td>
+</tr>
+<tr>
+<td>A key deleted in the console</td>
+<td>The app goes back to the default in your code, at the next start at the latest</td>
+<td><code>artisan app:logcat RemoteConfigAudit</code></td>
+</tr>
+</tbody></table>
+</div><p>The audit prints in a debug build, when the app has its answer from the console.</p>
 <h2 id="from-here">From here</h2><p>Most keys here belong to <a href="/kotlin-artisan/integrations/ads/">ads</a>: a unit and a switch per placement. A switch that is yours at build
 time, not the console&#39;s, goes in <a href="/kotlin-artisan/architecture/configuration/">the config folder</a>. A feature you want to turn on for
 yourself first is a <a href="/kotlin-artisan/architecture/flags/">feature flag</a>.</p>
@@ -318,6 +354,7 @@ yourself first is a <a href="/kotlin-artisan/architecture/flags/">feature flag</
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
       <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
+      <li><a href="/kotlin-artisan/recipes/troubleshooting/">Troubleshooting</a></li>
     </ul>
     <p>Commands</p>
     <ul>

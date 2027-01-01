@@ -144,6 +144,20 @@ your production console.
 
 Local switches (the config files, like `AdsConfig.INTER_WAIT_LOADER`) are not in it: they never come from the console.
 
+## What it affects
+
+A key has two ends, your code and the console, and each one reaches different phones:
+
+| You change | It also changes | Look at it with |
+|---|---|---|
+| A value in the console | Every version of the app that knows the key, also last year's. With live updates on, even an app that's open | `artisan app:logcat RemoteConfigAudit` |
+| The default in your code | Only phones where the console has no value, or hasn't answered yet | `artisan list:keys` |
+| The property's name | The key. The console's old value no longer arrives, unless the old name is in `legacyKeys` | `artisan list:keys` |
+| `AppConfig.LIVE_ADS` | The ad units in the next `remote_config.json`: test ids or yours | `artisan config:show` |
+| A key deleted in the console | The app goes back to the default in your code, at the next start at the latest | `artisan app:logcat RemoteConfigAudit` |
+
+The audit prints in a debug build, when the app has its answer from the console.
+
 ## From here
 
 Most keys here belong to [ads](#/integrations/ads): a unit and a switch per placement. A switch that is yours at build

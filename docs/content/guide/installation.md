@@ -110,4 +110,5 @@ git clone https://github.com/ravisorathiya/kotlin-artisan && cd kotlin-artisan
 
 artisan is on your machine. Turn an empty Studio project into [your first app](#/guide/first-app), or
 [add it to an app you have](#/guide/existing-app). You can also make the
-[terminal](#/guide/terminal) finish the commands for you.
+[terminal](#/guide/terminal) finish the commands for you. And when a command stops with a message you don't know, it's on
+[Troubleshooting](#/recipes/troubleshooting).

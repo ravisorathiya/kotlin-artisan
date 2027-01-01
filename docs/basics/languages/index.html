@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- written by site/pages.js from content/basics/languages.md e216067e8e58 -->
+  <!-- written by site/pages.js from content/basics/languages.md 97f2eee6d97d -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Android app localization · kotlin-artisan</title>
@@ -179,7 +179,47 @@ phone&#39;s language. Your users do the same thing in Settings → Apps → Phot
 (<code>pt-BR</code>).</li>
 <li>Running it again only adds what a language is missing, so it&#39;s safe to run after every change to <code>values/</code>.</li>
 </ul>
-<h2 id="from-here">From here</h2><p>Every text now exists in every language, and <a href="/kotlin-artisan/guide/terminal/#git-hooks">the hook</a> keeps it so. When nothing is left to
+<h2 id="what-it-affects">What it affects</h2><p>A text looks like the smallest change there is. It has up to eleven copies:</p>
+<div class="table-wrap is-wide"><table>
+<thead>
+<tr>
+<th>You change</th>
+<th>It also changes</th>
+<th>Look at it with</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A new string in <code>values/<wbr></code></td>
+<td>Every language misses it, until <code>make:lang</code> copies it</td>
+<td><code>artisan check:strings</code></td>
+</tr>
+<tr>
+<td>The English text of an old string</td>
+<td>Nothing else, and that&#39;s the catch: the translations still say the old thing, and no check can tell</td>
+<td>Your own eyes, in <code>values-xx/<wbr></code></td>
+</tr>
+<tr>
+<td>A string&#39;s name</td>
+<td>Its translations stay under the old name, and count as extra</td>
+<td><code>artisan check:strings -v</code></td>
+</tr>
+<tr>
+<td>A new language</td>
+<td>Three places: its folder, <code>locales_config.<wbr>xml</code>, and a row in <code>AppLanguage.<wbr>all</code>, which is yours to add</td>
+<td><code>artisan app:lang de</code></td>
+</tr>
+<tr>
+<td>A long text</td>
+<td>The layout, in German or with a large font</td>
+<td><code>artisan app:font 1.<wbr>3</code></td>
+</tr>
+<tr>
+<td><code>LanguageConfig.<wbr>SHOW_FIRST_LAUNCH</code> to <code>false</code></td>
+<td>The first start goes from the splash straight to Main, without the language screen and its ad</td>
+<td><code>artisan app:clear</code></td>
+</tr>
+</tbody></table>
+</div><h2 id="from-here">From here</h2><p>Every text now exists in every language, and <a href="/kotlin-artisan/guide/terminal/#git-hooks">the hook</a> keeps it so. When nothing is left to
 translate, you&#39;re close to <a href="/kotlin-artisan/recipes/release/">shipping</a>.</p>
 <h2 id="takeaways">Takeaways</h2><ul>
 <li>One command: every language, every string, the locale config.</li>
@@ -255,6 +295,7 @@ translate, you&#39;re close to <a href="/kotlin-artisan/recipes/release/">shippi
       <li><a href="/kotlin-artisan/recipes/release/">Ship a Release</a></li>
       <li><a href="/kotlin-artisan/recipes/qa/">QA on a Phone</a></li>
       <li><a href="/kotlin-artisan/recipes/update/">Keep a Project Up to Date</a></li>
+      <li><a href="/kotlin-artisan/recipes/troubleshooting/">Troubleshooting</a></li>
     </ul>
     <p>Commands</p>
     <ul>

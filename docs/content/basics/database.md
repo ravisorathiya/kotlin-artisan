@@ -208,6 +208,19 @@ A repository test needs no database at all: pass a fake DAO as the constructor p
 - Commit `schemas/`: it's how you compare one version with another.
 - Working with an agent? The `database` skill teaches it these rules (`artisan install:skills`).
 
+## What it affects
+
+The code is on your computer, but the data is on your users' phones. So look twice at anything that touches a table:
+
+| You change | It also changes | Look at it with |
+|---|---|---|
+| A field in an entity | The table. It needs a higher `version` and a migration, or the app stops when it opens the database | `schemas/`, after a build |
+| `version` without a migration | A release crashes for everybody who updates. A debug build starts empty, so you may not notice | `artisan app:install`, over the old version |
+| `DatabaseConfig.NAME` | Room opens a new, empty file. The old data is still on the phone, and nobody reads it | A phone that had the old version |
+| A function in a DAO | The repository that calls it, and the fake DAO in its test | `artisan test` |
+| A converter | Every column of that type, and the rows that are already saved | A phone with old data on it |
+| A new table | `AppDatabase`, the provider, the version and the migration: `make:database` does all four | `artisan list:bindings` |
+
 ## From here
 
 The data has a home. Show it on a [screen](#/basics/screens), fill it from a server with [Network](#/basics/network), or

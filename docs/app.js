@@ -96,6 +96,7 @@ const SIDEBAR = [
     { text: 'Ship a Release', path: '/recipes/release', file: 'recipes/release.md' },
     { text: 'QA on a Phone', path: '/recipes/qa', file: 'recipes/qa.md' },
     { text: 'Keep a Project Up to Date', path: '/recipes/update', file: 'recipes/update.md' },
+    { text: 'Troubleshooting', path: '/recipes/troubleshooting', file: 'recipes/troubleshooting.md' },
   ] },
   { text: 'Commands', section: 'commands', items: [
     { text: 'All Commands', path: '/commands/', file: 'commands/index.md' },
@@ -190,6 +191,7 @@ const SEO = {
   '/recipes/release': ['Release an Android app to Google Play', 'A checklist to ship an Android app: live AdMob ids, logging off, Remote Config, R8 rules, the version, and a signed AAB for the Play Console.'],
   '/recipes/qa': ['Test an Android app on a phone with adb', 'Test an Android app faster: dark mode, font scale, rotation, language, permissions, deep links, screenshots and logcat, one adb command each.'],
   '/recipes/update': ['Update generated Android modules', 'Bring the modules kotlin-artisan generated to the newest version without losing your changes: what is replaced, what is kept, and how to merge.'],
+  '/recipes/troubleshooting': ['Fix kotlin-artisan errors', 'What each artisan error means and how to fix it: adb not found, no device connected, nothing bound, ads that do not show, a failed build or a missing key.'],
   '/commands/': ['All artisan commands', 'Every kotlin-artisan command for Android projects, by what you want to do: generate, run on a phone, check, build and release. Copy or try each one.'],
   '/commands/generators': ['Android generators: make commands', 'Generate Android code in Kotlin: apps, feature modules, screens, a database, networking, Firebase, ads, languages, pipes, guards and tests.'],
   '/commands/phone': ['Control an Android phone from the terminal', 'adb made simple: install, dark mode, font scale, rotation, language, screenshots, recordings, logcat, permissions and deep links from the terminal.'],
@@ -696,6 +698,11 @@ async function loadPage(page) {
   return (cache[page.path] = text.replace(/\r\n?/g, '\n'));
 }
 
+/** Text without Markdown's signs. The index and the query both go through it, so `a_b` and (c) still meet. */
+const plain = (s) => s.replace(/[`*_>|#\[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
+/** Only the words, with a space on both sides: ` no device connected `. */
+const wordsOnly = (s) => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+
 /* Search index: each page split at its ## / ### headings. */
 let index = null;
 async function buildIndex() {
@@ -706,8 +713,8 @@ async function buildIndex() {
     let title = p.text, id = '', buf = [];
     const used = {};
     const flush = () => {
-      const body = buf.join(' ').replace(/[`*_>|#\[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
-      entries.push({ key: p.path + '#' + id, path: p.path, id, page: `${p.group} › ${p.text}`, title, body, lower: (title + ' ' + body).toLowerCase(), titleLower: title.toLowerCase() });
+      const body = plain(buf.join(' '));
+      entries.push({ key: p.path + '#' + id, path: p.path, id, page: `${p.group} › ${p.text}`, title, body, lower: plain(title + ' ' + body).toLowerCase(), titleLower: plain(title).toLowerCase(), titleWords: wordsOnly(title) });
     };
     let fenced = false; // a `# comment` in a code block isn't a heading
     for (const line of md.split('\n')) {
@@ -730,12 +737,16 @@ async function buildIndex() {
 }
 
 function search(entries, q) {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  // "error:" and "empty)." are typed or pasted with their punctuation: only the word counts
+  const words = plain(q).toLowerCase().split(' ').map((w) => w.replace(/^["'“‘]+|["'”’.,:;!?]+$/g, '')).filter(Boolean);
   if (!words.length) return [];
+  const pasted = wordsOnly(q);
   const hits = [];
   for (const e of entries) {
-    if (!words.every(w => e.lower.includes(w))) continue;
-    let score = 0;
+    // a whole message was pasted, with names and paths of its own: the heading inside it is the answer
+    const quoted = e.id && e.titleWords.trim().includes(' ') && pasted.includes(e.titleWords);
+    if (!quoted && !words.every(w => e.lower.includes(w))) continue;
+    let score = quoted ? 100 + e.titleWords.length : 0;
     for (const w of words) {
       if (e.titleLower.includes(w)) score += 10;
       if (e.titleLower.startsWith(w)) score += 5;

@@ -373,6 +373,26 @@ Before a release: your ids in `AdsConfig.APP_ID_LIVE` and each `live = ""` in `A
 - `AppConfig.EVENT_BOX = false` and `LIVE_ADS = true` in every Play Store build.
 - App code logs through this module only (`checkLogging`).
 
+## What it affects
+
+Every module stands on this one, so a small change here is heard everywhere:
+
+| You change | It also changes | Look at it with |
+|---|---|---|
+| `AppConfig.EVENT_BOX` | Logging too: Timber and the logcat volume follow it | `artisan config:show` |
+| `google-services.json`, from another project | Where everything goes from now on: events, crashes, pushes and Remote Config | `artisan open:firebase` |
+| The BOM's version | Every Firebase library, in every module | `artisan app:install` |
+| An event's name | Firebase counts from zero under the new one, and the old row stays in [`event.md`](#/integrations/events) | `artisan check:events` |
+| `RECORD_CAUGHT_ERRORS` to `false` | `logging(tag, e)`: the errors you caught no longer reach Crashlytics | `artisan open:firebase crash` |
+| `Analytics.setUserId` | The crash reports too, not only the events | `artisan open:firebase crash` |
+
+What one Remote Config key touches is on [its own page](#/integrations/remote-config#what-it-affects).
+
+## From here
+
+The wiring is done. Say what users do with [Events](#/integrations/events), change the app from the console with
+[Remote Config](#/integrations/remote-config), or earn from it with [Ads](#/integrations/ads).
+
 ## Remove it
 
 ```sh

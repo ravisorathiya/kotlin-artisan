@@ -400,6 +400,24 @@ gets a dark scrim.
 - A new format goes in its own folder here (e.g. `rewarded/`), following the same rule and events, with its call in
   `Ads.kt`.
 
+## What it affects
+
+Some changes here stay in one slot. Others reach every ad in the app, or an app that's already out:
+
+| You change | It also changes | Look at it with |
+|---|---|---|
+| `AppConfig.LIVE_ADS` | Every ad unit and the app id. With `false`, the console can't change a unit | `artisan config:show` |
+| `AdsConfig.ADS_ENABLED` to `false` | Everything in this module: no ads, no consent form, no More Apps, and the splash goes straight on | `artisan config:show ads` |
+| A placement's `name` | All its events. Firebase counts from zero under the new name, and the old rows stay in `event.md` | `artisan check:events` |
+| A placement's `size` | Its shimmer and its More Apps card too | `artisan list:placements` |
+| The name of a key in `AdsConstant` | The console's old value no longer arrives, until you add the new key there or the old name to `legacyKeys` | `artisan list:keys` |
+| A `show...` key in the console | That slot for your users, in the version they already have | `artisan list:placements` |
+| `googleInter...`, the pacing | Every interstitial: they share one count | `artisan app:logcat GlobalFirebaseEventNameTag` |
+| `native_small.xml` in your app | Every `SMALL` native, not only the one you looked at | `artisan list:placements` |
+| `primary` in [the theme](#/basics/theme#what-it-affects) | The button on every ad, in both modes | `artisan app:dark on` |
+
+An ad is missing, and none of this explains it? [Ask the phone](#/recipes/troubleshooting#an-ad-doesnt-show).
+
 ## From here
 
 The units and switches are [Remote Config](#/integrations/remote-config) keys, the cards wear your
